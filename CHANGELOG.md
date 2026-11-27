@@ -6,6 +6,13 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Corregido
+- **Revisor automático antes del push, más difícil de engañar.** Solo aprueba con un
+  veredicto claro en su respuesta (uno ambiguo, repetido o disfrazado ya no cuenta como
+  aprobado, y cualquier gravedad que no sea baja o media bloquea), y ya no lee la
+  configuración de Claude que traiga el propio cambio que revisa (ajustes, hooks o
+  servidores MCP del repositorio).
+
 ## [1.13.0] - 2026-11-27
 
 ### Añadido
