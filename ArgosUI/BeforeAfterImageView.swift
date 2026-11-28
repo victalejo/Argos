@@ -12,14 +12,36 @@
 import ImageIO
 import SwiftUI
 
-/// Imagen decodificada con ImageIO (PNG, JPEG, HEIC, GIF…; la primera imagen).
-struct DecodedImage: Sendable {
+/// Imagen decodificada con ImageIO (PNG, JPEG, HEIC, GIF…; la primera imagen). Viene del
+/// servidor: se miran antes sus dimensiones (sin decodificar) y se rechaza la de más de
+/// 40 megapíxeles; se decodifica como miniatura de como mucho 4096 px de lado, fuera del
+/// hilo principal y una sola vez (`decode`).
+struct DecodedImage: @unchecked Sendable {
     let cgImage: CGImage
 
+    static let maxPixels = 40_000_000
+    static let maxSide = 4096
+
     init?(data: Data) {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              CGImageSourceGetCount(source) > 0,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              width > 0, height > 0, width <= Self.maxPixels / height else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: Self.maxSide,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
         cgImage = image
+    }
+
+    /// Decodifica fuera del hilo principal.
+    static func decode(_ data: Data) async -> DecodedImage? {
+        await Task.detached(priority: .userInitiated) { DecodedImage(data: data) }.value
     }
 
     var image: Image { Image(decorative: cgImage, scale: 1) }
@@ -40,19 +62,45 @@ struct BeforeAfterImageView: View {
     var afterLabel: String = String(localized: "Después")
 
     @State private var mode: Mode = .slider
+    @State private var images: Images = .loading
+
+    private enum Images {
+        case loading
+        case ready(DecodedImage, DecodedImage)
+        case failed
+    }
 
     var body: some View {
-        if let first = DecodedImage(data: before), let second = DecodedImage(data: after) {
+        content
+            .task(id: before.count &+ after.count) { await decode() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch images {
+        case .loading:
+            ProgressView()
+        case .ready(let first, let second):
             VStack(spacing: 12) {
                 modePicker
                 comparison(first, second)
             }
-        } else {
+        case .failed:
             ContentUnavailableView(
                 "No se pudieron abrir las imágenes",
                 systemImage: "photo.badge.exclamationmark",
-                description: Text("Alguna de las dos no es una imagen válida.")
+                description: Text("Alguna de las dos no es una imagen válida o es demasiado grande.")
             )
+        }
+    }
+
+    private func decode() async {
+        async let first = DecodedImage.decode(before)
+        async let second = DecodedImage.decode(after)
+        if let first = await first, let second = await second {
+            images = .ready(first, second)
+        } else {
+            images = .failed
         }
     }
 

@@ -15,7 +15,7 @@ extension ClaudeActivityNotifier {
     /// Como mucho tantas categorías de preguntas registradas a la vez.
     private static let maxAskCategories = 20
 
-    func notifyQuestion(_ ask: ClaudeAsk, serverID: Server.ID, serverName: String, place: String) {
+    func notifyQuestion(_ ask: ClaudeAsk, serverID: Server.ID, serverName: String, place: String, urgent: Bool) {
         requestAuthorizationIfNeeded()
         let content = ClaudeAskNotice.content(ask, serverID: serverID, serverName: serverName, place: place, locked: false)
         if let categoryID = content.categoryID { register(category: categoryID, for: content) }
@@ -23,7 +23,8 @@ extension ClaudeActivityNotifier {
         notification.title = content.title
         notification.subtitle = content.subtitle
         notification.body = content.body
-        notification.sound = .default
+        notification.sound = urgent ? .default : nil
+        notification.interruptionLevel = urgent ? .timeSensitive : .passive
         notification.threadIdentifier = "ask-\(serverID.uuidString)"
         notification.categoryIdentifier = content.categoryID ?? ""
         var info = NotificationRoute(serverID: serverID).userInfo

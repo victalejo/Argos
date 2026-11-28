@@ -86,6 +86,8 @@ struct ClaudeShowSheet: View {
                     afterLabel: String(localized: "Después · \(files[1].displayName)")
                 )
             }
+        } else if let file = files.first, let text = file.text {
+            ScrollView { Text(text).font(.body.monospaced()).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
         } else if let file = files.first {
             QuickLookDocumentView(data: file.data, name: file.displayName)
         }

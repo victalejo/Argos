@@ -25,6 +25,12 @@ extension ArgosAppModel {
         }
     }
 
+    var attentionForgedInputs: [AttentionList.ForgedAnswerInput] {
+        loadedViewModels.flatMap { server, vm in
+            vm.suspiciousAnswers.map { AttentionList.ForgedAnswerInput(serverID: server.id, record: $0) }
+        }
+    }
+
     private var loadedViewModels: [(Server, SessionsViewModel)] {
         store.servers.compactMap { server in
             guard let vm = vms[server.id], case .loaded = vm.state else { return nil }
@@ -37,9 +43,16 @@ extension ArgosAppModel {
     /// Avisa de las preguntas y los avisos nuevos de una vuelta del sondeador.
     func notifyClaudeMessages(_ round: WorkspacePollRound, server: Server, viewModel vm: SessionsViewModel) {
         let notifier = ClaudeActivityNotifier.shared
+        guard !round.newAsks.isEmpty || !round.newNotes.isEmpty else { return }
+        defer { ClaudeNoteLimiterStore.save(noteLimiter) }
         for ask in round.newAsks {
+            // Solo la primera de una ráfaga suena (y lo ya avisado no se repite al relanzar).
+            let delivery = noteLimiter.admit(ask, serverID: server.id)
+            guard delivery != .none else { continue }
             let place = ClaudeAskPlace.resolve(ask, serverID: server.id, projects: vm.projects)
-            notifier.notifyQuestion(ask, serverID: server.id, serverName: server.name, place: place.title)
+            notifier.notifyQuestion(
+                ask, serverID: server.id, serverName: server.name, place: place.title, urgent: delivery == .urgent
+            )
         }
         for note in round.newNotes {
             let delivery = noteLimiter.admit(note, serverID: server.id)

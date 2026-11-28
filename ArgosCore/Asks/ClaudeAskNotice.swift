@@ -63,9 +63,10 @@ enum ClaudeAskNotice {
         let deadline = String(localized: "Si no respondes en \(remainingText(ask.remainingSeconds(now: now))): «\(ask.defaultOption)».")
         return Content(
             identifier: identifier,
-            title: String(localized: "Claude te pregunta"),
-            subtitle: "\(place) · \(serverName)",
-            body: "\(ask.shortQuestion)\n\(deadline)",
+            // Título fijo: lo que escribe Claude va solo en el cuerpo, entre comillas y como suyo.
+            title: String(localized: "Claude pregunta"),
+            subtitle: serverName,
+            body: String(localized: "En \(place), Claude: «\(ask.shortQuestion)»") + "\n" + deadline,
             categoryID: categoryPrefix + ask.id,
             actionOptions: actionOptions(ask),
             allowsText: true,
@@ -162,12 +163,12 @@ enum ClaudeAskNotice {
                 isUrgent: isUrgent, userInfo: info
             )
         }
-        let title = note.title.isEmpty
-            ? (isUrgent ? String(localized: "Aviso urgente de Claude") : String(localized: "Aviso de Claude"))
-            : note.title
-        let body = note.isGroup ? note.summary : note.text
+        // Título fijo: lo que escribe Claude (título incluido) va solo en el cuerpo, como suyo.
+        let title = isUrgent ? String(localized: "Claude · aviso urgente") : String(localized: "Claude · aviso")
+        let said = note.isGroup ? note.summary : (note.title.isEmpty ? note.text : "\(note.title): \(note.text)")
+        let body = String(localized: "En \(place), Claude: «\(said)»")
         return NoteContent(
-            identifier: identifier, title: title, subtitle: "\(place) · \(serverName)", body: body,
+            identifier: identifier, title: title, subtitle: serverName, body: body,
             isUrgent: isUrgent, userInfo: info
         )
     }

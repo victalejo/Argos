@@ -15,14 +15,19 @@ El detalle por commit vive en el historial git (Conventional Commits):
   iPhone/iPad y como notificación con un botón por opción; también puedes contestar con
   texto libre o ver antes el contexto (la ventana de tmux o el agente donde preguntó). Si no
   respondes a tiempo, Claude sigue con la opción segura que marcó por defecto y lo anota.
-  Si otro dispositivo ya respondió o llegó tarde, Argos te lo dice.
+  Si otro dispositivo ya respondió o llegó tarde, Argos te lo dice. Si Claude pregunta mucho
+  seguido, solo suena la primera y hay un tope de preguntas por proyecto y por servidor.
+  Ojo: es una forma de preguntar, no un candado; si alguien responde en el servidor sin
+  pasar por Argos, la bandeja te avisa de esa «respuesta no hecha desde Argos».
 - **Avisos de Claude (`argos notify`).** Claude puede avisarte de un deploy terminado o de
   un bug grave en producción. Lo normal va a la bandeja sin sonido; lo urgente suena. Para
   que no te llene de avisos hay un tope por proyecto: 3 urgentes por hora (los demás llegan
-  sin sonido) y 20 al día (los demás se agrupan en «N avisos más»). Marcar uno como leído lo
+  sin sonido) y 20 en 24 h (los demás se agrupan en «N avisos más»), y otro para todo el
+  servidor (5 urgentes por hora y 40 en 24 h), en el servidor y en la app. Marcar uno como leído lo
   quita en todos tus dispositivos, y caducan solos a los 7 días.
 - **Claude te enseña archivos (`argos show`).** Un informe, un gráfico o una captura se
-  abren con Vista Rápida desde la bandeja, y `argos show --compare antes.png despues.png`
+  abren con Vista Rápida desde la bandeja (solo archivos del proyecto y comprobados por su
+  contenido), y `argos show --compare antes.png despues.png`
   enseña dos capturas con un deslizador de antes y después o lado a lado.
 - Con el bloqueo con Face ID activo, las notificaciones no enseñan la pregunta ni el aviso y
   responder exige desbloquear Argos.

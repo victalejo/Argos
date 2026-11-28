@@ -59,6 +59,12 @@ enum AttentionList {
         let ask: ClaudeAsk
     }
 
+    /// Una respuesta que no salió de Argos (ver `ClaudeAskAnswerRecord.isSuspicious`).
+    struct ForgedAnswerInput: Sendable {
+        let serverID: Server.ID
+        let record: ClaudeAskAnswerRecord
+    }
+
     /// Un aviso de Claude sin leer en un servidor.
     struct NoteInput: Sendable {
         let serverID: Server.ID
@@ -76,13 +82,15 @@ enum AttentionList {
         budgets: [BudgetInput] = [],
         now: Date = Date(),
         questions: [QuestionInput] = [],
-        notes: [NoteInput] = []
+        notes: [NoteInput] = [],
+        forgedAnswers: [ForgedAnswerInput] = []
     ) -> [AttentionItem] {
         let projects = Dictionary(servers.map { ($0.serverID, $0.projects) }, uniquingKeysWith: { first, _ in first })
         var items = servers.flatMap(waitingItems)
         items += questions.map { questionItem($0, projects: projects[$0.serverID] ?? []) }
         items += agents.map(agentItem)
         items += notes.map { noteItem($0, projects: projects[$0.serverID] ?? []) }
+        items += forgedAnswers.map(forgedItem)
         items += persistentAgents.map { persistentItem($0, projects: projects[$0.serverID] ?? []) }
         items += inbox.failedCI.values.map { ciItem($0, projects: projects[$0.serverID] ?? []) }
         items += reviews.map { reviewItem($0, projects: projects[$0.serverID] ?? []) }
@@ -153,6 +161,19 @@ enum AttentionList {
             detail: note.summary,
             destination: place.destination,
             note: note
+        )
+    }
+
+    private static func forgedItem(_ input: ForgedAnswerInput) -> AttentionItem {
+        let record = input.record
+        return AttentionItem(
+            id: "forged|\(input.serverID)|\(record.id)",
+            kind: .claudeUrgentNotice,
+            serverID: input.serverID,
+            title: String(localized: "Respuesta no hecha desde Argos"),
+            detail: String(localized: "Claude recibió «\(record.text)» a «\(record.question)», y no la envió Argos: revisa qué hizo después."),
+            destination: .server(input.serverID),
+            forgedAnswer: record
         )
     }
 

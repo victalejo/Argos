@@ -102,7 +102,7 @@ struct ClaudeNoteAttachment: Equatable, Hashable, Sendable, Codable {
     static let maxBytes = 20 * 1024 * 1024
     static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "webp", "heic", "tiff", "bmp"]
     static let allowedExtensions: Set<String> = imageExtensions.union(
-        ["pdf", "txt", "md", "log", "csv", "json", "html", "svg", "mov", "mp4"]
+        ["pdf", "txt", "md", "log", "csv", "json", "mov", "mp4"]
     )
 
     var fileExtension: String { String(name.split(separator: ".").last ?? "") }
@@ -146,13 +146,14 @@ enum ClaudeNoteCommands {
     private static let dir = "$HOME/\(relativePath)"
 
     /// `now <epoch>` y `notice <id> <archivo en base64>` por aviso sin leer.
-    static let pollCommand: String =
-        "b=\"\(dir)\"; printf 'now %s\\n' \"$(date +%s)\"; n=0; "
-        + "for f in \"$b\"/*.msg; do [ -f \"$f\" ] || continue; i=${f##*/}; i=${i%.msg}; "
-        + "case \"$i\" in *[!0-9a-f-]*|'') continue ;; esac; "
-        + "[ -e \"$b/$i.read\" ] && continue; "
-        + "n=$((n + 1)); [ \"$n\" -gt \(maxListed) ] && break; "
-        + "printf 'notice %s %s\\n' \"$i\" \"$(head -c 4096 \"$f\" | base64 | tr -d '\\n')\"; done"
+    static let pollCommand: String = [
+        "b=\"\(dir)\"; printf 'now %s\\n' \"$(date +%s)\"; n=0; ",
+        "for f in \"$b\"/*.msg; do [ -f \"$f\" ] || continue; i=${f##*/}; i=${i%.msg}; ",
+        "case \"$i\" in *[!0-9a-f-]*|'') continue ;; esac; ",
+        "[ -e \"$b/$i.read\" ] && continue; ",
+        "n=$((n + 1)); [ \"$n\" -gt \(maxListed) ] && break; ",
+        "printf 'notice %s %s\\n' \"$i\" \"$(head -c 4096 \"$f\" | base64 | tr -d '\\n')\"; done",
+    ].joined()
 
     static func parse(_ lines: [String], receivedAt: Date = Date()) -> [ClaudeNote]? {
         guard let first = lines.first(where: { $0.hasPrefix("now ") }),
@@ -176,6 +177,6 @@ enum ClaudeNoteCommands {
         let valid = Array(Set(ids.filter(ClaudeAsk.isValidID))).sorted()
         guard !valid.isEmpty else { return nil }
         let files = valid.map { "\"$b/\($0).read\"" }.joined(separator: " ")
-        return "b=\"\(dir)\"; [ -d \"$b\" ] || exit 0; touch \(files) && echo ARGOS_NOTE_READ"
+        return "umask 077; b=\"\(dir)\"; [ -d \"$b\" ] || exit 0; touch \(files) && echo ARGOS_NOTE_READ"
     }
 }

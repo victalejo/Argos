@@ -32,7 +32,7 @@ final class AgentNotifier {
     /// Categorías de las preguntas de Claude vivas (ver `AgentNotifier+ClaudeMessages.swift`).
     var askCategories: [String: UNNotificationCategory] = [:]
     /// Tope de notificaciones de avisos de Claude en la app.
-    var noteLimiter = ClaudeNoteLimiter()
+    var noteLimiter = ClaudeNoteLimiterStore.load()
     /// Destino pedido (atajo, aviso) antes de que la app registrara su `ServerHub`.
     private var routeBeforeRegistration: NotificationRoute?
     /// La app pasó de verdad por segundo plano (no solo por `.inactive`: Centro de control,
@@ -415,8 +415,8 @@ final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterD
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         let id = notification.request.identifier
-        if id.hasPrefix(ClaudeAskNotice.noteIdentifierPrefix) {
-            // Avisos normales: solo a la lista, sin sonido; los urgentes, como los demás.
+        if id.hasPrefix(ClaudeAskNotice.noteIdentifierPrefix) || id.hasPrefix(ClaudeAskNotice.identifierPrefix) {
+            // Avisos normales y preguntas de una ráfaga: solo a la lista, sin sonido.
             return notification.request.content.interruptionLevel == .passive ? [.list] : [.banner, .sound, .list]
         }
         let shown = id.hasPrefix("ci-") || id.hasPrefix(AgentNotifier.claudePrefix)

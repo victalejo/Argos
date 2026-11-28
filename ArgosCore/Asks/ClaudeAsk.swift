@@ -104,11 +104,23 @@ struct ClaudeAsk: Identifiable, Equatable, Hashable, Sendable, Codable {
     }
 
     /// Sin caracteres de control, espacios recortados y como mucho `max` caracteres.
+    /// Como el `clean` del script: controles a espacio; fuera los invisibles (Cf: bidi, ancho
+    /// cero, ZWJ, BOM…; Zl y Zp: U+2028/2029) y el carácter de reemplazo (UTF-8 cortado a
+    /// medias por el script); solo se recortan espacios ASCII, como allí.
     static func clean(_ raw: String?, max: Int) -> String {
         guard let raw else { return "" }
-        let scalars = raw.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) ? " " : Character($0) }
-        let text = String(scalars).trimmingCharacters(in: .whitespaces)
-        return text.count > max ? String(text.prefix(max)) : text
+        var scalars = String.UnicodeScalarView()
+        for scalar in raw.unicodeScalars {
+            switch scalar.properties.generalCategory {
+            case .format, .lineSeparator, .paragraphSeparator: continue
+            case .control: scalars.append(" ")
+            default: if scalar != "\u{FFFD}" { scalars.append(scalar) }
+            }
+        }
+        var text = Substring(String(scalars))
+        while text.first == " " { text.removeFirst() }
+        while text.last == " " { text.removeLast() }
+        return text.count > max ? String(text.prefix(max)) : String(text)
     }
 
 }

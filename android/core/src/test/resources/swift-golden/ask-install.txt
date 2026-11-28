@@ -1,11 +1,12 @@
-sh -c 'b="$HOME/.config/argos/bin/argos"; s="$HOME/.claude/skills/argos-preguntar"
-ok=1; grep -qs '\''argos-cli v1'\'' "$b" || ok=0
-if [ -d "$HOME/.claude" ] && ! grep -qs '\''argos-cli v1'\'' "$s/SKILL.md"; then ok=0; fi
-[ "$ok" = 1 ] && exit 0
+sh -c 'b="$HOME/.config/argos/bin/argos"; s="$HOME/.claude/skills/argos-preguntar"; want=2
+ver() { v=$(sed -n '\''s/.*argos-cli v\([0-9][0-9]*\).*/\1/p'\'' "$1" 2>/dev/null | head -n 1); case "$v" in '\'''\''|*[!0-9]*) echo 0 ;; *) echo "$v" ;; esac; }
+nb=1; [ "$(ver "$b")" -ge "$want" ] && nb=0
+ns=0; [ -d "$HOME/.claude" ] && [ "$(ver "$s/SKILL.md")" -lt "$want" ] && ns=1
+if [ "$nb" = 1 ]; then
 mkdir -p "${b%/*}" || exit 1
 cat > "$b.tmp.$$" <<'\''ARGOS_CLI_SCRIPT'\''
 #!/bin/sh
-# argos-cli v1 — instalado por la app Argos; se reinstala solo.
+# argos-cli v2 — instalado por la app Argos; se reinstala solo.
 #
 # argos ask "PREGUNTA" --option A --option B --default B [--timeout 30m] [--context "TEXTO"]
 #   Pregunta al usuario en Argos (Mac, iPhone/iPad) y espera su respuesta.
@@ -15,20 +16,31 @@ cat > "$b.tmp.$$" <<'\''ARGOS_CLI_SCRIPT'\''
 #   Sigue esperando una pregunta ya hecha (tras salir con 4).
 # argos notify "TEXTO" [--urgent] [--title "TÍTULO"]
 #   Avisa al usuario sin esperar (urgente: suena; normal: a su bandeja). Sale con 0 y
-#   dice si el tope del proyecto lo rebajó a normal o lo agrupó.
+#   dice si el tope lo rebajó a normal o lo agrupó.
 # argos show ARCHIVO [--title T] [--note TEXTO] | argos show --compare ANTES DESPUÉS
-#   Enseña un archivo (Vista Rápida) o dos imágenes (antes/después) en Argos. Cuenta en
-#   el mismo tope que notify. Hasta 20 MB por archivo.
+#   Enseña un archivo del proyecto (Vista Rápida) o dos imágenes (antes/después). Cuenta
+#   en el mismo tope que notify. Hasta 20 MB por archivo.
 #
-# Escribe la respuesta por stdout. Códigos de salida:
+# Códigos de salida de ask:
 #   0 respondió el usuario         3 venció el plazo: se imprime la opción por defecto
 #   4 sigue pendiente: vuelve a llamar con «argos ask --wait ID»
+#   5 tope de preguntas: se imprime la opción por defecto
 #   2 uso incorrecto               1 otro error
+#
+# Ojo: cualquier proceso de este usuario puede escribir una respuesta. argos ask sirve
+# para preguntar, no para autorizar nada destructivo.
 umask 077
+export LC_ALL=C
 base="$HOME/.config/argos/asks"
+nbase="$HOME/.config/argos/notify"
 nl='\''
 '\''
 tab=$(printf '\''\t'\'')
+# Invisibles que no se guardan: bidi, ancho cero, separadores de línea/párrafo, BOM, SHY.
+zw1=$(printf '\''\342\200[\213-\217\250-\256]'\'')
+zw2=$(printf '\''\342\201[\240-\244\246-\257]'\'')
+bom=$(printf '\''\357\273\277'\'')
+shy=$(printf '\''\302\255'\'')
 
 cmd=$1
 die() { echo "argos $cmd: $1" >&2; exit "${2:-2}"; }
@@ -43,9 +55,12 @@ lock() {
 }
 unlock() { [ -n "$lk" ] && rmdir "$lk" 2>/dev/null; lk=""; }
 
-# Una línea, sin caracteres de control, como mucho $2 caracteres.
+# Una línea sin caracteres de control ni invisibles, sin espacios en los extremos y de
+# como mucho $2 caracteres (hasta 4 bytes cada uno: la app recorta lo que sobre).
 clean() {
-  printf '\''%s'\'' "$1" | tr '\''\t\n\r'\'' '\''   '\'' | tr -d '\''\000-\010\013\014\016-\037\177'\'' | cut -c "1-$2"
+  printf '\''%s'\'' "$1" | tr '\''\t\n\r'\'' '\''   '\'' | tr -d '\''\000-\010\013\014\016-\037\177'\'' \
+    | sed -e "s/$zw1//g" -e "s/$zw2//g" -e "s/$bom//g" -e "s/$shy//g" -e '\''s/^  *//'\'' -e '\''s/  *$//'\'' \
+    | head -c "$(($2 * 4))"
 }
 
 # Valor de la clave $2 en el archivo clave=valor $1.
@@ -71,10 +86,19 @@ seconds() {
 
 timed() { if command -v timeout >/dev/null 2>&1; then timeout 5 "$@"; else "$@"; fi; }
 
+# Clave del proyecto (raíz git o carpeta actual, resueltas): pkey, pname y top.
+project_key() {
+  top=$(timed git rev-parse --show-toplevel 2>/dev/null | head -n 1)
+  case "$top" in /*) top=$(cd "$top" 2>/dev/null && pwd -P) || top="" ;; *) top="" ;; esac
+  [ -n "$top" ] || top=$(pwd -P)
+  pkey=$(printf '\''%08x'\'' "$(printf '\''%s'\'' "$top" | cksum | cut -d '\'' '\'' -f 1)")
+  pname=$(clean "${top##*/}" 80); [ -n "$pname" ] || pname=$(clean "$top" 80)
+}
+
 # Anota el final en el historial (para el resumen de la mañana). Con cerrojo.
 note_end() {
   h="$base/history"
-  lock "$base/.lock"
+  lock "$base/.lock" || return 0
   printf '\''%s\t%s\t%s\t%s\t%s\n'\'' "$(date +%s)" "$1" "$2" "$(clean "$3" 200)" "$(clean "$4" 200)" >> "$h"
   if [ "$(wc -l < "$h")" -gt 400 ]; then
     tail -n 200 "$h" > "$h.tmp.$$" && mv -f "$h.tmp.$$" "$h"
@@ -83,9 +107,9 @@ note_end() {
 }
 
 # Crea `answer` con ln (atómico; falla si alguien respondió antes).
-claim() {
+claim_answer() {
   d=$1
-  { printf '\''v=1\nby=%s\nat=%s\n'\'' "$2" "$(date +%s)"; printf '\''text=%s\n'\'' "$3"; [ -n "$4" ] && printf '\''note=%s\n'\'' "$4"; } > "$d/answer.tmp.$$" || return 1
+  { printf '\''v=1\nby=%s\nat=%s\nvia=argos-cli\n'\'' "$2" "$(date +%s)"; printf '\''text=%s\n'\'' "$3"; [ -n "$4" ] && printf '\''note=%s\n'\'' "$4"; } > "$d/answer.tmp.$$" || return 1
   if ln "$d/answer.tmp.$$" "$d/answer" 2>/dev/null; then rm -f "$d/answer.tmp.$$"; return 0; fi
   rm -f "$d/answer.tmp.$$"; return 1
 }
@@ -97,12 +121,15 @@ wait_for() {
   def=$(field "$d/meta" default)
   q=$(field "$d/meta" question)
   chunk=${ARGOS_ASK_CHUNK:-540}
-  num "$chunk" && [ "$chunk" -ge 1 ] || chunk=540
-  start=$(date +%s); beat=0
+  { num "$chunk" && [ "$chunk" -ge 1 ] && [ "$chunk" -le 540 ]; } || chunk=540
+  # Interrumpido (Esc en Claude, plazo de la herramienta): deja de parecer esperando.
+  trap '\''rm -f "$d/alive"; exit 130'\'' INT TERM HUP
+  : > "$d/alive"
+  start=$(date +%s); beat=$start
   while :; do
     if [ -f "$d/answer" ]; then
       by=$(field "$d/answer" by); text=$(field "$d/answer" text)
-      rm -f "$d/alive"
+      rm -f "$d/alive"; trap - INT TERM HUP
       if [ "$by" = timeout ]; then
         echo "Sin respuesta a tiempo: se usó «$text»." >&2
         printf '\''%s\n'\'' "$text"; exit 3
@@ -112,20 +139,21 @@ wait_for() {
     fi
     now=$(date +%s)
     if [ "$now" -ge "$exp" ]; then
-      if claim "$d" timeout "$def" "sin respuesta, se usó $def"; then
+      if claim_answer "$d" timeout "$def" "sin respuesta, se usó $def"; then
         note_end "$id" timeout "$def" "$q"
-        rm -f "$d/alive"
+        rm -f "$d/alive"; trap - INT TERM HUP
         echo "Sin respuesta a tiempo: se usó «$def»." >&2
         printf '\''%s\n'\'' "$def"; exit 3
       fi
       continue
     fi
     if [ $((now - start)) -ge "$chunk" ]; then
+      trap - INT TERM HUP
       echo "Aún sin respuesta. Sigue esperando con: ~/.config/argos/bin/argos ask --wait $id" >&2
       printf '\''ARGOS_ASK_PENDING %s\n'\'' "$id"; exit 4
     fi
     if [ $((now - beat)) -ge 20 ]; then : > "$d/alive"; beat=$now; fi
-    sleep 1
+    sleep 2
   done
 }
 
@@ -176,6 +204,23 @@ origin_lines() {
   printf '\''agent=%s\ntask=%s\n'\'' "$(clean "$agent" 64)" "$(clean "$task" 300)"
 }
 
+# Cuántas preguntas: pendientes con alguien esperando y creadas en la última hora, del
+# proyecto $1 y en total. Imprime «pend_p hora_p pend_g hora_g».
+ask_counts() {
+  pp=0; hp=0; pg=0; hg=0; since=$(($(date +%s) - 3600))
+  for m in "$base"/*/meta; do
+    [ -f "$m" ] || continue
+    dd=${m%/meta}
+    c=$(field "$m" created); num "$c" || c=0
+    mine=0; [ "$(field "$m" project)" = "$1" ] && mine=1
+    if [ "$c" -ge "$since" ]; then hg=$((hg + 1)); [ "$mine" = 1 ] && hp=$((hp + 1)); fi
+    if [ ! -e "$dd/answer" ] && [ -n "$(find "$dd/alive" -mmin -3 2>/dev/null)" ]; then
+      pg=$((pg + 1)); [ "$mine" = 1 ] && pp=$((pp + 1))
+    fi
+  done
+  echo "$pp $hp $pg $hg"
+}
+
 ask() {
   q=""; opts=""; n=0; def=""; to=""; ctx=""
   while [ $# -gt 0 ]; do
@@ -195,8 +240,8 @@ ask() {
       *) [ -z "$q" ] || die "solo se admite una pregunta (entrecomíllala)"; q=$(clean "$1" 500); shift ;;
     esac
   done
-  [ -n "$(printf '\''%s'\'' "$q" | tr -d '\'' '\'')" ] || die "falta la pregunta"
-  [ -n "$(printf '\''%s'\'' "$def" | tr -d '\'' '\'')" ] || die "falta --default: la opción segura si nadie responde"
+  [ -n "$q" ] || die "falta la pregunta"
+  [ -n "$def" ] || die "falta --default: la opción segura si nadie responde"
   case "$nl$opts" in
     "$nl") ;;
     *"$nl$def$nl"*) ;;
@@ -205,57 +250,78 @@ ask() {
   if [ -z "$to" ]; then secs=1800; else secs=$(seconds "$to") || die "plazo no válido: $to (usa 90s, 30m o 2h)"; fi
 
   where
+  project_key
   mkdir -p "$base" || die "no se pudo crear $base" 1
   # Las de hace más de una semana sobran.
   find "$base" -mindepth 1 -maxdepth 1 -type d -name '\''[0-9]*-*'\'' -mtime +7 -exec rm -rf {} + 2>/dev/null
+  lock "$base/.lock" || die "las preguntas están ocupadas; inténtalo de nuevo" 1
+  set -- $(ask_counts "$pkey")
+  if [ "$1" -ge 3 ] || [ "$2" -ge 10 ] || [ "$3" -ge 6 ] || [ "$4" -ge 20 ]; then
+    unlock
+    echo "Tope de preguntas (3 pendientes y 10 por hora por proyecto; 6 y 20 en el servidor): no se envió. Sigue con la opción por defecto «$def» y anótalo en tu resumen." >&2
+    printf '\''%s\n'\'' "$def"; exit 5
+  fi
   r=$(od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d '\'' \n'\'')
   case "$r" in ????????) ;; *) r=$(printf '\''%08x'\'' "$$") ;; esac
   id="$(date +%s)-$r"; d="$base/$id"
-  mkdir "$d" || die "no se pudo crear la pregunta" 1
+  mkdir "$d" || { unlock; die "no se pudo crear la pregunta" 1; }
   now=$(date +%s)
   {
     printf '\''v=1\nquestion=%s\n'\'' "$q"
     printf '\''%s'\'' "$opts" | while IFS= read -r o; do printf '\''option=%s\n'\'' "$o"; done
     printf '\''default=%s\ncontext=%s\n'\'' "$def" "$ctx"
-    printf '\''created=%s\nexpires=%s\ntimeout=%s\n'\'' "$now" "$((now + secs))" "$secs"
+    printf '\''created=%s\nexpires=%s\ntimeout=%s\nproject=%s\n'\'' "$now" "$((now + secs))" "$secs" "$pkey"
     origin_lines
-  } > "$d/meta.tmp" && : > "$d/alive" && mv -f "$d/meta.tmp" "$d/meta" || die "no se pudo guardar la pregunta" 1
+  } > "$d/meta.tmp" && : > "$d/alive" && mv -f "$d/meta.tmp" "$d/meta" || { unlock; die "no se pudo guardar la pregunta" 1; }
+  unlock
   echo "Pregunta enviada a Argos (id $id). Esperando respuesta hasta $((secs / 60)) min; si no llega, «$def»." >&2
+  # Latido del sondeo de la app: si ninguna miró hace poco, puede que nadie la vea.
+  if [ -z "$(find "$base/.hb" -mmin -5 2>/dev/null)" ]; then
+    echo "Aviso: ninguna app Argos ha mirado este servidor en los últimos 5 min; puede que el usuario no vea la pregunta hasta abrir Argos. Mejor un plazo largo y una opción por defecto segura." >&2
+  fi
   wait_for "$id"
 }
 
-# Avisos al usuario (sin esperar): `notify` (texto) y `show` (archivos para Vista
-# Rápida). Tope por proyecto, en el servidor: 3 urgentes por hora (los demás van como
-# normales) y 20 al día entre avisos y archivos (los demás se agrupan en un solo aviso).
-nbase="$HOME/.config/argos/notify"
+# Cuenta avisos de las últimas 24 h y urgentes de la última hora, del proyecto $1 y en
+# total, leyendo cada .msg una sola vez. Imprime «total_p urg_p total_g urg_g».
+notice_counts() {
+  now=$(date +%s)
+  set -- "$1" "$nbase"/*.msg
+  pk=$1; shift
+  [ -f "$1" ] || { echo "0 0 0 0"; return 0; }
+  awk -v pk="$pk" -v day=$((now - 86400)) -v hour=$((now - 3600)) '\''
+    function done_file() {
+      if (f != "" && (k == "notice" || k == "show") && c ~ /^[0-9]+$/) {
+        mine = (p == pk)
+        if (c + 0 >= day) { tg++; if (mine) tp++ }
+        if (c + 0 >= hour && l == "urgent") { ug++; if (mine) up++ }
+      }
+      k = ""; c = ""; p = ""; l = ""
+    }
+    FNR == 1 { done_file(); f = FILENAME }
+    /^kind=/ { if (k == "") k = substr($0, 6) }
+    /^created=/ { if (c == "") c = substr($0, 9) }
+    /^project=/ { if (p == "") p = substr($0, 9) }
+    /^level=/ { if (l == "") l = substr($0, 7) }
+    END { done_file(); printf "%d %d %d %d\n", tp, up, tg, ug }'\'' "$@" 2>/dev/null || echo "0 0 0 0"
+}
 
 # Publica un aviso: $1 tipo (notice|show), $2 nivel, $3 título, $4 texto y, en `show`,
 # los archivos ya validados en $files (uno por línea). Sale del script.
 post() {
   kind=$1; level=$2; title=$3; text=$4
   where
-  top=$(timed git rev-parse --show-toplevel 2>/dev/null | head -n 1)
-  case "$top" in /*) ;; *) top=$PWD ;; esac
-  top=$(clean "$top" 1000)
-  pkey=$(printf '\''%08x'\'' "$(printf '\''%s'\'' "$top" | cksum | cut -d '\'' '\'' -f 1)")
-  pname=$(clean "${top##*/}" 80); [ -n "$pname" ] || pname=$top
+  [ -n "$top" ] || project_key
   mkdir -p "$nbase" || die "no se pudo crear $nbase" 1
   # Caducan solos a los 7 días (con sus archivos).
   find "$nbase" -type f \( -name '\''*.msg'\'' -o -name '\''*.read'\'' \) -mtime +7 -exec rm -f {} + 2>/dev/null
   find "$nbase" -mindepth 1 -maxdepth 1 -type d -name '\''*.d'\'' -mtime +7 -exec rm -rf {} + 2>/dev/null
-  lock "$nbase/.lock"
-  now=$(date +%s); day=$((now - now % 86400)); hour=$((now - 3600))
-  urgent=0; total=0
-  for f in "$nbase"/*.msg; do
-    [ -f "$f" ] || continue
-    [ "$(field "$f" project)" = "$pkey" ] || continue
-    case "$(field "$f" kind)" in notice|show) ;; *) continue ;; esac
-    c=$(field "$f" created); num "$c" || continue
-    [ "$c" -ge "$day" ] && total=$((total + 1))
-    [ "$c" -ge "$hour" ] && [ "$(field "$f" level)" = urgent ] && urgent=$((urgent + 1))
-  done
-  if [ "$total" -ge 20 ]; then
-    id="$day-$pkey"; f="$nbase/$id.msg"
+  lock "$nbase/.lock" || die "los avisos están ocupados; inténtalo de nuevo" 1
+  now=$(date +%s)
+  set -- $(notice_counts "$pkey")
+  tp=$1; up=$2; tg=$3; ug=$4
+  if [ "$tp" -ge 20 ] || [ "$tg" -ge 40 ]; then
+    id="$((now - now % 86400))-$pkey"; f="$nbase/$id.msg"
     n=$(field "$f" count); num "$n" || n=0; n=$((n + 1))
     c=$(field "$f" created); num "$c" || c=$now
     {
@@ -266,27 +332,18 @@ post() {
     rm -f "$nbase/$id.read"
     unlock
     extra=""; [ "$kind" = show ] && extra=" (sin el archivo)"
-    echo "Tope de 20 avisos al día en este proyecto: se agrupó con los demás en «$n avisos más de $pname»$extra, sin sonido. No envíes más avisos hoy salvo algo grave."
+    scope="en este proyecto (20 en 24 h)"; [ "$tp" -ge 20 ] || scope="en este servidor (40 en 24 h)"
+    echo "Tope de avisos $scope: se agrupó con los demás en «$n avisos más de $pname»$extra, sin sonido. No envíes más avisos hoy salvo algo grave."
     exit 0
   fi
   down=0
-  if [ "$level" = urgent ] && [ "$urgent" -ge 3 ]; then level=normal; down=1; fi
+  if [ "$level" = urgent ] && { [ "$up" -ge 3 ] || [ "$ug" -ge 5 ]; }; then level=normal; down=1; fi
   r=$(od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d '\'' \n'\'')
   case "$r" in ????????) ;; *) r=$(printf '\''%08x'\'' "$$") ;; esac
   id="$now-$r"; f="$nbase/$id.msg"
   att=""
   if [ "$kind" = show ]; then
-    # Copia de los archivos: la app solo lee de aquí (nunca rutas de fuera).
-    mkdir "$nbase/$id.d" || { unlock; die "no se pudo guardar el archivo" 1; }
-    i=0
-    while IFS= read -r src; do
-      [ -n "$src" ] || continue
-      i=$((i + 1)); ext=$(ext_of "$src")
-      cp "$src" "$nbase/$id.d/$i.$ext" 2>/dev/null || { rm -rf "$nbase/$id.d"; unlock; die "no se pudo copiar $src" 1; }
-      att="${att}file=$i.$ext$tab$(wc -c < "$nbase/$id.d/$i.$ext" | tr -d '\'' '\'')$tab$(clean "${src##*/}" 120)$nl"
-    done <<EOF
-$files
-EOF
+    copy_files || { rm -rf "$nbase/$id.d"; unlock; exit 2; }
   fi
   {
     printf '\''v=1\nkind=%s\nlevel=%s\ndowngraded=%s\ntitle=%s\ntext=%s\n'\'' "$kind" "$level" "$down" "$title" "$text"
@@ -298,7 +355,7 @@ EOF
   unlock
   what="Aviso"; [ "$kind" = show ] && what="Archivo"
   if [ "$down" = 1 ]; then
-    echo "$what enviado como normal (sin sonido), no urgente: ya hubo 3 urgentes en la última hora en este proyecto. No insistas."
+    echo "$what enviado como normal (sin sonido), no urgente: ya hubo 3 urgentes en la última hora en este proyecto (o 5 en el servidor). No insistas."
   elif [ "$level" = urgent ]; then
     echo "$what enviado como urgente: sonará en los dispositivos del usuario."
   elif [ "$kind" = show ]; then
@@ -310,7 +367,7 @@ EOF
 }
 
 notify() {
-  text=""; title=""; level=normal; compare=""
+  text=""; title=""; level=normal; compare=""; top=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --urgent|-u) level=urgent; shift ;;
@@ -321,7 +378,7 @@ notify() {
       *) [ -z "$text" ] || die "solo se admite un texto (entrecomíllalo)"; text=$(clean "$1" 300); shift ;;
     esac
   done
-  [ -n "$(printf '\''%s'\'' "$text" | tr -d '\'' '\'')" ] || die "falta el texto del aviso"
+  [ -n "$text" ] || die "falta el texto del aviso"
   post notice "$level" "$title" "$text"
 }
 
@@ -331,23 +388,84 @@ ext_of() {
   case "$b" in *.*) printf '\''%s'\'' "${b##*.}" | tr '\''A-Z'\'' '\''a-z'\'' ;; esac
 }
 
-# ¿Se puede enseñar? Archivo normal, legible, de una extensión conocida y ≤ 20 MB.
-check_file() {
-  [ -f "$1" ] && [ -r "$1" ] || die "no existe o no se puede leer: $1"
-  [ ! -L "$1" ] || die "no se admiten enlaces simbólicos: $1"
-  case "$(cd "$(dirname "$1")" 2>/dev/null && pwd -P)/" in
-    */.ssh/*|*/.gnupg/*|*/.aws/*|*/.config/argos/*|*/.claude/*) die "esa carpeta es privada: $1" ;;
+# Primeros bytes en hexadecimal (sin espacios).
+magic() { od -An -N12 -tx1 "$1" 2>/dev/null | tr -d '\'' \n'\''; }
+
+# ¿El contenido de $1 cuadra con la extensión $2? (imágenes, pdf y vídeo por sus primeros
+# bytes; texto, sin bytes NUL).
+content_ok() {
+  m=$(magic "$1")
+  case "$2" in
+    png) case "$m" in 89504e470d0a1a0a*) return 0 ;; esac ;;
+    jpg|jpeg) case "$m" in ffd8ff*) return 0 ;; esac ;;
+    gif) case "$m" in 474946383761*|474946383961*) return 0 ;; esac ;;
+    webp) case "$m" in 52494646????????57454250) return 0 ;; esac ;;
+    heic|mov|mp4) case "$m" in ????????66747970*) return 0 ;; esac ;;
+    tiff) case "$m" in 49492a00*|4d4d002a*) return 0 ;; esac ;;
+    bmp) case "$m" in 424d*) return 0 ;; esac ;;
+    pdf) case "$m" in 255044462d*) return 0 ;; esac ;;
+    txt|md|log|csv|json)
+      [ "$(tr -d '\''\000'\'' < "$1" | wc -c | tr -d '\'' '\'')" = "$(wc -c < "$1" | tr -d '\'' '\'')" ] && return 0 ;;
   esac
-  e=$(ext_of "$1")
+  return 1
+}
+
+# ¿Se puede enseñar $1? Solo archivos del proyecto (raíz git) o de la carpeta actual,
+# sin enlaces simbólicos en ningún punto del camino, de un tipo conocido y ≤ 20 MB.
+check_file() {
+  f=$1
+  case "$f" in /*) ;; *) f="$(pwd -P)/$f" ;; esac
+  dir=$(dirname "$f"); name=$(basename "$f")
+  [ -f "$f" ] && [ -r "$f" ] || die "no existe o no se puede leer: $1"
+  [ ! -L "$f" ] || die "no se admiten enlaces simbólicos: $1"
+  real=$(cd "$dir" 2>/dev/null && pwd -P) || die "no existe o no se puede leer: $1"
+  logical=$(cd "$dir" 2>/dev/null && pwd -L)
+  # Un enlace simbólico en cualquier carpeta del camino hace distintas ambas rutas.
+  [ "$real" = "$logical" ] || die "no se admiten enlaces simbólicos en la ruta: $1"
+  inside=""
+  for root in "$top" "$(pwd -P)"; do
+    [ -n "$root" ] || continue
+    case "$real/" in "$root"/*) inside=1 ;; esac
+  done
+  [ -n "$inside" ] || die "solo archivos del proyecto o de la carpeta actual: $1"
+  case "$real/" in */.git/*|*/.ssh/*|*/.gnupg/*|*/.aws/*|*/.config/argos/*|*/.claude/*) die "esa carpeta es privada: $1" ;; esac
+  e=$(ext_of "$name")
   case "$e" in
     png|jpg|jpeg|gif|webp|heic|tiff|bmp) ;;
-    pdf|txt|md|log|csv|json|html|svg|mov|mp4)
+    pdf|txt|md|log|csv|json|mov|mp4)
       [ -z "$2" ] || die "--compare solo admite imágenes: $1" ;;
-    *) die "tipo no admitido: $1 (imágenes, pdf, txt, md, log, csv, json, html, svg, mov o mp4)" ;;
+    *) die "tipo no admitido: $1 (imágenes, pdf, txt, md, log, csv, json, mov o mp4)" ;;
   esac
-  s=$(wc -c < "$1" | tr -d '\'' '\'')
+  s=$(wc -c < "$f" | tr -d '\'' '\'')
   num "$s" || die "no se pudo medir: $1" 1
   [ "$s" -le 20971520 ] || die "demasiado grande (más de 20 MB): $1"
+  content_ok "$f" "$e" || die "el contenido no es un .$e válido: $1"
+}
+
+# Copia los archivos de $files a $nbase/$id.d/ (una sola apertura cada uno, con tope) y
+# vuelve a validar sobre la copia. Tope global: 200 MB entre todos los avisos.
+copy_files() {
+  cap=209715200
+  lim=${ARGOS_NOTIFY_MAX_BYTES:-$cap}; num "$lim" && [ "$lim" -lt "$cap" ] && cap=$lim
+  used=$(du -sk "$nbase" 2>/dev/null | cut -f 1 | tr -dc '\''0-9'\''); num "$used" || used=0
+  used=$((used * 1024))
+  mkdir "$nbase/$id.d" || { echo "argos show: no se pudo guardar el archivo" >&2; return 1; }
+  i=0
+  while IFS= read -r src; do
+    [ -n "$src" ] || continue
+    case "$src" in /*) ;; *) src="$(pwd -P)/$src" ;; esac
+    i=$((i + 1)); ext=$(ext_of "$src"); dst="$nbase/$id.d/$i.$ext"
+    head -c 20971521 < "$src" > "$dst" 2>/dev/null || { echo "argos show: no se pudo copiar $src" >&2; return 1; }
+    s=$(wc -c < "$dst" | tr -d '\'' '\'')
+    { num "$s" && [ "$s" -le 20971520 ]; } || { echo "argos show: el archivo cambió mientras se copiaba: $src" >&2; return 1; }
+    content_ok "$dst" "$ext" || { echo "argos show: el contenido no es un .$ext válido: $src" >&2; return 1; }
+    used=$((used + s))
+    [ "$used" -le "$cap" ] || { echo "argos show: ya hay demasiados archivos en Argos (200 MB entre todos); espera a que el usuario los vea o caduquen (7 días)." >&2; return 1; }
+    att="${att}file=$i.$ext$tab$s$tab$(clean "${src##*/}" 120)$nl"
+  done <<EOF
+$files
+EOF
+  return 0
 }
 
 show() {
@@ -368,10 +486,11 @@ show() {
   [ "$n" -ge 1 ] || die "falta el archivo"
   [ "$(printf '\''%s\n'\'' "$files" | wc -l | tr -d '\'' '\'')" = "$n" ] || die "nombre de archivo no válido"
   case "$files" in *"$tab"*) die "nombre de archivo no válido" ;; esac
+  project_key
   while IFS= read -r p; do check_file "$p" "$compare"; done <<EOF
 $files
 EOF
-  if [ -z "$(printf '\''%s'\'' "$text" | tr -d '\'' '\'')" ]; then
+  if [ -z "$text" ]; then
     first=$(printf '\''%s\n'\'' "$files" | head -n 1); last=$(printf '\''%s\n'\'' "$files" | tail -n 1)
     if [ -n "$compare" ]; then text="Antes y después: $(clean "${first##*/}" 100) → $(clean "${last##*/}" 100)"
     else text=$(clean "${first##*/}" 300); fi
@@ -391,7 +510,7 @@ case "$1" in
     ask "$@" ;;
   notify) shift; notify "$@" ;;
   show) shift; show "$@" ;;
-  version|--version) echo "argos-cli v1" ;;
+  version|--version) echo "argos-cli v2" ;;
   *)
     echo "Uso: argos ask \"PREGUNTA\" --option A --option B --default B [--timeout 30m] [--context TEXTO]" >&2
     echo "     argos ask --wait ID" >&2
@@ -402,7 +521,8 @@ case "$1" in
 esac
 ARGOS_CLI_SCRIPT
 chmod 755 "$b.tmp.$$" && mv -f "$b.tmp.$$" "$b" || { rm -f "$b.tmp.$$"; exit 1; }
-[ -d "$HOME/.claude" ] || exit 0
+fi
+[ "$ns" = 1 ] || exit 0
 mkdir -p "$s" || exit 1
 cat > "$s/SKILL.md.tmp.$$" <<'\''ARGOS_CLI_SKILL'\''
 ---
@@ -410,7 +530,7 @@ name: argos-preguntar
 description: Preguntar al usuario a través de la app Argos (Mac, iPhone/iPad) con opciones y un plazo y esperar su respuesta en vez de pararse, avisarle de algo importante o enseñarle un archivo o un antes/después de una captura. Úsala ante una decisión destructiva o ambigua que no puedas resolver tú (borrar o migrar datos, sobrescribir trabajo, elegir entre caminos con consecuencias distintas), sobre todo en encargos, tareas programadas y agentes sin supervisión; y para avisar al terminar un trabajo largo, un deploy o al descubrir algo grave, o para enseñarle una captura, un gráfico o un informe.
 ---
 
-<!-- argos-cli v1 — instalado por la app Argos; se reinstala solo. -->
+<!-- argos-cli v2 — instalado por la app Argos; se reinstala solo. -->
 
 # Preguntar al usuario con Argos
 
@@ -465,8 +585,21 @@ pregunta como siempre.
   - `4`: aún sin respuesta tras unos 9 minutos; stdout trae `ARGOS_ASK_PENDING <id>`.
     Vuelve a esperar enseguida con `~/.config/argos/bin/argos ask --wait <id>` (también
     con `timeout: 600000`) hasta que salga con 0 o 3. No hagas otra pregunta igual.
+  - `5`: tope de preguntas (3 pendientes y 10 por hora por proyecto; 6 y 20 en el
+    servidor): no se envió y stdout trae tu `--default`. Sigue con ella, no insistas y
+    déjalo anotado en tu resumen.
   - `2`: la orden estaba mal escrita (mira el mensaje); corrígela y repítela.
 - Mientras esperas no hagas nada de lo que dependa la respuesta.
+- Si te avisa de que ninguna app Argos ha mirado el servidor hace rato, el usuario quizá
+  no la vea pronto: plazo largo y opción por defecto segura.
+
+## Lo que `argos ask` NO es
+
+`argos ask` sirve para **preguntar**, no es una barrera de seguridad. Cualquier proceso
+de este usuario en el servidor puede escribir una respuesta (Argos avisa al usuario de
+las que no salieron de la app, pero no puede impedirlas). No lo uses para «autorizar»
+algo destructivo o irreversible que no harías sin un permiso real del usuario: en ese
+caso no lo hagas y déjalo anotado para cuando vuelva.
 
 # Avisar al usuario
 
@@ -501,18 +634,22 @@ imágenes para compararlas (antes y después, con un deslizador):
 ~/.config/argos/bin/argos show --compare antes.png despues.png --note "Cabecera nueva"
 ```
 
-- Admite imágenes (png, jpg, gif, webp, heic…), pdf, txt, md, log, csv, json, html, svg,
-  mov y mp4, de hasta 20 MB; `--compare` solo imágenes. Nada de enlaces simbólicos ni de
-  carpetas privadas (`~/.ssh`, `~/.claude`…).
+- Admite imágenes (png, jpg, gif, webp, heic…), pdf, txt, md, log, csv, json, mov y mp4,
+  de hasta 20 MB (y 200 MB entre todos los que haya pendientes); `--compare` solo
+  imágenes. Solo archivos del proyecto (raíz git) o de la carpeta actual, sin enlaces
+  simbólicos en el camino ni carpetas privadas (`.git`, `~/.ssh`, `~/.claude`…), y el
+  contenido tiene que ser de su tipo. Guarda las capturas dentro del proyecto (p. ej. en
+  una carpeta ignorada por git), no en `/tmp`.
 - Úsalo cuando ver el resultado le ahorre tiempo: una captura de la web tras un cambio
   visual, un gráfico, un informe. No para archivos que pueda abrir él mismo en el proyecto.
 - Cuenta en el mismo tope que `argos notify`.
 
 ## El tope
 
-Hay un tope por proyecto que pone el servidor: **3 urgentes por hora** (los siguientes
-llegan como normales) y **20 avisos al día** (los siguientes se agrupan en uno solo,
-«N avisos más»). La orden te dice qué pasó («enviado como urgente», «enviado como
+Hay un tope que pone el servidor: por proyecto, **3 urgentes por hora** (los siguientes
+llegan como normales) y **20 avisos en 24 h** (los siguientes se agrupan en uno solo,
+«N avisos más»); y en todo el servidor, 5 urgentes por hora y 40 avisos en 24 h, aunque
+cambies de carpeta. La orden te dice qué pasó («enviado como urgente», «enviado como
 normal…», «se agrupó…»): si te rebajó o agrupó, **no insistas** ni lo repitas.
 ARGOS_CLI_SKILL
 mv -f "$s/SKILL.md.tmp.$$" "$s/SKILL.md" || { rm -f "$s/SKILL.md.tmp.$$"; exit 1; }

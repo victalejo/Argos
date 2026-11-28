@@ -15,7 +15,12 @@ struct ClaudeShowFile: Identifiable, Sendable {
     let data: Data
     /// Nombre con su extensión (Vista Rápida decide el tipo por ella).
     let displayName: String
-    let isImage: Bool
+    let kind: ClaudeShowValidator.Kind
+
+    var isImage: Bool { kind == .image }
+
+    /// Texto (txt, md, log, csv, json): se enseña como texto, no con Vista Rápida.
+    var text: String? { kind == .text ? String(decoding: data, as: UTF8.self) : nil }
 }
 
 struct ClaudeShowError: LocalizedError {
@@ -37,9 +42,15 @@ extension SessionsViewModel {
             guard !content.isTruncated else {
                 throw ClaudeShowError(detail: String(localized: "es demasiado grande."))
             }
+            // El servidor no es de fiar: el contenido tiene que ser de su tipo.
+            if let problem = ClaudeShowValidator.problem(content.data, fileExtension: attachment.fileExtension) {
+                throw ClaudeShowError(detail: problem)
+            }
+            guard let kind = ClaudeShowValidator.kind(ofExtension: attachment.fileExtension) else {
+                throw ClaudeShowError(detail: String(localized: "tipo no admitido."))
+            }
             files.append(ClaudeShowFile(
-                id: attachment.name, data: content.data,
-                displayName: Self.displayName(attachment), isImage: attachment.isImage
+                id: attachment.name, data: content.data, displayName: Self.displayName(attachment), kind: kind
             ))
         }
         return files

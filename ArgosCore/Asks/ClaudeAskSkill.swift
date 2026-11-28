@@ -72,8 +72,21 @@ enum ClaudeAskSkill {
       - `4`: aún sin respuesta tras unos 9 minutos; stdout trae `ARGOS_ASK_PENDING <id>`.
         Vuelve a esperar enseguida con `~/.config/argos/bin/argos ask --wait <id>` (también
         con `timeout: 600000`) hasta que salga con 0 o 3. No hagas otra pregunta igual.
+      - `5`: tope de preguntas (3 pendientes y 10 por hora por proyecto; 6 y 20 en el
+        servidor): no se envió y stdout trae tu `--default`. Sigue con ella, no insistas y
+        déjalo anotado en tu resumen.
       - `2`: la orden estaba mal escrita (mira el mensaje); corrígela y repítela.
     - Mientras esperas no hagas nada de lo que dependa la respuesta.
+    - Si te avisa de que ninguna app Argos ha mirado el servidor hace rato, el usuario quizá
+      no la vea pronto: plazo largo y opción por defecto segura.
+
+    ## Lo que `argos ask` NO es
+
+    `argos ask` sirve para **preguntar**, no es una barrera de seguridad. Cualquier proceso
+    de este usuario en el servidor puede escribir una respuesta (Argos avisa al usuario de
+    las que no salieron de la app, pero no puede impedirlas). No lo uses para «autorizar»
+    algo destructivo o irreversible que no harías sin un permiso real del usuario: en ese
+    caso no lo hagas y déjalo anotado para cuando vuelva.
 
     # Avisar al usuario
 
@@ -108,18 +121,22 @@ enum ClaudeAskSkill {
     ~/.config/argos/bin/argos show --compare antes.png despues.png --note "Cabecera nueva"
     ```
 
-    - Admite imágenes (png, jpg, gif, webp, heic…), pdf, txt, md, log, csv, json, html, svg,
-      mov y mp4, de hasta 20 MB; `--compare` solo imágenes. Nada de enlaces simbólicos ni de
-      carpetas privadas (`~/.ssh`, `~/.claude`…).
+    - Admite imágenes (png, jpg, gif, webp, heic…), pdf, txt, md, log, csv, json, mov y mp4,
+      de hasta 20 MB (y 200 MB entre todos los que haya pendientes); `--compare` solo
+      imágenes. Solo archivos del proyecto (raíz git) o de la carpeta actual, sin enlaces
+      simbólicos en el camino ni carpetas privadas (`.git`, `~/.ssh`, `~/.claude`…), y el
+      contenido tiene que ser de su tipo. Guarda las capturas dentro del proyecto (p. ej. en
+      una carpeta ignorada por git), no en `/tmp`.
     - Úsalo cuando ver el resultado le ahorre tiempo: una captura de la web tras un cambio
       visual, un gráfico, un informe. No para archivos que pueda abrir él mismo en el proyecto.
     - Cuenta en el mismo tope que `argos notify`.
 
     ## El tope
 
-    Hay un tope por proyecto que pone el servidor: **3 urgentes por hora** (los siguientes
-    llegan como normales) y **20 avisos al día** (los siguientes se agrupan en uno solo,
-    «N avisos más»). La orden te dice qué pasó («enviado como urgente», «enviado como
+    Hay un tope que pone el servidor: por proyecto, **3 urgentes por hora** (los siguientes
+    llegan como normales) y **20 avisos en 24 h** (los siguientes se agrupan en uno solo,
+    «N avisos más»); y en todo el servidor, 5 urgentes por hora y 40 avisos en 24 h, aunque
+    cambies de carpeta. La orden te dice qué pasó («enviado como urgente», «enviado como
     normal…», «se agrupó…»): si te rebajó o agrupó, **no insistas** ni lo repitas.
 
     """

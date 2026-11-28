@@ -60,6 +60,7 @@ extension SessionsViewModel {
         guard !Task.isCancelled else { return ClaudeRound() }
         var round = ClaudeRound()
         round.newAsks = output.asks.map { absorbAsks($0) } ?? []
+        if let answered = output.answeredAsks { absorbAnswered(answered) }
         round.newNotes = output.notes.map { absorbNotes($0) } ?? []
         if let claude = output.claude { round.transitions = await absorbClaudeActivity(claude) }
         return round
@@ -68,10 +69,15 @@ extension SessionsViewModel {
     /// Responde la pregunta `id` con `text` (una opción o texto libre). Pase lo que pase (entregada,
     /// ya respondida, vencida, borrada), deja de mostrarse aquí.
     func answerAsk(id: String, text: String, device: String = PortForwardDevice.name) async throws -> ClaudeAskAnswerOutcome {
-        guard let command = ClaudeAskCommands.answerCommand(id: id, text: text, device: device) else {
+        guard let command = ClaudeAskCommands.answerCommand(
+            id: id, text: text, deviceID: PortForwardDevice.id, deviceName: device
+        ) else {
             throw ClaudeAskAnswerError(detail: String(localized: "la respuesta está vacía."))
         }
         await service.resetConnectionHealth()   // acción del usuario: reintenta ya
+        // Se apunta ANTES de escribir: si la respuesta llega pero la confirmación no, no se
+        // tomará por falsa.
+        ClaudeAskSentLedger.record(id)
         let output = try await service.runAgentScript(command)
         guard let outcome = ClaudeAskAnswerOutcome.parse(output) else {
             throw ClaudeAskAnswerError(detail: String(localized: "el servidor no confirmó la respuesta."))
@@ -79,6 +85,20 @@ extension SessionsViewModel {
         forgetAsk(id)
         Log.ssh.notice("Pregunta de Claude respondida: \(outcome.rawValue, privacy: .public)")
         return outcome
+    }
+
+    /// Respuestas de las últimas 24 h: guarda las que no salieron de Argos.
+    func absorbAnswered(_ records: [ClaudeAskAnswerRecord]) {
+        let sent = ClaudeAskSentLedger.ids()
+        let suspicious = records.filter {
+            !dismissedSuspiciousIDs.contains($0.id) && $0.isSuspicious(thisDevice: PortForwardDevice.id, sentByThisDevice: sent)
+        }
+        if suspicious != suspiciousAnswers { suspiciousAnswers = suspicious }
+    }
+
+    func dismissSuspicious(_ id: String) {
+        dismissedSuspiciousIDs.insert(id)
+        suspiciousAnswers.removeAll { $0.id == id }
     }
 
     /// Deja de mostrarla (respondida o descartada aquí).

@@ -47,6 +47,7 @@ extension SessionsViewModel {
         let limitAlerts = output.limitsChecked ? absorbLimits(output.limits) : []
         let budgetAlerts = output.budgetBlocks.map { absorbBudgetBlocks($0) } ?? []
         let newAsks = output.asks.map { absorbAsks($0) } ?? []
+        if let answered = output.answeredAsks { absorbAnswered(answered) }
         let newNotes = output.notes.map { absorbNotes($0) } ?? []
         var transitions: [ClaudeTransition] = []
         if let claude = output.claude { transitions = await absorbClaudeActivity(claude) }

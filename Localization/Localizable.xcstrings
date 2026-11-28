@@ -3905,18 +3905,18 @@
         }
       }
     },
-    "Alguna de las dos no es una imagen válida." : {
+    "Alguna de las dos no es una imagen válida o es demasiado grande." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One of them isn’t a valid image."
+            "value" : "One of them isn’t a valid image or is too large."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alguna de las dos no es una imagen válida."
+            "value" : "Alguna de las dos no es una imagen válida o es demasiado grande."
           }
         }
       }
@@ -7217,6 +7217,22 @@
         }
       }
     },
+    "Claude pregunta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude asks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude pregunta"
+          }
+        }
+      }
+    },
     "Claude quiere abrir un puerto" : {
       "localizations" : {
         "en" : {
@@ -7277,6 +7293,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude quiere usar %@"
+          }
+        }
+      }
+    },
+    "Claude recibió «%@» a «%@», y no la envió Argos: revisa qué hizo después." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude received “%1$@” to “%2$@”, and Argos didn’t send it: check what it did next."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude recibió «%1$@» a «%2$@», y no la envió Argos: revisa qué hizo después."
           }
         }
       }
@@ -7485,6 +7517,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude trabajando"
+          }
+        }
+      }
+    },
+    "Claude · aviso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude · notice"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude · aviso"
+          }
+        }
+      }
+    },
+    "Claude · aviso urgente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude · urgent notice"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude · aviso urgente"
           }
         }
       }
@@ -13513,6 +13577,22 @@
         }
       }
     },
+    "En %@, Claude: «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@, Claude: “%2$@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %1$@, Claude: «%2$@»"
+          }
+        }
+      }
+    },
     "En 7 días cada punto es un tramo de 10 min: memoria con su peor valor, CPU media y picos de carga y de Claude." : {
       "localizations" : {
         "en" : {
@@ -14069,6 +14149,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encendido %@ · cada 3 s"
+          }
+        }
+      }
+    },
+    "Entendido" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got It"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entendido"
           }
         }
       }
@@ -27722,6 +27818,22 @@
         }
       }
     },
+    "Respuesta no hecha desde Argos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer not made from Argos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta no hecha desde Argos"
+          }
+        }
+      }
+    },
     "Restablecer (%@)" : {
       "localizations" : {
         "en" : {
@@ -33767,6 +33879,38 @@
         }
       }
     },
+    "el PDF no se puede abrir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the PDF can’t be opened."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el PDF no se puede abrir."
+          }
+        }
+      }
+    },
+    "el PDF tiene demasiadas páginas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the PDF has too many pages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el PDF tiene demasiadas páginas."
+          }
+        }
+      }
+    },
     "el agente no respondió." : {
       "localizations" : {
         "en" : {
@@ -33779,6 +33923,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "el agente no respondió."
+          }
+        }
+      }
+    },
+    "el contenido no corresponde a su tipo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the content doesn’t match its type."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el contenido no corresponde a su tipo."
           }
         }
       }
@@ -35115,6 +35275,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "timeout, cksum, base64, find -printf, mkfifo, nohup y awk disponibles."
+          }
+        }
+      }
+    },
+    "tipo no admitido." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unsupported type."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tipo no admitido."
           }
         }
       }

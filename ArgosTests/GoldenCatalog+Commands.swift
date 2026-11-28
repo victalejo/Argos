@@ -71,7 +71,7 @@ extension GoldenCatalog {
             "ports-dismiss": PortForwardServerFiles.dismissRequestCommand(port: 5173),
             "ask-install": ClaudeAskCLI.installCommand,
             "ask-poll": ClaudeAskCommands.pollCommand,
-            "ask-answer": ClaudeAskCommands.answerCommand(id: "1700000000-0a1b2c3d", text: "Migra'; rm", device: "Mac de O'Brien") ?? "",
+            "ask-answer": ClaudeAskCommands.answerCommand(id: "1700000000-0a1b2c3d", text: "Migra'; rm", deviceID: "DEV-1", deviceName: "Mac de O'Brien") ?? "",
             "note-poll": ClaudeNoteCommands.pollCommand,
             "note-read": ClaudeNoteCommands.markReadCommand(ids: ["1700000000-0a1b2c3d", "1700000001-ffffffff"]) ?? "",
         ]

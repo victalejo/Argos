@@ -118,6 +118,8 @@ struct AttentionItem: Identifiable, Equatable, Hashable, Sendable {
     /// El aviso, si es de Claude (`.claudeNotice`/`.claudeUrgentNotice`): abrirlo o
     /// marcarlo lo da por leído en el servidor.
     var note: ClaudeNote? = nil
+    /// Respuesta a una pregunta de Claude que no salió de Argos (abrirla la da por vista).
+    var forgedAnswer: ClaudeAskAnswerRecord? = nil
 
     var needsResponse: Bool { kind.needsResponse }
 

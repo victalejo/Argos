@@ -5,5 +5,5 @@ held() { if [ "$(sed -n 's/^by=//p' "$d/answer" | head -n 1)" = timeout ]; then 
 e=$(sed -n 's/^expires=//p' "$d/meta" | head -n 1); case "$e" in ''|*[!0-9]*) e=0 ;; esac
 [ "$(date +%s)" -lt "$e" ] || { echo ARGOS_ASK_EXPIRED; exit 0; }
 t="$d/answer.app.$$"
-{ printf 'v=1\nby=user\nat=%s\n' "$(date +%s)"; printf '%s' 'ZGV2aWNlPU1hYyBkZSBPJ0JyaWVuCnRleHQ9TWlncmEnOyBybQo=' | base64 -d; } > "$t" || { rm -f "$t"; exit 1; }
+{ printf 'v=1\nby=user\nat=%s\n' "$(date +%s)"; printf '%s' 'dmlhPWFyZ29zLWFwcApkZXZpY2U9REVWLTEKZGV2aWNlX25hbWU9TWFjIGRlIE8nQnJpZW4KdGV4dD1NaWdyYSc7IHJtCg==' | base64 -d; } > "$t" || { rm -f "$t"; exit 1; }
 if ln "$t" "$d/answer" 2>/dev/null; then rm -f "$t"; echo ARGOS_ASK_OK; else rm -f "$t"; held; fi

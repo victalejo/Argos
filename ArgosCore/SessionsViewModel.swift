@@ -200,6 +200,10 @@ final class SessionsViewModel {
     var handledAskIDs: Set<String> = []
     /// Ya avisadas (notificación) en esta conexión.
     var notifiedAskIDs: Set<String> = []
+    /// Respuestas que no salieron de Argos (ver `ClaudeAskAnswerRecord.isSuspicious`).
+    var suspiciousAnswers: [ClaudeAskAnswerRecord] = []
+    /// Las ya vistas o descartadas aquí.
+    var dismissedSuspiciousIDs: Set<String> = []
     /// Avisos de `argos notify` sin leer en este servidor (del último sondeo).
     var unreadNotes: [ClaudeNote] = []
     /// Marcados como leídos desde aquí (hasta que el sondeo deje de traerlos).

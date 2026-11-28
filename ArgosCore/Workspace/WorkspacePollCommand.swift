@@ -83,6 +83,8 @@ struct WorkspacePollOutput: Equatable, Sendable {
     var budgetBlocks: [ClaudeBudgetBlock]?
     /// Preguntas de Claude con alguien esperando (`nil`: no llegó completa).
     var asks: [ClaudeAsk]?
+    /// Respuestas de las últimas 24 h (para avisar de las que no salieron de Argos).
+    var answeredAsks: [ClaudeAskAnswerRecord]?
     /// Avisos de Claude sin leer (`nil`: no llegó completa).
     var notes: [ClaudeNote]?
 
@@ -183,6 +185,7 @@ enum WorkspacePollCommand {
         }
         if requested.contains(.asks), let lines = sections[.asks] {
             result.asks = ClaudeAskCommands.parse(lines)
+            result.answeredAsks = ClaudeAskCommands.parseAnswered(lines)
         }
         if requested.contains(.notices), let lines = sections[.notices] {
             result.notes = ClaudeNoteCommands.parse(lines)

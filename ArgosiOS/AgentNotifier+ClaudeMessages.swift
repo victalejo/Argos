@@ -22,9 +22,14 @@ extension AgentNotifier {
 
     /// Avisa de las preguntas y los avisos nuevos de una vuelta del sondeo.
     func postClaudeMessages(_ round: SessionsViewModel.ClaudeRound, server: Server, projects: [Project]) {
+        guard !round.newAsks.isEmpty || !round.newNotes.isEmpty else { return }
+        defer { ClaudeNoteLimiterStore.save(noteLimiter) }
         for ask in round.newAsks {
+            // Solo la primera de una ráfaga suena (y lo ya avisado no se repite al relanzar).
+            let delivery = noteLimiter.admit(ask, serverID: server.id)
+            guard delivery != .none else { continue }
             let place = ClaudeAskPlace.resolve(ask, serverID: server.id, projects: projects)
-            postQuestion(ask, server: server, place: place.title)
+            postQuestion(ask, server: server, place: place.title, urgent: delivery == .urgent)
         }
         for note in round.newNotes {
             // Tope también en la app (además del del servidor).
@@ -35,7 +40,7 @@ extension AgentNotifier {
         }
     }
 
-    private func postQuestion(_ ask: ClaudeAsk, server: Server, place: String) {
+    private func postQuestion(_ ask: ClaudeAsk, server: Server, place: String, urgent: Bool) {
         let content = ClaudeAskNotice.content(
             ask, serverID: server.id, serverName: server.name, place: place, locked: isAppLockEnabled
         )
@@ -44,8 +49,8 @@ extension AgentNotifier {
         notification.title = content.title
         notification.subtitle = content.subtitle
         notification.body = content.body
-        notification.sound = .default
-        notification.interruptionLevel = .timeSensitive
+        notification.sound = urgent ? .default : nil
+        notification.interruptionLevel = urgent ? .timeSensitive : .passive
         notification.threadIdentifier = "ask-\(server.id.uuidString)"
         notification.categoryIdentifier = content.categoryID ?? ""
         var info = NotificationRoute(serverID: server.id).userInfo

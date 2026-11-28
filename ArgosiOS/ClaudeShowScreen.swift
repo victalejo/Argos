@@ -61,6 +61,8 @@ struct ClaudeShowScreen: View {
                 }
                 .padding()
             }
+        } else if let file = files.first, let text = file.text {
+            ScrollView { Text(text).font(.footnote.monospaced()).textSelection(.enabled).padding() }
         } else if let file = files.first {
             QuickLookPreview(data: file.data, name: file.displayName)
         }

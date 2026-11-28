@@ -15,9 +15,13 @@ struct ClaudeMessagesSection: View {
     @Environment(ServerHub.self) private var hub
 
     var body: some View {
-        if !viewModel.pendingAsks.isEmpty || !viewModel.unreadNotes.isEmpty || hub.askOutcomeMessage != nil {
+        if !viewModel.pendingAsks.isEmpty || !viewModel.unreadNotes.isEmpty || !viewModel.suspiciousAnswers.isEmpty
+            || hub.askOutcomeMessage != nil {
             Section {
                 outcome
+                ForEach(viewModel.suspiciousAnswers, id: \.id) { (record: ClaudeAskAnswerRecord) in
+                    forged(record)
+                }
                 ForEach(viewModel.pendingAsks) { (ask: ClaudeAsk) in
                     ClaudeQuestionCard(server: server, viewModel: viewModel, ask: ask)
                 }
@@ -27,6 +31,17 @@ struct ClaudeMessagesSection: View {
             } header: {
                 Text("Te necesita")
             }
+        }
+    }
+
+    private func forged(_ record: ClaudeAskAnswerRecord) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label("Respuesta no hecha desde Argos", systemImage: "exclamationmark.shield")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.red)
+            Text("Claude recibió «\(record.text)» a «\(record.question)», y no la envió Argos: revisa qué hizo después.")
+                .font(.footnote)
+            Button("Entendido") { viewModel.dismissSuspicious(record.id) }
+                .font(.footnote).buttonStyle(.borderless)
         }
     }
 

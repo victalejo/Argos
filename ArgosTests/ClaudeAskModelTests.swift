@@ -128,9 +128,9 @@ struct ClaudeAskModelTests {
 
     @Test("Responder: comando seguro y salida")
     func answerCommand() throws {
-        #expect(ClaudeAskCommands.answerCommand(id: "../x", text: "a", device: "d") == nil)
-        #expect(ClaudeAskCommands.answerCommand(id: "1-0a1b2c3d", text: " \n ", device: "d") == nil)
-        let command = try #require(ClaudeAskCommands.answerCommand(id: "1-0a1b2c3d", text: "'; rm -rf ~", device: "d"))
+        #expect(ClaudeAskCommands.answerCommand(id: "../x", text: "a", deviceID: "D", deviceName: "d") == nil)
+        #expect(ClaudeAskCommands.answerCommand(id: "1-0a1b2c3d", text: " \n ", deviceID: "D", deviceName: "d") == nil)
+        let command = try #require(ClaudeAskCommands.answerCommand(id: "1-0a1b2c3d", text: "'; rm -rf ~", deviceID: "D", deviceName: "d"))
         #expect(!command.contains("rm -rf"))
         #expect(ClaudeAskAnswerOutcome.parse("ruido\nARGOS_ASK_EXPIRED\n") == .expired)
         #expect(ClaudeAskAnswerOutcome.parse("nada") == nil)

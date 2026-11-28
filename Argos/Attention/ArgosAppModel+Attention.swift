@@ -43,7 +43,8 @@ extension ArgosAppModel {
             reviews: attentionReviewInputs,
             budgets: attentionBudgetInputs,
             questions: attentionQuestionInputs,
-            notes: attentionNoteInputs
+            notes: attentionNoteInputs,
+            forgedAnswers: attentionForgedInputs
         )
     }
 
@@ -67,6 +68,7 @@ extension ArgosAppModel {
         lastAttentionID = item.id
         attentionInbox.resolve(id: item.id)
         if let note = item.note { markNoteRead(note, serverID: item.serverID) }
+        if let forged = item.forgedAnswer { vms[item.serverID]?.dismissSuspicious(forged.id) }
         showMainWindow()
         if let note = item.note, note.isShow {
             claudeShowRequest = ClaudeShowRequest(serverID: item.serverID, note: note)

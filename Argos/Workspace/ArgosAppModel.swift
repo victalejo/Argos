@@ -81,7 +81,7 @@ final class ArgosAppModel {
     /// Archivo que Claude quiere enseñar (`argos show`), en una hoja de la ventana.
     var claudeShowRequest: ClaudeShowRequest?
     /// Tope de notificaciones de avisos en la app (además del del servidor).
-    @ObservationIgnored var noteLimiter = ClaudeNoteLimiter()
+    @ObservationIgnored var noteLimiter = ClaudeNoteLimiterStore.load()
 
     @ObservationIgnored let secrets: any ServerSecretStoring
     @ObservationIgnored private let makeService: @MainActor (Server) -> any SSHServicing
