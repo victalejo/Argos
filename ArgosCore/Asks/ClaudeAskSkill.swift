@@ -14,7 +14,7 @@ enum ClaudeAskSkill {
     static let content = """
     ---
     name: argos-preguntar
-    description: Preguntar al usuario a través de la app Argos (Mac, iPhone/iPad) con opciones y un plazo y esperar su respuesta en vez de pararse, avisarle de algo importante o enseñarle un archivo o un antes/después de una captura. Úsala ante una decisión destructiva o ambigua que no puedas resolver tú (borrar o migrar datos, sobrescribir trabajo, elegir entre caminos con consecuencias distintas), sobre todo en encargos, tareas programadas y agentes sin supervisión; y para avisar al terminar un trabajo largo, un deploy o al descubrir algo grave, o para enseñarle una captura, un gráfico o un informe.
+    description: Preguntar al usuario a través de la app Argos (Mac, iPhone/iPad) con opciones y un plazo y esperar su respuesta en vez de pararse, avisarle de algo importante o enseñarle un archivo o un antes/después de una captura. Úsala ante una decisión destructiva o ambigua que no puedas resolver tú (borrar o migrar datos, sobrescribir trabajo, elegir entre caminos con consecuencias distintas), sobre todo en encargos, tareas programadas y agentes sin supervisión; y para avisar al terminar un trabajo largo, un deploy o al descubrir algo grave, para enseñarle una captura, un gráfico o un informe, o para consultar su uso de Claude, si está mirando o cuánta memoria queda (argos status).
     ---
 
     <!-- \(ClaudeAskCLI.toolVersion) — instalado por la app Argos; se reinstala solo. -->
@@ -114,6 +114,30 @@ enum ClaudeAskSkill {
     - Úsalo cuando ver el resultado le ahorre tiempo: una captura de la web tras un cambio
       visual, un gráfico, un informe. No para archivos que pueda abrir él mismo en el proyecto.
     - Cuenta en el mismo tope que `argos notify`.
+
+    # Consultar el estado: `argos status`
+
+    Consulta rápida (menos de 2 s, solo lectura) para decidir cómo seguir:
+
+    ```sh
+    ~/.config/argos/bin/argos status            # todo, en texto breve
+    ~/.config/argos/bin/argos status uso        # uso de Claude (5 h y semanal) y presupuesto
+    ~/.config/argos/bin/argos status mirando    # ¿está el usuario delante?
+    ~/.config/argos/bin/argos status memoria --necesito 2G
+    ~/.config/argos/bin/argos status --json     # lo mismo en JSON estable
+    ```
+
+    - **Uso**: antes de empezar algo largo (una refactorización grande, muchos subagentes).
+      Si va alto («vas al 90 %»), elige un plan corto o déjalo para después del reinicio; si
+      el presupuesto del proyecto está agotado, no empieces trabajo largo. «Sin lectura
+      reciente» quiere decir que el dato puede ser viejo.
+    - **Mirando**: antes de un `argos ask`. `mirando` = está delante ahora (pregunta ya, con
+      plazo corto); `cerca` = tiene Argos abierto o estuvo hace poco (pregunta con un plazo
+      holgado); `ausente` = no esperes respuesta pronto (sigue con lo seguro, pregunta con
+      plazo largo o déjalo anotado para su vuelta).
+    - **Memoria**: antes de arrancar algo pesado (compilar, tests grandes, otro servidor de
+      desarrollo). Con `--necesito 2G` responde «sí» o «no» con el margen que quedaría sobre
+      el 20 % libre que pide Argos; si es «no», no lo arranques o libera algo antes.
 
     ## El tope
 

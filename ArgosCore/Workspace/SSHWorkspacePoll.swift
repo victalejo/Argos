@@ -13,16 +13,33 @@ extension SSHService {
     func workspacePoll(_ sections: Set<WorkspacePollSection>) async throws -> WorkspacePollOutput {
         guard !sections.isEmpty else { return WorkspacePollOutput() }
         let client = try await connectedClient()
-        let command = RemoteTimeout.wrap(WorkspacePollCommand.script(for: sections))
+        let presence = duePresence()
+        let command = RemoteTimeout.wrap((presence.map { $0.command + "; " } ?? "") + WorkspacePollCommand.script(for: sections))
         let result = try await capture(client, command: command)
+        if let presence { presenceWritten = (presence.mode, Date()) }
         if result.exitCode == RemoteTimeout.expiredExitCode {
             Log.ssh.notice("Sondeo agrupado cortado por el plazo remoto: se usa lo que llegó completo.")
         }
         return WorkspacePollCommand.parse(result.stdout, requested: sections)
     }
+
+    func notePresence(_ mode: ClaudePresence.Mode?) {
+        presenceMode = mode
+    }
+
+    /// Latido que toca escribir con esta vuelta (como mucho uno por minuto).
+    private func duePresence() -> (mode: ClaudePresence.Mode, command: String)? {
+        guard let mode = presenceMode,
+              ClaudePresence.isDue(mode: mode, lastMode: presenceWritten?.mode, lastWrite: presenceWritten?.at, now: Date())
+        else { return nil }
+        return (mode, ClaudePresence.writeCommand(deviceID: PortForwardDevice.id, deviceName: PortForwardDevice.name, mode: mode))
+    }
 }
 
 extension SSHServicing {
+
+    /// Dobles de prueba: sin latido.
+    func notePresence(_ mode: ClaudePresence.Mode?) async {}
 
     /// Para los dobles de prueba (y cualquier servicio que no tenga el comando agrupado):
     /// la misma vuelta con las llamadas sueltas de siempre.

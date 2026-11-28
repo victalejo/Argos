@@ -1,11 +1,11 @@
 sh -c 'b="$HOME/.config/argos/bin/argos"; s="$HOME/.claude/skills/argos-preguntar"
-ok=1; grep -qs '\''argos-cli v1'\'' "$b" || ok=0
-if [ -d "$HOME/.claude" ] && ! grep -qs '\''argos-cli v1'\'' "$s/SKILL.md"; then ok=0; fi
+ok=1; grep -qs '\''argos-cli v2'\'' "$b" || ok=0
+if [ -d "$HOME/.claude" ] && ! grep -qs '\''argos-cli v2'\'' "$s/SKILL.md"; then ok=0; fi
 [ "$ok" = 1 ] && exit 0
 mkdir -p "${b%/*}" || exit 1
 cat > "$b.tmp.$$" <<'\''ARGOS_CLI_SCRIPT'\''
 #!/bin/sh
-# argos-cli v1 — instalado por la app Argos; se reinstala solo.
+# argos-cli v2 — instalado por la app Argos; se reinstala solo.
 #
 # argos ask "PREGUNTA" --option A --option B --default B [--timeout 30m] [--context "TEXTO"]
 #   Pregunta al usuario en Argos (Mac, iPhone/iPad) y espera su respuesta.
@@ -19,6 +19,9 @@ cat > "$b.tmp.$$" <<'\''ARGOS_CLI_SCRIPT'\''
 # argos show ARCHIVO [--title T] [--note TEXTO] | argos show --compare ANTES DESPUÉS
 #   Enseña un archivo (Vista Rápida) o dos imágenes (antes/después) en Argos. Cuenta en
 #   el mismo tope que notify. Hasta 20 MB por archivo.
+# argos status [uso|mirando|memoria] [--json] [--necesito 2G]
+#   Consulta rápida (≤ 2 s, solo lectura, siempre sale con 0): uso de Claude y
+#   presupuesto del proyecto, si el usuario está mirando y memoria del servidor.
 #
 # Escribe la respuesta por stdout. Códigos de salida:
 #   0 respondió el usuario         3 venció el plazo: se imprime la opción por defecto
@@ -379,6 +382,238 @@ EOF
   post show "$level" "$title" "$text"
 }
 
+# Estado para Claude (solo lectura, rápido, nunca falla): uso de Claude y presupuesto,
+# si el usuario está mirando y memoria. `--json`: JSON estable (v=1).
+st_now() { date +%s; }
+
+# Ventana $1 (five_hour|seven_day) del archivo de límites: «porcentaje reinicio».
+st_window() {
+  LC_ALL=C awk -v k="\"$1\"" '\''
+    { s = s $0 }
+    END {
+      i = index(s, k); if (i == 0) exit
+      t = substr(s, i + length(k), 240)
+      e = index(t, "}"); if (e > 0) t = substr(t, 1, e)
+      p = ""; r = ""
+      if (match(t, /"used_percentage":[ ]*[0-9.]+/)) { p = substr(t, RSTART, RLENGTH); sub(/.*:[ ]*/, "", p) }
+      if (match(t, /"resets_at":[ ]*[0-9]+/)) { r = substr(t, RSTART, RLENGTH); sub(/.*:[ ]*/, "", r) }
+      if (p != "") printf "%d %s\n", p + 0.5, (r == "" ? 0 : r)
+    }'\'' "$2" 2>/dev/null
+}
+
+st_usage() {
+  lf="$HOME/.config/argos/claude-limits.json"
+  u_age=-1; u5=""; u5r=0; u7=""; u7r=0
+  if [ -f "$lf" ]; then
+    c=$(head -n 1 "$lf" | tr -dc '\''0-9'\'' | cut -c1-12)
+    num "$c" && u_age=$((now - c))
+    set -- $(st_window five_hour "$lf"); u5=${1:-}; u5r=${2:-0}
+    set -- $(st_window seven_day "$lf"); u7=${1:-}; u7r=${2:-0}
+    # Ventana ya reiniciada: vuelve a 0.
+    num "$u5r" && [ "$u5r" -gt 0 ] && [ "$u5r" -le "$now" ] && u5=0
+    num "$u7r" && [ "$u7r" -gt 0 ] && [ "$u7r" -le "$now" ] && u7=0
+  fi
+  top=$(timed git rev-parse --show-toplevel 2>/dev/null | head -n 1)
+  case "$top" in /*) ;; *) top=$PWD ;; esac
+  bkey=$(printf '\''%s'\'' "$top" | LC_ALL=C sed '\''s/[^a-zA-Z0-9]/-/g'\'' | cut -c1-255)
+  bf="$HOME/.config/argos/budgets/$bkey"
+  b_win=""; b_usd=""; b_block=""
+  if [ -f "$bf" ]; then
+    b_win=$(field "$bf" window_pct | tr -dc '\''0-9'\'' | cut -c1-3)
+    b_usd=$(field "$bf" daily_usd | tr -dc '\''0-9.'\'' | cut -c1-10)
+    [ -f "$bf.blocked" ] && b_block=$(field "$bf.blocked" kind | tr -dc '\''a-z'\'' | cut -c1-10)
+  fi
+  hi=${u5:-0}; [ -n "$u7" ] && [ "$u7" -gt "$hi" ] && hi=$u7
+  if [ "$u_age" -lt 0 ]; then
+    advice="sin datos de uso: la statusline de Argos no está puesta (actívala en Argos → Límites)."
+  elif [ "$u_age" -gt 1800 ]; then
+    advice="sin lectura reciente (hace $((u_age / 60)) min): el uso puede ser otro."
+  elif [ -n "$b_block" ]; then
+    advice="el presupuesto del proyecto está agotado: no empieces trabajo largo."
+  elif [ "$hi" -ge 90 ]; then
+    advice="vas al ${hi} %: elige un plan corto y deja lo grande para después del reinicio."
+  elif [ "$hi" -ge 75 ]; then
+    advice="vas al ${hi} %: evita tareas muy largas o con muchos subagentes."
+  else
+    advice="hay margen de uso."
+  fi
+}
+
+# Clientes de tmux de la sesión de este panel: segundos desde la última actividad.
+st_watch() {
+  t_age=-1; dev=""; w_state=ausente; best=-1; bg=0
+  if [ -n "$TMUX_PANE" ] && command -v tmux >/dev/null 2>&1; then
+    s=$(timed tmux -u display-message -p -t "$TMUX_PANE" '\''#{session_name}'\'' 2>/dev/null | head -n 1)
+    if [ -n "$s" ]; then
+      a=$(timed tmux -u list-clients -t "=$s" -F '\''#{client_activity}'\'' 2>/dev/null | sort -n | tail -n 1 | tr -dc '\''0-9'\'')
+      num "$a" && t_age=$((now - a))
+    fi
+  fi
+  for f in "$HOME"/.config/argos/presence/*; do
+    [ -f "$f" ] || continue
+    read -r ts mode name < "$f" 2>/dev/null || continue
+    num "$ts" || continue
+    age=$((now - ts)); [ "$age" -lt 0 ] && age=0
+    [ "$age" -le 900 ] || continue
+    case "$mode" in foreground|background) ;; *) continue ;; esac
+    name=$(clean "$name" 60); [ -n "$name" ] || name=${f##*/}
+    dev="$dev$name$tab$mode$tab$age$nl"
+    if [ "$mode" = foreground ]; then
+      { [ "$best" -lt 0 ] || [ "$age" -lt "$best" ]; } && best=$age
+    elif [ "$age" -le 180 ]; then bg=1; fi
+  done
+  if { [ "$t_age" -ge 0 ] && [ "$t_age" -lt 120 ]; } || { [ "$best" -ge 0 ] && [ "$best" -lt 120 ]; }; then
+    w_state=mirando
+  elif [ "$bg" = 1 ] || { [ "$t_age" -ge 0 ] && [ "$t_age" -lt 900 ]; } || [ "$best" -ge 0 ]; then
+    w_state=cerca
+  fi
+}
+
+# Tamaño humano → KB (2G, 512M, 300K; sin unidad, MB).
+st_kb() {
+  v=$(printf '\''%s'\'' "$1" | tr '\''a-z'\'' '\''A-Z'\'' | tr -d '\'' B'\'')
+  n=${v%[KMGT]}; u=${v#"$n"}
+  case "$n" in '\'''\''|*[!0-9]*) return 1 ;; esac
+  [ ${#n} -le 7 ] || return 1
+  case "$u" in K) echo "$n" ;; G) echo $((n * 1048576)) ;; T) echo $((n * 1073741824)) ;; *) echo $((n * 1024)) ;; esac
+}
+
+st_memory() {
+  mt=-1; ma=-1; stt=-1; sf=-1; load=""; lvl=""; m_min=-1; ooms=0
+  pr="${ARGOS_PROC:-/proc}"
+  if [ -r "$pr/meminfo" ]; then
+    set -- $(LC_ALL=C awk '\''/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{st=$2} /^SwapFree:/{sf=$2}
+      END { if (t > 0) print t, a + 0, st + 0, sf + 0 }'\'' "$pr/meminfo" 2>/dev/null)
+    [ $# -eq 4 ] && { mt=$1; ma=$2; stt=$3; sf=$4; }
+  fi
+  [ -r "$pr/loadavg" ] && load=$(cut -d '\'' '\'' -f 1 "$pr/loadavg" | tr -dc '\''0-9.'\'' | cut -c1-8)
+  md="$HOME/.config/argos/metrics"
+  if [ -f "$md/minute.log" ]; then
+    m_min=$(tail -n 60 "$md/minute.log" 2>/dev/null | LC_ALL=C awk '\''$1 == "m" && $4 + 0 >= 0 { if (m == "" || $4 < m) m = $4 } END { print (m == "" ? -1 : m) }'\'')
+    num "$m_min" || m_min=-1
+  fi
+  [ -f "$md/oom.log" ] && ooms=$(LC_ALL=C awk -v since=$((now - 86400)) '\''$1 == "o" && $2 >= since'\'' "$md/oom.log" 2>/dev/null | wc -l | tr -d '\'' '\'')
+  num "$ooms" || ooms=0
+  if [ "$mt" -gt 0 ]; then
+    all=$((mt + stt)); free=$((ma + sf)); pct=$((free * 100 / all))
+    if [ $((free * 100)) -lt $((all * 10)) ]; then lvl=critico
+    elif [ $((free * 100)) -lt $((all * 20)) ]; then lvl=alto
+    else lvl=normal; fi
+  fi
+  enough=""; margin=0
+  if [ -n "$need" ] && [ "$mt" -gt 0 ]; then
+    # Mismo umbral que el guardia de memoria de Argos: que quede ≥ 20 % libre (RAM + swap).
+    margin=$((free - need - all / 5))
+    if [ "$margin" -ge 0 ]; then enough=si; else enough=no; fi
+  fi
+}
+
+st_mb() { echo $(($1 / 1024)); }
+
+st_text_usage() {
+  echo "Uso de Claude:"
+  if [ "$u_age" -lt 0 ]; then echo "  sin datos"
+  else
+    [ -n "$u5" ] && echo "  ventana de 5 h: $u5 %$( [ "$u5r" -gt "$now" ] && echo ", se reinicia en $(((u5r - now) / 60)) min")"
+    [ -n "$u7" ] && echo "  semanal: $u7 %$( [ "$u7r" -gt "$now" ] && echo ", se reinicia en $(((u7r - now) / 3600)) h")"
+    [ "$u_age" -gt 1800 ] && echo "  (sin lectura reciente: hace $((u_age / 60)) min)"
+  fi
+  if [ -n "$b_win$b_usd" ]; then
+    echo "  presupuesto del proyecto:${b_win:+ $b_win % de la ventana de 5 h}${b_usd:+ · $b_usd USD al día}${b_block:+ · AGOTADO ($b_block)}"
+  fi
+  echo "  consejo: $advice"
+}
+
+st_text_watch() {
+  echo "Usuario: $w_state"
+  [ "$t_age" -ge 0 ] && echo "  terminal de esta sesión: actividad hace $t_age s"
+  printf '\''%s'\'' "$dev" | while IFS="$tab" read -r dn dm da; do
+    [ -n "$dn" ] && echo "  Argos en $dn: $( [ "$dm" = foreground ] && echo '\''delante'\'' || echo '\''en segundo plano'\''), hace $da s"
+  done
+  case "$w_state" in
+    mirando) echo "  mirando: está delante ahora mismo; si dudas, pregunta ya (argos ask con plazo corto)." ;;
+    cerca) echo "  cerca: tiene Argos abierto o estuvo hace poco; argos ask le llegará, dale un plazo holgado." ;;
+    *) echo "  ausente: no hay señales recientes; no esperes respuesta pronto: sigue con lo seguro, usa argos ask con plazo largo o déjalo para el resumen." ;;
+  esac
+}
+
+st_text_memory() {
+  echo "Memoria:"
+  if [ "$mt" -le 0 ]; then echo "  sin /proc/meminfo (no es Linux)"; else
+    echo "  disponible: $(st_mb "$ma") MB de $(st_mb "$mt") MB · swap libre: $(st_mb "$sf") MB de $(st_mb "$stt") MB · libre total $pct % ($lvl)"
+  fi
+  [ -n "$load" ] && echo "  carga (1 min): $load"
+  [ "$m_min" -ge 0 ] && echo "  mínimo disponible en la última hora: $(st_mb "$m_min") MB"
+  [ "$ooms" -gt 0 ] && echo "  ¡el sistema se quedó sin memoria $ooms veces en 24 h!"
+  [ -n "$enough" ] && echo "  ¿caben $(st_mb "$need") MB más?: $enough (margen $(st_mb "$margin") MB sobre el 20 % libre que pide Argos)"
+}
+
+st_json() {
+  # Solo números y palabras fijas; los nombres de dispositivo, sin comillas ni barras.
+  printf '\''{"v":1,"now":%s'\'' "$now"
+  if [ "$what" = all ] || [ "$what" = uso ]; then
+    printf '\'',"usage":{"age_s":%s,"fresh":%s'\'' "$u_age" "$( [ "$u_age" -ge 0 ] && [ "$u_age" -le 1800 ] && echo true || echo false)"
+    printf '\'',"five_hour":%s,"five_hour_resets_at":%s'\'' "${u5:-null}" "${u5r:-0}"
+    printf '\'',"seven_day":%s,"seven_day_resets_at":%s'\'' "${u7:-null}" "${u7r:-0}"
+    printf '\'',"budget":{"window_pct":%s,"daily_usd":%s,"blocked":%s}'\'' "${b_win:-null}" "${b_usd:-null}" "$( [ -n "$b_block" ] && printf '\''"%s"'\'' "$b_block" || echo null)"
+    printf '\'',"advice":"%s"}'\'' "$(printf '\''%s'\'' "$advice" | tr -d '\''"\\'\'')"
+  fi
+  if [ "$what" = all ] || [ "$what" = mirando ]; then
+    printf '\'',"watching":{"state":"%s","tmux_activity_s":%s,"devices":['\'' "$w_state" "$t_age"
+    printf '\''%s'\'' "$dev" | { sep=""; while IFS="$tab" read -r dn dm da; do
+      [ -n "$dn" ] || continue
+      printf '\''%s{"name":"%s","mode":"%s","age_s":%s}'\'' "$sep" "$(printf '\''%s'\'' "$dn" | tr -d '\''"\\'\'')" "$dm" "$da"; sep=,
+    done; }
+    printf '\'']}'\''
+  fi
+  if [ "$what" = all ] || [ "$what" = memoria ]; then
+    printf '\'',"memory":{"total_kb":%s,"available_kb":%s,"swap_total_kb":%s,"swap_free_kb":%s'\'' "$mt" "$ma" "$stt" "$sf"
+    printf '\'',"load1":%s,"level":%s,"min_available_kb_1h":%s,"oom_24h":%s'\'' "${load:-null}" "$( [ -n "$lvl" ] && printf '\''"%s"'\'' "$lvl" || echo null)" "$m_min" "$ooms"
+    if [ -n "$enough" ]; then printf '\'',"need_kb":%s,"enough":%s,"margin_kb":%s'\'' "$need" "$( [ "$enough" = si ] && echo true || echo false)" "$margin"; fi
+    printf '\''}'\''
+  fi
+  printf '\''}\n'\''
+}
+
+status_body() {
+  now=$(st_now); json=""; what=all; need=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --json) json=1 ;;
+      uso|usage) what=uso ;;
+      mirando|watching|presencia) what=mirando ;;
+      memoria|memory) what=memoria ;;
+      --necesito|--need) shift; need=$(st_kb "${1:-}") || { echo "argos status: tamaño no válido: ${1:-} (usa 2G o 512M)"; need=""; } ;;
+      *) echo "argos status: se ignora «$(clean "$1" 40)» (usa uso, mirando o memoria, y --json)" ;;
+    esac
+    shift
+  done
+  [ "$what" = all ] || [ "$what" = uso ] && st_usage
+  [ "$what" = all ] || [ "$what" = mirando ] && st_watch
+  [ "$what" = all ] || [ "$what" = memoria ] && st_memory
+  if [ -n "$json" ]; then st_json; return 0; fi
+  [ "$what" = all ] || [ "$what" = uso ] && st_text_usage
+  [ "$what" = all ] || [ "$what" = mirando ] && st_text_watch
+  [ "$what" = all ] || [ "$what" = memoria ] && st_text_memory
+  return 0
+}
+
+# Plazo duro de ~2 s (sin `timeout`, que no existe en todos los sistemas): un vigilante
+# mata la consulta si se cuelga. Siempre sale con 0.
+status() {
+  # Grupo de procesos propio (set -m): el vigilante mata también lo que cuelgue de él.
+  { set -m; } 2>/dev/null
+  status_body "$@" &
+  sp=$!
+  { set +m; } 2>/dev/null
+  ( sleep 2; kill -TERM -- "-$sp" 2>/dev/null || kill "$sp" 2>/dev/null ) >/dev/null 2>&1 &
+  wp=$!
+  wait "$sp" 2>/dev/null; rc=$?
+  kill "$wp" 2>/dev/null
+  [ "$rc" -gt 128 ] && echo "argos status: no respondió en 2 s (algo del servidor va lento); inténtalo de nuevo."
+  exit 0
+}
+
 case "$1" in
   ask)
     shift
@@ -391,13 +626,15 @@ case "$1" in
     ask "$@" ;;
   notify) shift; notify "$@" ;;
   show) shift; show "$@" ;;
-  version|--version) echo "argos-cli v1" ;;
+  status) shift; status "$@" ;;
+  version|--version) echo "argos-cli v2" ;;
   *)
     echo "Uso: argos ask \"PREGUNTA\" --option A --option B --default B [--timeout 30m] [--context TEXTO]" >&2
     echo "     argos ask --wait ID" >&2
     echo "     argos notify \"TEXTO\" [--urgent] [--title TÍTULO]" >&2
     echo "     argos show ARCHIVO [--title TÍTULO] [--note TEXTO]" >&2
     echo "     argos show --compare ANTES.png DESPUÉS.png [--title TÍTULO] [--note TEXTO]" >&2
+    echo "     argos status [uso|mirando|memoria] [--json] [--necesito 2G]" >&2
     exit 2 ;;
 esac
 ARGOS_CLI_SCRIPT
@@ -407,10 +644,10 @@ mkdir -p "$s" || exit 1
 cat > "$s/SKILL.md.tmp.$$" <<'\''ARGOS_CLI_SKILL'\''
 ---
 name: argos-preguntar
-description: Preguntar al usuario a través de la app Argos (Mac, iPhone/iPad) con opciones y un plazo y esperar su respuesta en vez de pararse, avisarle de algo importante o enseñarle un archivo o un antes/después de una captura. Úsala ante una decisión destructiva o ambigua que no puedas resolver tú (borrar o migrar datos, sobrescribir trabajo, elegir entre caminos con consecuencias distintas), sobre todo en encargos, tareas programadas y agentes sin supervisión; y para avisar al terminar un trabajo largo, un deploy o al descubrir algo grave, o para enseñarle una captura, un gráfico o un informe.
+description: Preguntar al usuario a través de la app Argos (Mac, iPhone/iPad) con opciones y un plazo y esperar su respuesta en vez de pararse, avisarle de algo importante o enseñarle un archivo o un antes/después de una captura. Úsala ante una decisión destructiva o ambigua que no puedas resolver tú (borrar o migrar datos, sobrescribir trabajo, elegir entre caminos con consecuencias distintas), sobre todo en encargos, tareas programadas y agentes sin supervisión; y para avisar al terminar un trabajo largo, un deploy o al descubrir algo grave, para enseñarle una captura, un gráfico o un informe, o para consultar su uso de Claude, si está mirando o cuánta memoria queda (argos status).
 ---
 
-<!-- argos-cli v1 — instalado por la app Argos; se reinstala solo. -->
+<!-- argos-cli v2 — instalado por la app Argos; se reinstala solo. -->
 
 # Preguntar al usuario con Argos
 
@@ -507,6 +744,30 @@ imágenes para compararlas (antes y después, con un deslizador):
 - Úsalo cuando ver el resultado le ahorre tiempo: una captura de la web tras un cambio
   visual, un gráfico, un informe. No para archivos que pueda abrir él mismo en el proyecto.
 - Cuenta en el mismo tope que `argos notify`.
+
+# Consultar el estado: `argos status`
+
+Consulta rápida (menos de 2 s, solo lectura) para decidir cómo seguir:
+
+```sh
+~/.config/argos/bin/argos status            # todo, en texto breve
+~/.config/argos/bin/argos status uso        # uso de Claude (5 h y semanal) y presupuesto
+~/.config/argos/bin/argos status mirando    # ¿está el usuario delante?
+~/.config/argos/bin/argos status memoria --necesito 2G
+~/.config/argos/bin/argos status --json     # lo mismo en JSON estable
+```
+
+- **Uso**: antes de empezar algo largo (una refactorización grande, muchos subagentes).
+  Si va alto («vas al 90 %»), elige un plan corto o déjalo para después del reinicio; si
+  el presupuesto del proyecto está agotado, no empieces trabajo largo. «Sin lectura
+  reciente» quiere decir que el dato puede ser viejo.
+- **Mirando**: antes de un `argos ask`. `mirando` = está delante ahora (pregunta ya, con
+  plazo corto); `cerca` = tiene Argos abierto o estuvo hace poco (pregunta con un plazo
+  holgado); `ausente` = no esperes respuesta pronto (sigue con lo seguro, pregunta con
+  plazo largo o déjalo anotado para su vuelta).
+- **Memoria**: antes de arrancar algo pesado (compilar, tests grandes, otro servidor de
+  desarrollo). Con `--necesito 2G` responde «sí» o «no» con el margen que quedaría sobre
+  el 20 % libre que pide Argos; si es «no», no lo arranques o libera algo antes.
 
 ## El tope
 

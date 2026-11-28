@@ -26,6 +26,12 @@ El detalle por commit vive en el historial git (Conventional Commits):
   enseña dos capturas con un deslizador de antes y después o lado a lado.
 - Con el bloqueo con Face ID activo, las notificaciones no enseñan la pregunta ni el aviso y
   responder exige desbloquear Argos.
+- **Claude consulta tu estado (`argos status`).** Antes de un trabajo largo o de preguntarte,
+  Claude puede ver en el servidor cuánto lleva de la ventana de 5 h y de la semana (y el
+  presupuesto del proyecto), si estás mirando ahora (por la actividad de tu terminal y por
+  un latido que deja Argos abierto, como mucho una vez por minuto) y cuánta memoria queda.
+  Así elige un plan corto si vas al límite, te pregunta ya si estás delante o lo deja para
+  luego si no.
 
 ## [1.16.0] - 2026-11-27
 

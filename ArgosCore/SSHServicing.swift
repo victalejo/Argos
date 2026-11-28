@@ -291,6 +291,9 @@ protocol SSHServicing: Sendable {
     /// de puertos (ver `WorkspacePollCommand`). Hay una implementación por defecto con las
     /// llamadas sueltas (`SSHWorkspacePoll.swift`) para los dobles de prueba.
     func workspacePoll(_ sections: Set<WorkspacePollSection>) async throws -> WorkspacePollOutput
+    /// Modo de la app para el latido de presencia que va con el próximo sondeo (`nil`: no
+    /// escribir). Por defecto no hace nada (`SSHWorkspacePoll.swift`).
+    func notePresence(_ mode: ClaudePresence.Mode?) async
     /// Desconecta y no vuelve a conectar nunca (su view model se descartó). Por defecto,
     /// `disconnect()` (`SSHServiceRetirement.swift`).
     func retire() async
