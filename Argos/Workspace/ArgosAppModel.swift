@@ -56,6 +56,8 @@ final class ArgosAppModel {
     let agentStore: AgentSessionStore
     /// Solicitudes de puertos de Claude por servidor (las alimenta el sondeador).
     private(set) var portRequests: [Server.ID: PortForwardRequestsModel] = [:]
+    /// Gestor de secretos (bóveda, peticiones de Claude, inventario; ver docs/secretos.md).
+    let secretBroker: SecretBroker
 
     // MARK: Selección (sobrevive a cerrar y reabrir la ventana)
     var selectedServerID: Server.ID?
@@ -89,6 +91,8 @@ final class ArgosAppModel {
     @ObservationIgnored var liveWorkProbe: (@MainActor (Server.ID) -> Bool)?
     /// Abre la ventana principal (lo registra un `Commands` con `openWindow`).
     @ObservationIgnored var windowOpener: (@MainActor () -> Void)?
+    /// Abre la ventana «Secretos» (lo registra `WindowCommands`).
+    @ObservationIgnored var secretsWindowOpener: (@MainActor () -> Void)?
     #if APPSTORE
     /// Servidores y huellas con iPhone/iPad por iCloud (solo el canal App Store).
     @ObservationIgnored private var cloudSync: CloudServerSync?
@@ -99,8 +103,10 @@ final class ArgosAppModel {
         terminalStore: TerminalSessionStore = TerminalSessionStore(),
         agentStore: AgentSessionStore = AgentSessionStore(),
         secrets: any ServerSecretStoring = KeychainServerSecrets(),
+        secretBroker: SecretBroker? = nil,
         makeService: @escaping @MainActor (Server) -> any SSHServicing = { $0.makeService() }
     ) {
+        self.secretBroker = secretBroker ?? SecretBroker()
         self.store = store
         self.terminalStore = terminalStore
         self.agentStore = agentStore
@@ -123,6 +129,7 @@ final class ArgosAppModel {
         observeActivation()
         startPolling()
         connectNotificationRoutes()
+        secretBroker.onNewPending = { item in ClaudeActivityNotifier.shared.notifySecretRequest(item) }
         observeDockBadge()
         observers.append(NotificationCenter.default.addObserver(
             forName: AttentionSettings.didChange, object: nil, queue: .main
@@ -263,6 +270,7 @@ final class ArgosAppModel {
         connectedAs[id] = nil
         connectionEpochs[id, default: 0] += 1
         portRequests[id] = nil
+        secretBroker.forget(serverID: id)
         pendingRemoteChanges.remove(id)
         attentionInbox.forget(serverID: id)
     }
@@ -311,6 +319,17 @@ final class ArgosAppModel {
         if let pending = round.result.portRequests {
             portRequests[server.id]?.absorb(pending)
         }
+        let context = SecretServerContext(
+            serverID: server.id, serverName: server.name, projects: vm.projects, runner: SSHSecretRunner(service: vm.service)
+        )
+        let reading = round.result.secrets
+        Task { await secretBroker.absorb(context, reading: reading) }
+    }
+
+    /// Abre (o trae delante) la ventana «Secretos».
+    func showSecretsWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        secretsWindowOpener?()
     }
 
     /// La solicitud de puerto más antigua de cualquier servidor conectado.

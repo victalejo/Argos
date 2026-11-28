@@ -26,7 +26,9 @@ enum DiagnosticSecretScrubber {
     static let privateKeyMarker = "[clave-privada]"
 
     static func scrub(_ text: String) -> String {
-        var result = text
+        // Valores de la bóveda de secretos (por huella HMAC, sin el valor): primero, para que
+        // ningún otro patrón los deje a medias.
+        var result = SecretFingerprintRedaction.shared.redact(text, marker: marker)
         result = replace(pemBlock, in: result, with: privateKeyMarker)
         result = scrubOrphanKeyTails(in: result)
         result = replace(urlPassword, in: result, with: "$1\(marker)@")

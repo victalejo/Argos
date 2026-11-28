@@ -135,6 +135,13 @@ struct ArgosApp: App {
             }
         }
 
+        // Gestor de secretos: bóveda, peticiones de Claude, inventario y avisos de fuga.
+        Window("Secretos", id: ArgosAppModel.secretsWindowID) {
+            MacSecretsWindow(model: appDelegate.model)
+                .preferredColorScheme(colorScheme)
+        }
+        .defaultSize(width: 760, height: 620)
+
         // Bandeja de atención en la barra de menús: funciona con la ventana cerrada.
         MenuBarExtra(isInserted: menuBarExtraInserted) {
             AttentionMenuContent(model: appDelegate.model)

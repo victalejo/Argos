@@ -60,9 +60,16 @@ final class ServerHub {
 
     /// Sincronización de servidores y huellas con el Mac y otros iPhone/iPad (iCloud).
     @ObservationIgnored private(set) var cloudSync: CloudServerSync?
+    /// Gestor de secretos (bóveda e peticiones de Claude). Con la app bloqueada no entrega nada.
+    let secretBroker: SecretBroker
+    @ObservationIgnored private let secretLock: SecretLockFlag
 
     init(store: ServerStore = ServerStore(), syncWithICloud: Bool = true) {
         self.store = store
+        let lock = SecretLockFlag(locked: UserDefaults.standard.bool(forKey: AppLockPolicy.enabledKey))
+        secretLock = lock
+        secretBroker = SecretBroker(isLocked: { lock.locked }, deviceName: { PortForwardDevice.name })
+        secretBroker.onNewPending = { item in AgentNotifier.shared.postSecretRequest(item, hideNames: lock.locked) }
         guard syncWithICloud else { return }
         let sync = CloudServerSync(store: store)
         // Borrado en otro dispositivo: limpiar lo de este (conexiones, secretos, clave).
@@ -161,6 +168,7 @@ final class ServerHub {
     /// desbloquear se atiende el último aviso tocado mientras estaba bloqueada.
     func setLocked(_ locked: Bool) {
         isLocked = locked
+        secretLock.locked = locked
         guard !locked, let route = deferredRoute else { return }
         deferredRoute = nil
         follow(route)
@@ -235,7 +243,9 @@ final class ServerHub {
                 // Una tarea por servidor: uno con la conexión colgada no retrasa a los demás.
                 let polls = self.loadedViewModels().map { server, viewModel in
                     Task { @MainActor [weak self] in
-                        let transitions = await ConnectionPriority.background { await viewModel.refreshClaudeActivity() }
+                        // Un solo comando: estado de Claude y peticiones del gestor de secretos.
+                        let round = await viewModel.refreshClaudeActivityAndSecrets()
+                        let transitions = round.transitions
                         // Parado mientras respondía (paso a segundo plano): no se avisa.
                         guard let self, self.pollGeneration == generation else { return }
                         if viewModel.claudeActivity != .empty { AgentNotifier.shared.didSeeClaude(on: server) }
@@ -243,6 +253,9 @@ final class ServerHub {
                             transitions, serverID: server.id, focus: self.terminalFocus
                         )
                         AgentNotifier.shared.postClaude(notices, server: server)
+                        await self.secretBroker.absorb(
+                            viewModel.secretContext(serverID: server.id, serverName: server.name), reading: round.secrets
+                        )
                     }
                 }
                 for poll in polls { await poll.value }

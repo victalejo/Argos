@@ -41,7 +41,8 @@ extension ArgosAppModel {
             syncs: attentionSyncInputs,
             persistentAgents: attentionPersistentInputs,
             reviews: attentionReviewInputs,
-            budgets: attentionBudgetInputs
+            budgets: attentionBudgetInputs,
+            secrets: secretBroker.pending.map(AttentionList.SecretInput.init)
         )
     }
 
@@ -82,6 +83,8 @@ extension ArgosAppModel {
             openSync(serverID: serverID, projectID: projectID)
         case .taskReview(let serverID, _, let session):
             openTaskReview(serverID: serverID, session: session)
+        case .secret:
+            showSecretsWindow()
         }
     }
 

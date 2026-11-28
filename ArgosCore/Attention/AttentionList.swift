@@ -53,6 +53,12 @@ enum AttentionList {
         let block: ClaudeBudgetBlock
     }
 
+    /// Una petición del gestor de secretos pendiente de aprobar. Con la app bloqueada no se
+    /// pasan (los nombres no salen fuera).
+    struct SecretInput: Sendable {
+        let item: PendingSecret
+    }
+
     static func build(
         inbox: AttentionInbox,
         servers: [ServerInput],
@@ -62,6 +68,7 @@ enum AttentionList {
         persistentAgents: [PersistentAgentAttentionTracker.Notice] = [],
         reviews: [ReviewInput] = [],
         budgets: [BudgetInput] = [],
+        secrets: [SecretInput] = [],
         now: Date = Date()
     ) -> [AttentionItem] {
         let projects = Dictionary(servers.map { ($0.serverID, $0.projects) }, uniquingKeysWith: { first, _ in first })
@@ -70,6 +77,7 @@ enum AttentionList {
         items += persistentAgents.map { persistentItem($0, projects: projects[$0.serverID] ?? []) }
         items += inbox.failedCI.values.map { ciItem($0, projects: projects[$0.serverID] ?? []) }
         items += reviews.map { reviewItem($0, projects: projects[$0.serverID] ?? []) }
+        items += secrets.map(secretItem)
         items += ports.map(portItem)
         items += syncs.map(syncItem)
         items += budgets.map { budgetItem($0, projects: projects[$0.serverID] ?? [], now: now) }
@@ -179,6 +187,18 @@ enum AttentionList {
             title: project?.name ?? ClaudeUsageProjects.fallbackName(input.block.projectKey),
             detail: input.block.message(now: now),
             destination: destination
+        )
+    }
+
+    private static func secretItem(_ input: SecretInput) -> AttentionItem {
+        let item = input.item
+        return AttentionItem(
+            id: "secret|\(item.id)",
+            kind: .secretRequest,
+            serverID: item.serverID,
+            title: item.projectName,
+            detail: item.title,
+            destination: .secret(serverID: item.serverID, pendingID: item.id)
         )
     }
 

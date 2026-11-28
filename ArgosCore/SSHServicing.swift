@@ -306,6 +306,12 @@ protocol SSHServicing: Sendable {
     func installCheckpointHook() async throws
     /// Quita el hook de captura y su script del servidor.
     func uninstallCheckpointHook() async throws
+
+    // MARK: Gestor de secretos
+
+    /// Operación del gestor de secretos (ver `SecretRemote.swift`): la línea `stdinLine` va por
+    /// la entrada estándar, nunca en la orden. Por defecto (dobles) lanza.
+    func runSecretCommand(_ command: String, stdinLine: String?) async throws -> String
 }
 
 extension SSHServicing {

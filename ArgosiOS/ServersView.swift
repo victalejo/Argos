@@ -159,6 +159,7 @@ struct ServerList: View {
 
     var body: some View {
         List(selection: selection) {
+            PendingSecretsBanner(hub: hub)
             ForEach(hub.store.servers) { server in
                 row(server)
                 .swipeActions(edge: .trailing) {

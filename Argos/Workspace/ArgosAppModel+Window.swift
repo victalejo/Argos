@@ -14,6 +14,7 @@ extension ArgosAppModel {
 
     /// Identificador de la escena `Window` principal.
     static let mainWindowID = "main"
+    static let secretsWindowID = "secrets"
 
     /// Trae la ventana principal al frente; si está cerrada, la vuelve a abrir.
     func showMainWindow() {

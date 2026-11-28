@@ -6,6 +6,23 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **Gestor de secretos: Claude usa tus credenciales sin verlas (Mac e iPhone/iPad).** Tus
+  API keys, tokens y contraseñas viven en el Llavero (por iCloud entre el Mac de la App Store
+  y el iPhone/iPad; solo en el Mac en la versión de GitHub). Cuando Claude necesita una, la
+  pide con `argos-secret` y Argos te avisa en «Te necesita» («Claude pide STRIPE_KEY para web
+  → .env»): apruebas con Face ID o Touch ID, eliges el valor de tu bóveda (o lo pegas, o lo
+  generas sin que nadie lo vea) y Argos lo escribe en el `.env` del proyecto, en un archivo de
+  credenciales, en el entorno de la sesión tmux, en el EnvironmentFile de un servicio systemd o
+  como secret de GitHub Actions; o lo pasa solo a una orden (`argos-secret exec … -- npm run
+  deploy`) sin dejarlo en disco. «Recordar para este proyecto» lo vuelve a entregar solo (y lo
+  repone si se borra el .env). Claude puede guardar en tu bóveda una clave que acaba de crear
+  sin volver a verla. Rotar un secreto lo cambia en todos los sitios donde está; revocarlo lo
+  borra de todos. Argos avisa si el archivo no está en `.gitignore`, si git lo sigue o si el
+  valor aparece en git o en el terminal (lo comprueba en tu dispositivo, sin enviar el valor).
+  Pantalla «Secretos»: en el Mac, menú Ventana (⌥⌘S); en el iPhone/iPad, Ajustes. Android
+  llegará más adelante.
+
 ## [1.16.0] - 2026-11-27
 
 ### Añadido

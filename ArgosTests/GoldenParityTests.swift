@@ -63,6 +63,7 @@ struct GoldenParityTests {
         "schedule-launch-tpl", "schedule-meta-tpl", "schedule-task-tpl",
         "metrics-sample-script", "metrics-history-6h", "metrics-history-7d", "metrics-uninstall",
         "orphans-list", "orphans-kill",
+        "secret-poll-section", "secret-apply-script", "secret-cli-script", "secret-skill", "secret-install", "secret-wire",
     ]
 
     @Test func losPendientesDePortTienenGenerador() throws {

@@ -19,6 +19,8 @@ struct WorkspacePollRound: Sendable {
     var limitAlerts: [ClaudeLimitAlert] = []
     /// Proyectos cuya cola acaba de frenarse por su presupuesto.
     var budgetAlerts: [ClaudeBudgetBlock] = []
+    /// Gestor de secretos (`nil` = no llegó completo).
+    var secrets: SecretPollReading?
 }
 
 extension SessionsViewModel {
@@ -57,7 +59,7 @@ extension SessionsViewModel {
         let ciResults = await pollCIWatches()
         return WorkspacePollRound(
             transitions: transitions, ciResults: ciResults, portRequests: output.portRequests, limitAlerts: limitAlerts,
-            budgetAlerts: budgetAlerts
+            budgetAlerts: budgetAlerts, secrets: output.secrets
         )
     }
 

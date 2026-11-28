@@ -15,6 +15,8 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     case claudeWaiting
     /// Una conversación del panel Agente tiene un permiso pendiente.
     case agentPermission
+    /// Claude pide un secreto (o ejecutar una orden con él) y espera la aprobación.
+    case secretRequest
     /// Falló el CI de un push vigilado.
     case ciFailed
     /// El revisor automático bloqueó el push de un encargo.
@@ -35,7 +37,7 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     /// Pide una respuesta del usuario (cuenta en la insignia del Dock).
     var needsResponse: Bool {
         switch self {
-        case .claudeWaiting, .agentPermission, .portRequest, .reviewBlocked: return true
+        case .claudeWaiting, .agentPermission, .secretRequest, .portRequest, .reviewBlocked: return true
         case .ciFailed, .syncFailed, .budgetPaused, .syncFinished, .claudeDone: return false
         }
     }
@@ -45,6 +47,7 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
         switch self {
         case .claudeWaiting: return "hand.raised.fill"
         case .agentPermission: return "lock.shield"
+        case .secretRequest: return "key.fill"
         case .ciFailed: return "xmark.octagon"
         case .reviewBlocked: return "exclamationmark.shield"
         case .portRequest: return "network"
@@ -60,6 +63,7 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
         switch self {
         case .claudeWaiting: return String(localized: "Claude espera tu respuesta")
         case .agentPermission: return String(localized: "Permiso pendiente del agente")
+        case .secretRequest: return String(localized: "Claude pide un secreto")
         case .ciFailed: return String(localized: "Falló el CI")
         case .reviewBlocked: return String(localized: "El revisor bloqueó el push")
         case .portRequest: return String(localized: "Claude quiere abrir un puerto")
@@ -87,6 +91,8 @@ enum AttentionDestination: Equatable, Hashable, Sendable {
     case sync(serverID: Server.ID, projectID: UUID)
     /// Un encargo que bloqueó el revisor (con su proyecto, si se conoce).
     case taskReview(serverID: Server.ID, block: ClaudeTaskReviewBlock, session: String?)
+    /// Una petición del gestor de secretos (se aprueba en la pantalla Secretos).
+    case secret(serverID: Server.ID, pendingID: String)
 }
 
 struct AttentionItem: Identifiable, Equatable, Hashable, Sendable {

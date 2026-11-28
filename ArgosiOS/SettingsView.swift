@@ -48,8 +48,21 @@ struct SettingsView: View {
             agentsSection
             shortcutsSection
             doctorSection
+            secretsSection
             cloudSection
             securitySection
+        }
+    }
+
+    private var secretsSection: some View {
+        Section {
+            NavigationLink {
+                SecretsScreenIOS(hub: hub)
+            } label: {
+                Label("Secretos", systemImage: "key")
+            }
+        } footer: {
+            Text("Claude pide credenciales con «argos-secret» y Argos las escribe en el servidor tras tu aprobación con \(AppLock.biometryName). Claude nunca ve los valores.")
         }
     }
 

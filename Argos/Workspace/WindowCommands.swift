@@ -18,6 +18,8 @@ struct WindowCommands: Commands {
         CommandGroup(before: .windowList) {
             Button("Mostrar la ventana de Argos") { model.showMainWindow() }
                 .keyboardShortcut("0", modifiers: [.command, .shift])
+            Button("Secretos…") { model.showSecretsWindow() }
+                .keyboardShortcut("s", modifiers: [.command, .option])
             Divider()
         }
     }
@@ -26,5 +28,6 @@ struct WindowCommands: Commands {
     private func register() {
         let open = openWindow
         model.windowOpener = { open(id: ArgosAppModel.mainWindowID) }
+        model.secretsWindowOpener = { open(id: ArgosAppModel.secretsWindowID) }
     }
 }
