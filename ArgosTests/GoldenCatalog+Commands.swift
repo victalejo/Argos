@@ -131,6 +131,24 @@ extension GoldenCatalog {
             "metrics-uninstall": ServerMetricsScript.uninstallCommand,
             "orphans-list": ClaudeOrphanScript.listCommand,
             "orphans-kill": ClaudeOrphanScript.killCommand([(4242, "Wed Nov 26 10:00:00 2026")]),
+        ].merging(commandWatch()) { _, _ in preconditionFailure("golden duplicado") }
+    }
+
+    /// «Avísame cuando termine». `command-watch-done` lo parsea `CommandWatchDoneTest` de Android.
+    static func commandWatch() -> [String: String] {
+        [
+            "command-watch-script": CommandWatchScript.script,
+            "command-watch-hook-zsh": CommandWatchHook.block(for: .zsh),
+            "command-watch-hook-bash": CommandWatchHook.block(for: .bash),
+            "command-watch-arm": CommandWatchScript.armCommand(id: "0123456789abcdef", session: "mi web", window: 2, maxSeconds: 86_400),
+            "command-watch-cancel": CommandWatchScript.cancelCommand(id: "0123456789abcdef"),
+            "command-watch-poll": CommandWatchScript.pollCommand,
+            "command-watch-threshold": CommandWatchScript.thresholdCommand(minutes: 10),
+            "command-watch-done": CommandWatchDone(
+                id: "0123456789abcdef", reason: .done, exitCode: 1, session: "mi web", window: 2,
+                command: "TOKEN=x npm run build --prod", started: Date(timeIntervalSince1970: 1_800_000_000),
+                finished: Date(timeIntervalSince1970: 1_800_000_192)
+            ).encoded,
         ]
     }
 

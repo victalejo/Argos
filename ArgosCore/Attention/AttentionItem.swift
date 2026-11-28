@@ -17,6 +17,8 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     case agentPermission
     /// Falló el CI de un push vigilado.
     case ciFailed
+    /// Un comando vigilado («Avísame cuando termine») falló.
+    case commandFailed
     /// El revisor automático bloqueó el push de un encargo.
     case reviewBlocked
     /// Claude pide abrir un puerto en este dispositivo.
@@ -29,6 +31,8 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     case syncFinished
     /// Claude terminó y aún no se ha mirado.
     case claudeDone
+    /// Un comando vigilado terminó (bien o sin código).
+    case commandFinished
 
     static func < (lhs: AttentionKind, rhs: AttentionKind) -> Bool { lhs.rawValue < rhs.rawValue }
 
@@ -36,7 +40,8 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     var needsResponse: Bool {
         switch self {
         case .claudeWaiting, .agentPermission, .portRequest, .reviewBlocked: return true
-        case .ciFailed, .syncFailed, .budgetPaused, .syncFinished, .claudeDone: return false
+        case .ciFailed, .commandFailed, .syncFailed, .budgetPaused, .syncFinished, .claudeDone, .commandFinished:
+            return false
         }
     }
 
@@ -46,12 +51,14 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
         case .claudeWaiting: return "hand.raised.fill"
         case .agentPermission: return "lock.shield"
         case .ciFailed: return "xmark.octagon"
+        case .commandFailed: return "xmark.circle"
         case .reviewBlocked: return "exclamationmark.shield"
         case .portRequest: return "network"
         case .syncFailed: return "exclamationmark.arrow.triangle.2.circlepath"
         case .budgetPaused: return "gauge.with.needle"
         case .syncFinished: return "checkmark.circle"
         case .claudeDone: return "checkmark.seal"
+        case .commandFinished: return "bell.badge"
         }
     }
 
@@ -61,12 +68,14 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
         case .claudeWaiting: return String(localized: "Claude espera tu respuesta")
         case .agentPermission: return String(localized: "Permiso pendiente del agente")
         case .ciFailed: return String(localized: "Falló el CI")
+        case .commandFailed: return String(localized: "Falló un comando vigilado")
         case .reviewBlocked: return String(localized: "El revisor bloqueó el push")
         case .portRequest: return String(localized: "Claude quiere abrir un puerto")
         case .syncFailed: return String(localized: "Falló un envío")
         case .budgetPaused: return String(localized: "Encargos en pausa por presupuesto")
         case .syncFinished: return String(localized: "Envío terminado")
         case .claudeDone: return String(localized: "Claude terminó")
+        case .commandFinished: return String(localized: "Terminó un comando vigilado")
         }
     }
 }

@@ -64,6 +64,10 @@ struct GoldenParityTests {
         "metrics-sample-script", "metrics-history-6h", "metrics-history-7d", "metrics-uninstall",
         "orphans-list", "orphans-kill",
         "session-context-script", "session-context-hook", "session-context-preview", "hooks-with-session-context",
+        // «Avísame cuando termine»: Android ya parsea `command-watch-done`; el vigilante y el
+        // hook se portarán con su interfaz.
+        "command-watch-script", "command-watch-hook-zsh", "command-watch-hook-bash", "command-watch-arm",
+        "command-watch-cancel", "command-watch-poll", "command-watch-threshold",
     ]
 
     @Test func losPendientesDePortTienenGenerador() throws {

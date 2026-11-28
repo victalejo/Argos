@@ -1,0 +1,29 @@
+# >>> argos cmdwatch >>>
+# v1 - Argos: saves each command's exit status in tmux pane options
+# ("Notify me when it finishes"). Remove it from Argos, or delete this whole block.
+if [[ -o interactive ]] && [[ -n "${TMUX-}" ]] && [[ -n "${TMUX_PANE-}" ]] && [[ "${ARGOS_CMDWATCH-}" != "$TMUX_PANE" ]]; then
+  export ARGOS_CMDWATCH="$TMUX_PANE"
+  zmodload -F zsh/datetime p:EPOCHSECONDS 2>/dev/null
+  autoload -Uz add-zsh-hook
+  typeset -g _argos_cw_n=0 _argos_cw_t=
+  tmux set -p -t "$TMUX_PANE" @argos_cw_pid "$$" 2>/dev/null
+  _argos_cw_preexec() {
+    _argos_cw_t=${EPOCHSECONDS:-$(date +%s)}
+    tmux set -p -t "$TMUX_PANE" @argos_cmd "${${1//[[:cntrl:]]/ }[1,300]}" \; set -p -t "$TMUX_PANE" @argos_cmd_start "$_argos_cw_t" 2>/dev/null
+  }
+  _argos_cw_precmd() {
+    local s=$? now
+    [[ -n "$_argos_cw_t" ]] || return $s
+    now=${EPOCHSECONDS:-$(date +%s)}
+    _argos_cw_n=$(( _argos_cw_n + 1 ))
+    tmux set -p -t "$TMUX_PANE" @argos_exit "$s" \; set -p -t "$TMUX_PANE" @argos_exit_at "$now" \; set -p -t "$TMUX_PANE" @argos_exit_n "$$.$_argos_cw_n" \; set -pu -t "$TMUX_PANE" @argos_cmd_start 2>/dev/null
+    if (( now - _argos_cw_t >= 60 )) && [[ -r ~/.config/argos/watch/always ]]; then
+      sh ~/.config/argos/watch/watch.sh auto "$TMUX_PANE" "$s" "$_argos_cw_t" "$now" </dev/null >/dev/null 2>&1 &!
+    fi
+    _argos_cw_t=
+    return $s
+  }
+  precmd_functions=(_argos_cw_precmd $precmd_functions)
+  add-zsh-hook preexec _argos_cw_preexec
+fi
+# <<< argos cmdwatch <<<

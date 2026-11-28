@@ -149,27 +149,33 @@ enum ShellRcProbe {
     }
 
     /// Estado del bloque en los rc.
-    static func status(_ report: Report) -> ShellIntegrationStatus {
+    static func status(_ report: Report, kind: ShellRcBlockKind = .osc133) -> ShellIntegrationStatus {
         var anyBlock = false
         for shell in ShellIntegrationBlock.Shell.allCases {
             guard case .file(let data, _) = report.files[shell] else { continue }
             let text = String(decoding: data, as: UTF8.self)
-            if ShellIntegrationBlock.isCurrent(in: text, shell: shell) { return .installed }
-            anyBlock = anyBlock || ShellIntegrationBlock.isInstalled(in: text)
+            if kind.isCurrent(in: text, shell: shell) { return .installed }
+            anyBlock = anyBlock || kind.isInstalled(in: text)
         }
         return anyBlock ? .outdated : .notInstalled
     }
 
     /// Por qué el bloque podría no cargarse nunca (`nil` si no hay motivo conocido).
-    static func warning(_ report: Report) -> String? {
+    static func warning(_ report: Report, kind: ShellRcBlockKind = .osc133) -> String? {
         switch ShellIntegrationBlock.Shell(loginShell: report.loginShell) {
         case .zsh:
             let zdotdir = report.zdotdir.trimmingCharacters(in: .whitespaces)
             let normalized = (zdotdir as NSString).standardizingPath
             guard !zdotdir.isEmpty, normalized != (report.home as NSString).standardizingPath else { return nil }
+            if kind == .commandWatch {
+                return String(localized: "El servidor define ZDOTDIR=\(zdotdir): zsh no lee ~/.zshrc y el código de salida no se guardará.")
+            }
             return String(localized: "El servidor define ZDOTDIR=\(zdotdir): zsh no lee ~/.zshrc y las marcas no se activarán.")
         case .bash:
             guard let profile = report.bashLoginProfile, !profile.loadsRc else { return nil }
+            if kind == .commandWatch {
+                return String(localized: "~/\(profile.name) no carga ~/.bashrc: en los shells de login (los de tmux) el código de salida no se guardará.")
+            }
             return String(localized: "~/\(profile.name) no carga ~/.bashrc: en los shells de login (los de tmux) las marcas no se activarán.")
         case nil:
             return nil

@@ -188,6 +188,18 @@ protocol SSHServicing: Sendable {
     func installShellIntegration() async throws
     func removeShellIntegration() async throws
 
+    // MARK: «Avísame cuando termine» (ver `SSHCommandWatch.swift`)
+
+    func armCommandWatch(session: String, window: Int, maxSeconds: Int) async throws -> CommandWatchArmResult
+    func cancelCommandWatch(id: String) async throws
+    /// Minutos del aviso automático de comandos largos (`nil` = desactivado).
+    func commandWatchThreshold() async throws -> Int?
+    func setCommandWatchThreshold(minutes: Int?) async throws
+    /// Hook de shell que guarda el código de salida (ver `CommandWatchHook`).
+    func commandWatchHookStatus() async throws -> ShellIntegrationReport
+    func installCommandWatchHook() async throws
+    func removeCommandWatchHook() async throws
+
     func attachTerminal(
         session name: String,
         initialCols: Int,

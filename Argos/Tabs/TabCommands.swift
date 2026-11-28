@@ -32,6 +32,10 @@ struct TabActions: Equatable {
     var newAgent: ((CodingAgent) -> Void)?
     /// Agentes instalados en el servidor; `nil` mientras no se sabe.
     var installedAgents: Set<CodingAgent>?
+    /// «Avísame cuando termine» en la ventana activa (solo en el terminal) y su texto
+    /// («Cancelar el aviso» si ya lo tiene).
+    var toggleWatch: (() -> Void)?
+    var watchTitle: String?
 
     static func == (lhs: TabActions, rhs: TabActions) -> Bool {
         lhs.identity == rhs.identity
@@ -74,6 +78,9 @@ struct TabCommands: Commands {
                 }
             }
             .keyboardShortcut("w", modifiers: .command)
+            Button(actions?.watchTitle ?? String(localized: "Avísame cuando termine")) { actions?.toggleWatch?() }
+                .keyboardShortcut("b", modifiers: [.command, .shift])
+                .disabled(actions?.toggleWatch == nil)
             Divider()
             Button("Pestaña anterior") { actions?.selectAdjacent(-1) }
                 .keyboardShortcut("[", modifiers: [.command, .shift])

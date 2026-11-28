@@ -7,6 +7,8 @@
 //    sesión, al elegirlo en la bandeja o cuando ese panel deja de estar terminado.
 //  - CI fallida de un push vigilado: entra con el resultado y sale al elegirla, al
 //    descartarla o con un resultado posterior que pasa.
+//  - Comando vigilado («Avísame cuando termine») que terminó: entra con el aviso y sale al
+//    mirar esa sesión, al elegirlo o al descartarlo (el servidor ya no lo vuelve a dar).
 //  El resto (Claude esperando, permisos del agente, puertos, envíos) se lee en vivo de su
 //  fuente cada vez (ver `AttentionList`): no hace falta recordarlo.
 //
@@ -34,8 +36,33 @@ struct AttentionInbox: Equatable, Sendable {
         var id: String { "ci|\(serverID)|\(root)" }
     }
 
+    /// Un comando vigilado que terminó.
+    struct FinishedCommand: Equatable, Hashable, Sendable {
+        let serverID: Server.ID
+        let done: CommandWatchDone
+
+        var id: String { "watch|\(serverID)|\(done.id)" }
+    }
+
     private(set) var unseenDone: [String: UnseenDone] = [:]
     private(set) var failedCI: [String: FailedCI] = [:]
+    private(set) var finishedCommands: [String: FinishedCommand] = [:]
+
+    /// Tope de comandos terminados que se recuerdan (los más recientes).
+    static let maxFinishedCommands = 50
+
+    /// Comandos vigilados que acaban de terminar en un servidor.
+    mutating func absorb(serverID: Server.ID, finishedCommands items: [CommandWatchDone]) {
+        for done in items {
+            let entry = FinishedCommand(serverID: serverID, done: done)
+            finishedCommands[entry.id] = entry
+        }
+        if finishedCommands.count > Self.maxFinishedCommands {
+            let oldest = finishedCommands.values.sorted { $0.done.finished < $1.done.finished }
+                .prefix(finishedCommands.count - Self.maxFinishedCommands)
+            for entry in oldest { finishedCommands[entry.id] = nil }
+        }
+    }
 
     /// Una vuelta de un servidor: lo que acaba de terminar, el estado actual de Claude y el
     /// CI que terminó.
@@ -68,17 +95,20 @@ struct AttentionInbox: Equatable, Sendable {
     /// El usuario está mirando (o abrió) esa sesión: sus «terminó» quedan vistos.
     mutating func markSeen(serverID: Server.ID, session: String) {
         unseenDone = unseenDone.filter { $0.value.serverID != serverID || $0.value.session != session }
+        finishedCommands = finishedCommands.filter { $0.value.serverID != serverID || $0.value.done.session != session }
     }
 
     /// Elegido o descartado en la bandeja.
     mutating func resolve(id: String) {
         unseenDone[id] = nil
         failedCI[id] = nil
+        finishedCommands[id] = nil
     }
 
     /// El servidor se borró.
     mutating func forget(serverID: Server.ID) {
         unseenDone = unseenDone.filter { $0.value.serverID != serverID }
         failedCI = failedCI.filter { $0.value.serverID != serverID }
+        finishedCommands = finishedCommands.filter { $0.value.serverID != serverID }
     }
 }

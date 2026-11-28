@@ -23,6 +23,10 @@ struct TerminalWindowBar: View {
     let onClose: (TmuxWindow) -> Void
     var onRename: (TmuxWindow) -> Void = { _ in }
     var onColor: (TmuxWindow, WindowColor?) -> Void = { _, _ in }
+    /// «Avísame cuando termine» (armar o cancelar) y si la ventana ya lo tiene.
+    var isWatching: (TmuxWindow) -> Bool = { _ in false }
+    var onWatch: (TmuxWindow) -> Void = { _ in }
+    var onWatchSettings: () -> Void = {}
 
     private var claudeWindows: Set<Int> { Set(claudeActivity.keys) }
 
@@ -120,9 +124,21 @@ struct TerminalWindowBar: View {
         Button("Renombrar…", systemImage: "pencil") { onRename(window) }
         Menu("Color", systemImage: "paintpalette") { colorItems(window) }
         Divider()
+        watchItems(window)
+        Divider()
         Button("Cerrar ventana", systemImage: "xmark", role: .destructive) { onClose(window) }
             // Cerrar la última ventana mataría la sesión entera.
             .disabled(windows.count <= 1)
+    }
+
+    @ViewBuilder
+    private func watchItems(_ window: TmuxWindow) -> some View {
+        if isWatching(window) {
+            Button("Cancelar el aviso", systemImage: "bell.slash") { onWatch(window) }
+        } else {
+            Button("Avísame cuando termine", systemImage: "bell.badge") { onWatch(window) }
+        }
+        Button("Avisos de comandos…", systemImage: "gearshape") { onWatchSettings() }
     }
 
     @ViewBuilder

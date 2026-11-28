@@ -24,6 +24,10 @@ struct WindowBar: View {
     let onRename: (TmuxWindow) -> Void
     let onSetColor: (TmuxWindow, WindowColor?) -> Void
     let onClose: (TmuxWindow) -> Void
+    /// «Avísame cuando termine» (armar o cancelar) y si la ventana ya lo tiene.
+    var isWatching: (TmuxWindow) -> Bool = { _ in false }
+    var onWatch: ((TmuxWindow) -> Void)?
+    var onWatchSettings: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hoveredWindow: TmuxWindow.ID?
 
@@ -210,8 +214,21 @@ struct WindowBar: View {
         }
         .pickerStyle(.menu)
         Divider()
+        watchItems(for: window)
+        Divider()
         Button("Cerrar ventana…", role: .destructive) { onClose(window) }
             .disabled(!canClose)
+    }
+}
+
+extension WindowBar {
+    /// Sin `.keyboardShortcut`: el atajo (⇧⌘B) vive en el menú «Pestañas».
+    @ViewBuilder
+    fileprivate func watchItems(for window: TmuxWindow) -> some View {
+        if let onWatch {
+            Button(isWatching(window) ? "Cancelar el aviso" : "Avísame cuando termine") { onWatch(window) }
+            Button("Avisos de comandos…") { onWatchSettings() }
+        }
     }
 }
 

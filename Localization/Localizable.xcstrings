@@ -756,6 +756,22 @@
         }
       }
     },
+    "%@ · ventana %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · window %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · ventana %lld"
+          }
+        }
+      }
+    },
     "%@ · ventana %lld · %@" : {
       "localizations" : {
         "en" : {
@@ -1665,6 +1681,22 @@
         }
       }
     },
+    "%lld h %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h %lld min"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h %lld min"
+          }
+        }
+      }
+    },
     "%lld horas" : {
       "localizations" : {
         "en" : {
@@ -1757,6 +1789,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld min %lld s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min %lld s"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min %lld s"
           }
         }
       }
@@ -2061,6 +2109,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld resultados"
+          }
+        }
+      }
+    },
+    "%lld s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
           }
         }
       }
@@ -2477,6 +2541,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abierto"
+          }
+        }
+      }
+    },
+    "Abre Argos para ver cuál." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Argos to see which one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Argos para ver cuál."
           }
         }
       }
@@ -4497,6 +4577,22 @@
         }
       }
     },
+    "Avisar siempre de comandos largos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always notify about long commands"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisar siempre de comandos largos"
+          }
+        }
+      }
+    },
     "Aviso" : {
       "localizations" : {
         "en" : {
@@ -4509,6 +4605,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aviso"
+          }
+        }
+      }
+    },
+    "Aviso cancelado." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notification canceled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aviso cancelado."
           }
         }
       }
@@ -4541,6 +4653,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avisos de Claude Code en las sesiones remotas"
+          }
+        }
+      }
+    },
+    "Avisos de comandos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command Notifications"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos de comandos"
+          }
+        }
+      }
+    },
+    "Avisos de comandos…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command Notifications…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos de comandos…"
+          }
+        }
+      }
+    },
+    "Avísame cuando termine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notify Me When It Finishes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avísame cuando termine"
           }
         }
       }
@@ -5821,6 +5981,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Cancelar el aviso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel the Notification"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar el aviso"
           }
         }
       }
@@ -9561,6 +9737,22 @@
         }
       }
     },
+    "Código de salida" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exit Code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código de salida"
+          }
+        }
+      }
+    },
     "Código de salida %@." : {
       "localizations" : {
         "en" : {
@@ -9705,6 +9897,22 @@
         }
       }
     },
+    "De más de %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longer than %lld min"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De más de %lld min"
+          }
+        }
+      }
+    },
     "Decide qué puede hacer Claude sin preguntarte." : {
       "localizations" : {
         "en" : {
@@ -9797,6 +10005,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dejar de reenviar el puerto %@"
+          }
+        }
+      }
+    },
+    "Dejar de vigilar a las %lld h" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop watching after %lld h"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de vigilar a las %lld h"
           }
         }
       }
@@ -9925,6 +10149,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desactivado. Claude ya no recibe el resumen de Argos en este servidor."
+          }
+        }
+      }
+    },
+    "Desactivado por defecto. Necesita la integración de shell: avisa de cualquier comando de este servidor que tarde más que eso, sin armarlo antes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off by default. Needs the shell integration: notifies you about any command on this server that takes longer than that, without setting it up first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado por defecto. Necesita la integración de shell: avisa de cualquier comando de este servidor que tarde más que eso, sin armarlo antes."
           }
         }
       }
@@ -11529,6 +11769,22 @@
         }
       }
     },
+    "El comando" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The command"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El comando"
+          }
+        }
+      }
+    },
     "El comando remoto falló (código %@): %@" : {
       "localizations" : {
         "en" : {
@@ -12245,6 +12501,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El servidor casi no tiene memoria"
+          }
+        }
+      }
+    },
+    "El servidor define ZDOTDIR=%@: zsh no lee ~/.zshrc y el código de salida no se guardará." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server sets ZDOTDIR=%@: zsh doesn’t read ~/.zshrc and the exit code won’t be saved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor define ZDOTDIR=%@: zsh no lee ~/.zshrc y el código de salida no se guardará."
           }
         }
       }
@@ -14409,6 +14681,22 @@
         }
       }
     },
+    "Esa ventana ya no existe en el servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That window no longer exists on the server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa ventana ya no existe en el servidor."
+          }
+        }
+      }
+    },
     "Escanear QR del Mac" : {
       "localizations" : {
         "en" : {
@@ -15253,6 +15541,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Falló el CI"
+          }
+        }
+      }
+    },
+    "Falló un comando vigilado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A watched command failed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falló un comando vigilado"
           }
         }
       }
@@ -17446,6 +17750,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Instalar el script de Terminal"
+          }
+        }
+      }
+    },
+    "Instalar en el servidor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install on the Server…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalar en el servidor…"
           }
         }
       }
@@ -20570,6 +20890,22 @@
         }
       }
     },
+    "No hay ningún comando en marcha." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No command is running."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún comando en marcha."
+          }
+        }
+      }
+    },
     "No hay procesos de Claude huérfanos." : {
       "localizations" : {
         "en" : {
@@ -21642,6 +21978,22 @@
         }
       }
     },
+    "No se pudo cancelar el aviso." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t cancel the notification."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cancelar el aviso."
+          }
+        }
+      }
+    },
     "No se pudo cargar la clave Ed25519. Verifica que esté en formato OpenSSH y, si tiene passphrase, que se haya inyectado correctamente." : {
       "localizations" : {
         "en" : {
@@ -22218,6 +22570,22 @@
         }
       }
     },
+    "No se pudo guardar el aviso de comandos largos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save the long-command notification."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el aviso de comandos largos."
+          }
+        }
+      }
+    },
     "No se pudo guardar el presupuesto del proyecto." : {
       "localizations" : {
         "es" : {
@@ -22390,6 +22758,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo leer el archivo: %@"
+          }
+        }
+      }
+    },
+    "No se pudo leer el aviso de comandos largos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the long-command notification."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el aviso de comandos largos."
           }
         }
       }
@@ -22966,6 +23350,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo subir el archivo al servidor. %@"
+          }
+        }
+      }
+    },
+    "No se pudo vigilar el comando." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t watch the command."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo vigilar el comando."
+          }
+        }
+      }
+    },
+    "No se pudo vigilar el comando: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t watch the command: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo vigilar el comando: %@"
           }
         }
       }
@@ -26458,6 +26874,22 @@
         }
       }
     },
+    "Quitar del servidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from the Server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar del servidor"
+          }
+        }
+      }
+    },
     "Quitar el hook de este servidor…" : {
       "localizations" : {
         "en" : {
@@ -28042,6 +28474,22 @@
         }
       }
     },
+    "Se cerró la ventana de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The window of %@ was closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cerró la ventana de %@"
+          }
+        }
+      }
+    },
     "Se clona en el servidor con su `gh`: Argos no necesita tus credenciales de GitHub." : {
       "localizations" : {
         "en" : {
@@ -28230,6 +28678,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se creará un agente nuevo de «%@» en %@, en modo «%@»: puede hacer cambios sin pedirte permiso. ¿Enviar el encargo?"
+          }
+        }
+      }
+    },
+    "Se dejó de vigilar %@: pasó el plazo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped watching %@: the time limit passed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se dejó de vigilar %@: pasó el plazo"
           }
         }
       }
@@ -29083,6 +29547,38 @@
         }
       }
     },
+    "Shell" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell"
+          }
+        }
+      }
+    },
+    "Si el comando sigue en marcha pasado ese plazo, el vigilante se va y te avisa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the command is still running after that, the watcher stops and lets you know."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si el comando sigue en marcha pasado ese plazo, el vigilante se va y te avisa."
+          }
+        }
+      }
+    },
     "Si está desactivado, cada punto se etiqueta solo con su número de turno y la fecha." : {
       "localizations" : {
         "en" : {
@@ -29351,6 +29847,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin ejecuciones de CI para %@"
+          }
+        }
+      }
+    },
+    "Sin esto, el aviso dice que el comando terminó pero no si falló. Se añade este bloque, marcado, al final de ~/.zshrc y ~/.bashrc del servidor (con copia en .argos-backup); se activa en las shells que abras después." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without this, the notification says the command finished but not whether it failed. This marked block is added at the end of ~/.zshrc and ~/.bashrc on the server (with a copy in .argos-backup); it takes effect in shells you open afterwards."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin esto, el aviso dice que el comando terminó pero no si falló. Se añade este bloque, marcado, al final de ~/.zshrc y ~/.bashrc del servidor (con copia en .argos-backup); se activa en las shells que abras después."
           }
         }
       }
@@ -30171,6 +30683,38 @@
         }
       }
     },
+    "Te avisaré cuando termine, con su código de salida." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I’ll let you know when it finishes, with its exit code."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te avisaré cuando termine, con su código de salida."
+          }
+        }
+      }
+    },
+    "Te avisaré cuando termine. Para saber también si falló, instala la integración de shell en Avisos de comandos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I’ll let you know when it finishes. To also know whether it failed, install the shell integration in Command Notifications."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te avisaré cuando termine. Para saber también si falló, instala la integración de shell en Avisos de comandos."
+          }
+        }
+      }
+    },
     "Te necesita" : {
       "localizations" : {
         "en" : {
@@ -30423,6 +30967,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminó la tarea."
+          }
+        }
+      }
+    },
+    "Terminó un comando vigilado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A watched command finished"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminó un comando vigilado"
           }
         }
       }
@@ -31275,6 +31835,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un agente de Argos terminó o necesita algo"
+          }
+        }
+      }
+    },
+    "Un comando vigilado dejó de vigilarse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A watched command is no longer being watched"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un comando vigilado dejó de vigilarse"
           }
         }
       }
@@ -32743,6 +33319,22 @@
         }
       }
     },
+    "bash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bash"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bash"
+          }
+        }
+      }
+    },
     "borrado en el Mac, modificado en el servidor" : {
       "localizations" : {
         "en" : {
@@ -33511,6 +34103,22 @@
         }
       }
     },
+    "falló (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "failed (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "falló (%lld)"
+          }
+        }
+      }
+    },
     "falta su contenido en el punto" : {
       "localizations" : {
         "en" : {
@@ -34183,6 +34791,22 @@
         }
       }
     },
+    "pasó el plazo sin terminar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the time limit passed before it finished"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pasó el plazo sin terminar"
+          }
+        }
+      }
+    },
     "plan %@" : {
       "localizations" : {
         "en" : {
@@ -34307,6 +34931,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "respuestas"
+          }
+        }
+      }
+    },
+    "se cerró la ventana" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the window was closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "se cerró la ventana"
           }
         }
       }
@@ -34459,6 +35099,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "terminó"
+          }
+        }
+      }
+    },
+    "terminó (0)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finished (0)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "terminó (0)"
           }
         }
       }
@@ -34767,6 +35423,22 @@
         }
       }
     },
+    "ventana %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "window %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ventana %lld"
+          }
+        }
+      }
+    },
     "versión %@" : {
       "localizations" : {
         "en" : {
@@ -34815,6 +35487,22 @@
         }
       }
     },
+    "zsh" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zsh"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zsh"
+          }
+        }
+      }
+    },
     "~/%@ cambió mientras Argos lo editaba. Vuelve a intentarlo." : {
       "localizations" : {
         "en" : {
@@ -34859,6 +35547,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "~/%@ es un enlace simbólico y Argos no lo reemplaza. Sustitúyelo por un archivo normal en el servidor."
+          }
+        }
+      }
+    },
+    "~/%@ no carga ~/.bashrc: en los shells de login (los de tmux) el código de salida no se guardará." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~/%@ doesn’t load ~/.bashrc: in login shells (the ones tmux opens) the exit code won’t be saved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~/%@ no carga ~/.bashrc: en los shells de login (los de tmux) el código de salida no se guardará."
           }
         }
       }
@@ -35275,6 +35979,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Activar el indicador de Claude Code en «%@»?"
+          }
+        }
+      }
+    },
+    "¿Añadir este bloque a los archivos de arranque del servidor?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add this block to the server’s startup files?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Añadir este bloque a los archivos de arranque del servidor?"
           }
         }
       }
@@ -36199,6 +36919,70 @@
         }
       }
     },
+    "✅ %@ terminó" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✅ %@ finished"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✅ %@ terminó"
+          }
+        }
+      }
+    },
+    "✅ %@ terminó (0)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✅ %@ finished (0)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✅ %@ terminó (0)"
+          }
+        }
+      }
+    },
+    "✅ Un comando terminó" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✅ A command finished"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✅ Un comando terminó"
+          }
+        }
+      }
+    },
+    "✅ Un comando terminó (0)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✅ A command finished (0)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✅ Un comando terminó (0)"
+          }
+        }
+      }
+    },
     "✎%lld" : {
       "localizations" : {
         "en" : {
@@ -36227,6 +37011,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "✓ Tu espacio de trabajo está listo"
+          }
+        }
+      }
+    },
+    "❌ %@ falló (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "❌ %@ failed (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "❌ %@ falló (%lld)"
+          }
+        }
+      }
+    },
+    "❌ Un comando falló (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "❌ A command failed (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "❌ Un comando falló (%lld)"
           }
         }
       }

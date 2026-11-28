@@ -51,7 +51,7 @@ struct ShellRcEdit: Equatable, Sendable {
     let mode: String?
 
     /// Qué escribir para instalar (`enable`) o quitar el bloque.
-    static func plan(_ report: ShellRcProbe.Report, enable: Bool) throws -> [ShellRcEdit] {
+    static func plan(_ report: ShellRcProbe.Report, enable: Bool, kind: ShellRcBlockKind = .osc133) throws -> [ShellRcEdit] {
         guard report.complete else { throw ShellIntegrationError.unreadable }
         let shells: [ShellIntegrationBlock.Shell]
         if enable {
@@ -59,13 +59,13 @@ struct ShellRcEdit: Equatable, Sendable {
         } else {
             shells = ShellIntegrationBlock.Shell.allCases.filter { shell in
                 guard case .file(let data, _) = report.files[shell] else { return false }
-                return ShellIntegrationBlock.isInstalled(in: String(decoding: data, as: UTF8.self))
+                return kind.isInstalled(in: String(decoding: data, as: UTF8.self))
             }
         }
         return try shells.compactMap { shell in
             let state = report.files[shell]
             let text = try ShellRcProbe.text(of: state, shell: shell)
-            let updated = enable ? ShellIntegrationBlock.installing(into: text, shell: shell) : ShellIntegrationBlock.removing(from: text)
+            let updated = enable ? kind.installing(into: text, shell: shell) : kind.removing(from: text)
             guard updated != text else { return nil }
             let expectation: HomeFileExpectation
             var mode: String?
@@ -109,15 +109,15 @@ extension SSHService {
     /// Añade (o pone al día) el bloque en los rc de zsh/bash que existan y en el del shell
     /// de inicio de sesión.
     func installShellIntegration() async throws {
-        try await apply(ShellRcEdit.plan(try await probeShellRc(), enable: true))
+        try await applyShellRcEdits(ShellRcEdit.plan(try await probeShellRc(), enable: true))
     }
 
     /// Quita el bloque de los rc donde esté; el resto del archivo no cambia.
     func removeShellIntegration() async throws {
-        try await apply(ShellRcEdit.plan(try await probeShellRc(), enable: false))
+        try await applyShellRcEdits(ShellRcEdit.plan(try await probeShellRc(), enable: false))
     }
 
-    private func probeShellRc() async throws -> ShellRcProbe.Report {
+    func probeShellRc() async throws -> ShellRcProbe.Report {
         let nonce = TerminalSearchCommands.nonce()
         let output = try await runChecked(
             ShellQuoting.posixShell(ShellRcProbe.command(nonce: nonce)),
@@ -126,7 +126,7 @@ extension SSHService {
         return ShellRcProbe.parse(output, nonce: nonce)
     }
 
-    private func apply(_ edits: [ShellRcEdit]) async throws {
+    func applyShellRcEdits(_ edits: [ShellRcEdit]) async throws {
         for edit in edits {
             let file = edit.shell.rcFile
             let outcome = try await writeHomeFile(edit.content, to: file, expecting: edit.expectation, backupSuffix: ".argos-backup")

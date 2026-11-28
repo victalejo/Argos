@@ -45,6 +45,8 @@ struct TerminalScreen: View {
     @State private var focusOwner = UUID()
     /// Buscar en el historial y copiar la última salida (se crea al aparecer).
     @State private var tools: TerminalTools?
+    /// «Avísame cuando termine» (se crea al aparecer, como `tools`).
+    @State private var watches: CommandWatchModel?
 
     /// Cada cuánto se releen las ventanas mientras el terminal está a la vista (para
     /// ver qué corre en cada una: agentes, shell ocioso…).
@@ -89,7 +91,10 @@ struct TerminalScreen: View {
                 windowName = window.name
                 renamingWindow = window
             },
-            onColor: setColor
+            onColor: setColor,
+            isWatching: { (window: TmuxWindow) in watches?.isWatching(session: sessionName, window: window.index) ?? false },
+            onWatch: toggleWatch,
+            onWatchSettings: { watches?.isShowingSettings = true }
         )
     }
 
@@ -205,6 +210,7 @@ struct TerminalScreen: View {
             .onChange(of: optionAsMeta) { (_: Bool, enabled: Bool) in controller?.terminalView.optionAsMetaKey = enabled }
             .onAppear(perform: didAppear)
             .onDisappear(perform: didDisappear)
+            .modifier(OptionalCommandWatchPresentation(model: watches))
     }
 
     private func windowsDidChange() {
@@ -229,6 +235,7 @@ struct TerminalScreen: View {
     private func didAppear() {
         if controller == nil { controller = hub.terminal(for: server, sessionName: sessionName) }
         if tools == nil { renewTools() }
+        if watches == nil { watches = CommandWatchModel(viewModel: hub.viewModel(for: server)) }
         updateFocus()
     }
 
@@ -376,6 +383,7 @@ struct TerminalScreen: View {
         var interval = Self.pollInterval
         while !Task.isCancelled {
             let ok = await ConnectionPriority.background { await refreshWindows() }
+            if ok { await deliverServerReadings() }
             interval = ok ? Self.pollInterval : min(interval * 2, Self.maxPollInterval)
             do { try await Task.sleep(for: interval) } catch { break }
         }
@@ -637,6 +645,27 @@ struct TerminalScreen: View {
                 Text("Con un teclado físico: ⌥ envía Meta (ESC + tecla). Desactívalo para escribir @ # [ ] { } \\ | ~ con ⌥.")
             }
         }
+    }
+}
+
+extension TerminalScreen {
+    /// «Avísame cuando termine» en esa ventana (o cancelar el aviso que ya tiene).
+    fileprivate func toggleWatch(_ window: TmuxWindow) {
+        guard let watches else { return }
+        AgentNotifier.shared.didArmCommandWatch(on: server)
+        Task {
+            _ = await AgentNotifier.shared.requestAuthorizationFromUserAction()
+            await watches.toggle(session: sessionName, window: window.index)
+        }
+    }
+
+    /// Lectura agrupada del servidor (memoria, límites, presupuesto y comandos vigilados;
+    /// espaciada por el view model): con el terminal delante también llegan los avisos.
+    fileprivate func deliverServerReadings() async {
+        let viewModel = hub.viewModel(for: server)
+        let alerts = await viewModel.refreshServerReadings()
+        AgentNotifier.shared.postCommandWatches(alerts.commandWatches, server: server)
+        AgentNotifier.shared.postBudget(alerts.budget, server: server, projects: viewModel.projects)
     }
 }
 

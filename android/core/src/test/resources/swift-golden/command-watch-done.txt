@@ -1,0 +1,9 @@
+argos-watch 1
+id=0123456789abcdef
+reason=done
+exit=1
+session=mi web
+window=2
+command=TOKEN=x npm run build --prod
+started=1800000000
+finished=1800000192

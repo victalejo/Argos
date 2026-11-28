@@ -86,7 +86,10 @@ extension SessionTerminalView {
         guard isConnected else { return nil }
         let windows = self.windows
         return TabActions(
-            identity: TabIdentity(handle: handle, windows: windows, claude: claudeByWindow, installedAgents: installedAgents),
+            identity: TabIdentity(
+                handle: handle, windows: windows, claude: claudeByWindow, installedAgents: installedAgents,
+                watching: activeWindowIsWatched
+            ),
             newTitle: String(localized: "Nueva ventana"),
             closeTitle: String(localized: "Cerrar ventana"),
             newTab: { run { await $0.newWindow() } },
@@ -98,8 +101,37 @@ extension SessionTerminalView {
                 if let target = WindowTabs.adjacent(to: windows, offset: offset) { run { await $0.select(target) } }
             },
             newAgent: { newAgentWindow($0) },
-            installedAgents: installedAgents
+            installedAgents: installedAgents,
+            toggleWatch: watches == nil ? nil : { toggleWatch(nil) },
+            watchTitle: activeWindowIsWatched ? String(localized: "Cancelar el aviso") : String(localized: "Avísame cuando termine")
         )
+    }
+
+    /// ¿Tiene aviso armado la ventana activa?
+    var activeWindowIsWatched: Bool {
+        guard let watches, let active = windows.first(where: \.isActive) else { return false }
+        return watches.isWatching(session: session.name, window: active.index)
+    }
+
+    func isWatched(_ window: TmuxWindow) -> Bool {
+        watches?.isWatching(session: session.name, window: window.index) ?? false
+    }
+
+    /// Acción del menú de la pestaña (`nil` sin view model: no se ofrece).
+    var watchHandler: ((TmuxWindow) -> Void)? {
+        guard watches != nil else { return nil }
+        return { (window: TmuxWindow) in toggleWatch(window) }
+    }
+
+    func showWatchSettings() {
+        watches?.isShowingSettings = true
+    }
+
+    /// «Avísame cuando termine» en `window` (o en la activa), o cancelar el que ya tiene.
+    func toggleWatch(_ window: TmuxWindow?) {
+        guard let watches, let target = window ?? windows.first(where: \.isActive) else { return }
+        ClaudeActivityNotifier.shared.requestAuthorizationIfNeeded()
+        Task { await watches.toggle(session: session.name, window: target.index) }
     }
 
     /// Detecta los agentes instalados (con caché por servidor para pintar el menú al
@@ -188,8 +220,12 @@ private struct TabIdentity: Hashable {
     let handle: SessionHandle
     let windows: [WindowKey]
     let installedAgents: Set<CodingAgent>?
+    let watching: Bool
 
-    init(handle: SessionHandle, windows: [TmuxWindow], claude: [Int: ClaudeActivity], installedAgents: Set<CodingAgent>?) {
+    init(
+        handle: SessionHandle, windows: [TmuxWindow], claude: [Int: ClaudeActivity], installedAgents: Set<CodingAgent>?,
+        watching: Bool
+    ) {
         self.handle = handle
         self.windows = windows.map {
             WindowKey(
@@ -199,5 +235,6 @@ private struct TabIdentity: Hashable {
             )
         }
         self.installedAgents = installedAgents
+        self.watching = watching
     }
 }

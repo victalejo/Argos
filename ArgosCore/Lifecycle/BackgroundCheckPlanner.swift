@@ -18,20 +18,23 @@ enum BackgroundCheckPlanner {
         let serverID: Server.ID
         let checkAgents: Bool
         let checkClaude: Bool
+        /// Hay comandos vigilados («Avísame cuando termine») armados desde aquí.
+        var checkCommandWatches = false
     }
 
     /// Servidores que siguen existiendo y están apuntados para alguna de las dos
     /// revisiones, en el orden de la lista. `agentKeys`/`claudeKeys` son UUID en texto
     /// (así se guardan en `UserDefaults`).
     static func items(
-        servers: [Server], agentKeys: Set<String>, claudeKeys: Set<String>
+        servers: [Server], agentKeys: Set<String>, claudeKeys: Set<String>, watchKeys: Set<String> = []
     ) -> [Item] {
         servers.compactMap { server in
             let key = server.id.uuidString
             let agents = agentKeys.contains(key)
             let claude = claudeKeys.contains(key)
-            guard agents || claude else { return nil }
-            return Item(serverID: server.id, checkAgents: agents, checkClaude: claude)
+            let watches = watchKeys.contains(key)
+            guard agents || claude || watches else { return nil }
+            return Item(serverID: server.id, checkAgents: agents, checkClaude: claude, checkCommandWatches: watches)
         }
     }
 }

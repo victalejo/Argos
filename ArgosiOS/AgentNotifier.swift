@@ -227,6 +227,7 @@ final class AgentNotifier {
     private struct ServerReading: Sendable {
         var agentOutput: String?
         var claude: ClaudeActivitySnapshot?
+        var commandWatches: CommandWatchPoll?
     }
 
     /// Revisa los servidores apuntados (agentes persistentes y Claude en tmux) y avisa de
@@ -238,7 +239,8 @@ final class AgentNotifier {
         let items = BackgroundCheckPlanner.items(
             servers: hub.store.servers,
             agentKeys: watchedServers(Self.serversKey),
-            claudeKeys: watchedServers(Self.claudeServersKey)
+            claudeKeys: watchedServers(Self.claudeServersKey),
+            watchKeys: watchedServers(Self.commandWatchServersKey)
         )
         let targets = items.compactMap { item in hub.store.server(withID: item.serverID).map { ($0, item) } }
         await withTaskGroup(of: Void.self) { group in
@@ -276,6 +278,13 @@ final class AgentNotifier {
                 Log.agent.notice("Avisos de agentes en segundo plano: \(error.userMessage, privacy: .private)")
             }
         }
+        if item.checkCommandWatches, !Task.isCancelled {
+            do {
+                reading.commandWatches = try await service.workspacePoll([.watches]).commandWatches
+            } catch {
+                Log.agent.notice("Avisos de comandos en segundo plano: \(error.userMessage, privacy: .private)")
+            }
+        }
         if item.checkClaude, !Task.isCancelled {
             do {
                 reading.claude = try await service.claudeActivity()
@@ -299,6 +308,10 @@ final class AgentNotifier {
             let folders = Dictionary(snapshots.map { ($0.id, $0.workingDirectory) }, uniquingKeysWith: { first, _ in first })
             for notice in plan.notices { post(notice, server: server, workingDirectory: folders[notice.agentID]) }
         }
+        if let watches = reading.commandWatches {
+            postCommandWatches(watches.finished, server: server)
+            if watches.active.isEmpty { forgetCommandWatches(on: server) }
+        }
         if let fresh = reading.claude {
             var snapshots = claudeSnapshots()
             // Sin referencia previa no se sabe qué es nuevo: solo se toma nota.
@@ -312,14 +325,14 @@ final class AgentNotifier {
 
     /// Los servidores borrados dejan de revisarse.
     private func forgetRemovedServers(existing: Set<String>) {
-        for key in [Self.serversKey, Self.claudeServersKey] {
+        for key in [Self.serversKey, Self.claudeServersKey, Self.commandWatchServersKey] {
             let kept = watchedServers(key).intersection(existing)
             defaults.set(Array(kept), forKey: key)
         }
         saveClaudeSnapshots(claudeSnapshots().filter { existing.contains($0.key) })
     }
 
-    private func watchedServers(_ key: String) -> Set<String> {
+    func watchedServers(_ key: String) -> Set<String> {
         Set(defaults.stringArray(forKey: key) ?? [])
     }
 
@@ -411,7 +424,8 @@ final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterD
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         let id = notification.request.identifier
-        return id.hasPrefix("ci-") || id.hasPrefix(AgentNotifier.claudePrefix) ? [.banner, .sound, .list] : []
+        let shown = id.hasPrefix("ci-") || id.hasPrefix(AgentNotifier.claudePrefix) || id.hasPrefix(AgentNotifier.commandWatchPrefix)
+        return shown ? [.banner, .sound, .list] : []
     }
 
     /// Tocar un aviso lleva a su servidor y, si la tiene, a su sesión y ventana.

@@ -1,0 +1,1 @@
+sh "$HOME/.config/argos/watch/watch.sh" 'arm' '0123456789abcdef' 'mi web' '2' '86400' '3'

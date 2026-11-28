@@ -6,6 +6,20 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **«Avísame cuando termine» (Mac e iPhone/iPad).** En el menú de una pestaña del terminal
+  (en el Mac también con ⇧⌘B), Argos vigila el comando que corre en esa ventana —un
+  `npm run build`, un `pytest`…, no solo Claude— y te avisa al acabar con una notificación
+  («✅ npm run build terminó (0) · 3 min 12 s» o «❌ pytest falló (1)») y en la bandeja «Te
+  necesita» (un fallo, más arriba). Tocar el aviso abre esa ventana. Lo vigila el servidor,
+  así que sigue aunque cierres la app; deja de vigilar a las 24 h (se cambia en «Avisos de
+  comandos…») y puedes cancelarlo. Para saber también el código de salida, «Avisos de
+  comandos…» enseña el bloque que añadiría a ~/.zshrc o ~/.bashrc del servidor y solo lo
+  instala si lo confirmas; con él puedes además «Avisar siempre de comandos largos» (de
+  más de N minutos), desactivado por defecto. Con el bloqueo de Face ID, la notificación no
+  dice qué comando ni qué sesión. En iPhone/iPad, con la app en segundo plano, el aviso
+  llega cuando iOS deja a Argos refrescar.
+
 ## [1.17.0] - 2026-11-28
 
 ### Añadido

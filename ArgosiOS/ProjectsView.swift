@@ -444,8 +444,9 @@ struct ProjectsView: View {
             // También la lista: recoge lo creado o cerrado desde el Mac u otro cliente.
             await viewModel.refreshSessionsQuietly()
             await viewModel.refreshGitSummaries()
-            let budgetBlocks = await viewModel.refreshServerReadings()
-            AgentNotifier.shared.postBudget(budgetBlocks, server: currentServer, projects: viewModel.projects)
+            let alerts = await viewModel.refreshServerReadings()
+            AgentNotifier.shared.postBudget(alerts.budget, server: currentServer, projects: viewModel.projects)
+            AgentNotifier.shared.postCommandWatches(alerts.commandWatches, server: currentServer)
             AgentNotifier.shared.postCI(await viewModel.pollCIWatches(), server: currentServer)
             try? await Task.sleep(for: .seconds(5))
         }

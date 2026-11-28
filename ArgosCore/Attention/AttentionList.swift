@@ -74,6 +74,7 @@ enum AttentionList {
         items += syncs.map(syncItem)
         items += budgets.map { budgetItem($0, projects: projects[$0.serverID] ?? [], now: now) }
         items += inbox.unseenDone.values.map { doneItem($0, projects: projects[$0.serverID] ?? []) }
+        items += inbox.finishedCommands.values.map { commandItem($0, projects: projects[$0.serverID] ?? []) }
         let order = Dictionary(servers.enumerated().map { ($1.serverID, $0) }, uniquingKeysWith: { first, _ in first })
         return items.sorted { lhs, rhs in
             if lhs.kind != rhs.kind { return lhs.kind < rhs.kind }
@@ -213,6 +214,21 @@ enum AttentionList {
             title: displayName(done.session, projects: projects),
             detail: String(localized: "Ventana \(done.window) · terminó"),
             destination: .terminal(SessionHandle(serverID: done.serverID, sessionID: done.session), window: done.window)
+        )
+    }
+
+    private static func commandItem(_ entry: AttentionInbox.FinishedCommand, projects: [Project]) -> AttentionItem {
+        let done = entry.done
+        let destination: AttentionDestination = done.session.isEmpty
+            ? .server(entry.serverID)
+            : .terminal(SessionHandle(serverID: entry.serverID, sessionID: done.session), window: done.window)
+        return AttentionItem(
+            id: entry.id,
+            kind: done.failed ? .commandFailed : .commandFinished,
+            serverID: entry.serverID,
+            title: done.session.isEmpty ? String(localized: "Comando") : displayName(done.session, projects: projects),
+            detail: CommandWatchNotice.attentionDetail(done),
+            destination: destination
         )
     }
 

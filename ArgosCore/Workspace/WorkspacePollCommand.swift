@@ -29,6 +29,8 @@
 //      <proyecto>/<encargo>|<título>   encargos que bloqueó el revisor (ClaudeTaskReviewBlock)
 //      @@argos-poll:budget
 //      blocked <proyecto> <campos>                         (ver ClaudeBudgetBlock)
+//      @@argos-poll:watches
+//      watch|<id>|<ventana>|<sesión> y `@@watch <id>` + .done  (ver CommandWatchPoll)
 //      @@argos-poll:end
 //
 //  Una sección cuenta solo si llega completa (le sigue otro marcador): si el plazo remoto
@@ -47,6 +49,8 @@ enum WorkspacePollSection: String, CaseIterable, Sendable, Hashable {
     case reviews
     /// Encargos frenados por el presupuesto de su proyecto.
     case budget
+    /// «Avísame cuando termine»: vigilantes vivos y avisos terminados.
+    case watches
 }
 
 /// Lista de sesiones leída en el sondeo.
@@ -73,6 +77,8 @@ struct WorkspacePollOutput: Equatable, Sendable {
     var reviewBlocks: [ClaudeTaskReviewBlock]?
     /// Bloqueos por presupuesto anotados por el despachador (`nil` = no se leyó).
     var budgetBlocks: [ClaudeBudgetBlock]?
+    /// Comandos vigilados (`nil` = no se leyó).
+    var commandWatches: CommandWatchPoll?
 
     init(
         claude: ClaudeActivitySnapshot? = nil,
@@ -130,6 +136,8 @@ enum WorkspacePollCommand {
             return ClaudeTaskReviewScript.pollCommand
         case .budget:
             return "{ \(ClaudeBudgetScript.pollCommand); }"
+        case .watches:
+            return CommandWatchScript.pollCommand
         }
     }
 
@@ -164,6 +172,9 @@ enum WorkspacePollCommand {
         }
         if requested.contains(.budget), let lines = sections[.budget] {
             result.budgetBlocks = ClaudeBudgetBlock.parse(pollLines: lines)
+        }
+        if requested.contains(.watches), let lines = sections[.watches] {
+            result.commandWatches = CommandWatchPoll.parse(lines: lines)
         }
         return result
     }

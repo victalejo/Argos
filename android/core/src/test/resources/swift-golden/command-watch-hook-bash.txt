@@ -1,0 +1,27 @@
+# >>> argos cmdwatch >>>
+# v1 - Argos: saves each command's exit status in tmux pane options
+# ("Notify me when it finishes"). Remove it from Argos, or delete this whole block.
+if [[ $- == *i* ]] && [[ -n "${TMUX-}" ]] && [[ -n "${TMUX_PANE-}" ]] && [[ "${ARGOS_CMDWATCH-}" != "$TMUX_PANE" ]]; then
+  export ARGOS_CMDWATCH="$TMUX_PANE"
+  _argos_cw_n=0
+  tmux set -p -t "$TMUX_PANE" @argos_cw_pid "$$" 2>/dev/null
+  _argos_cw_prompt() {
+    local s=$? now st
+    now=${EPOCHSECONDS:-$(date +%s)}
+    _argos_cw_n=$(( _argos_cw_n + 1 ))
+    if [[ -r ~/.config/argos/watch/always ]]; then
+      st=$(tmux show -pqv -t "$TMUX_PANE" @argos_cmd_start 2>/dev/null)
+      if [[ $st =~ ^[0-9]+$ ]] && (( now - st >= 60 )); then
+        ( sh ~/.config/argos/watch/watch.sh auto "$TMUX_PANE" "$s" "$st" "$now" </dev/null >/dev/null 2>&1 & )
+      fi
+    fi
+    tmux set -p -t "$TMUX_PANE" @argos_exit "$s" \; set -p -t "$TMUX_PANE" @argos_exit_at "$now" \; set -p -t "$TMUX_PANE" @argos_exit_n "$$.$_argos_cw_n" \; set -pu -t "$TMUX_PANE" @argos_cmd_start 2>/dev/null
+    return $s
+  }
+  PROMPT_COMMAND="_argos_cw_prompt${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+  if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) )); then
+    _argos_cw_ps0() { tmux set -p -t "$TMUX_PANE" @argos_cmd_start "${EPOCHSECONDS:-$(date +%s)}" >/dev/null 2>&1; }
+    PS0='$(_argos_cw_ps0)'"${PS0-}"
+  fi
+fi
+# <<< argos cmdwatch <<<

@@ -88,6 +88,8 @@ struct SessionTerminalView: View {
     @State var lastOutput: TerminalLastOutputModel
     /// Marcas de prompt OSC 133 del servidor.
     @State var shellMarks: ShellIntegrationModel
+    /// «Avísame cuando termine» (con el view model del servidor, que sabe qué está armado).
+    @State var watches: CommandWatchModel?
 
     init(
         handle: SessionHandle,
@@ -97,6 +99,7 @@ struct SessionTerminalView: View {
         claudeByWindow: [Int: ClaudeActivity] = [:],
         projectPath: String? = nil,
         serverName: String = "",
+        viewModel: SessionsViewModel? = nil,
         onEnded: @escaping () -> Void = {},
         onSessionMissing: @escaping () -> Void = {}
     ) {
@@ -114,6 +117,7 @@ struct SessionTerminalView: View {
         _search = State(initialValue: TerminalSearchModel(sessionName: session.name, run: runner))
         _lastOutput = State(initialValue: TerminalLastOutputModel(run: runner))
         _shellMarks = State(initialValue: ShellIntegrationModel(service: service))
+        _watches = State(initialValue: viewModel.map { CommandWatchModel(viewModel: $0) })
     }
 
     var windows: [TmuxWindow] { windowsModel.windows }
@@ -131,7 +135,10 @@ struct SessionTerminalView: View {
                     onNewAgent: { newAgentWindow($0) },
                     onRename: { renamingWindow = $0 },
                     onSetColor: { window, color in run { await $0.setColor(color, for: window) } },
-                    onClose: { requestClose(index: $0.index) }
+                    onClose: { requestClose(index: $0.index) },
+                    isWatching: isWatched,
+                    onWatch: watchHandler,
+                    onWatchSettings: showWatchSettings
                 )
                 Divider()
             }
@@ -151,6 +158,7 @@ struct SessionTerminalView: View {
         .navigationSubtitle("Terminal remoto")
         .toolbar { paneToolbar }
         .modifier(windowDialogs)
+        .modifier(OptionalCommandWatchPresentation(model: watches))
         // Toma el controlador del pool (lo crea si es la primera vez). NO lo detiene al
         // desaparecer: la conexión persiste para que volver a la sesión sea instantáneo.
         .task(id: handle) {

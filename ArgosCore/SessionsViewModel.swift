@@ -54,6 +54,11 @@ final class SessionsViewModel {
     var reviewBlocks: [ClaudeTaskReviewBlock] = []
     /// Proyectos con encargos frenados por su presupuesto (último sondeo; solo vigentes).
     private(set) var budgetBlocks: [ClaudeBudgetBlock] = []
+    /// Vigilantes de «Avísame cuando termine» vivos en el servidor (último sondeo, más los
+    /// recién armados desde aquí). Ver `SessionsViewModel+CommandWatch.swift`.
+    var commandWatches: [CommandWatchActive] = []
+    /// Avisos ya entregados por este view model (los `.seen` se releen unos minutos).
+    @ObservationIgnored var deliveredCommandWatches = CommandWatchLedger()
     /// Última lectura suelta de memoria (iPhone/iPad), para espaciarlas.
     @ObservationIgnored private var lastMemoryRead: ContinuousClock.Instant?
     /// Cada cuánto, como mucho, se relee la memoria fuera del sondeador del Mac.
@@ -311,21 +316,26 @@ final class SessionsViewModel {
 
     /// Relee la memoria y los límites de Claude (iPhone/iPad, que no usa el sondeador del
     /// Mac). Un fallo no borra la última lectura.
-    /// Devuelve los bloqueos por presupuesto nuevos (para avisar).
+    /// Devuelve los bloqueos por presupuesto y los comandos vigilados nuevos (para avisar).
     @discardableResult
-    func refreshServerReadings() async -> [ClaudeBudgetBlock] {
-        guard case .loaded = state else { return [] }
+    func refreshServerReadings() async -> ServerReadingAlerts {
+        guard case .loaded = state else { return ServerReadingAlerts() }
         let now = ContinuousClock.now
-        if let lastMemoryRead, now - lastMemoryRead < Self.memoryReadInterval { return [] }
+        if let lastMemoryRead, now - lastMemoryRead < Self.memoryReadInterval { return ServerReadingAlerts() }
         lastMemoryRead = now
         do {
-            let output = try await ConnectionPriority.background { try await service.workspacePoll([.memory, .limits, .budget]) }
+            let output = try await ConnectionPriority.background {
+                try await service.workspacePoll([.memory, .limits, .budget, .watches])
+            }
             if let memory = output.memory { absorbMemory(memory) }
             if output.limitsChecked { absorbLimits(output.limits) }
-            return output.budgetBlocks.map { absorbBudgetBlocks($0) } ?? []
+            return ServerReadingAlerts(
+                budget: output.budgetBlocks.map { absorbBudgetBlocks($0) } ?? [],
+                commandWatches: output.commandWatches.map { absorbCommandWatches($0) } ?? []
+            )
         } catch {
             noteBackgroundFailure(error, during: "leer la memoria y los límites del servidor")
-            return []
+            return ServerReadingAlerts()
         }
     }
 

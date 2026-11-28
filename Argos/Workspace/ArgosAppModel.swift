@@ -299,6 +299,12 @@ final class ArgosAppModel {
             serverID: server.id, transitions: round.result.transitions,
             snapshot: vm.claudeActivity, ciResults: isCurrent ? round.result.ciResults : []
         )
+        // Comandos vigilados: también de un view model ya descartado (ya los dio por leídos).
+        let finishedCommands = round.result.commandWatchAlerts
+        if !finishedCommands.isEmpty {
+            attentionInbox.absorb(serverID: server.id, finishedCommands: finishedCommands)
+            notifier.notifyCommandWatches(finishedCommands, serverID: server.id, serverName: server.name)
+        }
         if let viewing { attentionInbox.markSeen(serverID: server.id, session: viewing) }
         guard isCurrent else { return }
         notifier.notifyCI(round.result.ciResults, serverID: server.id, serverName: server.name)

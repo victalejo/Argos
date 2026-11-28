@@ -19,6 +19,8 @@ struct WorkspacePollRound: Sendable {
     var limitAlerts: [ClaudeLimitAlert] = []
     /// Proyectos cuya cola acaba de frenarse por su presupuesto.
     var budgetAlerts: [ClaudeBudgetBlock] = []
+    /// Comandos vigilados que acaban de terminar («Avísame cuando termine»).
+    var commandWatchAlerts: [CommandWatchDone] = []
 }
 
 extension SessionsViewModel {
@@ -42,13 +44,15 @@ extension SessionsViewModel {
         if let blocks = output.reviewBlocks, blocks != reviewBlocks { reviewBlocks = blocks }
         let limitAlerts = output.limitsChecked ? absorbLimits(output.limits) : []
         let budgetAlerts = output.budgetBlocks.map { absorbBudgetBlocks($0) } ?? []
+        let watchAlerts = output.commandWatches.map { absorbCommandWatches($0) } ?? []
         var transitions: [ClaudeTransition] = []
         if let claude = output.claude { transitions = await absorbClaudeActivity(claude) }
         // Cancelada ya con el estado de Claude aplicado: sus avisos se entregan (si no, un
         // «terminó» se perdería) pero no se usa más el servicio.
         guard !Task.isCancelled else {
             return WorkspacePollRound(
-                transitions: transitions, ciResults: [], portRequests: nil, limitAlerts: limitAlerts, budgetAlerts: budgetAlerts
+                transitions: transitions, ciResults: [], portRequests: nil, limitAlerts: limitAlerts, budgetAlerts: budgetAlerts,
+                commandWatchAlerts: watchAlerts
             )
         }
         // Si Claude acaba de terminar, el resumen git se relee ya: el aviso dice cuántos
@@ -57,7 +61,7 @@ extension SessionsViewModel {
         let ciResults = await pollCIWatches()
         return WorkspacePollRound(
             transitions: transitions, ciResults: ciResults, portRequests: output.portRequests, limitAlerts: limitAlerts,
-            budgetAlerts: budgetAlerts
+            budgetAlerts: budgetAlerts, commandWatchAlerts: watchAlerts
         )
     }
 

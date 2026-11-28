@@ -85,52 +85,26 @@ enum ShellIntegrationBlock {
         }
     }
 
-    // MARK: - Editar el archivo
+    // MARK: - Editar el archivo (ver `ShellRcBlockKind`)
 
     /// ¿Tiene el archivo el bloque (en cualquier versión)?
     static func isInstalled(in content: String) -> Bool {
-        range(in: content) != nil
+        ShellRcBlockKind.osc133.isInstalled(in: content)
     }
 
     /// ¿Tiene el bloque en su versión actual?
     static func isCurrent(in content: String, shell: Shell) -> Bool {
-        guard let range = range(in: content) else { return false }
-        return content[range] == block(for: shell)
+        ShellRcBlockKind.osc133.isCurrent(in: content, shell: shell)
     }
 
     /// El archivo con el bloque actual al final (sustituye uno anterior en su sitio).
     static func installing(into content: String, shell: Shell) -> String {
-        let block = block(for: shell)
-        if let range = range(in: content) {
-            var updated = content
-            updated.replaceSubrange(range, with: block)
-            return updated
-        }
-        var updated = content
-        if !updated.isEmpty && !updated.hasSuffix("\n") { updated += "\n" }
-        if !updated.isEmpty { updated += "\n" }
-        return updated + block + "\n"
+        ShellRcBlockKind.osc133.installing(into: content, shell: shell)
     }
 
     /// El archivo sin el bloque (y sin la línea en blanco que se añadió antes de él).
     static func removing(from content: String) -> String {
-        guard let range = range(in: content) else { return content }
-        var before = String(content[..<range.lowerBound])
-        var after = String(content[range.upperBound...])
-        if after.hasPrefix("\n") { after.removeFirst() }
-        if before.hasSuffix("\n\n") { before.removeLast() }
-        return before + after
-    }
-
-    /// Del principio de la línea de inicio al final de la de cierre.
-    static func range(in content: String) -> Range<String.Index>? {
-        guard let begin = content.range(of: beginMarker),
-              let end = content.range(of: endMarker, range: begin.upperBound..<content.endIndex) else { return nil }
-        // La marca de inicio debe empezar una línea.
-        guard begin.lowerBound == content.startIndex || content[content.index(before: begin.lowerBound)] == "\n" else {
-            return nil
-        }
-        return begin.lowerBound..<end.upperBound
+        ShellRcBlockKind.osc133.removing(from: content)
     }
 }
 
