@@ -484,6 +484,70 @@
         }
       }
     },
+    "%@ aparece en git (cambios preparados o commits recientes). Rótalo y limpia el historial." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ appears in git (staged changes or recent commits). Rotate it and clean the history."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ aparece en git (cambios preparados o commits recientes). Rótalo y limpia el historial."
+          }
+        }
+      }
+    },
+    "%@ añadido a .gitignore." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ added to .gitignore."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ añadido a .gitignore."
+          }
+        }
+      }
+    },
+    "%@ caracteres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ characters"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ caracteres"
+          }
+        }
+      }
+    },
+    "%@ caracteres · nadie lo verá" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ characters · nobody will see it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ caracteres · nadie lo verá"
+          }
+        }
+      }
+    },
     "%@ coincidencias" : {
       "localizations" : {
         "en" : {
@@ -532,6 +596,22 @@
         }
       }
     },
+    "%@ destinos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ destinations"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ destinos"
+          }
+        }
+      }
+    },
     "%@ disponibles de %@." : {
       "localizations" : {
         "en" : {
@@ -548,6 +628,70 @@
         }
       }
     },
+    "%@ en %@ destinos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in %@ destinations."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ en %@ destinos."
+          }
+        }
+      }
+    },
+    "%@ es (o pasa por) un enlace simbólico: Argos no escribe a través de enlaces." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is (or goes through) a symbolic link: Argos does not write through links."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es (o pasa por) un enlace simbólico: Argos no escribe a través de enlaces."
+          }
+        }
+      }
+    },
+    "%@ faltaba en %@ · %@: reinyectado (recordado)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was missing in %@ · %@: injected again (remembered)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ faltaba en %@ · %@: reinyectado (recordado)."
+          }
+        }
+      }
+    },
+    "%@ guardado en la bóveda (lo dejó Claude)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ saved to the vault (left by Claude)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ guardado en la bóveda (lo dejó Claude)."
+          }
+        }
+      }
+    },
     "%@ libres de %@." : {
       "localizations" : {
         "en" : {
@@ -560,6 +704,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ libres de %@."
+          }
+        }
+      }
+    },
+    "%@ no es un archivo normal (¿un FIFO o un dispositivo?): no se escribe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not a regular file (a FIFO or a device?): nothing is written."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no es un archivo normal (¿un FIFO o un dispositivo?): no se escribe."
+          }
+        }
+      }
+    },
+    "%@ no está en la bóveda." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not in the vault."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no está en la bóveda."
           }
         }
       }
@@ -592,6 +768,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ rechazó la conexión en el puerto %@. Comprueba el puerto y que el servicio SSH esté en marcha."
+          }
+        }
+      }
+    },
+    "%@ revocado de %@ destinos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ revoked from %@ destinations."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ revocado de %@ destinos."
+          }
+        }
+      }
+    },
+    "%@ rotado: %@ destinos actualizados, %@ con error." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rotated: %@ destinations updated, %@ with errors."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rotado: %@ destinos actualizados, %@ con error."
+          }
+        }
+      }
+    },
+    "%@ salió por el terminal de la sesión. Rótalo si alguien más lo vio." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ showed up in the session terminal. Rotate it if anyone else saw it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ salió por el terminal de la sesión. Rótalo si alguien más lo vio."
+          }
+        }
+      }
+    },
+    "%@ tiene %@ y git lo sigue: se subiría con el próximo push." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contains %@ and git tracks it: it would be uploaded with the next push."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tiene %@ y git lo sigue: se subiría con el próximo push."
+          }
+        }
+      }
+    },
+    "%@ tiene %@ y no está en .gitignore." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contains %@ and is not in .gitignore."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tiene %@ y no está en .gitignore."
           }
         }
       }
@@ -692,6 +948,22 @@
         }
       }
     },
+    "%@ ya existe: usa Rotar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ already exists: use Rotate."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya existe: usa Rotar."
+          }
+        }
+      }
+    },
     "%@ ya no existe" : {
       "localizations" : {
         "en" : {
@@ -768,6 +1040,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · ventana %lld · %@"
+          }
+        }
+      }
+    },
+    "%@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ → %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ → %@"
+          }
+        }
+      }
+    },
+    "%@ → %@ · %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ → %@ · %@ (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ → %@ · %@ (%@)"
           }
         }
       }
@@ -2177,6 +2481,22 @@
         }
       }
     },
+    "(sin motivo)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(no reason)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(sin motivo)"
+          }
+        }
+      }
+    },
     "(sin salida)" : {
       "localizations" : {
         "en" : {
@@ -2477,6 +2797,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abierto"
+          }
+        }
+      }
+    },
+    "Abre Argos para revisarlo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Argos to review it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Argos para revisarlo."
           }
         }
       }
@@ -2865,6 +3201,22 @@
         }
       }
     },
+    "Acciones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acciones"
+          }
+        }
+      }
+    },
     "Acciones de panel de tmux (dividir, navegar, zoom, cerrar)" : {
       "localizations" : {
         "en" : {
@@ -3229,6 +3581,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activar…"
+          }
+        }
+      }
+    },
+    "Actividad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad"
           }
         }
       }
@@ -3905,6 +4273,70 @@
         }
       }
     },
+    "Aprobar %@ para %@ en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve %@ for %@ on %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprobar %@ para %@ en %@"
+          }
+        }
+      }
+    },
+    "Aprobar con Face ID / Touch ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve with Face ID / Touch ID"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprobar con Face ID / Touch ID"
+          }
+        }
+      }
+    },
+    "Aprobar secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprobar secreto"
+          }
+        }
+      }
+    },
+    "Archivo %@ del proyecto (línea de la variable)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project file %@ (the variable's line)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo %@ del proyecto (línea de la variable)"
+          }
+        }
+      }
+    },
     "Archivo binario" : {
       "localizations" : {
         "en" : {
@@ -3917,6 +4349,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Archivo binario"
+          }
+        }
+      }
+    },
+    "Archivo completo %@ del proyecto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole project file %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo completo %@ del proyecto"
           }
         }
       }
@@ -4093,6 +4541,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Argos está bloqueado. Ábrelo para desbloquearlo y vuelve a lanzar el atajo."
+          }
+        }
+      }
+    },
+    "Argos está bloqueado: desbloquéalo para entregar secretos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Argos is locked: unlock it to deliver secrets."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Argos está bloqueado: desbloquéalo para entregar secretos."
           }
         }
       }
@@ -4625,6 +5089,22 @@
         }
       }
     },
+    "Añadir a .gitignore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to .gitignore"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir a .gitignore"
+          }
+        }
+      }
+    },
     "Añadir a la cola" : {
       "localizations" : {
         "en" : {
@@ -4685,6 +5165,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añadir desde el Mac"
+          }
+        }
+      }
+    },
+    "Añadir secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir secreto"
+          }
+        }
+      }
+    },
+    "Añadir secreto…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add secret…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir secreto…"
           }
         }
       }
@@ -4765,6 +5277,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aún no hay sesiones"
+          }
+        }
+      }
+    },
+    "Aún no se ha escrito ningún secreto en un servidor conectado." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No secret has been written to a connected server yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no se ha escrito ningún secreto en un servidor conectado."
           }
         }
       }
@@ -4913,6 +5441,22 @@
         }
       }
     },
+    "Borrado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrado"
+          }
+        }
+      }
+    },
     "Borrador" : {
       "localizations" : {
         "en" : {
@@ -5005,6 +5549,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Borrar todos los puntos…"
+          }
+        }
+      }
+    },
+    "Borrarlo de los destinos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete it from the destinations"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrarlo de los destinos"
+          }
+        }
+      }
+    },
+    "Borrarlo de los destinos y de la bóveda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete it from the destinations and the vault"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrarlo de los destinos y de la bóveda"
           }
         }
       }
@@ -5265,6 +5841,22 @@
         }
       }
     },
+    "Buscar fugas en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look for leaks in %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar fugas en %@"
+          }
+        }
+      }
+    },
     "Buscar proyectos" : {
       "localizations" : {
         "en" : {
@@ -5373,6 +5965,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buscar una sesión en todos tus servidores (⌘K)"
+          }
+        }
+      }
+    },
+    "Bóveda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vault"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bóveda"
+          }
+        }
+      }
+    },
+    "Búsqueda de fugas en %@: %@ avisos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leak search in %@: %@ warnings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Búsqueda de fugas en %@: %@ avisos."
           }
         }
       }
@@ -5773,6 +6397,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar envío"
+          }
+        }
+      }
+    },
+    "Caracteres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Characters"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caracteres"
           }
         }
       }
@@ -6705,6 +7345,38 @@
         }
       }
     },
+    "Claude dejó un valor nuevo en el servidor. Si lo aceptas, entra en tu bóveda marcado con su servidor de origen; si no, se borra." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude left a new value on the server. If you accept it, it goes into your vault tagged with its source server; if not, it is deleted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude dejó un valor nuevo en el servidor. Si lo aceptas, entra en tu bóveda marcado con su servidor de origen; si no, se borra."
+          }
+        }
+      }
+    },
+    "Claude en %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude on %@ · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude en %@ · %@"
+          }
+        }
+      }
+    },
     "Claude en el terminal necesita el «indicador de Claude» del servidor (menú del servidor → Activar indicador de Claude)." : {
       "localizations" : {
         "en" : {
@@ -6717,6 +7389,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude en el terminal necesita el «indicador de Claude» del servidor (menú del servidor → Activar indicador de Claude)."
+          }
+        }
+      }
+    },
+    "Claude espera %@ secretos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude is waiting for %@ secrets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude espera %@ secretos"
           }
         }
       }
@@ -6961,6 +7649,54 @@
         }
       }
     },
+    "Claude pide %@ para %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude asks for %@ for %@ → %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude pide %@ para %@ → %@"
+          }
+        }
+      }
+    },
+    "Claude pide credenciales con «argos-secret» y Argos las escribe en el servidor tras tu aprobación con %@. Claude nunca ve los valores." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude asks for credentials with «argos-secret» and Argos writes them on the server after you approve with %@. Claude never sees the values."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude pide credenciales con «argos-secret» y Argos las escribe en el servidor tras tu aprobación con %@. Claude nunca ve los valores."
+          }
+        }
+      }
+    },
+    "Claude pide un secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude asks for a secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude pide un secreto"
+          }
+        }
+      }
+    },
     "Claude quiere abrir un puerto" : {
       "localizations" : {
         "en" : {
@@ -6973,6 +7709,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude quiere abrir un puerto"
+          }
+        }
+      }
+    },
+    "Claude quiere ejecutar una orden con %@ en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude wants to run a command with %@ in %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude quiere ejecutar una orden con %@ en %@"
+          }
+        }
+      }
+    },
+    "Claude quiere generar %@ para %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude wants to generate %@ for %@ → %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude quiere generar %@ para %@ → %@"
+          }
+        }
+      }
+    },
+    "Claude quiere guardar %@ en tu bóveda (desde %@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude wants to save %@ in your vault (from %@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude quiere guardar %@ en tu bóveda (desde %@)"
           }
         }
       }
@@ -7005,6 +7789,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude quiere mostrártelo en este dispositivo"
+          }
+        }
+      }
+    },
+    "Claude quiere reemplazar %@ en tu bóveda (desde %@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude wants to replace %@ in your vault (from %@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude quiere reemplazar %@ en tu bóveda (desde %@)"
           }
         }
       }
@@ -8809,6 +9609,38 @@
         }
       }
     },
+    "Copiar %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar %@"
+          }
+        }
+      }
+    },
+    "Copiar (Face ID)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy (Face ID)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar (Face ID)"
+          }
+        }
+      }
+    },
     "Copiar coincidencias" : {
       "localizations" : {
         "en" : {
@@ -9593,6 +10425,22 @@
         }
       }
     },
+    "De la bóveda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the vault"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De la bóveda"
+          }
+        }
+      }
+    },
     "De lunes a viernes" : {
       "localizations" : {
         "es" : {
@@ -9717,6 +10565,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dejarlo como en el último commit"
+          }
+        }
+      }
+    },
+    "Demasiadas peticiones de secretos de este servidor en la última hora." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many secret requests from this server in the last hour."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiadas peticiones de secretos de este servidor en la última hora."
           }
         }
       }
@@ -10153,6 +11017,22 @@
         }
       }
     },
+    "Desde %@ · bóveda: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since %@ · vault: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde %@ · bóveda: %@"
+          }
+        }
+      }
+    },
     "Desde este punto %@. La rama no se moverá: solo cambian los archivos." : {
       "localizations" : {
         "en" : {
@@ -10245,6 +11125,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desmarcar todo"
+          }
+        }
+      }
+    },
+    "Destino" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destination"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destino"
+          }
+        }
+      }
+    },
+    "Destino no válido: debe quedar dentro del proyecto, sin «..» ni rutas absolutas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid destination: it must stay inside the project, without «..» or absolute paths."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destino no válido: debe quedar dentro del proyecto, sin «..» ni rutas absolutas."
           }
         }
       }
@@ -11081,6 +11993,22 @@
         }
       }
     },
+    "Ejecutar una orden siempre pide Face ID: la orden la describe el servidor. Recordar solo preselecciona estos valores la próxima vez." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running a command always asks for Face ID: the server describes the command. Remembering only preselects these values next time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecutar una orden siempre pide Face ID: la orden la describe el servidor. Recordar solo preselecciona estos valores la próxima vez."
+          }
+        }
+      }
+    },
     "El CI de un commit pasó o falló (con la app abierta)" : {
       "localizations" : {
         "en" : {
@@ -11897,6 +12825,38 @@
         }
       }
     },
+    "El proyecto no es un repositorio git." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project is not a git repository."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proyecto no es un repositorio git."
+          }
+        }
+      }
+    },
+    "El proyecto no tiene una sesión tmux abierta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project has no open tmux session."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proyecto no tiene una sesión tmux abierta."
+          }
+        }
+      }
+    },
     "El proyecto ya no está en el servidor." : {
       "localizations" : {
         "en" : {
@@ -12281,6 +13241,22 @@
         }
       }
     },
+    "El servidor no respondió a la operación del secreto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server did not answer the secret operation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor no respondió a la operación del secreto."
+          }
+        }
+      }
+    },
     "El servidor no respondió a tiempo. Comprueba la conexión o abre Argos para ver qué pasa." : {
       "localizations" : {
         "en" : {
@@ -12549,6 +13525,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El texto no es una clave privada SSH. %@"
+          }
+        }
+      }
+    },
+    "El valor está vacío." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The value is empty."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El valor está vacío."
+          }
+        }
+      }
+    },
+    "El valor nuevo se guarda en la bóveda y se escribe en todos los destinos donde estaba." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The new value is saved in the vault and written to every destination where it was."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El valor nuevo se guarda en la bóveda y se escribe en todos los destinos donde estaba."
+          }
+        }
+      }
+    },
+    "El valor pasa de 64 KB." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The value is larger than 64 KB."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El valor pasa de 64 KB."
           }
         }
       }
@@ -12965,6 +13989,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elige una carpeta o escribe una ruta completa que empiece por /."
+          }
+        }
+      }
+    },
+    "Elige…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige…"
           }
         }
       }
@@ -13689,6 +14729,22 @@
         }
       }
     },
+    "Entorno de la sesión tmux del proyecto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environment of the project's tmux session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entorno de la sesión tmux del proyecto"
+          }
+        }
+      }
+    },
     "Entra con una clave en vez de contraseña" : {
       "localizations" : {
         "en" : {
@@ -14137,6 +15193,22 @@
         }
       }
     },
+    "Error del Llavero: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keychain error: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error del Llavero: %@"
+          }
+        }
+      }
+    },
     "Es %@. %@" : {
       "localizations" : {
         "en" : {
@@ -14453,6 +15525,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ese servidor ya no está en Argos. Elige otro proyecto."
+          }
+        }
+      }
+    },
+    "Ese valor no se puede escribir en ese destino (saltos de línea en systemd o caracteres nulos)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That value cannot be written to that destination (line breaks in systemd or null characters)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese valor no se puede escribir en ese destino (saltos de línea en systemd o caracteres nulos)."
           }
         }
       }
@@ -15049,6 +16137,22 @@
         }
       }
     },
+    "Fallaron:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fallaron:"
+          }
+        }
+      }
+    },
     "Fallo de cifrado o de protocolo en la conexión SSH (%@). Reintenta; si persiste, revisa la configuración del servidor." : {
       "localizations" : {
         "en" : {
@@ -15097,6 +16201,22 @@
         }
       }
     },
+    "Falló en el servidor: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed on the server: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falló en el servidor: %@"
+          }
+        }
+      }
+    },
     "Falló un envío" : {
       "localizations" : {
         "en" : {
@@ -15109,6 +16229,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Falló un envío"
+          }
+        }
+      }
+    },
+    "Falta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta"
           }
         }
       }
@@ -15369,6 +16505,38 @@
         }
       }
     },
+    "Generado por Argos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generated by Argos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generado por Argos"
+          }
+        }
+      }
+    },
+    "Generado por Argos para %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generated by Argos for %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generado por Argos para %@"
+          }
+        }
+      }
+    },
     "Generado: %@" : {
       "localizations" : {
         "en" : {
@@ -15398,6 +16566,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "General"
+          }
+        }
+      }
+    },
+    "Generar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generar"
+          }
+        }
+      }
+    },
+    "Generar secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generar secreto"
+          }
+        }
+      }
+    },
+    "Generar secreto fuerte…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate strong secret…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generar secreto fuerte…"
+          }
+        }
+      }
+    },
+    "Generarlo (nadie lo verá)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate it (nobody will see it)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generarlo (nadie lo verá)"
           }
         }
       }
@@ -15446,6 +16678,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GitHub"
+          }
+        }
+      }
+    },
+    "GitHub CLI (gh) no está instalado en el servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub CLI (gh) is not installed on the server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub CLI (gh) no está instalado en el servidor."
           }
         }
       }
@@ -15990,6 +17238,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hecho"
+          }
+        }
+      }
+    },
+    "Hexadecimal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hexadecimal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hexadecimal"
           }
         }
       }
@@ -17354,6 +18618,22 @@
         }
       }
     },
+    "Inventario" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inventory"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inventario"
+          }
+        }
+      }
+    },
     "Ir al panel" : {
       "localizations" : {
         "en" : {
@@ -17530,6 +18810,54 @@
         }
       }
     },
+    "La bóveda cambió mientras lo revisabas: vuelve a mirarlo antes de aceptar %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault changed while you were reviewing it: check it again before accepting %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda cambió mientras lo revisabas: vuelve a mirarlo antes de aceptar %@."
+          }
+        }
+      }
+    },
+    "La bóveda está vacía: pega o genera un valor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault is empty: paste or generate a value."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda está vacía: pega o genera un valor."
+          }
+        }
+      }
+    },
+    "La carpeta %@ no existe en el proyecto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder %@ does not exist in the project."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta %@ no existe en el proyecto."
+          }
+        }
+      }
+    },
     "La carpeta '%@' ya no existe en el servidor. Edita el proyecto para elegir otra." : {
       "localizations" : {
         "en" : {
@@ -17610,6 +18938,22 @@
         }
       }
     },
+    "La carpeta del proyecto no existe en el servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project folder does not exist on the server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta del proyecto no existe en el servidor."
+          }
+        }
+      }
+    },
     "La carpeta del servidor está vacía: se creará vacía en el Mac." : {
       "localizations" : {
         "en" : {
@@ -17638,6 +18982,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La carpeta donde clonar no existe en el servidor."
+          }
+        }
+      }
+    },
+    "La carpeta no es (ni está dentro de) un proyecto de Argos en este servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder is not (and is not inside) an Argos project on this server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta no es (ni está dentro de) un proyecto de Argos en este servidor."
           }
         }
       }
@@ -18026,6 +19386,22 @@
         }
       }
     },
+    "La petición ya no existe (caducó o se canceló)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request no longer exists (it expired or was cancelled)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La petición ya no existe (caducó o se canceló)."
+          }
+        }
+      }
+    },
     "La rama actual (HEAD)" : {
       "localizations" : {
         "en" : {
@@ -18150,6 +19526,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La sesión terminó"
+          }
+        }
+      }
+    },
+    "La sesión tmux %@ no está abierta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tmux session %@ is not open."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sesión tmux %@ no está abierta."
           }
         }
       }
@@ -18374,6 +19766,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Legible (%@)."
+          }
+        }
+      }
+    },
+    "Letras y números" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letters and numbers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letras y números"
+          }
+        }
+      }
+    },
+    "Letras, números y -_.~" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letters, numbers and -_.~"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letras, números y -_.~"
           }
         }
       }
@@ -19738,6 +21162,22 @@
         }
       }
     },
+    "Motivo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motivo"
+          }
+        }
+      }
+    },
     "Mover la copia del Mac a la Papelera al terminar" : {
       "localizations" : {
         "en" : {
@@ -19974,6 +21414,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nada pendiente. Aquí aparecerá lo que espere tu respuesta en cualquier servidor."
+          }
+        }
+      }
+    },
+    "Nada pendiente. Cuando Claude pida un secreto («argos-secret request»), aparecerá aquí y en «Te necesita»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing pending. When Claude asks for a secret («argos-secret request»), it will show up here and in «Needs you»."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada pendiente. Cuando Claude pida un secreto («argos-secret request»), aparecerá aquí y en «Te necesita»."
           }
         }
       }
@@ -20246,6 +21702,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No hay agentes persistentes en esta carpeta. Crea uno con «Mantener en el servidor» (junto al +) o desde el iPhone."
+          }
+        }
+      }
+    },
+    "No hay aprobaciones recordadas en este dispositivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No remembered approvals on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay aprobaciones recordadas en este dispositivo."
           }
         }
       }
@@ -20570,6 +22042,22 @@
         }
       }
     },
+    "No lo escribió este dispositivo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not written by this device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No lo escribió este dispositivo"
+          }
+        }
+      }
+    },
     "No salgas de Argos hasta terminar: el inicio de sesión se cancelaría. Con «Copiar enlace» puedes autorizar desde otro dispositivo." : {
       "localizations" : {
         "en" : {
@@ -20694,6 +22182,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se encontró ~/.ssh/config"
+          }
+        }
+      }
+    },
+    "No se escribe en ningún destino hasta que lo pidas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing is written to any destination until you ask for it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se escribe en ningún destino hasta que lo pidas."
           }
         }
       }
@@ -21514,6 +23018,22 @@
         }
       }
     },
+    "No se pudo completar (%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not finish (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo completar (%@)."
+          }
+        }
+      }
+    },
     "No se pudo completar en el servidor: %@." : {
       "localizations" : {
         "en" : {
@@ -21926,6 +23446,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo dividir el panel"
+          }
+        }
+      }
+    },
+    "No se pudo entregar %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not deliver %@: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo entregar %@: %@"
           }
         }
       }
@@ -22634,6 +24170,22 @@
         }
       }
     },
+    "No se pudo quitar %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not remove %@: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo quitar %@: %@"
+          }
+        }
+      }
+    },
     "No se pudo quitar el historial de recursos." : {
       "localizations" : {
         "en" : {
@@ -22650,6 +24202,22 @@
         }
       }
     },
+    "No se pudo recoger %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not pick up %@: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo recoger %@: %@"
+          }
+        }
+      }
+    },
     "No se pudo reenviar" : {
       "localizations" : {
         "en" : {
@@ -22662,6 +24230,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo reenviar"
+          }
+        }
+      }
+    },
+    "No se pudo reinyectar %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not inject %@ again: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo reinyectar %@: %@"
           }
         }
       }
@@ -22906,6 +24490,22 @@
         }
       }
     },
+    "No se quita %@: %@ no es un proyecto de Argos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not removed: %@ is not an Argos project."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se quita %@: %@ no es un proyecto de Argos."
+          }
+        }
+      }
+    },
     "No se reconoce el prompt. Activa las marcas de prompt (OSC 133) para que sea exacto." : {
       "localizations" : {
         "en" : {
@@ -23050,6 +24650,22 @@
         }
       }
     },
+    "Nombre (p. ej. STRIPE_KEY)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name (e.g. STRIPE_KEY)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre (p. ej. STRIPE_KEY)"
+          }
+        }
+      }
+    },
     "Nombre (p. ej. Tests de la noche)" : {
       "localizations" : {
         "es" : {
@@ -23142,6 +24758,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre del archivo"
+          }
+        }
+      }
+    },
+    "Nombre no válido: usa letras, números y _ (como una variable de entorno)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid name: use letters, numbers and _ (like an environment variable)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre no válido: usa letras, números y _ (como una variable de entorno)."
+          }
+        }
+      }
+    },
+    "Nota (opcional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note (optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota (opcional)"
           }
         }
       }
@@ -23898,6 +25546,22 @@
         }
       }
     },
+    "Orden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orden"
+          }
+        }
+      }
+    },
     "Organiza tu trabajo en %@." : {
       "localizations" : {
         "en" : {
@@ -24022,6 +25686,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otro dispositivo está cambiando los proyectos de este servidor a la vez. Vuelve a intentarlo en unos segundos."
+          }
+        }
+      }
+    },
+    "Otro dispositivo está escribiendo el mismo archivo. Vuelve a intentarlo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another device is writing the same file. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro dispositivo está escribiendo el mismo archivo. Vuelve a intentarlo."
           }
         }
       }
@@ -24758,6 +26438,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pegar del portapapeles"
+          }
+        }
+      }
+    },
+    "Pegar valor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste value"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegar valor"
+          }
+        }
+      }
+    },
+    "Pendientes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendientes"
           }
         }
       }
@@ -25866,6 +27578,22 @@
         }
       }
     },
+    "Puede venir de un prompt inyectado: apruébalo solo si esperabas que Claude lo pidiera." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It may come from an injected prompt: approve it only if you expected Claude to ask for it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede venir de un prompt inyectado: apruébalo solo si esperabas que Claude lo pidiera."
+          }
+        }
+      }
+    },
     "Puedes preparar tu siguiente mensaje" : {
       "localizations" : {
         "en" : {
@@ -26214,6 +27942,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar"
+          }
+        }
+      }
+    },
+    "Quitar %@ de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@ from %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar %@ de %@"
           }
         }
       }
@@ -26618,6 +28362,54 @@
         }
       }
     },
+    "Rechazada la petición de %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request for %@ rejected: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechazada la petición de %@: %@"
+          }
+        }
+      }
+    },
+    "Rechazado: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejected: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechazado: %@"
+          }
+        }
+      }
+    },
+    "Rechazar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reject"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechazar"
+          }
+        }
+      }
+    },
     "Recibe avisos de Claude" : {
       "localizations" : {
         "en" : {
@@ -26730,6 +28522,54 @@
         }
       }
     },
+    "Recordadas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remembered"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordadas"
+          }
+        }
+      }
+    },
+    "Recordado, la misma petición (mismo servidor, proyecto, nombre y destino) se cumplirá sola. Se revoca en Secretos → Recordadas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once remembered, the same request (same server, project, name and destination) will be fulfilled on its own. Revoke it in Secrets → Remembered."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordado, la misma petición (mismo servidor, proyecto, nombre y destino) se cumplirá sola. Se revoca en Secretos → Recordadas."
+          }
+        }
+      }
+    },
+    "Recordar para este proyecto y destino" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remember for this project and destination"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordar para este proyecto y destino"
+          }
+        }
+      }
+    },
     "Recursos de %@" : {
       "localizations" : {
         "en" : {
@@ -26774,6 +28614,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reducir tamaño de fuente"
+          }
+        }
+      }
+    },
+    "Reemplazar %@ en la bóveda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace %@ in the vault"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reemplazar %@ en la bóveda"
           }
         }
       }
@@ -27466,6 +29322,38 @@
         }
       }
     },
+    "Revocar %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revocar %@"
+          }
+        }
+      }
+    },
+    "Revocar…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revocar…"
+          }
+        }
+      }
+    },
     "Reúne tus proyectos y sesiones SSH en un solo lugar." : {
       "localizations" : {
         "en" : {
@@ -27510,6 +29398,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rosa"
+          }
+        }
+      }
+    },
+    "Rotar %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotar %@"
+          }
+        }
+      }
+    },
+    "Rotar y revocar solo actúan sobre lo que escribió este dispositivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate and revoke only act on what this device wrote."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotar y revocar solo actúan sobre lo que escribió este dispositivo."
+          }
+        }
+      }
+    },
+    "Rotar…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotar…"
           }
         }
       }
@@ -28106,6 +30042,22 @@
         }
       }
     },
+    "Se guarda en el Llavero de este Mac (esta versión no usa iCloud)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stored in this Mac's Keychain (this version does not use iCloud)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guarda en el Llavero de este Mac (esta versión no usa iCloud)."
+          }
+        }
+      }
+    },
     "Se guarda en el servidor: 1 muestra por minuto durante 24 h y cada 10 min hasta 7 días." : {
       "localizations" : {
         "en" : {
@@ -28118,6 +30070,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se guarda en el servidor: 1 muestra por minuto durante 24 h y cada 10 min hasta 7 días."
+          }
+        }
+      }
+    },
+    "Se guarda en tu Llavero y se sincroniza por iCloud entre tus dispositivos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stored in your Keychain and synced through iCloud across your devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guarda en tu Llavero y se sincroniza por iCloud entre tus dispositivos."
           }
         }
       }
@@ -28506,6 +30474,86 @@
         }
       }
     },
+    "Sección" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sección"
+          }
+        }
+      }
+    },
+    "Secret de GitHub Actions del repositorio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Actions secret of the repository"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret de GitHub Actions del repositorio"
+          }
+        }
+      }
+    },
+    "Secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secreto"
+          }
+        }
+      }
+    },
+    "Secretos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secrets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secretos"
+          }
+        }
+      }
+    },
+    "Secretos…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secrets…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secretos…"
+          }
+        }
+      }
+    },
     "Seguir en segundo plano" : {
       "localizations" : {
         "en" : {
@@ -28742,6 +30790,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serie"
+          }
+        }
+      }
+    },
+    "Servicio systemd %@ (~/.config/argos/secrets/systemd)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "systemd service %@ (~/.config/argos/secrets/systemd)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servicio systemd %@ (~/.config/argos/secrets/systemd)"
           }
         }
       }
@@ -28987,6 +31051,22 @@
         }
       }
     },
+    "Sin avisos. Argos avisa si un archivo con secretos no está en .gitignore, si git lo sigue o si un valor aparece en git o en el terminal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No warnings. Argos warns if a file with secrets is not in .gitignore, if git tracks it or if a value appears in git or in the terminal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin avisos. Argos avisa si un archivo con secretos no está en .gitignore, si git lo sigue o si un valor aparece en git o en el terminal."
+          }
+        }
+      }
+    },
     "Sin cambios" : {
       "localizations" : {
         "en" : {
@@ -29063,6 +31143,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin commits todavía"
+          }
+        }
+      }
+    },
+    "Sin conexión ahora (repítelo al conectar):" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected right now (repeat it when connected):"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión ahora (repítelo al conectar):"
           }
         }
       }
@@ -29531,6 +31627,22 @@
         }
       }
     },
+    "Solo en el entorno de un comando (sin disco)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only in a command's environment (no disk)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en el entorno de un comando (sin disco)"
+          }
+        }
+      }
+    },
     "Solo en esta sesión" : {
       "localizations" : {
         "en" : {
@@ -29607,6 +31719,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo planificar"
+          }
+        }
+      }
+    },
+    "Solo preselecciona el valor: ejecutar siempre pide Face ID." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only preselects the value: running always asks for Face ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo preselecciona el valor: ejecutar siempre pide Face ID."
           }
         }
       }
@@ -31215,6 +33343,22 @@
         }
       }
     },
+    "Usa letras, números y _ (como una variable de entorno)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use letters, numbers and _ (like an environment variable)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa letras, números y _ (como una variable de entorno)."
+          }
+        }
+      }
+    },
     "Usa «Descargar y compartir» para abrirla con otra app." : {
       "localizations" : {
         "en" : {
@@ -31515,6 +33659,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VISTA PREVIA"
+          }
+        }
+      }
+    },
+    "Valor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valor"
+          }
+        }
+      }
+    },
+    "Valor (no se mostrará)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value (it will not be shown)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valor (no se mostrará)"
           }
         }
       }
@@ -32263,6 +34439,22 @@
         }
       }
     },
+    "Ya tienes un secreto con este nombre. Si lo apruebas, el valor que dejó Claude lo SUSTITUYE en tu bóveda." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have a secret with this name. If you approve, the value Claude left REPLACES it in your vault."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya tienes un secreto con este nombre. Si lo apruebas, el valor que dejó Claude lo SUSTITUYE en tu bóveda."
+          }
+        }
+      }
+    },
     "Ya tienes «%@» (llegó de tu Mac): este código le da la clave para conectarse desde aquí. No se crea otro servidor." : {
       "localizations" : {
         "en" : {
@@ -32483,6 +34675,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "algunas lecturas del servidor no se podrán interpretar"
+          }
+        }
+      }
+    },
+    "aprobado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "approved"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aprobado"
           }
         }
       }
@@ -33079,6 +35287,22 @@
         }
       }
     },
+    "el usuario lo rechazó en Argos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the user rejected it in Argos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el usuario lo rechazó en Argos"
+          }
+        }
+      }
+    },
     "en marcha" : {
       "localizations" : {
         "en" : {
@@ -33347,6 +35571,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "find con -printf (GNU)"
+          }
+        }
+      }
+    },
+    "generado, nadie lo ha visto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "generated, nobody has seen it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "generado, nadie lo ha visto"
           }
         }
       }
@@ -33703,6 +35943,22 @@
         }
       }
     },
+    "la bóveda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the vault"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la bóveda"
+          }
+        }
+      }
+    },
     "lanzar %@" : {
       "localizations" : {
         "en" : {
@@ -34039,6 +36295,22 @@
         }
       }
     },
+    "recordado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "remembered"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recordado"
+          }
+        }
+      }
+    },
     "recortado a lo más reciente" : {
       "localizations" : {
         "en" : {
@@ -34139,6 +36411,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "se omiten las comprobaciones de integridad opcionales"
+          }
+        }
+      }
+    },
+    "servidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "servidor"
           }
         }
       }
@@ -35619,6 +37907,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Restaurar «%@» como estaba en este punto?"
+          }
+        }
+      }
+    },
+    "¿Revocar %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke %@?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Revocar %@?"
           }
         }
       }
