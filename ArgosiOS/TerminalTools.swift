@@ -19,6 +19,10 @@ final class TerminalTools {
     let lastOutput: TerminalLastOutputModel
     let marks: ShellIntegrationModel
     let sessionName: String
+    /// «¿Qué pasó aquí?» (ayudas con Claude) y si su hoja está abierta.
+    let explain: TerminalExplainModel
+    var showsExplain = false
+    @ObservationIgnored private let runner: TerminalSearchModel.Runner
 
     init(service: any SSHServicing, sessionName: String) {
         let runner: TerminalSearchModel.Runner = { (script: String) in try await service.runTerminalCommand(script) }
@@ -26,6 +30,33 @@ final class TerminalTools {
         search = TerminalSearchModel(sessionName: sessionName, run: runner)
         lastOutput = TerminalLastOutputModel(run: runner)
         marks = ShellIntegrationModel(service: service)
+        explain = TerminalExplainModel(ask: ClaudeAssistClient.asker(service: service))
+        self.runner = runner
+    }
+
+    /// «¿Qué pasó aquí?»: con `selection`, ese texto; sin ella, la salida del último comando.
+    func startExplain(selection: String?, window: Int?, context: TerminalExplainRequest) {
+        guard ClaudeAssistSettings.isEnabled else { return }
+        let model = explain
+        model.reset()
+        showsExplain = true
+        if let selection {
+            let request = TerminalExplainRequest(
+                output: selection, command: context.command, folder: context.folder,
+                branch: context.branch, fromSelection: true
+            )
+            Task { await model.explain(request) }
+            return
+        }
+        let target = TerminalPaneTarget(session: sessionName, window: window)
+        let navigate = marks.isEnabled
+        let runner = self.runner
+        Task {
+            await model.explainLastOutput(
+                read: { try await TerminalExplain.readLastOutput(run: runner, target: target, navigateMarks: navigate) },
+                context: context
+            )
+        }
     }
 
     func openSearch(window: Int?) {

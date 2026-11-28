@@ -18,6 +18,9 @@ import UIKit
 final class TerminalKeyBar: UIInputView {
     /// Bytes que enviar al PTY.
     var onSend: (([UInt8]) -> Void)?
+    /// Ayudas con Claude («¿Qué pasó aquí?», lenguaje natural a comando).
+    var onAssist: ((TerminalAssistAction) -> Void)?
+    private var assistButtons: [UIButton] = []
 
     private weak var terminalView: TerminalView?
     private var modifiers = StickyModifiers() { didSet { syncModifiers() } }
@@ -42,6 +45,9 @@ final class TerminalKeyBar: UIInputView {
     override func willMove(toWindow newWindow: UIWindow?) {
         super.willMove(toWindow: newWindow)
         if newWindow == nil { stopRepeat() }
+        // El interruptor de Ajustes puede cambiar con la barra ya creada.
+        let enabled = ClaudeAssistSettings.isEnabled
+        for button in assistButtons { button.isHidden = !enabled }
     }
 
     override var intrinsicContentSize: CGSize {
@@ -70,6 +76,11 @@ final class TerminalKeyBar: UIInputView {
             stack.topAnchor.constraint(equalTo: scroll.frameLayoutGuide.topAnchor, constant: 5),
             stack.bottomAnchor.constraint(equalTo: scroll.frameLayoutGuide.bottomAnchor, constant: -5),
         ])
+        for action in TerminalAssistAction.allCases {
+            let button = makeAssistButton(for: action)
+            assistButtons.append(button)
+            stack.addArrangedSubview(button)
+        }
         for key in ExtraKey.barOrder {
             let button = makeButton(for: key)
             buttons[key] = button
@@ -101,6 +112,25 @@ final class TerminalKeyBar: UIInputView {
                 button.addAction(UIAction { [weak self] _ in self?.stopRepeat() }, for: event)
             }
         }
+        return button
+    }
+
+    /// Botón de una ayuda con Claude (color propio: no es una tecla).
+    private func makeAssistButton(for action: TerminalAssistAction) -> UIButton {
+        var config = UIButton.Configuration.filled()
+        config.baseBackgroundColor = UIColor.systemIndigo.withAlphaComponent(0.55)
+        config.baseForegroundColor = .white
+        config.cornerStyle = .medium
+        config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 10, bottom: 4, trailing: 10)
+        config.image = UIImage(systemName: action.symbolName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold))
+        let button = UIButton(configuration: config)
+        button.accessibilityLabel = action.title
+        button.isHidden = !ClaudeAssistSettings.isEnabled
+        button.widthAnchor.constraint(greaterThanOrEqualToConstant: 38).isActive = true
+        button.addAction(UIAction { [weak self] _ in
+            UIDevice.current.playInputClick()
+            self?.onAssist?(action)
+        }, for: .touchUpInside)
         return button
     }
 
@@ -194,4 +224,21 @@ final class TerminalKeyBar: UIInputView {
 
 extension TerminalKeyBar: UIInputViewAudioFeedback {
     var enableInputClicksWhenVisible: Bool { true }
+}
+
+/// Ayudas con Claude de la barra de teclas.
+enum TerminalAssistAction: CaseIterable {
+    case explain
+
+    var symbolName: String {
+        switch self {
+        case .explain: return "questionmark.bubble"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .explain: return String(localized: "¿Qué pasó aquí?")
+        }
+    }
 }

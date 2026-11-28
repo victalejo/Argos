@@ -6,6 +6,15 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **«¿Qué pasó aquí?» en el terminal (Mac e iPhone/iPad).** Selecciona la salida de un
+  error y elige «¿Qué pasó aquí?» (en el Mac, en el menú contextual del terminal o con ⌥⌘E;
+  en el iPhone, en el menú de «Seleccionar texto», en la barra de teclas o en «Opciones»).
+  Sin selección usa la salida del último comando. Claude te explica en pocas líneas qué
+  pasó y cómo arreglarlo, y puedes copiarlo o mandarlo como encargo del proyecto. Usa tu
+  suscripción de Claude en el servidor, con el modelo rápido y sin herramientas; antes de
+  enviar el texto se quitan los secretos. Se puede apagar en Ajustes («Ayudas con Claude»).
+
 ## [1.17.0] - 2026-11-28
 
 ### Añadido

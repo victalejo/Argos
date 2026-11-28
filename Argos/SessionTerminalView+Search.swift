@@ -54,6 +54,7 @@ extension SessionTerminalView {
             findNext: { search.isPresented ? search.next() : openSearch() },
             findPrevious: { search.isPresented ? search.previous() : openSearch() },
             copyLastOutput: copyLastOutput,
+            explain: { explainAction(terminalSelection) },
             marksEnabled: shellMarks.status.map { $0 != .notInstalled },
             setMarks: setShellMarks
         )

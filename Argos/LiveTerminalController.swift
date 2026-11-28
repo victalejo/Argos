@@ -357,6 +357,50 @@ final class ArgosTerminalView: TerminalView {
         onFindAction(NSFindPanelAction(rawValue: UInt(tag)) ?? .showFindPanel)
     }
 
+    // MARK: - Menú contextual (ayudas con Claude)
+
+    /// «¿Qué pasó aquí?» con el texto seleccionado (`nil`: la salida del último comando).
+    var onExplain: ((String?) -> Void)?
+    /// «De lenguaje natural a comando…» (⌘I).
+    var onNaturalCommand: (() -> Void)?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = NSMenu()
+        let selection = getSelection()?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let selection, !selection.isEmpty {
+            menu.addItem(withTitle: String(localized: "Copiar"), action: #selector(copy(_:)), keyEquivalent: "")
+        }
+        menu.addItem(withTitle: String(localized: "Pegar"), action: #selector(paste(_:)), keyEquivalent: "")
+        if ClaudeAssistSettings.isEnabled, onExplain != nil || onNaturalCommand != nil {
+            menu.addItem(.separator())
+            if onExplain != nil {
+                let title = selection?.isEmpty == false
+                    ? String(localized: "¿Qué pasó aquí? (con la selección)")
+                    : String(localized: "¿Qué pasó aquí? (último comando)")
+                let item = menu.addItem(withTitle: title, action: #selector(explainFromMenu(_:)), keyEquivalent: "")
+                item.target = self
+            }
+            if onNaturalCommand != nil {
+                let item = menu.addItem(
+                    withTitle: String(localized: "De lenguaje natural a comando…"),
+                    action: #selector(naturalCommandFromMenu(_:)), keyEquivalent: "i"
+                )
+                item.keyEquivalentModifierMask = .command
+                item.target = self
+            }
+        }
+        return menu
+    }
+
+    @objc private func explainFromMenu(_ sender: Any?) {
+        let selection = getSelection()?.trimmingCharacters(in: .whitespacesAndNewlines)
+        onExplain?(selection?.isEmpty == false ? selection : nil)
+    }
+
+    @objc private func naturalCommandFromMenu(_ sender: Any?) {
+        onNaturalCommand?()
+    }
+
     override func paste(_ sender: Any?) {
         if let (data, ext) = Self.imageFromPasteboard() {
             onPasteImage?(data, ext)

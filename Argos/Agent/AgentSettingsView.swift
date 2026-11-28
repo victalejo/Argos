@@ -40,6 +40,7 @@ struct AgentSettingsView: View {
                 } footer: {
                     Text("Cada proyecto puede usar otro desde el panel del agente. Se aplica a las conversaciones nuevas.")
                 }
+                ClaudeAssistSettingsSection()
             }
             .formStyle(.grouped)
         }

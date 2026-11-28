@@ -18,6 +18,9 @@ struct TerminalScreen: View {
     let sessionName: String
     /// Carpeta del proyecto (`nil` en una sesión suelta): agentes, cabecera y rama.
     var projectPath: String?
+    /// Abre los encargos del proyecto con un borrador («Mandarlo como encargo»); `nil` en
+    /// una sesión suelta.
+    var onSendAsTask: ((String) -> Void)? = nil
 
     @Environment(ServerHub.self) private var hub
     @Environment(\.scenePhase) private var scenePhase
@@ -114,8 +117,10 @@ struct TerminalScreen: View {
                 controller: controller,
                 isPickingPhotos: $isPickingPhotos,
                 isPickingFiles: $isPickingFiles,
-                isShowingText: $isShowingText
+                isShowingText: $isShowingText,
+                onExplain: { (selected: String) in startExplain(selection: selected) }
             ))
+            .modifier(TerminalAssistSheets(tools: tools, onSendAsTask: onSendAsTask))
     }
 
     private var isClosingWindow: Binding<Bool> {
@@ -229,6 +234,7 @@ struct TerminalScreen: View {
     private func didAppear() {
         if controller == nil { controller = hub.terminal(for: server, sessionName: sessionName) }
         if tools == nil { renewTools() }
+        controller?.onAssist = { (action: TerminalAssistAction) in handleAssist(action) }
         updateFocus()
     }
 
@@ -238,6 +244,23 @@ struct TerminalScreen: View {
         let created = TerminalTools(service: service, sessionName: sessionName)
         tools = created
         Task { await created.marks.load() }
+    }
+
+    // MARK: - Ayudas con Claude
+
+    /// Contexto mínimo para Claude: carpeta del proyecto y rama.
+    private var assistContext: TerminalExplainRequest {
+        TerminalExplainRequest(output: "", command: nil, folder: projectPath ?? workingPath, branch: gitBranch)
+    }
+
+    private func startExplain(selection: String?) {
+        tools?.startExplain(selection: selection, window: activeWindowIndex, context: assistContext)
+    }
+
+    private func handleAssist(_ action: TerminalAssistAction) {
+        switch action {
+        case .explain: startExplain(selection: nil)
+        }
     }
 
     private func didDisappear() {
@@ -619,6 +642,10 @@ struct TerminalScreen: View {
             Menu("Opciones", systemImage: "ellipsis.circle") {
                 Button("Seleccionar texto", systemImage: "text.cursor") { isShowingText = true }
                     .disabled(controller == nil)
+                if ClaudeAssistSettings.isEnabled {
+                    Button("¿Qué pasó aquí?", systemImage: "questionmark.bubble") { startExplain(selection: nil) }
+                        .disabled(controller == nil || tools == nil)
+                }
                 if let tools {
                     TerminalToolsMenuItems(tools: tools, window: activeWindowIndex, agent: activeAgent)
                 }

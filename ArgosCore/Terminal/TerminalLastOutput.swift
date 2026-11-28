@@ -114,6 +114,21 @@ enum TerminalLastOutput {
         return heuristic(rows, kind: kind)
     }
 
+    /// Orden que produjo la última salida de un shell (para «¿Qué pasó aquí?»), a partir de
+    /// la misma salida de `command`; `nil` si no se reconoce (con el rango del modo copia no
+    /// se intenta: la línea del prompt no se distingue de la salida).
+    static func lastCommand(_ output: String, nonce: String) -> String? {
+        var all = output.components(separatedBy: "\n")
+        if all.last == "" { all.removeLast() }
+        if let flags = all.firstIndex(of: flagsMarker(nonce)) {
+            let flagged = Array(all[(flags + 1)...])
+            return ShellOutputExtractor.markedCommand(flaggedLines: flagged)
+                ?? ShellOutputExtractor.heuristicCommand(lines: flagged.map(stripFlags))
+        }
+        guard let textIndex = all.firstIndex(of: textMarker(nonce)) else { return nil }
+        return ShellOutputExtractor.heuristicCommand(lines: Array(all[(textIndex + 1)...]))
+    }
+
     /// Claude Code: el transcript (`transcriptOutput`, salida de
     /// `ClaudeTranscript.readCommand`) si cuadra con la pantalla; si no, la pantalla.
     static func extractClaude(screenOutput: String, transcriptOutput: String?, nonce: String) -> Result<Extracted, Failure> {

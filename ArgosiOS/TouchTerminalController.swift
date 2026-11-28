@@ -40,6 +40,8 @@ final class TouchTerminalController: TerminalViewDelegate {
 
     private let service: any SSHServicing
     private let sessionName: String
+    /// Ayudas con Claude de la barra de teclas (las engancha la pantalla a la vista).
+    @ObservationIgnored var onAssist: ((TerminalAssistAction) -> Void)?
     /// El último intento dijo que la sesión ya no existe en el servidor (no se reintenta:
     /// la pantalla ofrece iniciar el proyecto).
     private(set) var isSessionMissing = false
@@ -86,6 +88,7 @@ final class TouchTerminalController: TerminalViewDelegate {
     private func installKeyBar() {
         let bar = TerminalKeyBar(terminalView: terminalView)
         bar.onSend = { [weak self] bytes in self?.send(bytes) }
+        bar.onAssist = { [weak self] action in self?.onAssist?(action) }
         terminalView.inputAccessoryView = bar
         (terminalView as? ScrollingTerminalView)?.onFontSizeChange = { size in
             UserDefaults.standard.set(size, forKey: TerminalAppearance.fontSizeKey)

@@ -16,16 +16,19 @@ struct ClaudeTasksScreen: View {
     @State private var model: ClaudeTasksModel
     @State private var schedules: ClaudeSchedulesModel
 
-    init(project: Project, viewModel: SessionsViewModel, serverID: Server.ID) {
+    /// `initialDraft`: borrador del encargo nuevo (p. ej. desde «¿Qué pasó aquí?»).
+    init(project: Project, viewModel: SessionsViewModel, serverID: Server.ID, initialDraft: String? = nil) {
         self.project = project
         self.viewModel = viewModel
-        _model = State(initialValue: ClaudeTasksModel(
+        let model = ClaudeTasksModel(
             service: viewModel.service,
             serverID: serverID,
             project: project,
             claudeWindows: viewModel.claudeActivity.windows(forSession: project.sessionName),
             savedPrompts: viewModel.promptLibrary.prompts(forProject: project.id)
-        ))
+        )
+        if let initialDraft { model.draft = initialDraft }
+        _model = State(initialValue: model)
         _schedules = State(initialValue: ClaudeSchedulesModel(
             service: viewModel.service, serverID: serverID, project: project,
             savedPrompts: viewModel.promptLibrary.prompts(forProject: project.id)

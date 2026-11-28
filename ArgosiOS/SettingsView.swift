@@ -46,6 +46,7 @@ struct SettingsView: View {
         Form {
             startupSection
             agentsSection
+            ClaudeAssistSettingsSection()
             shortcutsSection
             doctorSection
             cloudSection

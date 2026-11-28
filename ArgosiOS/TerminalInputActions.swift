@@ -19,6 +19,8 @@ struct TerminalInputActions: ViewModifier {
     @Binding var isPickingPhotos: Bool
     @Binding var isPickingFiles: Bool
     @Binding var isShowingText: Bool
+    /// «¿Qué pasó aquí?» con el texto elegido en «Seleccionar texto» (`nil`: sin ayudas).
+    var onExplain: ((String) -> Void)? = nil
     @State private var photoItems: [PhotosPickerItem] = []
 
     func body(content: Content) -> some View {
@@ -37,7 +39,7 @@ struct TerminalInputActions: ViewModifier {
             }
             .sheet(isPresented: $isShowingText) {
                 if let controller {
-                    TerminalTextSheet(controller: controller)
+                    TerminalTextSheet(controller: controller, onExplain: onExplain)
                 }
             }
     }
@@ -108,6 +110,7 @@ private struct NoticeBanner: View {
 /// Texto del panel con su historial, seleccionable con las herramientas de iOS.
 struct TerminalTextSheet: View {
     let controller: TouchTerminalController
+    var onExplain: ((String) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var text: String?
     @State private var errorMessage: String?
@@ -116,7 +119,7 @@ struct TerminalTextSheet: View {
         NavigationStack {
             Group {
                 if let text {
-                    SelectableTextView(text: text)
+                    SelectableTextView(text: text, onExplain: explainSelection)
                 } else if let errorMessage {
                     ContentUnavailableView {
                         Label("No se pudo leer el terminal", systemImage: "exclamationmark.triangle")
@@ -155,6 +158,15 @@ struct TerminalTextSheet: View {
         }
     }
 
+    /// Cierra la hoja y, ya cerrada, pide la explicación.
+    private var explainSelection: ((String) -> Void)? {
+        guard let onExplain, ClaudeAssistSettings.isEnabled else { return nil }
+        return { (selected: String) in
+            dismiss()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onExplain(selected) }
+        }
+    }
+
     private func load() async {
         errorMessage = nil
         do {
@@ -169,9 +181,15 @@ struct TerminalTextSheet: View {
 /// final, donde está lo más reciente.
 private struct SelectableTextView: UIViewRepresentable {
     let text: String
+    /// «¿Qué pasó aquí?» en el menú de la selección.
+    var onExplain: ((String) -> Void)?
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
+        context.coordinator.onExplain = onExplain
+        view.delegate = context.coordinator
         view.isEditable = false
         view.isSelectable = true
         view.alwaysBounceVertical = true
@@ -189,6 +207,23 @@ private struct SelectableTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
+        context.coordinator.onExplain = onExplain
         if view.text != text { view.text = text }
+    }
+
+    /// Añade «¿Qué pasó aquí?» al menú de edición de la selección.
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var onExplain: ((String) -> Void)?
+
+        func textView(
+            _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
+        ) -> UIMenu? {
+            guard let onExplain, range.length > 0 else { return nil }
+            let selected = (textView.text as NSString).substring(with: range)
+            let action = UIAction(
+                title: String(localized: "¿Qué pasó aquí?"), image: UIImage(systemName: "questionmark.bubble")
+            ) { _ in onExplain(selected) }
+            return UIMenu(children: suggestedActions + [action])
+        }
     }
 }

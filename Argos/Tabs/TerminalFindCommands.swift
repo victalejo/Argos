@@ -22,6 +22,8 @@ struct TerminalFindActions: Equatable {
     var findNext: () -> Void
     var findPrevious: () -> Void
     var copyLastOutput: () -> Void
+    /// «¿Qué pasó aquí?» (con la selección o la salida del último comando).
+    var explain: () -> Void
     /// `nil` mientras no se sabe si las marcas están instaladas.
     var marksEnabled: Bool?
     var setMarks: (Bool) -> Void
@@ -37,6 +39,7 @@ extension FocusedValues {
 
 struct TerminalFindCommands: Commands {
     @FocusedValue(\.terminalFindActions) private var actions
+    @AppStorage(ClaudeAssistSettings.enabledKey) private var assistEnabled = true
 
     var body: some Commands {
         CommandMenu("Terminal") {
@@ -52,6 +55,10 @@ struct TerminalFindCommands: Commands {
                 .disabled(actions == nil)
             Toggle("Marcas de prompt en el servidor (OSC 133)", isOn: marksBinding)
                 .disabled(actions?.marksEnabled == nil)
+            Divider()
+            Button("¿Qué pasó aquí?") { actions?.explain() }
+                .keyboardShortcut("e", modifiers: [.command, .option])
+                .disabled(actions == nil || !assistEnabled)
         }
     }
 

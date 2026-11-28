@@ -72,6 +72,34 @@ enum ShellOutputExtractor {
         return joined(Array(lines[(previous + 1)..<end]))
     }
 
+    // MARK: - La orden del último comando («¿Qué pasó aquí?»)
+
+    /// Orden tecleada tras el prompt anterior a la última salida (heurística), o `nil`.
+    static func heuristicCommand(lines rawLines: [String]) -> String? {
+        let lines = trimmedTrailingBlank(rawLines.map(TerminalSearchMatcher.trimmingTrailingSpaces))
+        guard let current = lines.indices.last, let prompt = PromptShape(line: lines[current]) else { return nil }
+        guard let previous = lines[..<current].lastIndex(where: { prompt.matches($0) }) else { return nil }
+        return commandAfterPrompt(lines[previous])
+    }
+
+    /// Con marcas: la línea del prompt (`P`) anterior al principio de la última salida.
+    static func markedCommand(flaggedLines: [String]) -> String? {
+        let parsed: [(flags: Substring, text: String)] = flaggedLines.map { line in
+            guard let space = line.firstIndex(of: " ") else { return (flags: Substring(line), text: "") }
+            return (flags: line[..<space], text: String(line[line.index(after: space)...]))
+        }
+        guard let outputStart = parsed.lastIndex(where: { $0.flags.contains("O") }),
+              let promptLine = parsed[..<outputStart].lastIndex(where: { $0.flags.contains("P") }) else { return nil }
+        return commandAfterPrompt(parsed[promptLine].text)
+    }
+
+    /// Lo que va tras el símbolo del prompt, sin espacios; `nil` si no queda nada.
+    static func commandAfterPrompt(_ line: String) -> String? {
+        guard let (_, end) = PromptShape.firstTerminator(in: line) else { return nil }
+        let command = String(line.dropFirst(end)).trimmingCharacters(in: .whitespaces)
+        return command.isEmpty ? nil : String(command.prefix(500))
+    }
+
     // MARK: - Utilidades
 
     static func joined(_ lines: [String]) -> String {

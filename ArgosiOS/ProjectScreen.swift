@@ -25,6 +25,8 @@ struct ProjectScreen: View {
     @Environment(ServerHub.self) private var hub
     @State private var showPorts = false
     @State private var showTasks = false
+    /// Borrador del encargo nuevo al abrir los encargos («Mandarlo como encargo»).
+    @State private var taskDraft: String?
     @State private var showPrompts = false
 
     private var service: any SSHServicing { hub.viewModel(for: server).service }
@@ -63,9 +65,9 @@ struct ProjectScreen: View {
             .sheet(isPresented: $showPorts) {
                 PortForwardsSheet(service: service, serverName: server.name)
             }
-            .sheet(isPresented: $showTasks) {
+            .sheet(isPresented: $showTasks, onDismiss: { taskDraft = nil }) {
                 if let project {
-                    ClaudeTasksScreen(project: project, viewModel: hub.viewModel(for: server), serverID: server.id)
+                    ClaudeTasksScreen(project: project, viewModel: hub.viewModel(for: server), serverID: server.id, initialDraft: taskDraft)
                 }
             }
             .sheet(isPresented: $showPrompts) {
@@ -76,6 +78,15 @@ struct ProjectScreen: View {
             .portForwardRequests(service: service, serverName: server.name)
             // Al abrir la sesión sus avisos ya entregados sobran.
             .onAppear { AgentNotifier.shared.withdrawDelivered(serverID: server.id, session: target.sessionName) }
+    }
+
+    /// «Mandarlo como encargo» desde el terminal (solo en un proyecto).
+    private var sendAsTask: ((String) -> Void)? {
+        guard project != nil else { return nil }
+        return { (prompt: String) in
+            taskDraft = prompt
+            showTasks = true
+        }
     }
 
     /// El proyecto de Argos de esta sesión (las sesiones sueltas no tienen cola).
@@ -116,7 +127,7 @@ struct ProjectScreen: View {
         case (.agent, let path?):
             AgentsView(server: server, workingDirectory: path, title: target.title)
         default:
-            TerminalScreen(server: server, sessionName: target.sessionName, projectPath: target.path)
+            TerminalScreen(server: server, sessionName: target.sessionName, projectPath: target.path, onSendAsTask: sendAsTask)
         }
     }
 }

@@ -62,6 +62,9 @@ struct SessionTerminalView: View {
     /// El servidor dice que la sesión ya no existe: quien muestra la vista la da por
     /// detenida (el proyecto ofrece «Iniciar») en vez de reintentar.
     let onSessionMissing: () -> Void
+    /// Abre la hoja de encargos del proyecto con un borrador («Mandarlo como encargo»);
+    /// `nil` en una sesión suelta.
+    let onSendAsTask: ((String) -> Void)?
 
     @State private var settings = TerminalSettings.shared
     /// Agentes instalados en el servidor (`nil` mientras no se sabe).
@@ -88,6 +91,9 @@ struct SessionTerminalView: View {
     @State var lastOutput: TerminalLastOutputModel
     /// Marcas de prompt OSC 133 del servidor.
     @State var shellMarks: ShellIntegrationModel
+    /// «¿Qué pasó aquí?» (ayudas con Claude).
+    @State var explain: TerminalExplainModel
+    @State var showsExplain = false
 
     init(
         handle: SessionHandle,
@@ -98,7 +104,8 @@ struct SessionTerminalView: View {
         projectPath: String? = nil,
         serverName: String = "",
         onEnded: @escaping () -> Void = {},
-        onSessionMissing: @escaping () -> Void = {}
+        onSessionMissing: @escaping () -> Void = {},
+        onSendAsTask: ((String) -> Void)? = nil
     ) {
         self.handle = handle
         self.session = session
@@ -109,11 +116,13 @@ struct SessionTerminalView: View {
         self.serverName = serverName
         self.onEnded = onEnded
         self.onSessionMissing = onSessionMissing
+        self.onSendAsTask = onSendAsTask
         _windowsModel = State(initialValue: TerminalWindowsModel(service: service, sessionName: session.name))
         let runner: TerminalSearchModel.Runner = { (script: String) in try await service.runTerminalCommand(script) }
         _search = State(initialValue: TerminalSearchModel(sessionName: session.name, run: runner))
         _lastOutput = State(initialValue: TerminalLastOutputModel(run: runner))
         _shellMarks = State(initialValue: ShellIntegrationModel(service: service))
+        _explain = State(initialValue: TerminalExplainModel(ask: ClaudeAssistClient.asker(service: service)))
     }
 
     var windows: [TmuxWindow] { windowsModel.windows }
@@ -151,6 +160,7 @@ struct SessionTerminalView: View {
         .navigationSubtitle("Terminal remoto")
         .toolbar { paneToolbar }
         .modifier(windowDialogs)
+        .modifier(assistDialogs)
         // Toma el controlador del pool (lo crea si es la primera vez). NO lo detiene al
         // desaparecer: la conexión persiste para que volver a la sesión sea instantáneo.
         .task(id: handle) {
@@ -163,6 +173,7 @@ struct SessionTerminalView: View {
                 controller = live
             }
             installFindHandler()
+            installAssistHandlers()
         }
         // Sondea las ventanas de tmux mientras esta sesión está a la vista y conectada.
         .task(id: handle) {

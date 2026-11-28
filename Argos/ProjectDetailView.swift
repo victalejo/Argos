@@ -15,6 +15,8 @@ struct ProjectDetailView: View {
     let vm: SessionsViewModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Borrador de encargo pendiente de abrir («Mandarlo como encargo» del terminal).
+    @State private var taskDraft: ClaudeTaskDraft?
 
     private var session: TmuxSession? { vm.session(withID: handle.sessionID) }
     private var project: Project? { vm.project(forSession: handle.sessionID) }
@@ -32,6 +34,17 @@ struct ProjectDetailView: View {
             DetailPanelStack(mode: mode) { panel($0) }
                 .id(handle)
         }
+        .sheet(item: $taskDraft) { (draft: ClaudeTaskDraft) in
+            if let project {
+                ClaudeTasksSheet(project: project, vm: vm, serverID: handle.serverID, initialDraft: draft.prompt)
+            }
+        }
+    }
+
+    /// «Mandarlo como encargo»: solo en un proyecto (las sesiones sueltas no tienen cola).
+    private var sendAsTask: ((String) -> Void)? {
+        guard project != nil else { return nil }
+        return { (prompt: String) in taskDraft = ClaudeTaskDraft(prompt: prompt) }
     }
 
     // MARK: - Cabecera
@@ -115,7 +128,8 @@ struct ProjectDetailView: View {
                     projectPath: project?.path,
                     serverName: model.store.server(withID: handle.serverID)?.name ?? "",
                     onEnded: { Task { await vm.refreshSessionsQuietly() } },
-                    onSessionMissing: { Task { await vm.sessionDidDisappear(named: session.name) } }
+                    onSessionMissing: { Task { await vm.sessionDidDisappear(named: session.name) } },
+                    onSendAsTask: sendAsTask
                 )
                 .id(handle)
             } else if let project {
