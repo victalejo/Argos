@@ -24,6 +24,8 @@
 //    escribir `answer`. No hay forma robusta de autenticar la respuesta en el servidor: la
 //    app escribe `via=argos-app` y su dispositivo, y avisa de las respuestas que no los
 //    traen, pero `argos ask` es para preguntar, no una barrera de seguridad.
+//  - `argos status`: consulta de solo lectura (uso de Claude y presupuesto, si el usuario
+//    está mirando —latido `presence/` del sondeo de la app, ver `ClaudePresence`— y memoria).
 //  - `argos notify` y `argos show`: avisos y archivos (ver `ClaudeNote`), con tope por
 //    proyecto (3 urgentes/hora, 20 en 24 h) y global (5 urgentes/hora, 40 en 24 h).
 //
@@ -38,7 +40,7 @@ enum ClaudeAskCLI {
 
     /// Versión del comando y de la skill (número creciente). Se reinstalan solo si la
     /// instalada es MÁS VIEJA: una app antigua no pisa la versión de una más nueva.
-    static let toolVersionNumber = 2
+    static let toolVersionNumber = 3
     static var toolVersion: String { "argos-cli v\(toolVersionNumber)" }
 
     static let binRelativePath = ".config/argos/bin/argos"

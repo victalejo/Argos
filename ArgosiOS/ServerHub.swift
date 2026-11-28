@@ -239,7 +239,9 @@ final class ServerHub {
                 // Una tarea por servidor: uno con la conexión colgada no retrasa a los demás.
                 let polls = self.loadedViewModels().map { server, viewModel in
                     Task { @MainActor [weak self] in
-                        // Estado de Claude, preguntas y avisos en un solo comando.
+                        // Estado de Claude, preguntas y avisos en un solo comando (y el
+                        // latido de presencia: este sondeo solo corre con la app delante).
+                        await viewModel.service.notePresence(.foreground)
                         let round = await ConnectionPriority.background { await viewModel.refreshClaudeActivityAndAsks() }
                         let transitions = round.transitions
                         // Parado mientras respondía (paso a segundo plano): no se avisa.

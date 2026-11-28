@@ -163,6 +163,10 @@ actor SSHService {
     var portForwardWatcher: Task<Void, Never>?
     /// La skill/script `argos-ports` ya se comprobó en esta conexión.
     var portsToolChecked = false
+    /// Latido de presencia para `argos status` (ver `ClaudePresence`): modo pedido, y
+    /// último escrito.
+    var presenceMode: ClaudePresence.Mode?
+    var presenceWritten: (mode: ClaudePresence.Mode, at: Date)?
     /// Última vez que se publicó el estado de los túneles en el servidor.
     var portForwardsPublishedAt: Date?
     /// Túneles caídos que aún no se han podido reabrir (se reintenta en cada pasada).

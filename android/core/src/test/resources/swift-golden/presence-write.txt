@@ -1,0 +1,1 @@
+{ d="$HOME/.config/argos/presence"; mkdir -p "$d" && printf '%s %s %s\n' "$(date +%s)" foreground 'Mac de OBrien' > "$d/DEV-1.tmp" && mv -f "$d/DEV-1.tmp" "$d/DEV-1"; } 2>/dev/null

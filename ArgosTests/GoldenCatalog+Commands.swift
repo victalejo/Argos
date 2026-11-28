@@ -73,6 +73,7 @@ extension GoldenCatalog {
             "ask-poll": ClaudeAskCommands.pollCommand,
             "ask-answer": ClaudeAskCommands.answerCommand(id: "1700000000-0a1b2c3d", text: "Migra'; rm", deviceID: "DEV-1", deviceName: "Mac de O'Brien") ?? "",
             "note-poll": ClaudeNoteCommands.pollCommand,
+            "presence-write": ClaudePresence.writeCommand(deviceID: "DEV-1", deviceName: "Mac de O'Brien", mode: .foreground),
             "note-read": ClaudeNoteCommands.markReadCommand(ids: ["1700000000-0a1b2c3d", "1700000001-ffffffff"]) ?? "",
         ]
     }

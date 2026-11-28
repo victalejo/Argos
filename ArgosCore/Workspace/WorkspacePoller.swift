@@ -133,6 +133,8 @@ final class WorkspacePoller {
     private func poll(_ target: Target) async {
         // Una vuelta cancelada a medias devuelve `nil` (no avisa) o solo los avisos de Claude
         // ya aplicados (ver `SessionsViewModel.pollWorkspace`): esos se entregan igualmente.
+        // Latido de presencia para `argos status` (va con la misma vuelta, sin sondeo nuevo).
+        await target.viewModel.service.notePresence(ClaudePresence.mode(for: activity()))
         guard let result = await target.viewModel.pollWorkspace(WorkspacePollPlan.sections) else { return }
         roundCounts[target.server.id, default: 0] += 1
         // El servidor pudo cambiar de nombre durante la vuelta: se avisa con el actual.
