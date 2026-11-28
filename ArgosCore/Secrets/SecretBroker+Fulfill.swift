@@ -13,17 +13,26 @@ extension SecretBroker {
 
     /// Aprobación del usuario. `choices`: valor para cada nombre pedido.
     @discardableResult
+    /// `sawReplacing`: en un `save`, si la hoja le dijo al usuario que SUSTITUYE a uno de la
+    /// bóveda (por defecto, lo que dice el pendiente).
     func approve(
-        _ item: PendingSecret, choices: [String: SecretValueChoice], remember: Bool, anyCommand: Bool = false
+        _ item: PendingSecret, choices: [String: SecretValueChoice], remember: Bool, sawReplacing: Bool? = nil
     ) async -> Bool {
         guard !lockedNow else { lastError = SecretDeliveryError.locked.errorDescription; return false }
         guard let context = contexts[item.serverID] else { lastError = SecretDeliveryError.noResponse.errorDescription; return false }
         let reason = String(localized: "Aprobar \(item.names.joined(separator: ", ")) para \(item.projectName) en \(item.serverName)")
         guard await authenticator.authenticate(reason: reason) else { return false }
-        if case .overwrite(let entry) = item.kind {
+        if case .save(let entry, let replacing) = item.kind {
+            let saw = sawReplacing ?? replacing
+            // La bóveda pudo cambiar mientras la hoja estaba abierta (otro dispositivo por iCloud,
+            // otra aprobación): si ya no es lo que vio el usuario, no se escribe y se le vuelve a
+            // mostrar.
+            guard currentlyReplaces(entry) == saw else {
+                refreshSavePending(item, entry: entry)
+                return false
+            }
             removePending(item)
-            await pickUp(entry, context: context)
-            return true
+            return await pickUp(entry, context: context, expectReplacing: saw)
         }
         let resolved: [String: SecretValueChoice]
         do {
@@ -38,10 +47,10 @@ extension SecretBroker {
             saveApprovals { book in
                 for name in item.names {
                     guard case .vault(let vaultName) = resolved[name] else { continue }
-                    let command = destination == .exec && !anyCommand ? item.request?.command : nil
+                    // Sin orden: en `exec` lo recordado solo preselecciona (siempre pide Face ID).
                     book.remember(SecretApproval(
                         serverID: item.serverID, projectRoot: item.projectRoot, name: name,
-                        destination: destination.canonical, command: command, vaultName: vaultName, createdAt: currentDate
+                        destination: destination.canonical, command: nil, vaultName: vaultName, createdAt: currentDate
                     ))
                 }
             }
@@ -59,7 +68,7 @@ extension SecretBroker {
             _ = try? await context.runner.runSecretOperation(.refuseExec(requestID: request.id, message: message))
         case .deliver(let request, _):
             _ = try? await context.runner.runSecretOperation(.respond(requestID: request.id, outcome: "denied " + message))
-        case .overwrite(let entry):
+        case .save(let entry, _):
             _ = try? await context.runner.runSecretOperation(.shredMailbox(id: entry.id))
         }
         note(item.serverName, String(localized: "Rechazado: \(item.title)"), failed: false)
@@ -112,7 +121,7 @@ extension SecretBroker {
                     try await write(first.value, name: first.name, origin: first.origin, to: destination, item: item, context: context)
                 }
                 _ = try? await context.runner.runSecretOperation(.respond(requestID: request.id, outcome: "ok"))
-            case .overwrite:
+            case .save:
                 return false
             }
             let mode = automatic ? String(localized: "recordado") : String(localized: "aprobado")
@@ -140,6 +149,12 @@ extension SecretBroker {
         )
         let result = try await context.runner.runSecretOperation(try operation.get())
         if let failure = result.failure { throw failure }
+        saveDeliveries {
+            $0.record(SecretDeliveryRecord(
+                serverID: item.serverID, projectRoot: item.projectRoot, destination: destination.canonical,
+                name: name, vaultName: origin, date: currentDate
+            ))
+        }
         guard let path = destination.projectPath else { return }
         var found: [SecretLeak] = []
         if result.gitState == .notIgnored {

@@ -52,7 +52,7 @@ struct SecretVaultList: View {
     }
 
     private func detail(_ item: SecretVaultItem) -> String {
-        let count = broker.placements(of: item.name).count
+        let count = broker.deliveries(of: item.name).count
         var parts = [String(localized: "\(String(count)) destinos")]
         if item.generated { parts.append(String(localized: "generado, nadie lo ha visto")) }
         if let origin = item.origin { parts.append(origin) }

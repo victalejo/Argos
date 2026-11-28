@@ -144,6 +144,11 @@ struct SecretInventoryList: View {
             if placement.present == false {
                 Label(String(localized: "Falta"), systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             }
+            if broker.isUnregistered(placement, serverID: serverID) {
+                Label(String(localized: "No lo escribió este dispositivo"), systemImage: "questionmark.diamond")
+                    .foregroundStyle(.secondary)
+                    .help(String(localized: "Rotar y revocar solo actúan sobre lo que escribió este dispositivo."))
+            }
             Button(String(localized: "Quitar"), role: .destructive) {
                 Task { await broker.removePlacement(placement, serverID: serverID) }
             }
@@ -182,7 +187,7 @@ struct SecretApprovalsList: View {
                 Text("\(broker.contexts[approval.serverID]?.serverName ?? String(localized: "Servidor")) · \(approval.projectRoot)")
                     .font(.caption).foregroundStyle(.secondary)
                 if approval.destination == SecretDestination.exec.canonical {
-                    Text(approval.command.map { String(localized: "Orden: \($0)") } ?? String(localized: "Cualquier orden"))
+                    Text("Solo preselecciona el valor: ejecutar siempre pide Face ID.")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }

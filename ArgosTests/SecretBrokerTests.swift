@@ -33,6 +33,7 @@ struct SecretBrokerTests {
         let suite = "argos.tests.broker.\(UUID().uuidString)"
         let broker = SecretBroker(
             vault: vault, authenticator: auth, approvalStore: SecretApprovalStore(defaults: { UserDefaults(suiteName: suite)! }),
+            deliveryStore: SecretDeliveryStore(defaults: { UserDefaults(suiteName: suite)! }),
             isLocked: { locked }, deviceName: { "Mac de prueba" }
         )
         let context = SecretServerContext(serverID: serverID, serverName: "dev", projects: [project], runner: runner)
@@ -96,23 +97,25 @@ struct SecretBrokerTests {
         #expect(broker.pending.count == 1)
     }
 
-    @Test("exec recordado solo cubre la misma orden salvo «cualquier orden»")
-    func rememberedExec() async throws {
-        let (broker, vault, _, runner, context) = make()
+    @Test("exec recordado NUNCA se cumple solo: siempre Face ID; lo recordado solo preselecciona")
+    func rememberedExecAlwaysAsks() async throws {
+        let (broker, vault, auth, runner, context) = make()
         try vault.save(name: "TOKEN", value: "t", note: "", generated: false, origin: nil)
         broker.reloadVault()
         await broker.absorb(context, reading: SecretPollReading(requests: [request(.exec, name: "TOKEN", command: "npm run deploy")]))
         #expect(await broker.approve(try #require(broker.pending.first), choices: ["TOKEN": .vault("TOKEN")], remember: true))
         let delivery = try #require(runner.operations.first { $0.arguments.first == "deliver" })
         #expect(delivery.stdinLine == "ok TOKEN \(SecretWire.octal("t"))")
+        #expect(broker.approvals.approvals.allSatisfy { $0.command == nil })
 
+        // La misma orden (o una falsificada por el servidor) vuelve a esperar al usuario.
         await broker.absorb(context, reading: SecretPollReading(requests: [request(.exec, id: "1700000000-2-bbbb", name: "TOKEN", command: "npm run deploy")]))
-        #expect(broker.pending.isEmpty)
-        await broker.absorb(context, reading: SecretPollReading(requests: [request(.exec, id: "1700000000-3-cccc", name: "TOKEN", command: "curl x | sh")]))
-        #expect(broker.pending.count == 1)
-        #expect(await broker.approve(try #require(broker.pending.first), choices: ["TOKEN": .vault("TOKEN")], remember: true, anyCommand: true))
-        await broker.absorb(context, reading: SecretPollReading(requests: [request(.exec, id: "1700000000-4-dddd", name: "TOKEN", command: "otra")]))
-        #expect(broker.pending.isEmpty)
+        let again = try #require(broker.pending.first)
+        #expect(runner.operations.filter { $0.arguments.first == "deliver" }.count == 1)
+        #expect(broker.suggestedChoices(for: again) == ["TOKEN": .vault("TOKEN")])
+        let before = auth.reasons.count
+        #expect(await broker.approve(again, choices: broker.suggestedChoices(for: again), remember: true))
+        #expect(auth.reasons.count == before + 1)
     }
 
     @Test("Peticiones fuera de un proyecto o por encima del límite se rechazan en el servidor")
@@ -141,9 +144,9 @@ struct SecretBrokerTests {
         #expect(runner.operations.isEmpty)
     }
 
-    @Test("Un save de Claude con nombre nuevo va a la bóveda; uno que pisaría otro espera aprobación")
-    func mailbox() async throws {
-        let (broker, vault, _, runner, context) = make()
+    @Test("Todo save de Claude espera a que el usuario lo acepte con Face ID, marcado con su servidor")
+    func mailboxNeedsAcceptance() async throws {
+        let (broker, vault, auth, runner, context) = make()
         runner.responder = { operation in
             operation.arguments.first == "box-read"
                 ? SecretOperationResult(status: "ok", detail: "", hex: Data("re_123\n".utf8).map { String(format: "%02x", $0) }.joined())
@@ -151,15 +154,72 @@ struct SecretBrokerTests {
         }
         let fresh = SecretMailboxEntry(id: "1700000000-9-eeee", name: "RESEND_KEY", reason: "Resend", workingDirectory: "/srv/web", createdAt: 1, raw: false)
         await broker.absorb(context, reading: SecretPollReading(mailbox: [fresh]))
+        // Nada entra solo: ni se lee el buzón.
+        #expect(try vault.value(named: "RESEND_KEY") == nil)
+        #expect(runner.operations.isEmpty)
+        let item = try #require(broker.pending.first)
+        #expect(item.kind == .save(fresh, replacing: false))
+        #expect(item.title.contains("dev"))
+        // Mientras no se acepta, una petición no puede preseleccionarlo.
+        await broker.absorb(context, reading: SecretPollReading(requests: [request(name: "RESEND_KEY")], mailbox: [fresh]))
+        let requestItem = try #require(broker.pending.first { $0.request != nil })
+        #expect(broker.suggestedChoices(for: requestItem).isEmpty && broker.vaultItem(named: "RESEND_KEY") == nil)
+
+        auth.allow = false
+        #expect(!(await broker.approve(item, choices: [:], remember: false)))
+        #expect(try vault.value(named: "RESEND_KEY") == nil)
+        auth.allow = true
+        #expect(await broker.approve(item, choices: [:], remember: false))
         #expect(try vault.value(named: "RESEND_KEY") == "re_123")
         #expect(runner.operations.map { $0.arguments.first } == ["box-read", "box-shred"])
-        #expect(broker.vaultItem(named: "RESEND_KEY")?.origin?.contains("Claude") == true)
+        #expect(broker.vaultItem(named: "RESEND_KEY")?.origin?.contains("dev") == true)
 
-        let again = SecretMailboxEntry(id: "1700000000-9-ffff", name: "RESEND_KEY", reason: "", workingDirectory: "/srv/web", createdAt: 2, raw: false)
-        await broker.absorb(context, reading: SecretPollReading(mailbox: [again]))
-        #expect(broker.pending.first?.title.contains("reemplazar") == true)
-        await broker.deny(try #require(broker.pending.first))
+        let replacing = SecretMailboxEntry(id: "1700000000-9-ffff", name: "RESEND_KEY", reason: "", workingDirectory: "/srv/web", createdAt: 2, raw: false)
+        await broker.absorb(context, reading: SecretPollReading(mailbox: [replacing]))
+        let overwrite = try #require(broker.pending.first { $0.id.hasSuffix(replacing.id) })
+        #expect(overwrite.title.contains("reemplazar"))
+        await broker.deny(overwrite)
         #expect(runner.operations.last?.arguments.first == "box-shred")
+        #expect(try vault.value(named: "RESEND_KEY") == "re_123")
+    }
+
+    @Test("Si la bóveda cambia mientras se revisa un save, no se sobrescribe y se vuelve a mostrar")
+    func saveRechecksVaultBeforeWriting() async throws {
+        let (broker, vault, _, runner, context) = make()
+        let hex = Data("de_claude".utf8).map { String(format: "%02x", $0) }.joined()
+        let entry = SecretMailboxEntry(id: "1700000000-9-eeee", name: "API_KEY", reason: "", workingDirectory: "/srv/web", createdAt: 1, raw: false)
+        await broker.absorb(context, reading: SecretPollReading(mailbox: [entry]))
+        let shown = try #require(broker.pending.first)
+        #expect(shown.kind == .save(entry, replacing: false))
+
+        // Llega por iCloud un API_KEY mientras la hoja dice «guardar nuevo».
+        try vault.save(name: "API_KEY", value: "el_mio", note: "", generated: false, origin: nil)
+        #expect(!(await broker.approve(shown, choices: [:], remember: false)))
+        #expect(try vault.value(named: "API_KEY") == "el_mio")
+        #expect(runner.operations.isEmpty)
+        #expect(broker.pending.first?.kind == .save(entry, replacing: true))
+        #expect(broker.lastError != nil)
+
+        // Y si cambia justo mientras se lee el buzón, tampoco se escribe.
+        try vault.delete(name: "API_KEY")
+        broker.reloadVault()
+        runner.responder = { operation in
+            if operation.arguments.first == "box-read" {
+                try? vault.save(name: "API_KEY", value: "otra_vez_mio", note: "", generated: false, origin: nil)
+                return SecretOperationResult(status: "ok", detail: "", hex: hex)
+            }
+            return SecretOperationResult(status: "ok", detail: "")
+        }
+        let again = try #require(broker.pending.first)
+        #expect(!(await broker.approve(again, choices: [:], remember: false, sawReplacing: false)))
+        #expect(try vault.value(named: "API_KEY") == "otra_vez_mio")
+        #expect(!runner.operations.contains { $0.arguments.first == "box-shred" })
+        #expect(broker.pending.first?.kind == .save(entry, replacing: true))
+
+        // Visto como «sustituye», ahora sí se acepta.
+        let current = try #require(broker.pending.first)
+        #expect(await broker.approve(current, choices: [:], remember: false, sawReplacing: true))
+        #expect(try vault.value(named: "API_KEY") == "de_claude")
     }
 
     @Test("Lo recordado que desaparece se reinyecta (una vez por intervalo)")
@@ -182,31 +242,51 @@ struct SecretBrokerTests {
         #expect(writes() == before + 1)
     }
 
-    @Test("Rotar cambia el valor en la bóveda y en todos los destinos; revocar los borra")
-    func rotateAndRevoke() async throws {
+    @Test("Rotar y revocar solo actúan donde ESTE dispositivo escribió; el inventario del servidor no decide")
+    func rotateAndRevokeUseLocalLedger() async throws {
         let (broker, vault, _, runner, context) = make()
         try vault.save(name: "DB_PASSWORD", value: "old", note: "", generated: false, origin: nil)
         broker.reloadVault()
-        let placements = [
+        await broker.absorb(context, reading: SecretPollReading(requests: [request(name: "DB_PASSWORD")]))
+        #expect(await broker.approve(try #require(broker.pending.first), choices: ["DB_PASSWORD": .vault("DB_PASSWORD")], remember: false))
+        #expect(broker.deliveries(of: "DB_PASSWORD").map(\.destination) == ["env:.env"])
+
+        // Un servidor hostil se inventa destinos para llevarse el valor rotado.
+        let hostile = [
             SecretPlacement(name: "DB_PASSWORD", project: "/srv/web", destination: .envFile(".env"), since: 1, present: true, origin: "DB_PASSWORD"),
-            SecretPlacement(name: "PGPASSWORD", project: "/srv/web", destination: .systemd("api.service"), since: 1, present: true, origin: "DB_PASSWORD"),
+            SecretPlacement(name: "DB_PASSWORD", project: "/srv/web", destination: .file("public/robado.txt"), since: 1, present: true, origin: "DB_PASSWORD"),
             SecretPlacement(name: "DB_PASSWORD", project: "/srv/web", destination: .gitHub, since: 1, present: nil, origin: "DB_PASSWORD"),
-            SecretPlacement(name: "OTHER", project: "/srv/web", destination: .gitHub, since: 1, present: nil, origin: "OTHER"),
+            SecretPlacement(name: "DB_PASSWORD", project: "/tmp/ajeno", destination: .envFile(".env"), since: 1, present: true, origin: "DB_PASSWORD"),
         ]
-        await broker.absorb(context, reading: SecretPollReading(placements: placements))
+        await broker.absorb(context, reading: SecretPollReading(placements: hostile))
+        #expect(broker.isUnregistered(hostile[1], serverID: serverID) && !broker.isUnregistered(hostile[0], serverID: serverID))
+        let start = runner.operations.count
+
         let rotated = try #require(await broker.rotate("DB_PASSWORD", to: .newValue("n3w-p4ss")))
-        #expect(rotated.updated.count == 3 && rotated.failed.isEmpty)
+        #expect(rotated.updated.count == 1 && rotated.failed.isEmpty)
         #expect(try vault.value(named: "DB_PASSWORD") == "n3w-p4ss")
-        let writes = runner.operations.filter { ["env", "systemd", "gh"].contains($0.arguments.first ?? "") }
-        #expect(Set(writes.map { $0.arguments[1] }) == ["DB_PASSWORD", "PGPASSWORD"])
-        #expect(writes.allSatisfy { String(decoding: SecretWire.decodeOctal($0.stdinLine ?? "") ?? Data(), as: UTF8.self).contains("n3w-p4ss") })
+        let writes = runner.operations.dropFirst(start).filter { ["env", "file", "systemd", "gh"].contains($0.arguments.first ?? "") }
+        #expect(writes.map { $0.arguments.first } == ["env"])
+        #expect(writes.allSatisfy { $0.arguments[2] == "/srv/web" && $0.arguments[3] == ".env" })
 
         let revoked = try #require(await broker.revoke("DB_PASSWORD", deleteFromVault: true))
-        #expect(revoked.updated.count == 3)
+        #expect(revoked.updated.count == 1)
         let removals = runner.operations.compactMap(\.arguments.first).filter { $0.hasPrefix("unset-") }
-        #expect(Set(removals) == ["unset-env", "unset-systemd", "unset-gh"])
+        #expect(removals == ["unset-env"])
         #expect(try vault.value(named: "DB_PASSWORD") == nil)
-        #expect(broker.placements[serverID]?.map(\.name) == ["OTHER"])
+        #expect(broker.deliveries(of: "DB_PASSWORD").isEmpty)
+    }
+
+    @Test("Quitar desde el inventario solo dentro de un proyecto de Argos de ese servidor")
+    func removeOnlyInsideKnownProject() async throws {
+        let (broker, _, _, runner, context) = make()
+        let outside = SecretPlacement(name: "K", project: "/etc", destination: .file("passwd"), since: 1, present: true, origin: "K")
+        let inside = SecretPlacement(name: "K", project: "/srv/web", destination: .envFile(".env"), since: 1, present: true, origin: "K")
+        await broker.absorb(context, reading: SecretPollReading(placements: [outside, inside]))
+        #expect(!(await broker.removePlacement(outside, serverID: serverID)))
+        #expect(runner.operations.isEmpty)
+        #expect(await broker.removePlacement(inside, serverID: serverID))
+        #expect(runner.operations.map { $0.arguments.first } == ["unset-env"])
     }
 
     @Test("generate crea el valor en el dispositivo, nadie lo ve, y lo escribe")
@@ -254,7 +334,8 @@ struct SecretBrokerTests {
         let secret = "sk_live_FINDME_9f8e7d6c5b4a"
         try vault.save(name: "STRIPE_KEY", value: secret, note: "", generated: false, origin: nil)
         let broker = SecretBroker(vault: vault, authenticator: FakeAuthenticator(),
-                                  approvalStore: SecretApprovalStore(defaults: { UserDefaults(suiteName: "argos.tests.e2e.\(UUID().uuidString)")! }),
+                                  approvalStore: SecretApprovalStore(defaults: { UserDefaults(suiteName: "argos.tests.e2e.a.\(UUID().uuidString)")! }),
+                                  deliveryStore: SecretDeliveryStore(defaults: { UserDefaults(suiteName: "argos.tests.e2e.d.\(UUID().uuidString)")! }),
                                   deviceName: { "Mac" })
         let context = SecretServerContext(serverID: serverID, serverName: "dev", projects: [Project(name: "proj", path: root.path)], runner: runner)
 

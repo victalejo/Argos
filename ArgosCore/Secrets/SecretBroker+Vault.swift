@@ -62,14 +62,19 @@ extension SecretBroker {
         }
     }
 
-    /// Destinos (en los servidores conocidos) donde está escrito `vaultName`.
-    func placements(of vaultName: String) -> [(serverID: UUID, placement: SecretPlacement)] {
-        placements.flatMap { serverID, list in
-            list.filter { $0.origin == vaultName && $0.destination != .exec }.map { (serverID, $0) }
-        }
+    /// Dónde escribió ESTE dispositivo `vaultName` (registro local). El inventario del servidor
+    /// no decide nunca dónde se escribe ni qué se borra: un servidor hostil podría inventarse
+    /// una entrada para llevarse el valor rotado.
+    func deliveries(of vaultName: String) -> [SecretDeliveryRecord] {
+        deliveries.records(of: vaultName)
     }
 
-    /// ROTAR: valor nuevo en la bóveda y en todos los destinos.
+    /// Entradas del inventario del servidor que este dispositivo no escribió (solo se muestran).
+    func isUnregistered(_ placement: SecretPlacement, serverID: UUID) -> Bool {
+        !deliveries.contains(placement, serverID: serverID)
+    }
+
+    /// ROTAR: valor nuevo en la bóveda y en los destinos del registro LOCAL.
     func rotate(_ vaultName: String, to choice: SecretValueChoice) async -> SecretPropagation? {
         guard !lockedNow, let item = vaultItem(named: vaultName),
               await authenticator.authenticate(reason: String(localized: "Rotar \(vaultName)")) else { return nil }
@@ -89,15 +94,15 @@ extension SecretBroker {
             return nil
         }
         var result = SecretPropagation()
-        for (serverID, placement) in placements(of: vaultName) {
-            let label = label(serverID, placement)
-            guard let context = contexts[serverID], let project = context.projects.first(where: { $0.path == placement.project }) else {
+        for record in deliveries(of: vaultName) {
+            let label = label(record)
+            guard let destination = record.parsedDestination, let context = contexts[record.serverID],
+                  let project = context.projects.first(where: { $0.path == record.projectRoot }) else {
                 result.unreachable.append(label)
                 continue
             }
             do {
-                try await write(value, name: placement.name, origin: vaultName, to: placement.destination,
-                                item: carrier(context, project), context: context)
+                try await write(value, name: record.name, origin: vaultName, to: destination, item: carrier(context, project), context: context)
                 result.updated.append(label)
             } catch {
                 result.failed.append(label + " — " + error.userMessage)
@@ -107,14 +112,22 @@ extension SecretBroker {
         return result
     }
 
-    /// REVOCAR: lo borra de todos los destinos; con `deleteFromVault`, también de la bóveda.
+    /// REVOCAR: lo borra de los destinos del registro LOCAL; con `deleteFromVault`, también de
+    /// la bóveda.
     func revoke(_ vaultName: String, deleteFromVault: Bool) async -> SecretPropagation? {
         guard !lockedNow, await authenticator.authenticate(reason: String(localized: "Revocar \(vaultName)")) else { return nil }
         var result = SecretPropagation()
-        for (serverID, placement) in placements(of: vaultName) {
-            let label = label(serverID, placement)
-            guard let context = contexts[serverID] else { result.unreachable.append(label); continue }
-            if await removePlacement(placement, context: context) { result.updated.append(label) } else { result.failed.append(label) }
+        for record in deliveries(of: vaultName) {
+            let label = label(record)
+            guard let destination = record.parsedDestination, let context = contexts[record.serverID] else {
+                result.unreachable.append(label)
+                continue
+            }
+            if await remove(name: record.name, destination: destination, root: record.projectRoot, context: context) {
+                result.updated.append(label)
+            } else {
+                result.failed.append(label)
+            }
         }
         saveApprovals { $0.revoke(vaultName: vaultName) }
         if deleteFromVault {
@@ -125,31 +138,41 @@ extension SecretBroker {
         return result
     }
 
-    /// Quita un destino concreto (desde el inventario).
+    /// Quita un destino concreto (desde el inventario): solo dentro de un proyecto de Argos de
+    /// ese servidor.
     @discardableResult
     func removePlacement(_ placement: SecretPlacement, serverID: UUID) async -> Bool {
-        guard let context = contexts[serverID],
+        guard let context = contexts[serverID], context.projects.contains(where: { $0.path == placement.project }),
+              placement.destination != .exec,
               await authenticator.authenticate(reason: String(localized: "Quitar \(placement.name) de \(placement.destination.canonical)"))
         else { return false }
-        return await removePlacement(placement, context: context)
+        return await remove(name: placement.name, destination: placement.destination, root: placement.project, context: context)
     }
 
-    private func removePlacement(_ placement: SecretPlacement, context: SecretServerContext) async -> Bool {
-        let session = context.projects.first { $0.path == placement.project }?.sessionName
-        let operation = SecretRemoteOperation.remove(name: placement.name, destination: placement.destination, root: placement.project, session: session)
+    /// Borra en el servidor y del registro local. Solo con la raíz de un proyecto conocido.
+    private func remove(name: String, destination: SecretDestination, root: String, context: SecretServerContext) async -> Bool {
+        guard let project = context.projects.first(where: { $0.path == root }) else {
+            note(context.serverName, String(localized: "No se quita \(name): \(root) no es un proyecto de Argos."), failed: true)
+            return false
+        }
+        let operation = SecretRemoteOperation.remove(name: name, destination: destination, root: project.path, session: project.sessionName)
         do {
             let result = try await context.runner.runSecretOperation(operation)
             if let failure = result.failure { throw failure }
-            dropPlacement(placement, serverID: context.serverID)
+            let removed = SecretPlacement(name: name, project: root, destination: destination, since: 0, present: nil, origin: name)
+            dropPlacement(matching: removed, serverID: context.serverID)
+            saveDeliveries { ledger in
+                for record in ledger.records where record.matches(removed, serverID: context.serverID) { ledger.remove(id: record.id) }
+            }
             saveApprovals { book in
-                for approval in book.approvals where approval.serverID == context.serverID && approval.projectRoot == placement.project
-                    && approval.name == placement.name && approval.destination == placement.destination.canonical {
+                for approval in book.approvals where approval.serverID == context.serverID && approval.projectRoot == root
+                    && approval.name == name && approval.destination == destination.canonical {
                     book.revoke(id: approval.id)
                 }
             }
             return true
         } catch {
-            note(context.serverName, String(localized: "No se pudo quitar \(placement.name): \(error.userMessage)"), failed: true)
+            note(context.serverName, String(localized: "No se pudo quitar \(name): \(error.userMessage)"), failed: true)
             return false
         }
     }
@@ -193,17 +216,17 @@ extension SecretBroker {
 
     // MARK: - Ayudas
 
-    private func label(_ serverID: UUID, _ placement: SecretPlacement) -> String {
-        let server = contexts[serverID]?.serverName ?? String(localized: "servidor")
-        let project = contexts[serverID]?.projects.first { $0.path == placement.project }?.name ?? placement.project
-        return "\(server) · \(project) · \(placement.destination.canonical)"
+    private func label(_ record: SecretDeliveryRecord) -> String {
+        let server = contexts[record.serverID]?.serverName ?? String(localized: "servidor")
+        let project = contexts[record.serverID]?.projects.first { $0.path == record.projectRoot }?.name ?? record.projectRoot
+        return "\(server) · \(project) · \(record.destination)"
     }
 
     func carrier(_ context: SecretServerContext, _ project: Project) -> PendingSecret {
         PendingSecret(
             serverID: context.serverID, serverName: context.serverName, projectName: project.name,
             projectRoot: project.path, sessionName: project.sessionName,
-            kind: .overwrite(.init(id: "rotate", name: "", reason: "", workingDirectory: project.path, createdAt: 0, raw: false))
+            kind: .save(.init(id: "rotate", name: "", reason: "", workingDirectory: project.path, createdAt: 0, raw: false), replacing: false)
         )
     }
 }

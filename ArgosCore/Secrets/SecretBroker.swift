@@ -34,8 +34,9 @@ struct PendingSecret: Identifiable, Equatable, Sendable {
         case deliver(SecretRequest, SecretDestination?)
         /// Ejecutar una orden con secretos en su entorno.
         case exec(SecretRequest)
-        /// Claude guardó un valor con un nombre que ya está en la bóveda.
-        case overwrite(SecretMailboxEntry)
+        /// Claude guardó un valor (`argos-secret save`): no entra en la bóveda hasta que el usuario
+        /// lo acepte con Face ID. `replacing`: ya hay uno con ese nombre.
+        case save(SecretMailboxEntry, replacing: Bool)
     }
 
     let serverID: UUID
@@ -48,21 +49,21 @@ struct PendingSecret: Identifiable, Equatable, Sendable {
     var id: String {
         switch kind {
         case .deliver(let request, _), .exec(let request): return "\(serverID)|\(request.id)"
-        case .overwrite(let entry): return "\(serverID)|box|\(entry.id)"
+        case .save(let entry, _): return "\(serverID)|box|\(entry.id)"
         }
     }
 
     var names: [String] {
         switch kind {
         case .deliver(let request, _), .exec(let request): return request.names
-        case .overwrite(let entry): return [entry.name]
+        case .save(let entry, _): return [entry.name]
         }
     }
 
     var request: SecretRequest? {
         switch kind {
         case .deliver(let request, _), .exec(let request): return request
-        case .overwrite: return nil
+        case .save: return nil
         }
     }
 
@@ -70,7 +71,7 @@ struct PendingSecret: Identifiable, Equatable, Sendable {
         switch kind {
         case .deliver(_, let destination): return destination
         case .exec: return .exec
-        case .overwrite: return nil
+        case .save: return nil
         }
     }
 
@@ -87,8 +88,10 @@ struct PendingSecret: Identifiable, Equatable, Sendable {
                 : String(localized: "Claude pide \(names) para \(projectName) → \(target)")
         case .exec:
             return String(localized: "Claude quiere ejecutar una orden con \(names) en \(projectName)")
-        case .overwrite:
-            return String(localized: "Claude quiere reemplazar \(names) en tu bóveda")
+        case .save(_, let replacing):
+            return replacing
+                ? String(localized: "Claude quiere reemplazar \(names) en tu bóveda (desde \(serverName))")
+                : String(localized: "Claude quiere guardar \(names) en tu bóveda (desde \(serverName))")
         }
     }
 }
@@ -127,6 +130,8 @@ final class SecretBroker {
     /// Elementos de la bóveda (nombres y metadatos).
     private(set) var vaultItems: [SecretVaultItem] = []
     private(set) var approvals = SecretApprovalBook()
+    /// Dónde escribió ESTE dispositivo cada secreto: lo único que decide rotar y revocar.
+    private(set) var deliveries = SecretDeliveryLedger()
     private(set) var activity: [SecretActivity] = []
     var lastError: String?
 
@@ -135,6 +140,7 @@ final class SecretBroker {
     let vault: any SecretVaultStoring
     @ObservationIgnored let authenticator: any SecretAuthenticating
     @ObservationIgnored private let approvalStore: SecretApprovalStore
+    @ObservationIgnored private let deliveryStore: SecretDeliveryStore
     @ObservationIgnored private let isLocked: @MainActor () -> Bool
     @ObservationIgnored private let deviceName: @MainActor () -> String
     /// Aviso de algo nuevo pendiente (la plataforma decide cómo: notificación, bandeja…).
@@ -155,6 +161,7 @@ final class SecretBroker {
         vault: any SecretVaultStoring = KeychainSecretVault(),
         authenticator: any SecretAuthenticating = DeviceOwnerAuthenticator(),
         approvalStore: SecretApprovalStore = SecretApprovalStore(),
+        deliveryStore: SecretDeliveryStore = SecretDeliveryStore(),
         isLocked: @escaping @MainActor () -> Bool = { false },
         deviceName: @escaping @MainActor () -> String = { PortForwardDevice.name },
         now: @escaping @MainActor () -> Date = { Date() }
@@ -162,10 +169,12 @@ final class SecretBroker {
         self.vault = vault
         self.authenticator = authenticator
         self.approvalStore = approvalStore
+        self.deliveryStore = deliveryStore
         self.isLocked = isLocked
         self.deviceName = deviceName
         self.now = now
         approvals = approvalStore.load()
+        deliveries = deliveryStore.load()
         reloadVault()
     }
 
@@ -255,16 +264,25 @@ final class SecretBroker {
         }
     }
 
-    /// Valores recordados para cada nombre, si TODOS están cubiertos y en la bóveda.
+    /// Valores recordados para cada nombre, si TODOS están cubiertos y en la bóveda. `exec`
+    /// NUNCA se cumple solo: la orden la describe el servidor y se puede falsificar, así que
+    /// siempre pide presencia; lo recordado solo preselecciona el valor (`suggestedChoices`).
     private func rememberedChoices(for item: PendingSecret) -> [String: SecretValueChoice]? {
-        guard let destination = item.destination, let request = item.request, request.operation != .generate else { return nil }
+        guard let request = item.request, request.operation == .request else { return nil }
+        let choices = suggestedChoices(for: item)
+        return choices.count == item.names.count ? choices : nil
+    }
+
+    /// Lo recordado para cada nombre (para preseleccionarlo en la hoja de aprobación).
+    func suggestedChoices(for item: PendingSecret) -> [String: SecretValueChoice] {
+        guard let destination = item.destination else { return [:] }
         var choices: [String: SecretValueChoice] = [:]
         for name in item.names {
-            guard let approval = approvals.match(
-                serverID: item.serverID, projectRoot: item.projectRoot, name: name,
-                destination: destination.canonical, command: request.operation == .exec ? request.command : nil
-            ), vaultItem(named: approval.vaultName) != nil else { return nil }
-            choices[name] = .vault(approval.vaultName)
+            if let approval = approvals.match(
+                serverID: item.serverID, projectRoot: item.projectRoot, name: name, destination: destination.canonical, command: nil
+            ), vaultItem(named: approval.vaultName) != nil {
+                choices[name] = .vault(approval.vaultName)
+            }
         }
         return choices
     }
@@ -283,23 +301,43 @@ final class SecretBroker {
     private func consider(_ entry: SecretMailboxEntry, context: SecretServerContext) async {
         let key = "\(context.serverID)|box|\(entry.id)"
         guard !handled.contains(key), !inFlight.contains(key), !pending.contains(where: { $0.id == key }) else { return }
-        if vaultItem(named: entry.name) == nil {
-            handled.insert(key)
-            await pickUp(entry, context: context)
-            return
-        }
+        // Nada del servidor entra solo en la bóveda (envenenamiento): siempre se acepta con Face ID.
         let project = SecretRequestResolver.locate([entry.workingDirectory, entry.physicalDirectory], in: context.projects)?.project
         let item = PendingSecret(
             serverID: context.serverID, serverName: context.serverName,
             projectName: project?.name ?? entry.workingDirectory, projectRoot: project?.path ?? entry.workingDirectory,
-            sessionName: project?.sessionName ?? "", kind: .overwrite(entry)
+            sessionName: project?.sessionName ?? "", kind: .save(entry, replacing: vaultItem(named: entry.name) != nil)
         )
         pending.append(item)
         onNewPending?(item)
     }
 
-    /// Recoge el valor, lo guarda en la bóveda y lo borra del servidor (sobrescrito).
-    func pickUp(_ entry: SecretMailboxEntry, context: SecretServerContext) async {
+    /// ¿Sustituiría ahora mismo a un secreto de la bóveda? (estado ACTUAL, no el del pendiente).
+    func currentlyReplaces(_ entry: SecretMailboxEntry) -> Bool {
+        reloadVault()
+        return vaultItem(named: entry.name) != nil
+    }
+
+    /// Rehace el pendiente de un `save` con el estado actual de la bóveda (y avisa).
+    func refreshSavePending(_ item: PendingSecret, entry: SecretMailboxEntry) {
+        let fresh = PendingSecret(
+            serverID: item.serverID, serverName: item.serverName, projectName: item.projectName,
+            projectRoot: item.projectRoot, sessionName: item.sessionName,
+            kind: .save(entry, replacing: vaultItem(named: entry.name) != nil)
+        )
+        if let index = pending.firstIndex(where: { $0.id == item.id }) {
+            pending[index] = fresh
+        } else {
+            pending.append(fresh)
+        }
+        lastError = String(localized: "La bóveda cambió mientras lo revisabas: vuelve a mirarlo antes de aceptar \(entry.name).")
+    }
+
+    /// Recoge el valor, lo guarda en la bóveda y lo borra del servidor (sobrescrito). Justo antes
+    /// de escribir vuelve a mirar la bóveda: si `expectReplacing` ya no es cierto, no escribe
+    /// nada y deja el pendiente rehecho para que el usuario lo vea otra vez.
+    @discardableResult
+    func pickUp(_ entry: SecretMailboxEntry, context: SecretServerContext, expectReplacing: Bool) async -> Bool {
         let key = "\(context.serverID)|box|\(entry.id)"
         inFlight.insert(key)
         defer { inFlight.remove(key) }
@@ -308,13 +346,24 @@ final class SecretBroker {
             guard result.succeeded, let data = result.mailboxValue else { throw result.failure ?? .noResponse }
             let value = SecretMailboxValue.decode(data, raw: entry.raw)
             let project = SecretRequestResolver.locate([entry.workingDirectory, entry.physicalDirectory], in: context.projects)?.project
+            guard currentlyReplaces(entry) == expectReplacing else {
+                handled.remove(key)
+                refreshSavePending(PendingSecret(
+                    serverID: context.serverID, serverName: context.serverName,
+                    projectName: project?.name ?? entry.workingDirectory, projectRoot: project?.path ?? entry.workingDirectory,
+                    sessionName: project?.sessionName ?? "", kind: .save(entry, replacing: expectReplacing)
+                ), entry: entry)
+                return false
+            }
             let origin = String(localized: "Claude en \(context.serverName) · \(project?.name ?? entry.workingDirectory)")
             try vault.save(name: entry.name, value: value, note: entry.reason, generated: false, origin: origin)
             _ = try await context.runner.runSecretOperation(.shredMailbox(id: entry.id))
             reloadVault()
             note(context.serverName, String(localized: "\(entry.name) guardado en la bóveda (lo dejó Claude)."), failed: false)
+            return true
         } catch {
             note(context.serverName, String(localized: "No se pudo recoger \(entry.name): \(error.userMessage)"), failed: true)
+            return false
         }
     }
 
@@ -336,6 +385,11 @@ final class SecretBroker {
     func beginFlight(_ id: String) -> Bool { inFlight.insert(id).inserted }
     func endFlight(_ id: String) { inFlight.remove(id) }
 
+    func saveDeliveries(_ transform: (inout SecretDeliveryLedger) -> Void) {
+        transform(&deliveries)
+        deliveryStore.save(deliveries)
+    }
+
     func saveApprovals(_ transform: (inout SecretApprovalBook) -> Void) {
         transform(&approvals)
         approvalStore.save(approvals)
@@ -352,8 +406,11 @@ final class SecretBroker {
         for leak in new where !leaks.contains(leak) { leaks.append(leak) }
     }
 
-    func dropPlacement(_ placement: SecretPlacement, serverID: UUID) {
-        placements[serverID]?.removeAll { $0 == placement }
+    /// Quita del inventario mostrado la entrada con ese nombre, proyecto y destino.
+    func dropPlacement(matching placement: SecretPlacement, serverID: UUID) {
+        placements[serverID]?.removeAll {
+            $0.name == placement.name && $0.project == placement.project && $0.destination == placement.destination
+        }
     }
 
     func dismissLeak(_ leak: SecretLeak) {

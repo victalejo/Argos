@@ -19,7 +19,6 @@ struct SecretApprovalView: View {
     @State private var pasted: [String: String] = [:]
     @State private var lengths: [String: Int] = [:]
     @State private var remember = false
-    @State private var anyCommand = false
     @State private var isWorking = false
 
     enum ChoiceMode: String, CaseIterable, Identifiable {
@@ -37,8 +36,8 @@ struct SecretApprovalView: View {
     var body: some View {
         Form {
             summarySection
-            if case .overwrite = item.kind {
-                overwriteSection
+            if case .save(let entry, _) = item.kind {
+                saveSection(replacing: broker.vaultItem(named: entry.name) != nil)
             } else {
                 valueSections
                 rememberSection
@@ -74,9 +73,14 @@ struct SecretApprovalView: View {
         }
     }
 
-    private var overwriteSection: some View {
+    private func saveSection(replacing: Bool) -> some View {
         Section {
-            Text("Claude guardó un valor nuevo con este nombre. Si lo apruebas, sustituye al de tu bóveda (y no se escribe en ningún destino hasta que lo pidas).")
+            if replacing {
+                Text("Ya tienes un secreto con este nombre. Si lo apruebas, el valor que dejó Claude lo SUSTITUYE en tu bóveda.")
+            } else {
+                Text("Claude dejó un valor nuevo en el servidor. Si lo aceptas, entra en tu bóveda marcado con su servidor de origen; si no, se borra.")
+            }
+            Text("No se escribe en ningún destino hasta que lo pidas.").foregroundStyle(.secondary)
         }
     }
 
@@ -123,11 +127,12 @@ struct SecretApprovalView: View {
     private var rememberSection: some View {
         Section {
             Toggle(String(localized: "Recordar para este proyecto y destino"), isOn: $remember)
-            if item.destination == .exec && remember {
-                Toggle(String(localized: "Para cualquier orden (no solo esta)"), isOn: $anyCommand)
-            }
         } footer: {
-            Text("Recordado, la misma petición (mismo servidor, proyecto, nombre y destino) se cumplirá sola. Se revoca en Secretos → Recordadas.")
+            if item.destination == .exec {
+                Text("Ejecutar una orden siempre pide Face ID: la orden la describe el servidor. Recordar solo preselecciona estos valores la próxima vez.")
+            } else {
+                Text("Recordado, la misma petición (mismo servidor, proyecto, nombre y destino) se cumplirá sola. Se revoca en Secretos → Recordadas.")
+            }
         }
     }
 
@@ -142,6 +147,12 @@ struct SecretApprovalView: View {
 
     // MARK: - Estado
 
+    /// Lo que la hoja muestra AHORA para un `save` (estado actual de la bóveda).
+    private var sawReplacing: Bool? {
+        guard case .save(let entry, _) = item.kind else { return nil }
+        return broker.vaultItem(named: entry.name) != nil
+    }
+
     private var commandText: String? {
         guard case .exec(let request) = item.kind else { return nil }
         return request.command
@@ -149,14 +160,14 @@ struct SecretApprovalView: View {
 
     private var reasonText: String {
         let reason = item.request?.reason ?? {
-            if case .overwrite(let entry) = item.kind { return entry.reason }
+            if case .save(let entry, _) = item.kind { return entry.reason }
             return ""
         }()
         return reason.isEmpty ? String(localized: "(sin motivo)") : reason
     }
 
     private var isComplete: Bool {
-        if case .overwrite = item.kind { return true }
+        if case .save = item.kind { return true }
         return item.names.allSatisfy { name in
             switch modes[name] ?? .vault {
             case .vault: return !(vaultNames[name] ?? "").isEmpty
@@ -167,8 +178,13 @@ struct SecretApprovalView: View {
     }
 
     private func prepare() {
+        let suggested = broker.suggestedChoices(for: item)
         for name in item.names where modes[name] == nil {
-            if item.isGenerate {
+            if case .vault(let vaultName)? = suggested[name] {
+                modes[name] = .vault
+                vaultNames[name] = vaultName
+                remember = true
+            } else if item.isGenerate {
                 modes[name] = .generate
             } else if broker.vaultItem(named: name) != nil {
                 modes[name] = .vault
@@ -208,7 +224,7 @@ struct SecretApprovalView: View {
         isWorking = true
         let choices = choices()
         Task {
-            let done = await broker.approve(item, choices: choices, remember: remember, anyCommand: anyCommand)
+            let done = await broker.approve(item, choices: choices, remember: remember, sawReplacing: sawReplacing)
             isWorking = false
             pasted = [:]
             if done { onDone() }

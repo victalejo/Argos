@@ -16,9 +16,10 @@ El detalle por commit vive en el historial git (Conventional Commits):
   credenciales, en el entorno de la sesión tmux, en el EnvironmentFile de un servicio systemd o
   como secret de GitHub Actions; o lo pasa solo a una orden (`argos-secret exec … -- npm run
   deploy`) sin dejarlo en disco. «Recordar para este proyecto» lo vuelve a entregar solo (y lo
-  repone si se borra el .env). Claude puede guardar en tu bóveda una clave que acaba de crear
-  sin volver a verla. Rotar un secreto lo cambia en todos los sitios donde está; revocarlo lo
-  borra de todos. Argos avisa si el archivo no está en `.gitignore`, si git lo sigue o si el
+  repone si se borra el .env). Claude puede dejarte una clave que acaba de crear para que la
+  aceptes en tu bóveda (con Face ID) sin volver a verla. Rotar un secreto lo cambia en todos
+  los sitios donde lo escribió ese dispositivo; revocarlo lo borra de todos. Ejecutar una orden
+  con secretos pide siempre Face ID. Argos avisa si el archivo no está en `.gitignore`, si git lo sigue o si el
   valor aparece en git o en el terminal (lo comprueba en tu dispositivo, sin enviar el valor).
   Pantalla «Secretos»: en el Mac, menú Ventana (⌥⌘S); en el iPhone/iPad, Ajustes. Android
   llegará más adelante.

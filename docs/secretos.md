@@ -79,19 +79,31 @@ de cualquier proceso del usuario remoto. Por eso:
    en el camino), el destino no puede ser un enlace y debe ser un archivo normal o no existir
    (nada de FIFOs ni `/dev`). Lo único fuera del proyecto es el EnvironmentFile de systemd, en una
    ruta fija de `~/.config/argos/secrets/systemd/`.
-3. **«Recordar» es estrecho**: cubre exactamente servidor + proyecto + nombre + destino, y en
-   `exec` también la orden (salvo que el usuario elija «cualquier orden» para ese secreto). Se
+3. **«Recordar» es estrecho**: cubre exactamente servidor + proyecto + nombre + destino. Se
    guarda solo en el dispositivo (UserDefaults, sin valores) y se revoca en Secretos.
+   **`exec` nunca se cumple solo**: la orden la describe el servidor (el CLI la resume y un
+   servidor hostil puede escribir otra cualquiera en la petición), así que atar lo recordado a
+   la orden no es una barrera. Cada `exec` pide Face ID; lo recordado solo preselecciona los
+   valores en la hoja de aprobación y no se guarda ninguna orden.
 4. **Límite**: 30 peticiones por servidor y hora (`SecretRateLimiter`); por encima, se rechazan
    en el servidor. El CLI no admite más de 20 pendientes.
-5. **`save` no pisa**: si Claude guarda un nombre que ya existe en la bóveda, hace falta aprobarlo.
-6. **Bloqueo**: con la app bloqueada (AppLock en iOS) no se entrega ni se recoge nada y los avisos
+5. **Nada del servidor entra solo en la bóveda**: todo `save` (nuevo o que sustituya a otro)
+   queda «pendiente de aceptar» con Face ID y, al aceptarlo, se etiqueta con su servidor y
+   proyecto de origen. Hasta entonces no está en la bóveda, así que ninguna petición (de ese u
+   otro servidor) puede preseleccionarlo ni recibirlo.
+6. **Rotar y revocar solo actúan sobre el registro LOCAL** (`SecretDeliveryLedger`): servidor,
+   raíz del proyecto, destino y nombre escrito por ESTE dispositivo. El inventario del servidor
+   (`placements.tsv`) solo se muestra y sirve para ver diferencias («No lo escribió este
+   dispositivo», «Falta»): un servidor hostil podría inventarse una entrada para llevarse el
+   valor rotado a otro sitio. Quitar desde el inventario exige que la raíz sea un proyecto de
+   Argos de ese servidor. El registro no viaja por iCloud: cada dispositivo rota lo que escribió.
+7. **Bloqueo**: con la app bloqueada (AppLock en iOS) no se entrega ni se recoge nada y los avisos
    no llevan nombres.
-7. **El valor nunca** entra en el contexto de Claude (el CLI no lo imprime), ni en la salida de los
+8. **El valor nunca** entra en el contexto de Claude (el CLI no lo imprime), ni en la salida de los
    comandos de argos, ni en argumentos, ni en el tmux visible, ni en los registros, ni en
    «Copiar diagnóstico» (`SecretFingerprintRedaction` tapa por huella los valores de la bóveda).
    `SecretBrokerTests.endToEndValueNeverLeaks` lo comprueba con los scripts reales.
-8. **Fugas sin enviar el valor**: de cada secreto se guardan huellas HMAC-SHA256 (clave de la
+9. **Fugas sin enviar el valor**: de cada secreto se guardan huellas HMAC-SHA256 (clave de la
    bóveda). Para buscar en git (preparado y últimos 20 commits) y en el historial del terminal, la
    app descarga el texto y compara huellas **en el dispositivo**. También avisa si el archivo no
    está en `.gitignore` o git lo sigue.
