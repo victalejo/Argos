@@ -6,6 +6,27 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **Claude te pregunta en vez de pararse (`argos ask`).** Argos instala en el servidor el
+  comando `~/.config/argos/bin/argos` y una skill para Claude Code. Ante una decisión
+  destructiva o ambigua (sobre todo en encargos y agentes sin supervisión), Claude te
+  pregunta con opciones («¿Borro la tabla vieja o la migro?» [Migrar] [Borrar] [Esperar]) y
+  un plazo que elige él (de 5 min a 8 h). Te llega a la bandeja «Te necesita» del Mac y del
+  iPhone/iPad y como notificación con un botón por opción; también puedes contestar con
+  texto libre o ver antes el contexto (la ventana de tmux o el agente donde preguntó). Si no
+  respondes a tiempo, Claude sigue con la opción segura que marcó por defecto y lo anota.
+  Si otro dispositivo ya respondió o llegó tarde, Argos te lo dice.
+- **Avisos de Claude (`argos notify`).** Claude puede avisarte de un deploy terminado o de
+  un bug grave en producción. Lo normal va a la bandeja sin sonido; lo urgente suena. Para
+  que no te llene de avisos hay un tope por proyecto: 3 urgentes por hora (los demás llegan
+  sin sonido) y 20 al día (los demás se agrupan en «N avisos más»). Marcar uno como leído lo
+  quita en todos tus dispositivos, y caducan solos a los 7 días.
+- **Claude te enseña archivos (`argos show`).** Un informe, un gráfico o una captura se
+  abren con Vista Rápida desde la bandeja, y `argos show --compare antes.png despues.png`
+  enseña dos capturas con un deslizador de antes y después o lado a lado.
+- Con el bloqueo con Face ID activo, las notificaciones no enseñan la pregunta ni el aviso y
+  responder exige desbloquear Argos.
+
 ## [1.16.0] - 2026-11-27
 
 ### Añadido

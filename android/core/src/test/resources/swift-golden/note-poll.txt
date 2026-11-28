@@ -1,0 +1,1 @@
+b="$HOME/.config/argos/notify"; printf 'now %s\n' "$(date +%s)"; n=0; for f in "$b"/*.msg; do [ -f "$f" ] || continue; i=${f##*/}; i=${i%.msg}; case "$i" in *[!0-9a-f-]*|'') continue ;; esac; [ -e "$b/$i.read" ] && continue; n=$((n + 1)); [ "$n" -gt 100 ] && break; printf 'notice %s %s\n' "$i" "$(head -c 4096 "$f" | base64 | tr -d '\n')"; done

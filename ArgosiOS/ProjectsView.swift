@@ -277,6 +277,7 @@ struct ProjectsView: View {
         let visible = visibleListing
         return List(selection: listSelection) {
             ServerTipsSection(server: currentServer, viewModel: viewModel)
+            ClaudeMessagesSection(server: currentServer, viewModel: viewModel)
             claudeLimitsRow
             if let pressure = viewModel.memoryPressure, pressure.level > .normal {
                 // El diálogo cuelga del aviso: solo se confirma en nivel crítico, con el aviso a la vista.

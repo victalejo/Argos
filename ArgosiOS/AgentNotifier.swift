@@ -28,7 +28,11 @@ final class AgentNotifier {
     private static let claudeServersKey = "claude.servers"   // servidores con Claude en tmux
     private static let claudeSnapshotsKey = "claude.snapshots" // [servidor: snapshot JSON]
 
-    private weak var hub: ServerHub?
+    private(set) weak var hub: ServerHub?
+    /// Categorías de las preguntas de Claude vivas (ver `AgentNotifier+ClaudeMessages.swift`).
+    var askCategories: [String: UNNotificationCategory] = [:]
+    /// Tope de notificaciones de avisos de Claude en la app.
+    var noteLimiter = ClaudeNoteLimiter()
     /// Destino pedido (atajo, aviso) antes de que la app registrara su `ServerHub`.
     private var routeBeforeRegistration: NotificationRoute?
     /// La app pasó de verdad por segundo plano (no solo por `.inactive`: Centro de control,
@@ -411,7 +415,13 @@ final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterD
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         let id = notification.request.identifier
-        return id.hasPrefix("ci-") || id.hasPrefix(AgentNotifier.claudePrefix) ? [.banner, .sound, .list] : []
+        if id.hasPrefix(ClaudeAskNotice.noteIdentifierPrefix) {
+            // Avisos normales: solo a la lista, sin sonido; los urgentes, como los demás.
+            return notification.request.content.interruptionLevel == .passive ? [.list] : [.banner, .sound, .list]
+        }
+        let shown = id.hasPrefix("ci-") || id.hasPrefix(AgentNotifier.claudePrefix)
+            || id.hasPrefix(ClaudeAskNotice.identifierPrefix)
+        return shown ? [.banner, .sound, .list] : []
     }
 
     /// Tocar un aviso lleva a su servidor y, si la tiene, a su sesión y ventana.
@@ -419,7 +429,21 @@ final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterD
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        guard let route = NotificationRoute(userInfo: response.notification.request.content.userInfo) else { return }
+        let info = response.notification.request.content.userInfo
+        let route = NotificationRoute(userInfo: info)
+        let message = ClaudeAskNotice.response(
+            serverID: route?.serverID,
+            askID: info[ClaudeAskNotice.askIDKey] as? String,
+            noteID: info[ClaudeAskNotice.noteIDKey] as? String,
+            actionIdentifier: response.actionIdentifier,
+            typedText: (response as? UNTextInputNotificationResponse)?.userText,
+            actionOptions: info[ClaudeAskNotice.actionOptionsKey] as? [String] ?? []
+        )
+        if let message {
+            await AgentNotifier.shared.handle(message)
+            return
+        }
+        guard let route else { return }
         await MainActor.run { AgentNotifier.shared.open(route) }
     }
 }

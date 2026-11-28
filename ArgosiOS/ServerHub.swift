@@ -52,6 +52,10 @@ final class ServerHub {
     /// vieja, y la vieja no debe borrar el foco de la nueva.
     @ObservationIgnored private(set) var terminalFocus: TerminalFocus?
     @ObservationIgnored private var terminalFocusOwner: UUID?
+    /// Preguntas de Claude que se están respondiendo (ver `ServerHub+ClaudeMessages.swift`).
+    var answeringAskIDs: Set<String> = []
+    /// Lo último que pasó al responder (ya respondida, vencida…), para la lista.
+    var askOutcomeMessage: String?
     /// ¿Tiene cada servidor los hooks de Claude de Argos? (`nil`: sin comprobar).
     private(set) var claudeHooks: [Server.ID: Bool] = [:]
     @ObservationIgnored private var activityPoll: Task<Void, Never>?
@@ -235,9 +239,12 @@ final class ServerHub {
                 // Una tarea por servidor: uno con la conexión colgada no retrasa a los demás.
                 let polls = self.loadedViewModels().map { server, viewModel in
                     Task { @MainActor [weak self] in
-                        let transitions = await ConnectionPriority.background { await viewModel.refreshClaudeActivity() }
+                        // Estado de Claude, preguntas y avisos en un solo comando.
+                        let round = await ConnectionPriority.background { await viewModel.refreshClaudeActivityAndAsks() }
+                        let transitions = round.transitions
                         // Parado mientras respondía (paso a segundo plano): no se avisa.
                         guard let self, self.pollGeneration == generation else { return }
+                        AgentNotifier.shared.postClaudeMessages(round, server: server, projects: viewModel.projects)
                         if viewModel.claudeActivity != .empty { AgentNotifier.shared.didSeeClaude(on: server) }
                         let notices = ClaudeNoticeSuppression.notices(
                             transitions, serverID: server.id, focus: self.terminalFocus

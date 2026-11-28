@@ -41,6 +41,7 @@ extension ArgosAppModel {
         let notifier = ClaudeActivityNotifier.shared
         notifier.routeHandler = { [weak self] route in self?.open(route) }
         if let pending = notifier.takePendingRoute() { open(pending) }
+        notifier.messageHandler = { [weak self] response in self?.handle(response) }
     }
 
     /// Lleva la ventana al servidor, la sesión en modo terminal y su ventana tmux.

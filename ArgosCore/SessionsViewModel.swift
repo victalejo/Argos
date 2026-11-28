@@ -182,11 +182,30 @@ final class SessionsViewModel {
         // aunque la tarea se cancele después.
         let transitions = isFirstPoll || fresh == claudeActivity ? [] : fresh.notableTransitions(since: claudeActivity)
         claudeActivity = fresh
-        if isFirstPoll { await upgradeClaudeHooks() }
+        if isFirstPoll {
+            await upgradeClaudeHooks()
+            await installAskTool()
+        }
         return transitions
     }
 
     private var hasPolledClaude = false
+
+    // MARK: - Preguntas de Claude (ver Asks/SessionsViewModel+Asks.swift)
+
+    /// Preguntas de `argos ask` pendientes en este servidor (del último sondeo).
+    var pendingAsks: [ClaudeAsk] = []
+    /// Respondidas o cerradas desde este dispositivo: no reaparecen aunque un sondeo en
+    /// vuelo las traiga todavía.
+    var handledAskIDs: Set<String> = []
+    /// Ya avisadas (notificación) en esta conexión.
+    var notifiedAskIDs: Set<String> = []
+    /// Avisos de `argos notify` sin leer en este servidor (del último sondeo).
+    var unreadNotes: [ClaudeNote] = []
+    /// Marcados como leídos desde aquí (hasta que el sondeo deje de traerlos).
+    var readNoteIDs: Set<String> = []
+    /// Ya notificados (`ClaudeNote.noticeKey`): un grupo que crece se vuelve a notificar.
+    var notifiedNoteKeys: Set<String> = []
 
     /// View model nuevo del MISMO servidor (otra conexión): parte de lo último que vio el
     /// anterior, así un «terminó» que caiga durante la reconstrucción sí se avisa.

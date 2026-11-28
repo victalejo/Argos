@@ -13,8 +13,12 @@ import Foundation
 enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     /// Claude espera respuesta o permiso en una ventana de tmux.
     case claudeWaiting
+    /// Claude hizo una pregunta con opciones (`argos ask`) y espera la respuesta con un plazo.
+    case claudeQuestion
     /// Una conversación del panel Agente tiene un permiso pendiente.
     case agentPermission
+    /// Claude avisó de algo urgente (`argos notify --urgent`).
+    case claudeUrgentNotice
     /// Falló el CI de un push vigilado.
     case ciFailed
     /// El revisor automático bloqueó el push de un encargo.
@@ -27,6 +31,8 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     case budgetPaused
     /// Un envío terminó.
     case syncFinished
+    /// Claude avisó de algo (`argos notify`).
+    case claudeNotice
     /// Claude terminó y aún no se ha mirado.
     case claudeDone
 
@@ -35,8 +41,9 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     /// Pide una respuesta del usuario (cuenta en la insignia del Dock).
     var needsResponse: Bool {
         switch self {
-        case .claudeWaiting, .agentPermission, .portRequest, .reviewBlocked: return true
-        case .ciFailed, .syncFailed, .budgetPaused, .syncFinished, .claudeDone: return false
+        case .claudeWaiting, .claudeQuestion, .agentPermission, .portRequest, .reviewBlocked: return true
+        case .claudeUrgentNotice, .claudeNotice, .ciFailed, .syncFailed, .budgetPaused, .syncFinished, .claudeDone:
+            return false
         }
     }
 
@@ -44,7 +51,10 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     var systemImage: String {
         switch self {
         case .claudeWaiting: return "hand.raised.fill"
+        case .claudeQuestion: return "questionmark.bubble.fill"
         case .agentPermission: return "lock.shield"
+        case .claudeUrgentNotice: return "exclamationmark.bubble.fill"
+        case .claudeNotice: return "text.bubble"
         case .ciFailed: return "xmark.octagon"
         case .reviewBlocked: return "exclamationmark.shield"
         case .portRequest: return "network"
@@ -59,7 +69,10 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     var label: String {
         switch self {
         case .claudeWaiting: return String(localized: "Claude espera tu respuesta")
+        case .claudeQuestion: return String(localized: "Claude te pregunta")
         case .agentPermission: return String(localized: "Permiso pendiente del agente")
+        case .claudeUrgentNotice: return String(localized: "Aviso urgente de Claude")
+        case .claudeNotice: return String(localized: "Aviso de Claude")
         case .ciFailed: return String(localized: "Falló el CI")
         case .reviewBlocked: return String(localized: "El revisor bloqueó el push")
         case .portRequest: return String(localized: "Claude quiere abrir un puerto")
@@ -99,6 +112,12 @@ struct AttentionItem: Identifiable, Equatable, Hashable, Sendable {
     /// Lo secundario: qué pasa («Necesita permiso», «Puerto 3000 · La web»…).
     let detail: String
     let destination: AttentionDestination
+    /// La pregunta, si es de Claude (`.claudeQuestion`): la fila muestra sus botones y el
+    /// destino es su contexto («Ver contexto»).
+    var question: ClaudeAsk? = nil
+    /// El aviso, si es de Claude (`.claudeNotice`/`.claudeUrgentNotice`): abrirlo o
+    /// marcarlo lo da por leído en el servidor.
+    var note: ClaudeNote? = nil
 
     var needsResponse: Bool { kind.needsResponse }
 

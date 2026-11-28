@@ -53,6 +53,18 @@ enum AttentionList {
         let block: ClaudeBudgetBlock
     }
 
+    /// Una pregunta de Claude pendiente en un servidor.
+    struct QuestionInput: Sendable {
+        let serverID: Server.ID
+        let ask: ClaudeAsk
+    }
+
+    /// Un aviso de Claude sin leer en un servidor.
+    struct NoteInput: Sendable {
+        let serverID: Server.ID
+        let note: ClaudeNote
+    }
+
     static func build(
         inbox: AttentionInbox,
         servers: [ServerInput],
@@ -62,11 +74,15 @@ enum AttentionList {
         persistentAgents: [PersistentAgentAttentionTracker.Notice] = [],
         reviews: [ReviewInput] = [],
         budgets: [BudgetInput] = [],
-        now: Date = Date()
+        now: Date = Date(),
+        questions: [QuestionInput] = [],
+        notes: [NoteInput] = []
     ) -> [AttentionItem] {
         let projects = Dictionary(servers.map { ($0.serverID, $0.projects) }, uniquingKeysWith: { first, _ in first })
         var items = servers.flatMap(waitingItems)
+        items += questions.map { questionItem($0, projects: projects[$0.serverID] ?? []) }
         items += agents.map(agentItem)
+        items += notes.map { noteItem($0, projects: projects[$0.serverID] ?? []) }
         items += persistentAgents.map { persistentItem($0, projects: projects[$0.serverID] ?? []) }
         items += inbox.failedCI.values.map { ciItem($0, projects: projects[$0.serverID] ?? []) }
         items += reviews.map { reviewItem($0, projects: projects[$0.serverID] ?? []) }
@@ -110,6 +126,34 @@ enum AttentionList {
                 destination: .terminal(handle, window: pane.window)
             )
         }
+    }
+
+    private static func questionItem(_ input: QuestionInput, projects: [Project]) -> AttentionItem {
+        let ask = input.ask
+        let place = ClaudeAskPlace.resolve(ask, serverID: input.serverID, projects: projects)
+        return AttentionItem(
+            id: "ask|\(input.serverID)|\(ask.id)",
+            kind: .claudeQuestion,
+            serverID: input.serverID,
+            title: place.title,
+            detail: ask.shortQuestion,
+            destination: place.destination,
+            question: ask
+        )
+    }
+
+    private static func noteItem(_ input: NoteInput, projects: [Project]) -> AttentionItem {
+        let note = input.note
+        let place = ClaudeAskPlace.resolve(note.origin, serverID: input.serverID, projects: projects)
+        return AttentionItem(
+            id: "note|\(input.serverID)|\(note.id)",
+            kind: note.level == .urgent ? .claudeUrgentNotice : .claudeNotice,
+            serverID: input.serverID,
+            title: place.title,
+            detail: note.summary,
+            destination: place.destination,
+            note: note
+        )
     }
 
     private static func agentItem(_ agent: AgentPermissionInput) -> AttentionItem {

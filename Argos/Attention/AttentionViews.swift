@@ -67,8 +67,10 @@ struct AttentionPopover: View {
                 model.openNextAttention()
             }
             Divider()
+            AttentionAskOutcomeBanner(model: model)
             AttentionGroupsList(
                 groups: model.attentionGroups,
+                model: model,
                 onOpen: { item in
                     onOpen()
                     model.openAttention(item)
@@ -103,6 +105,7 @@ private struct AttentionPopoverHeader: View {
 
 private struct AttentionGroupsList: View {
     let groups: [AttentionGroup]
+    let model: ArgosAppModel
     let onOpen: (AttentionItem) -> Void
     let onReview: (AttentionItem, AttentionReviewAction) -> Void
 
@@ -116,18 +119,19 @@ private struct AttentionGroupsList: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(groups) { group in
-                        AttentionGroupSection(group: group, onOpen: onOpen, onReview: onReview)
+                        AttentionGroupSection(group: group, model: model, onOpen: onOpen, onReview: onReview)
                     }
                 }
                 .padding(14)
             }
-            .frame(maxHeight: 420)
+            .frame(maxHeight: 520)
         }
     }
 }
 
 private struct AttentionGroupSection: View {
     let group: AttentionGroup
+    let model: ArgosAppModel
     let onOpen: (AttentionItem) -> Void
     let onReview: (AttentionItem, AttentionReviewAction) -> Void
 
@@ -138,11 +142,24 @@ private struct AttentionGroupSection: View {
                 .foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
             ForEach(group.items) { item in
-                AttentionRow(item: item, serverName: group.server.name) { onOpen(item) }
+                row(for: item)
                 if item.kind == .reviewBlocked {
                     AttentionReviewButtons { (action: AttentionReviewAction) in onReview(item, action) }
                 }
             }
+        }
+    }
+
+    /// Preguntas y avisos de Claude tienen su propia fila (botones, «Marcar como leído»).
+    @ViewBuilder
+    private func row(for item: AttentionItem) -> some View {
+        let name = group.server.name
+        if let ask = item.question {
+            AttentionQuestionRow(item: item, ask: ask, serverName: name, model: model) { onOpen(item) }
+        } else if let note = item.note {
+            AttentionNoteRow(item: item, note: note, serverName: name, model: model) { onOpen(item) }
+        } else {
+            AttentionRow(item: item, serverName: name) { onOpen(item) }
         }
     }
 }

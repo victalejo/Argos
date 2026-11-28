@@ -72,6 +72,7 @@ struct ContentView: View {
             ToolbarItem(placement: .navigation) { AttentionToolbarButton(model: model) }
         }
         .attentionPopover(model: model)
+        .claudeShowSheet(model: model)
         .onChange(of: model.selectedServerID) { _, newValue in
             persistedServerID = newValue?.uuidString ?? ""
             model.loadSelectedIfNeeded()

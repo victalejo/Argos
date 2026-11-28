@@ -25,6 +25,15 @@ final class ClaudeActivityNotifier: NSObject {
     /// Pasado este tiempo sin nadie que lo abra, el toque se olvida.
     private static let routeLifetime: TimeInterval = 60
 
+    /// Quien atiende las respuestas a preguntas y avisos de Claude (ver
+    /// `ClaudeActivityNotifier+Asks.swift`). Hasta que lo fija, esperan en `pendingResponses`.
+    var messageHandler: ((ClaudeAskNotice.Response) -> Void)? {
+        didSet { flushPendingResponses() }
+    }
+    var pendingResponses: [ClaudeAskNotice.Response] = []
+    /// Categorías de notificación de las preguntas vivas (una por pregunta: sus opciones).
+    var askCategories: [String: UNNotificationCategory] = [:]
+
     func takePendingRoute(now: Date = Date()) -> NotificationRoute? {
         defer { pendingRoute = nil }
         guard let pendingRoute, now.timeIntervalSince(pendingRoute.requestedAt) < Self.routeLifetime else { return nil }
@@ -186,7 +195,21 @@ extension ClaudeActivityNotifier: UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        guard let route = NotificationRoute(userInfo: response.notification.request.content.userInfo) else { return }
+        let info = response.notification.request.content.userInfo
+        let route = NotificationRoute(userInfo: info)
+        let message = ClaudeAskNotice.response(
+            serverID: route?.serverID,
+            askID: info[ClaudeAskNotice.askIDKey] as? String,
+            noteID: info[ClaudeAskNotice.noteIDKey] as? String,
+            actionIdentifier: response.actionIdentifier,
+            typedText: (response as? UNTextInputNotificationResponse)?.userText,
+            actionOptions: info[ClaudeAskNotice.actionOptionsKey] as? [String] ?? []
+        )
+        if let message {
+            await MainActor.run { ClaudeActivityNotifier.shared.deliver(message) }
+            return
+        }
+        guard let route else { return }
         await MainActor.run { ClaudeActivityNotifier.shared.open(route) }
     }
 }

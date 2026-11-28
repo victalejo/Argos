@@ -74,6 +74,14 @@ final class ArgosAppModel {
     var isAttentionPopoverPresented = false
     /// Último elemento abierto, para «Ir al siguiente que me necesita».
     @ObservationIgnored var lastAttentionID: String?
+    /// Preguntas de Claude que se están respondiendo (ver `ArgosAppModel+ClaudeMessages.swift`).
+    var answeringAskIDs: Set<String> = []
+    /// Lo último que pasó al responder (ya respondida, vencida…), para la bandeja.
+    var askOutcomeMessage: String?
+    /// Archivo que Claude quiere enseñar (`argos show`), en una hoja de la ventana.
+    var claudeShowRequest: ClaudeShowRequest?
+    /// Tope de notificaciones de avisos en la app (además del del servidor).
+    @ObservationIgnored var noteLimiter = ClaudeNoteLimiter()
 
     @ObservationIgnored let secrets: any ServerSecretStoring
     @ObservationIgnored private let makeService: @MainActor (Server) -> any SSHServicing
@@ -311,6 +319,7 @@ final class ArgosAppModel {
         if let pending = round.result.portRequests {
             portRequests[server.id]?.absorb(pending)
         }
+        notifyClaudeMessages(round.result, server: server, viewModel: vm)
     }
 
     /// La solicitud de puerto más antigua de cualquier servidor conectado.

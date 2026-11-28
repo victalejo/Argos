@@ -29,6 +29,10 @@
 //      <proyecto>/<encargo>|<título>   encargos que bloqueó el revisor (ClaudeTaskReviewBlock)
 //      @@argos-poll:budget
 //      blocked <proyecto> <campos>                         (ver ClaudeBudgetBlock)
+//      @@argos-poll:asks
+//      now <epoch del servidor> y `ask <id> <meta en base64>` (ver ClaudeAskCommands)
+//      @@argos-poll:notices
+//      now <epoch del servidor> y `notice <id> <aviso en base64>` (ver ClaudeNoteCommands)
 //      @@argos-poll:end
 //
 //  Una sección cuenta solo si llega completa (le sigue otro marcador): si el plazo remoto
@@ -47,6 +51,10 @@ enum WorkspacePollSection: String, CaseIterable, Sendable, Hashable {
     case reviews
     /// Encargos frenados por el presupuesto de su proyecto.
     case budget
+    /// Preguntas de Claude pendientes (`argos ask`).
+    case asks
+    /// Avisos de Claude sin leer (`argos notify`).
+    case notices
 }
 
 /// Lista de sesiones leída en el sondeo.
@@ -73,6 +81,10 @@ struct WorkspacePollOutput: Equatable, Sendable {
     var reviewBlocks: [ClaudeTaskReviewBlock]?
     /// Bloqueos por presupuesto anotados por el despachador (`nil` = no se leyó).
     var budgetBlocks: [ClaudeBudgetBlock]?
+    /// Preguntas de Claude con alguien esperando (`nil`: no llegó completa).
+    var asks: [ClaudeAsk]?
+    /// Avisos de Claude sin leer (`nil`: no llegó completa).
+    var notes: [ClaudeNote]?
 
     init(
         claude: ClaudeActivitySnapshot? = nil,
@@ -130,6 +142,10 @@ enum WorkspacePollCommand {
             return ClaudeTaskReviewScript.pollCommand
         case .budget:
             return "{ \(ClaudeBudgetScript.pollCommand); }"
+        case .asks:
+            return ClaudeAskCommands.pollCommand
+        case .notices:
+            return ClaudeNoteCommands.pollCommand
         }
     }
 
@@ -164,6 +180,12 @@ enum WorkspacePollCommand {
         }
         if requested.contains(.budget), let lines = sections[.budget] {
             result.budgetBlocks = ClaudeBudgetBlock.parse(pollLines: lines)
+        }
+        if requested.contains(.asks), let lines = sections[.asks] {
+            result.asks = ClaudeAskCommands.parse(lines)
+        }
+        if requested.contains(.notices), let lines = sections[.notices] {
+            result.notes = ClaudeNoteCommands.parse(lines)
         }
         return result
     }

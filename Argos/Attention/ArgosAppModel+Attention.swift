@@ -41,7 +41,9 @@ extension ArgosAppModel {
             syncs: attentionSyncInputs,
             persistentAgents: attentionPersistentInputs,
             reviews: attentionReviewInputs,
-            budgets: attentionBudgetInputs
+            budgets: attentionBudgetInputs,
+            questions: attentionQuestionInputs,
+            notes: attentionNoteInputs
         )
     }
 
@@ -64,7 +66,12 @@ extension ArgosAppModel {
     func openAttention(_ item: AttentionItem) {
         lastAttentionID = item.id
         attentionInbox.resolve(id: item.id)
+        if let note = item.note { markNoteRead(note, serverID: item.serverID) }
         showMainWindow()
+        if let note = item.note, note.isShow {
+            claudeShowRequest = ClaudeShowRequest(serverID: item.serverID, note: note)
+            return
+        }
         switch item.destination {
         case .terminal(let handle, let window):
             open(NotificationRoute(serverID: handle.serverID, session: handle.sessionID, window: window))

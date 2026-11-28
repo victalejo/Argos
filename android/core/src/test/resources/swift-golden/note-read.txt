@@ -1,0 +1,1 @@
+b="$HOME/.config/argos/notify"; [ -d "$b" ] || exit 0; touch "$b/1700000000-0a1b2c3d.read" "$b/1700000001-ffffffff.read" && echo ARGOS_NOTE_READ
