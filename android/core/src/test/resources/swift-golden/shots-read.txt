@@ -1,0 +1,56 @@
+# Puertos en escucha en loopback o en todas las interfaces: «pid puerto» (pid «-» si
+# no se ve el proceso, p. ej. de otro usuario).
+shots_listening() {
+  if command -v ss >/dev/null 2>&1; then
+    ss -Htlnp 2>/dev/null | LC_ALL=C awk '{
+      a = $4; n = split(a, x, ":"); pt = x[n]; h = substr(a, 1, length(a) - length(pt) - 1)
+      gsub(/\[|\]/, "", h); sub(/%.*/, "", h)
+      if (h != "*" && h != "0.0.0.0" && h != "::" && h != "" && h != "::1" && h !~ /^127\./ && h != "localhost") next
+      pid = "-"; if (match($0, /pid=[0-9]+/)) pid = substr($0, RSTART + 4, RLENGTH - 4)
+      print pid, pt }'
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP -sTCP:LISTEN -Fpn 2>/dev/null | LC_ALL=C awk '
+      /^p/ { pid = substr($0, 2) }
+      /^n/ { a = substr($0, 2); n = split(a, x, ":"); pt = x[n]; h = substr(a, 1, length(a) - length(pt) - 1)
+        gsub(/\[|\]/, "", h)
+        if (h == "*" || h == "0.0.0.0" || h == "::" || h == "::1" || h ~ /^127\./ || h == "localhost") print pid, pt }'
+  fi
+}
+# Carpeta de trabajo del proceso $1.
+shots_cwd() {
+  readlink "/proc/$1/cwd" 2>/dev/null && return 0
+  command -v lsof >/dev/null 2>&1 && lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -n 1
+}
+# «puerto carpeta» por puerto (de menor a mayor; carpeta vacía si no se ve).
+shots_ports() {
+  shots_listening | LC_ALL=C sort -u | while read -r w_pid w_port; do
+    case "$w_port" in ''|*[!0-9]*) continue ;; esac
+    case "$w_pid" in ''|*[!0-9]*) printf '%s\n' "$w_port"; continue ;; esac
+    printf '%s %s\n' "$w_port" "$(shots_cwd "$w_pid" | head -n 1 | head -c 1024)"
+  done | LC_ALL=C sort -n -k1,1 | LC_ALL=C awk '!seen[$1]++'
+}
+# Navegador sin ventana: chromium o google-chrome en el PATH y, si no, el de Playwright.
+shots_browser() {
+  if [ -n "${ARGOS_SHOTS_BROWSER:-}" ]; then
+    [ -x "$ARGOS_SHOTS_BROWSER" ] && { printf '%s\n' "$ARGOS_SHOTS_BROWSER"; return 0; }
+    return 1
+  fi
+  for w_c in chromium chromium-browser google-chrome google-chrome-stable; do
+    w_c=$(command -v "$w_c" 2>/dev/null) && [ -n "$w_c" ] && { printf '%s\n' "$w_c"; return 0; }
+  done
+  for w_c in /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome /usr/bin/google-chrome-stable \
+             /snap/bin/chromium "$HOME"/.cache/ms-playwright/*/chrome-headless-shell-*/chrome-headless-shell \
+             "$HOME"/.cache/ms-playwright/*/chrome-linux/headless_shell "$HOME"/.cache/ms-playwright/*/chrome-*/chrome; do
+    [ -f "$w_c" ] && [ -x "$w_c" ] && { printf '%s\n' "$w_c"; return 0; }
+  done
+  return 1
+}
+printf '@@dispatcher\n'; s="$HOME/.config/argos/tasks/dispatch.sh"
+if [ ! -f "$s" ]; then echo missing; elif grep -q 'shots_take' "$s"; then echo shots; else echo old; fi
+printf '@@config\n'; head -c 2048 "$HOME/.config/argos/shots/"'-Users-v-app' 2>/dev/null
+printf '\n@@dir\n'; (cd '/Users/v/app' 2>/dev/null && pwd -P)
+printf '@@browser\n'; shots_browser | head -c 1024; echo
+printf '@@python\n'; command -v python3 >/dev/null 2>&1 && echo yes
+printf '@@memory\n'; [ -r /proc/meminfo ] && awk '/^MemAvailable:/ { print $2; exit }' /proc/meminfo
+printf '@@ports\n'; shots_ports | head -n 200
+printf '@@end\n'; exit 0

@@ -1,0 +1,5 @@
+v=1
+enabled=1
+port=3000
+route=/login
+route=/dashboard

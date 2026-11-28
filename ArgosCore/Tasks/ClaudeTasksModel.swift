@@ -35,6 +35,10 @@ final class ClaudeTasksModel {
     let claudeWindows: [Int: ClaudeActivity]
     /// Apartado «Presupuesto» del proyecto.
     @ObservationIgnored let budget: ClaudeBudgetModel
+    /// Apartado «Capturas de la web» del proyecto.
+    @ObservationIgnored let webShots: WebShotSettingsModel
+    /// Visores de capturas ya abiertos (por encargo), para no volver a bajarlas.
+    @ObservationIgnored private var galleries: [ClaudeTask.ID: WebShotGalleryModel] = [:]
     /// Biblioteca de encargos del proyecto (los suyos y los comunes), para elegir uno.
     let savedPrompts: [SavedPrompt]
 
@@ -64,6 +68,9 @@ final class ClaudeTasksModel {
         self.refreshInterval = refreshInterval
         self.window = Self.suggestedWindow(claudeWindows)
         self.budget = ClaudeBudgetModel(service: service, projectKey: ClaudeUsageProjects.key(forPath: project.path))
+        self.webShots = WebShotSettingsModel(
+            service: service, projectKey: ClaudeUsageProjects.key(forPath: project.path), projectPath: project.path
+        )
     }
 
     /// La ventana libre (Claude terminó) con número más bajo; si no, la primera con Claude.
@@ -78,6 +85,14 @@ final class ClaudeTasksModel {
         Array(tasks.filter { !($0.state?.isOpen ?? false) }.reversed().prefix(Self.visibleFinished))
     }
     var canAdd: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isWorking }
+
+    /// Visor de las capturas del encargo (el mismo mientras no cambien).
+    func gallery(for task: ClaudeTask) -> WebShotGalleryModel {
+        if let existing = galleries[task.id], existing.shots == task.webShots { return existing }
+        let fresh = WebShotGalleryModel(service: service, task: task)
+        galleries[task.id] = fresh
+        return fresh
+    }
 
     /// Lee la cola y la relee mientras la tarea viva (se cancela al cerrar la pantalla).
     func watch() async {

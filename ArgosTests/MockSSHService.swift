@@ -172,6 +172,15 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
         savedBudgets.append((budget, projectKey))
         return budget.isEmpty ? nil : budgetTimer
     }
+    var webShotReading = WebShotReading(output: "")
+    private(set) var savedWebShots: [(WebShotSettings, String)] = []
+    func readWebShotSettings(projectKey: String, projectPath: String) async throws -> WebShotReading { webShotReading }
+    func saveWebShotSettings(_ settings: WebShotSettings, projectKey: String) async throws {
+        savedWebShots.append((settings, projectKey))
+    }
+    func webShotsDirectory(projectKey: String, folder: String) async throws -> String {
+        "/home/v/.config/argos/tasks/\(projectKey)/\(folder)/shots"
+    }
     var schedules: [ClaudeSchedule] = []
     func saveSchedule(_ schedule: ClaudeSchedule) async throws -> ClaudeTaskTimer.Kind {
         schedules.removeAll { $0.id == schedule.id }

@@ -6,6 +6,20 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **Capturas de la web tras cada encargo (Mac e iPhone/iPad).** En «Encargos», apartado
+  «Capturas de la web» (apagado por defecto): si el proyecto tiene un servidor web en marcha
+  (p. ej. `npm run dev`), el servidor abre su página en localhost con un navegador sin
+  ventana al empezar cada encargo y al terminarlo, antes del revisor y del push, en
+  escritorio (1440 px) y móvil (390 px), página completa, y la adjunta al resultado: «así
+  quedó la página». Míralas lado a lado, con un deslizador o alternando el antes y el
+  después, y tócalas para abrirlas en grande. El puerto se elige solo (el que escucha desde
+  la carpeta del proyecto) o lo fijas tú, y puedes añadir rutas como `/login` o
+  `/dashboard`. Hace falta chromium o google-chrome (o Playwright) en el servidor; sin él, o
+  con el servidor justo de memoria, el encargo sigue sin capturas y se dice por qué. Se
+  guardan las de los últimos 10 encargos de cada proyecto. Las versiones anteriores de
+  Argos reinstalan un despachador sin capturas: actualiza Argos en todos tus dispositivos.
+
 ## [1.16.0] - 2026-11-27
 
 ### Añadido

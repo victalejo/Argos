@@ -114,6 +114,10 @@ protocol SSHServicing: Sendable {
     func readProjectBudget(projectKey: String) async throws -> ClaudeBudgetReading
     @discardableResult
     func saveProjectBudget(_ budget: ClaudeProjectBudget, projectKey: String) async throws -> ClaudeTaskTimer.Kind?
+    /// Capturas de la web tras cada encargo (ver `WebShotScript`).
+    func readWebShotSettings(projectKey: String, projectPath: String) async throws -> WebShotReading
+    func saveWebShotSettings(_ settings: WebShotSettings, projectKey: String) async throws
+    func webShotsDirectory(projectKey: String, folder: String) async throws -> String
 
     // MARK: - Proyectos (carpetas con sesión tmux efímera)
 

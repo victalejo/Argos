@@ -32,6 +32,7 @@ enum ClaudeTaskScript {
         # Uso: dispatch.sh tick | stop <panel> | failure <panel> | enqueue <proyecto> <id>
         #      | cancel <proyecto> <encargo> | retry <proyecto> <encargo> | next <proyecto>
         #      | run <tarea programada> | push-anyway <proyecto> <encargo>
+        #      (internos: finish, push-reviewed, shots-before)
         base="${ARGOS_TASKS_DIR:-$HOME/.config/argos/tasks}"
         limits="${ARGOS_LIMITS_FILE:-$HOME/.config/argos/claude-limits.json}"
         self="$base/dispatch.sh"
@@ -107,6 +108,8 @@ enum ClaudeTaskScript {
 
         \#(ClaudeTaskModelScript.functions)
 
+        \#(WebShotScript.functions)
+
         # Lanza el encargo $2 del proyecto $1 en su panel. $3=1: Claude acaba de terminar
         # (hook Stop), no hace falta mirar si está libre.
         launch() {
@@ -118,6 +121,7 @@ enum ClaudeTaskScript {
           if shell_only "$pane"; then put "$t" reason "no-claude"; return 1; fi
           if [ "$3" != 1 ] && ! idle "$pane"; then put "$t" reason "busy"; return 1; fi
           why=$(blocked) && { put "$t" reason "$why"; return 1; }
+          shots_gate "$t" || return 1
           buf="argos-task-$$"
           if [ "$(meta "$t" context)" = clear ]; then
             tmux -u send-keys -t "$pane" /clear Enter 2>/dev/null; sleep 2
@@ -151,6 +155,7 @@ enum ClaudeTaskScript {
           t=$1
           why=$(blocked) && { put "$t" reason "$why"; return 1; }
           [ -f "$t/launch.sh" ] && [ -f "$t/send.sh" ] || { put "$t" reason "agent"; return 1; }
+          shots_gate "$t" || return 1
           if ! printf '\n' | sh "$t/launch.sh" > "$t/launch.out" 2>&1; then put "$t" reason "agent"; return 1; fi
           sleep 2
           if ! sh "$t/send.sh" >> "$t/launch.out" 2>&1; then put "$t" reason "agent"; return 1; fi
@@ -308,9 +313,9 @@ enum ClaudeTaskScript {
             fi
             if [ "$1" = stop ]; then
               put "$t" finished "$(date +%s)"; put "$t" state done
-              if [ "$(meta "$t" commit)" = 1 ]; then
-                # Fuera del hook (puede tardar lo que la revisión): si muere, `tick` la da
-                # por vencida.
+              if [ "$(meta "$t" commit)" = 1 ] || shots_on "${p##*/}"; then
+                # Fuera del hook (puede tardar lo que la captura y la revisión): si muere,
+                # `tick` la da por vencida.
                 detach sh "$self" finish "${p##*/}" "${t##*/}"
               else
                 (sleep 2; restore_soon "$t"; sh "$self" next "${p##*/}") >/dev/null 2>&1 &
@@ -377,12 +382,24 @@ enum ClaudeTaskScript {
             [ -d "$t" ] && [ "$(cat "$t/reason" 2>/dev/null)" = pushing ] && push_task "$t"
             ;;
           finish)
-            # Interno (hook Stop): commit, comprobación, revisión y push; luego el siguiente.
+            # Interno (hook Stop): captura «después», commit, comprobación, revisión y push;
+            # luego el siguiente.
             case "$2$3" in *[!A-Za-z0-9_-]*|'') exit 0 ;; esac
             t="$base/$2/$3"; [ -d "$t" ] || exit 0
+            # Primero el modelo de la terminal vuelve al suyo (no toca la web); la captura
+            # «después» va antes del commit, la comprobación y el revisor.
             [ -f "$t/restore" ] && { sleep 2; restore_soon "$t"; }
-            commit_task "$t"
+            shots_after "$t"
+            [ "$(meta "$t" commit)" = 1 ] && commit_task "$t"
             advance "$base/$2" 1
+            ;;
+          shots-before)
+            # Interno (`shots_gate`): captura «antes» y, al acabar, lanza el encargo.
+            case "$2$3" in *[!A-Za-z0-9_-]*|'') exit 0 ;; esac
+            t="$base/$2/$3"; [ -d "$t" ] || exit 0
+            shots_take "$t" antes
+            : > "$t/shots/antes.done"
+            advance "$base/$2" 0
             ;;
           cancel|retry)
             case "$2$3" in *[!A-Za-z0-9_-]*|'') exit 0 ;; esac
@@ -423,6 +440,7 @@ enum ClaudeTaskScript {
           printf 'finished %s\n' "$(head -c 16 "$t/finished" 2>/dev/null)"
           head -c 2048 "$t/meta" 2>/dev/null | sed 's/^/meta /'
           printf 'prompt %s\n' "$(head -c 400 "$t/prompt" 2>/dev/null | tr '\n\r\t' '   ')"
+          [ -f "$t/shots/index" ] && head -c 4096 "$t/shots/index" 2>/dev/null | grep -E '^(shot|note|port) ' | sed 's/^/shots /'
         done
         exit 0
         """#

@@ -114,6 +114,8 @@ extension GoldenCatalog {
             "budget-poll": ClaudeBudgetScript.pollCommand,
             "budget-read": ClaudeBudgetScript.readCommand(projectKey: "-Users-v-app"),
             "budget-config": ClaudeProjectBudget(windowPercent: 20, dailyUSD: 5).configText,
+            "shots-read": WebShotScript.readCommand(projectKey: "-Users-v-app", projectPath: "/Users/v/app"),
+            "shots-config": WebShotSettings(enabled: true, port: 3000, routes: ["/login", "/dashboard"]).configText,
             "schedule-list": ClaudeScheduleScripts.listCommand,
             "timer-install": ClaudeTaskTimer.installCommand,
             "timer-status": ClaudeTaskTimer.statusCommand,

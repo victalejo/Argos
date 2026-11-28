@@ -228,6 +228,47 @@ proyecto y no toque un archivo que comparten otras funciones.
 - Android aún no lo porta (goldens en `pendingAndroidPort`): sus encargos se frenan igual
   porque frena el servidor, pero no ve el motivo ni avisa.
 
+### Capturas de la web
+
+Opcional por proyecto (apagado por defecto), en `~/.config/argos/shots/<proyecto>`:
+
+```
+v=1
+enabled=1
+port=3000        # opcional: si falta, el puerto se elige solo
+route=/login     # rutas fijas además de la raíz (como mucho 5)
+```
+
+- **Cuándo**: `shots_gate` (en `WebShotScript`) corre justo antes de lanzar un encargo, ya
+  pasados los frenos: si no hay captura «antes», la toma en segundo plano
+  (`dispatch.sh shots-before`, motivo `shots` mientras) y al acabar lanza el encargo. La
+  «después» va en `finish` (el hook Stop la lanza fuera del hook si hay capturas), antes del
+  commit, la comprobación, el revisor y el push. El revisor NO las ve (ni rutas ni
+  `--add-dir`): una página renderizada podría llevar texto pensado para que apruebe.
+- **Qué**: `http://localhost:<puerto><ruta>` y nada más (el CDP comprueba además que la página
+  final siga en localhost: si redirige fuera, no se guarda, motivo `offsite`). Chrome se
+  lanza con `--host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1"`:
+  ningún script, imagen ni petición de otro host. Puerto: el
+  fijado si escucha; si no, el más bajo en escucha en loopback o en todas las interfaces cuyo
+  proceso trabaja dentro de la carpeta del encargo (`ss -tlnp` + `/proc/<pid>/cwd`, o `lsof`).
+  En agente no se usa el fijado: solo cuenta un servidor de su propio worktree. Rutas
+  validadas otra vez en sh (`/…`, sin `//`, `..` ni caracteres fuera de `A-Za-z0-9/._~%?=&+,-`).
+- **Cómo**: chromium, chromium-browser, google-chrome o google-chrome-stable del PATH y, si no,
+  el de `~/.cache/ms-playwright`. Con python3, CDP mínimo por `--remote-debugging-pipe`
+  (página completa hasta 8000 px, `cut` si se recorta); sin él, `--screenshot` de la ventana
+  (`viewport`). Escritorio 1440×900 y móvil 390×844 (agente de iPhone). Perfil temporal,
+  `nice`, plazo duro de 45 s por captura y 240 s por fase, una captura a la vez en el
+  servidor (`tasks/shots.lock`) y, al acabar, se mata su grupo y lo que lleve su perfil en
+  la línea de comandos. Con `MemAvailable` < 1,5 GB no se abre.
+- **Dónde**: `<encargo>/shots/{index,antes-escritorio.png,despues-movil-1.png,…}`; `index`
+  con `port <fase> <n>`, `shot <fase> <tamaño> <página> <bytes> <full|cut|viewport> <ruta>` y
+  `note <fase> <motivo>` (`no-browser`, `memory`, `no-port`, `busy`, `timeout`, `error`,
+  `too-big`, `offsite`). PNG de más de 8 MB (o 40 MB por encargo) se descartan; se conservan
+  las de los últimos 10 encargos del proyecto. El listado de encargos las trae como líneas
+  `shots …`; la app baja cada PNG por SFTP confinada a esa carpeta y lo valida con ImageIO.
+- Las versiones publicadas reinstalan su `dispatch.sh` sin capturas: la lectura del apartado
+  dice si el instalado tiene `shots_take` y la pantalla avisa. Android aún no lo porta.
+
 ## Puntos de restauración
 
 Cada encargo es un turno de Claude: con los puntos de restauración activados en el

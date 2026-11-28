@@ -60,6 +60,8 @@ enum ClaudeTaskReason: String, Equatable, Sendable {
     case reviewWait = "review-wait"
     /// El proyecto pasó su presupuesto (`ClaudeProjectBudget`): sigue en cola hasta que se libere.
     case budget
+    /// Tomando la captura de la web de antes de empezar (`WebShotScript`).
+    case shots
 
     var text: String {
         switch self {
@@ -82,6 +84,7 @@ enum ClaudeTaskReason: String, Equatable, Sendable {
         case .pushing: return String(localized: "Subiendo (push) sin la aprobación del revisor…")
         case .reviewWait: return String(localized: "Espera: el revisor tiene bloqueado un encargo anterior de esta ventana. Resuélvelo y empezará solo.")
         case .budget: return String(localized: "Pausado por el presupuesto del proyecto: empezará solo cuando se libere.")
+        case .shots: return String(localized: "Tomando la captura de la web de antes de empezar…")
         }
     }
 }
@@ -115,6 +118,8 @@ struct ClaudeTask: Identifiable, Equatable, Sendable {
     var review: ClaudeTaskReview?
     /// Veredicto de una revisión que no bloqueó (p. ej. `approve`).
     var reviewedVerdict: String?
+    /// Capturas de la web de antes y después (vacío si el proyecto no las tiene).
+    var webShots = WebShotSet()
 
     /// El revisor lo dejó en pausa: «Subir igualmente» o «Pedir a Claude que lo arregle».
     var isBlockedByReview: Bool {
@@ -149,6 +154,7 @@ struct ClaudeTask: Identifiable, Equatable, Sendable {
         let path: String
         var fields: [String: String] = [:]
         var meta: [String: String] = [:]
+        var shots: [String] = []
 
         init(path: String) { self.path = path }
 
@@ -156,7 +162,9 @@ struct ClaudeTask: Identifiable, Equatable, Sendable {
             guard let space = line.firstIndex(of: " ") else { return }
             let key = String(line[..<space])
             let value = String(line[line.index(after: space)...])
-            if key == "meta" {
+            if key == "shots" {
+                shots.append(value)
+            } else if key == "meta" {
                 guard let equals = value.firstIndex(of: "=") else { return }
                 let metaKey = String(value[..<equals])
                 if meta[metaKey] == nil { meta[metaKey] = String(value[value.index(after: equals)...]) }
@@ -193,6 +201,7 @@ struct ClaudeTask: Identifiable, Equatable, Sendable {
             task.maxMinutes = meta["max_minutes"].flatMap(Int.init)
             task.review = fields["review"].flatMap(ClaudeTaskReview.parse)
             task.reviewedVerdict = fields["reviewed"].map { String($0.trimmingCharacters(in: .whitespaces).prefix(16)) }
+            task.webShots = WebShotSet(lines: shots)
             return task
         }
 

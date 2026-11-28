@@ -296,6 +296,26 @@ struct ClaudeTaskReviewDispatcherTests {
 
     // MARK: - El revisor no carga la configuración del propio cambio
 
+    /// Una página renderizada podría llevar texto para convencer al revisor: nunca ve las capturas.
+    @Test func elRevisorNoVeLasCapturasDeLaWeb() throws {
+        let box = try Box(mode: "approve")
+        defer { box.close() }
+        try box.sh("mkdir -p \"$HOME/.config/argos/shots\" && printf 'v=1\\nenabled=1\\n' > \"$HOME/.config/argos/shots/proyecto\"")
+        try box.enqueueTask()
+        let shots = ".config/argos/tasks/proyecto/000001-aaa/shots"
+        try box.sh("mkdir -p \"$HOME/\(shots)\" && echo png > \"$HOME/\(shots)/antes-escritorio.png\" "
+            + "&& printf 'v=1\\nshot antes escritorio 0 4 full /\\n' > \"$HOME/\(shots)/index\"")
+        try box.finish()
+        try box.waitForReview(seconds: 30)
+        #expect(box.pushed)
+        let args = box.file("claude-args")
+        #expect(!args.isEmpty)
+        #expect(!args.contains("shots"), "ni --add-dir de la carpeta de capturas")
+        #expect(args.components(separatedBy: "--add-dir").count == 2, "solo el repositorio")
+        let input = box.file("claude-stdin")
+        #expect(!input.contains("shots") && !input.contains("Capturas de la web"))
+    }
+
     @Test func elRevisorCorreFueraDelRepoConSoloLaConfiguracionDelUsuario() throws {
         let box = try Box(mode: "approve")
         defer { box.close() }

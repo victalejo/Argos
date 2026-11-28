@@ -15,5 +15,6 @@ for t in "$b"/*/[0-9]*-*; do
   printf 'finished %s\n' "$(head -c 16 "$t/finished" 2>/dev/null)"
   head -c 2048 "$t/meta" 2>/dev/null | sed 's/^/meta /'
   printf 'prompt %s\n' "$(head -c 400 "$t/prompt" 2>/dev/null | tr '\n\r\t' '   ')"
+  [ -f "$t/shots/index" ] && head -c 4096 "$t/shots/index" 2>/dev/null | grep -E '^(shot|note|port) ' | sed 's/^/shots /'
 done
 exit 0

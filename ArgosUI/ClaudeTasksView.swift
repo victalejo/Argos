@@ -20,6 +20,7 @@ struct ClaudeTasksView: View {
             }
             queue
             ClaudeBudgetSection(model: model.budget)
+            WebShotSettingsSection(model: model.webShots)
         }
         .task { await model.watch() }
         .task { await model.budget.watch() }
@@ -83,6 +84,10 @@ extension ClaudeTasksView {
                 onFix: { Task { await model.requestFix(task) } }
             )
             .padding(.leading, 28)
+        }
+        if !task.webShots.isEmpty {
+            WebShotGalleryView(model: model.gallery(for: task), isAgent: task.isAgent)
+                .padding(.leading, 28)
         }
     }
 }
