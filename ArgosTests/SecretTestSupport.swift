@@ -112,14 +112,16 @@ enum SecretShell {
     }
 
     /// Ejecuta `command` con `/bin/dash -c` (o `shell`), HOME temporal, sin `timeout` en el PATH
-    /// del Mac, con un vigilante que mata el proceso si tarda más de `limit` segundos.
+    /// del Mac. Corre en su propio grupo de procesos (`perl setpgrp`): pasado `limit` se manda
+    /// TERM y luego KILL a TODO el grupo (también a vigilantes y `sleep` en segundo plano, que
+    /// si no mantendrían abierta la tubería y colgarían la lectura).
     static func run(
         _ command: String, home: URL, cwd: URL? = nil, stdin: String? = nil, environment: [String: String] = [:],
         shell: String = "/bin/dash", limit: TimeInterval = 30
     ) throws -> Output {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: shell)
-        process.arguments = ["-c", command]
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
+        process.arguments = ["-e", "setpgrp(0, 0); exec @ARGV or die", shell, "-c", command]
         // `PWD` lógico, como lo dejaría un shell al hacer `cd` (en macOS /var es /private/var).
         let base = ["HOME": home.path, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "PWD": (cwd ?? home).path]
         process.environment = base.merging(environment) { _, new in new }
@@ -129,14 +131,18 @@ enum SecretShell {
         process.standardOutput = out
         process.standardError = err
         try process.run()
+        let group = process.processIdentifier
         if let stdin { input.fileHandleForWriting.write(Data(stdin.utf8)) }
         try? input.fileHandleForWriting.close()
-        let watchdog = DispatchWorkItem { if process.isRunning { process.terminate() } }
+        let watchdog = DispatchWorkItem {
+            kill(-group, SIGTERM)
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2) { kill(-group, SIGKILL) }
+        }
         DispatchQueue.global().asyncAfter(deadline: .now() + limit, execute: watchdog)
+        defer { watchdog.cancel() }
         let stdoutData = out.fileHandleForReading.readDataToEndOfFile()
         let stderrData = err.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        watchdog.cancel()
         return Output(
             status: process.terminationStatus,
             stdout: String(decoding: stdoutData, as: UTF8.self),

@@ -79,7 +79,7 @@ struct SecretDestinationTests {
     }
 }
 
-@Suite("Secretos · codificación y archivos")
+@Suite("Secretos · codificación y archivos", .timeLimit(.minutes(2)))
 struct SecretEncodingTests {
 
     @Test("La línea octal solo tiene barras y dígitos y vuelve al valor exacto")

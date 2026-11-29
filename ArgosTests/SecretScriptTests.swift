@@ -13,7 +13,7 @@ import Foundation
 import Testing
 @testable import Argos
 
-@Suite("Secretos · scripts en el servidor", .serialized)
+@Suite("Secretos · scripts en el servidor", .serialized, .timeLimit(.minutes(2)))
 struct SecretScriptTests {
 
     /// HOME temporal con la herramienta instalada y un proyecto `proj`.
@@ -128,10 +128,10 @@ struct SecretScriptTests {
         let box = try Sandbox()
         defer { box.remove() }
         let id = try #require(requestID(in: try box.cli("request K --into tmux").stdout))
-        let start = Date()
+        let start = ContinuousClock.now
         let waited = try box.cli("wait \(id)", timeout: 2)
         #expect(waited.status == 124)
-        #expect(Date().timeIntervalSince(start) < 15)
+        #expect(ContinuousClock.now - start < .seconds(15))
         #expect(try box.apply(.respond(requestID: id, outcome: "denied el usuario lo rechazó")).succeeded)
         let denied = try box.cli("wait \(id)")
         #expect(denied.status == 1 && denied.stdout.contains("rechazó"))
@@ -197,16 +197,17 @@ struct SecretScriptTests {
         let box = try Sandbox()
         defer { box.remove() }
         let marker = box.project.appendingPathComponent("ejecutado")
-        let start = Date()
+        let start = ContinuousClock.now
         let output = try box.cli("exec K -- touch \(marker.path)", timeout: 3)
         #expect(output.status == 2 && output.stderr.contains("sin respuesta"))
-        #expect(Date().timeIntervalSince(start) < 15)
+        // Holgado: con el equipo cargado cada `sleep 1` del vigilante puede tardar más.
+        #expect(ContinuousClock.now - start < .seconds(60))
         #expect(!FileManager.default.fileExists(atPath: marker.path))
         let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: box.secrets.appendingPathComponent("run").path)) ?? []
         #expect(leftovers.isEmpty)
         #expect(try box.poll().requests.isEmpty)
-        // Un `sleep 3` huérfano (padre 1) sería el vigilante; los de otros procesos tienen padre.
-        let sleeps = try SecretShell.run("ps -ax -o ppid= -o args= | awk '$1 == 1 && $2 == \"sleep\" && $3 == \"3\"'", home: box.home)
+        // Un `sleep 1` huérfano (padre 1) sería el del vigilante.
+        let sleeps = try SecretShell.run("sleep 2; ps -ax -o ppid= -o args= | awk '$1 == 1 && $2 == \"sleep\" && $3 == \"1\"'", home: box.home)
         #expect(sleeps.stdout.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 

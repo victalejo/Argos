@@ -14,7 +14,7 @@ import Testing
 @testable import Argos
 
 @MainActor
-@Suite("Secretos · gestor de la app", .serialized)
+@Suite("Secretos · gestor de la app", .serialized, .timeLimit(.minutes(2)))
 struct SecretBrokerTests {
 
     let serverID = UUID()
