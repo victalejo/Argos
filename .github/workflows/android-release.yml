@@ -1,7 +1,8 @@
 name: Android release
 
 # AAB firmado con la clave de SUBIDA y, si existe la cuenta de servicio, BORRADOR en la pista interna
-# de Google Play (nada se publica sin lanzarlo a mano en Play Console). Secretos: android/README.md.
+# de Google Play (nada se publica sin lanzarlo a mano en Play Console). Con un tag, además, el APK
+# firmado con la misma clave va a un GitHub Release en BORRADOR. Secretos: android/README.md.
 on:
   push:
     tags: ["android-v*"]
@@ -23,6 +24,11 @@ concurrency:
 defaults:
   run:
     working-directory: android
+
+env:
+  # Certificado con el que se firmaron los APK ya publicados (clave de subida «Impulse Vibes»).
+  # Con otro, Android no deja instalar encima: la build falla antes de publicar nada.
+  ARGOS_APK_CERT_SHA256: 7dc41e1be35d437e61b0f7b674e8bf38181b1d63ee05da88205d58bf24a028f4
 
 jobs:
   release:
@@ -98,12 +104,12 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/argos-upload.jks"
           echo "ARGOS_UPLOAD_STORE_FILE=$RUNNER_TEMP/argos-upload.jks" >> "$GITHUB_ENV"
 
-      - name: Construir y firmar el AAB
+      - name: Construir y firmar el AAB y el APK
         env:
           ARGOS_UPLOAD_STORE_PASSWORD: ${{ secrets.ARGOS_UPLOAD_STORE_PASSWORD }}
           ARGOS_UPLOAD_KEY_ALIAS: ${{ secrets.ARGOS_UPLOAD_KEY_ALIAS }}
           ARGOS_UPLOAD_KEY_PASSWORD: ${{ secrets.ARGOS_UPLOAD_KEY_PASSWORD }}
-        run: ./gradlew :app:bundleRelease
+        run: ./gradlew :app:bundleRelease :app:assembleRelease
 
       - name: Verificar la firma del AAB
         run: |
@@ -112,6 +118,19 @@ jobs:
           head -n 1 "$RUNNER_TEMP/verify.txt"
           grep -q "^jar verified" "$RUNNER_TEMP/verify.txt"
 
+      - name: Verificar la firma del APK
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk > "$RUNNER_TEMP/apk-certs.txt"
+          grep "SHA-256 digest" "$RUNNER_TEMP/apk-certs.txt"
+          if ! grep -qi "certificate SHA-256 digest: $ARGOS_APK_CERT_SHA256" "$RUNNER_TEMP/apk-certs.txt"; then
+            echo "::error::El APK no está firmado con el certificado de los APK publicados (ARGOS_APK_CERT_SHA256)"
+            exit 1
+          fi
+          version=$(sed -n 's/^ARGOS_VERSION_NAME=//p' gradle.properties)
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/Argos-Android-$version.apk"
+
       - name: Subir el AAB como artefacto
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -119,6 +138,14 @@ jobs:
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
             android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Subir el APK como artefacto
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: argos-android-apk
+          path: ${{ runner.temp }}/apk/*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -143,3 +170,51 @@ jobs:
       - name: Borrar secretos del disco
         if: always()
         run: rm -f "$RUNNER_TEMP/argos-upload.jks" "$RUNNER_TEMP/play-service-account.json"
+
+  # El APK a un GitHub Release en BORRADOR (se revisan las novedades y se publica a mano). Job aparte:
+  # es el único con permiso de escritura y no ve la clave de firma ni ejecuta Gradle.
+  # NUNCA «Latest»: el Mac busca sus actualizaciones en releases/latest/download/appcast.xml
+  # (SUFeedURL de Sparkle). Al publicar el borrador: `gh release edit <tag> --draft=false --latest=false`.
+  github-release:
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/android-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    defaults:
+      run:
+        working-directory: .
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Descargar el APK
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n argos-android-apk -D apk
+
+      - name: Crear el release en borrador
+        run: |
+          version="${GITHUB_REF_NAME#android-v}"
+          apk="apk/Argos-Android-$version.apk"
+          test -f "$apk"
+          fingerprint=$(printf '%s' "$ARGOS_APK_CERT_SHA256" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+          {
+            echo "APK de Argos para Android, para instalar directamente en el teléfono."
+            echo
+            echo "**Novedades**"
+            echo "- (Completar antes de publicar: ver CHANGELOG.md.)"
+            echo
+            echo "**Instalación**"
+            echo "1. Si ya tienes un APK de Argos de GitHub, este se instala encima y conserva tus servidores."
+            echo "2. Si lo tienes instalado desde Google Play, desinstálalo primero (la firma es distinta y Android no deja instalar encima) y vuelve a añadir tus servidores."
+            echo "3. Descarga \`Argos-Android-$version.apk\` desde el móvil y ábrelo; acepta instalar apps de esta fuente si lo pide."
+            echo
+            echo "Huella del certificado (SHA-256): \`$fingerprint\`"
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" "$apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --draft \
+            --latest=false \
+            --title "Argos Android $version" \
+            --notes-file notes.md

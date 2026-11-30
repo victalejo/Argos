@@ -266,6 +266,18 @@ la clave, construye el `bundleRelease` firmado, verifica la firma, sube el AAB y
 `mapping.txt` como artefacto `argos-android-aab` y, **solo si existe** `ARGOS_PLAY_SERVICE_ACCOUNT`,
 ejecuta `publishReleaseBundle` (borrador en la pista interna). Token con `contents: read`.
 
+Con un tag, también construye el APK firmado, comprueba que su certificado es el de los APK ya
+publicados (`ARGOS_APK_CERT_SHA256`: si no, Android no deja instalar encima y la build falla) y un
+segundo job, el único con `contents: write` y sin acceso a la clave, crea un **GitHub Release en
+borrador** `Argos Android <versión>` con `Argos-Android-<versión>.apk`. Completa las novedades y
+publícalo **sin marcarlo como «Latest»**: el Mac busca sus actualizaciones en
+`releases/latest/download/appcast.xml` (Sparkle) y un release de Android ahí las rompería.
+
+```bash
+gh release edit android-v1.3.0 --notes-file notas.md --draft=false --latest=false
+gh api repos/victalejo/Argos/releases/latest --jq .tag_name   # debe seguir siendo un v* del Mac
+```
+
 | Secreto de GitHub Actions | Contenido |
 |---|---|
 | `ARGOS_UPLOAD_KEYSTORE_BASE64` | El `.jks` en base64 (`base64 -i argos-upload.jks \| pbcopy`) |
