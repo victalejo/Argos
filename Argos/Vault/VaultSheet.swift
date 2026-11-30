@@ -10,46 +10,96 @@
 import AppKit
 import SwiftUI
 
-struct VaultSheet: View {
-    @State private var model: VaultSheetModel
-    let serverName: String
+/// Un servidor que se puede elegir en la hoja (solo los conectados).
+struct VaultServerOption: Identifiable {
+    let id: Server.ID
+    let name: String
+    let transport: (any VaultTransport)?
     let projects: [VaultProjectChoice]
-    let onClose: () -> Void
+}
 
-    init(model: VaultSheetModel, serverName: String, projects: [VaultProjectChoice], onClose: @escaping () -> Void) {
-        _model = State(initialValue: model)
-        self.serverName = serverName
-        self.projects = projects
+/// Ventana de la bóveda con selector de servidor: cada servidor tiene su propio panel (y su
+/// modelo); al cambiar, la clave del anterior sale de memoria.
+struct VaultSheet: View {
+    let options: [VaultServerOption]
+    let onClose: () -> Void
+    @State private var selectedID: Server.ID
+
+    init(options: [VaultServerOption], initialServerID: Server.ID, onClose: @escaping () -> Void) {
+        self.options = options
         self.onClose = onClose
+        _selectedID = State(initialValue: initialServerID)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            if let message = model.errorMessage {
-                VaultErrorBanner(message: message) { model.errorMessage = nil }
+            if let option = selected {
+                VaultServerPane(option: option)
+                    .id(option.id)
+            } else {
+                VaultMessageView(message: VaultError.unavailable.errorDescription ?? "") {}
             }
         }
-        .frame(width: 640, height: 560)
-        .task { await model.load() }
-        .onDisappear { model.close() }
+        .frame(width: 640, height: 580)
+    }
+
+    private var selected: VaultServerOption? {
+        options.first { $0.id == selectedID } ?? options.first
     }
 
     private var header: some View {
         HStack(spacing: 10) {
             Image(systemName: "key.fill").font(.title2).foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Bóveda de secretos").font(.headline)
-                Text(serverName).font(.caption).foregroundStyle(.secondary)
-            }
+            Text("Bóveda de secretos").font(.headline)
             Spacer()
-            if model.isBusy { ProgressView().controlSize(.small) }
+            serverPicker
             Button("Cerrar", action: onClose).keyboardShortcut(.cancelAction)
         }
         .padding(16)
+    }
+
+    @ViewBuilder
+    private var serverPicker: some View {
+        if options.count > 1 {
+            Picker("Servidor", selection: $selectedID) {
+                ForEach(options) { (option: VaultServerOption) in
+                    Text(option.name).tag(option.id)
+                }
+            }
+            .pickerStyle(.menu)
+            .fixedSize()
+            .help("Cambiar de servidor")
+        } else if let option = selected {
+            Text(option.name).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// La bóveda de UN servidor (su modelo vive aquí; `.id` lo rehace al cambiar de servidor).
+private struct VaultServerPane: View {
+    let option: VaultServerOption
+    @State private var model: VaultSheetModel
+
+    init(option: VaultServerOption) {
+        self.option = option
+        _model = State(initialValue: VaultSheetModel(serverID: option.id, transport: option.transport))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .overlay(alignment: .topTrailing) {
+                    if model.isBusy { ProgressView().controlSize(.small).padding(8) }
+                }
+            if let message = model.errorMessage {
+                VaultErrorBanner(message: message) { model.errorMessage = nil }
+            }
+        }
+        .task { await model.load() }
+        .onDisappear { model.close() }
     }
 
     @ViewBuilder
@@ -64,7 +114,7 @@ struct VaultSheet: View {
         case .needsKey(let hasDeviceKey):
             VaultOpenForm(model: model, hasDeviceKey: hasDeviceKey)
         case .ready:
-            VaultReadyView(model: model, projects: projects)
+            VaultReadyView(model: model, projects: option.projects)
         }
     }
 }

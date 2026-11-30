@@ -41,11 +41,7 @@ struct ServerSheets: ViewModifier {
                 DoctorSheet(service: target.service, serverName: target.server.name, knownServers: model.store.servers)
             }
             .sheet(item: $model.vaultTarget) { target in
-                VaultSheet(
-                    model: VaultSheetModel(serverID: target.id, transport: target.service as? any VaultTransport),
-                    serverName: target.server.name,
-                    projects: model.vaultProjectChoices(for: target.id)
-                ) { model.vaultTarget = nil }
+                VaultSheet(options: model.vaultServerOptions, initialServerID: target.id) { model.vaultTarget = nil }
             }
             .sheet(isPresented: $showSSHConfig) {
                 SSHConfigSheet(
