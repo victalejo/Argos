@@ -240,7 +240,7 @@ español a propósito va en `ArgosTests/LocalizationWhitelist.swift`; que siga c
   se niega ante carpetas, repos anidados o enlaces en el camino. Cualquier cambio aquí
   exige conservar esas garantías y sus tests.
 - **Bóveda de secretos** (`ArgosCore/Vault/`): los agentes usan secretos por NOMBRE con
-  `~/.config/argos/bin/argos-secret` (`exec --env`, `pipe`, `write`, `generate`) sin ver el
+  `~/.config/argos/bin/argos-secret` (`exec --env`, `pipe`, `write`, `generate`, `save` por stdin) sin ver el
   valor. Los valores se cifran en el dispositivo (formato compatible con `openssl enc
   -pbkdf2` + HMAC, ver `VaultCrypto`); la clave maestra va envuelta con la frase maestra en
   `vault.json` y al servidor solo llegan, por stdin, las claves de trabajo con caducidad (8 h
