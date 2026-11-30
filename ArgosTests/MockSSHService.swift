@@ -111,12 +111,80 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
     // MARK: - Transferencia de archivos
     func resourceSample() async throws -> ServerResourceSample { throw ServerResourceError.unsupported }
 
+    var metricsHistory = ServerMetricsHistory()
+    private(set) var metricsRequests: [ServerMetricsRange] = []
+    private(set) var metricsActions: [String] = []
+    func serverMetricsHistory(range: ServerMetricsRange) async throws -> ServerMetricsHistory {
+        metricsRequests.append(range)
+        return metricsHistory
+    }
+    func installServerMetrics() async throws -> ClaudeTaskTimer.Kind {
+        metricsActions.append("install")
+        metricsHistory.isInstalled = true
+        metricsHistory.timer = .systemd
+        return .systemd
+    }
+    func uninstallServerMetrics() async throws {
+        metricsActions.append("uninstall")
+        metricsHistory.isInstalled = false
+    }
+    var processSurvey = ClaudeProcessSurvey()
+    var orphanKillOutcome: ClaudeOrphanKillOutcome = .killed
+    private(set) var killedOrphans: [Int] = []
+    func claudeProcessSurvey() async throws -> ClaudeProcessSurvey { processSurvey }
+    func killClaudeOrphans(_ orphans: [ClaudeOrphan]) async throws -> [Int: ClaudeOrphanKillOutcome] {
+        killedOrphans.append(contentsOf: orphans.map(\.pid))
+        if orphanKillOutcome == .killed {
+            let gone = Set(orphans.map(\.pid))
+            processSurvey.processes.removeAll { gone.contains($0.pid) }
+        }
+        return Dictionary(uniqueKeysWithValues: orphans.map { ($0.pid, orphanKillOutcome) })
+    }
+
     var claudeSnapshot = ClaudeActivitySnapshot.empty
     func claudeActivity() async throws -> ClaudeActivitySnapshot { claudeSnapshot }
     func claudeHooksInstalled() async throws -> Bool { false }
     func installClaudeHooks() async throws {}
     var claudeHookUpgrades = 0
     func upgradeClaudeHooksIfOutdated() async throws -> Bool { claudeHookUpgrades += 1; return false }
+    var claudeLimitsActive = false
+    func claudeLimitsState() async throws -> ClaudeLimitsInstallState { claudeLimitsActive ? .active : .inactive }
+    func installClaudeLimits() async throws { claudeLimitsActive = true }
+    func uninstallClaudeLimits() async throws { claudeLimitsActive = false }
+    private(set) var claudeUsageStarts = 0
+    /// Lecturas sucesivas del uso (la última se repite).
+    var claudeUsageSnapshots: [ClaudeUsageSnapshot] = [ClaudeUsageSnapshot(status: .never, records: [])]
+    func startClaudeUsageIndex() async throws { claudeUsageStarts += 1 }
+    private(set) var enqueuedTasks: [(ClaudeTaskRequest, String)] = []
+    var tasks: [ClaudeTask] = []
+    private(set) var taskActions: [String] = []
+    func ensureTaskDispatcher() async throws {}
+    func enqueueTask(_ request: ClaudeTaskRequest, projectPath: String) async throws { enqueuedTasks.append((request, projectPath)) }
+    func listTasks() async throws -> [ClaudeTask] { tasks }
+    func cancelTask(_ task: ClaudeTask) async throws { taskActions.append("cancel \(task.folder)") }
+    func retryTask(_ task: ClaudeTask) async throws { taskActions.append("retry \(task.folder)") }
+    func pushTaskAnyway(_ task: ClaudeTask) async throws { taskActions.append("push-anyway \(task.folder)") }
+    var budgetReading = ClaudeBudgetReading(output: "")
+    private(set) var savedBudgets: [(ClaudeProjectBudget, String)] = []
+    func readProjectBudget(projectKey: String) async throws -> ClaudeBudgetReading { budgetReading }
+    var budgetTimer: ClaudeTaskTimer.Kind = .systemd
+    func saveProjectBudget(_ budget: ClaudeProjectBudget, projectKey: String) async throws -> ClaudeTaskTimer.Kind? {
+        savedBudgets.append((budget, projectKey))
+        return budget.isEmpty ? nil : budgetTimer
+    }
+    var schedules: [ClaudeSchedule] = []
+    func saveSchedule(_ schedule: ClaudeSchedule) async throws -> ClaudeTaskTimer.Kind {
+        schedules.removeAll { $0.id == schedule.id }
+        schedules.append(schedule)
+        return .launchd
+    }
+    func listSchedules(projects: [Project]) async throws -> [ClaudeSchedule] { schedules }
+    func deleteSchedule(id: String) async throws { schedules.removeAll { $0.id == id } }
+    func runScheduleNow(id: String) async throws { taskActions.append("run \(id)") }
+    func taskTimerStatus() async throws -> ClaudeTaskTimer.Kind { schedules.isEmpty ? .none : .launchd }
+    func readClaudeUsage() async throws -> ClaudeUsageSnapshot {
+        claudeUsageSnapshots.count > 1 ? claudeUsageSnapshots.removeFirst() : claudeUsageSnapshots[0]
+    }
 
     var storedProjects: [Project] = []
     var panePaths: [String: String] = [:]
@@ -254,23 +322,49 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
         try (syncServerData[file.path] ?? Data()).write(to: localURL)
     }
     func makeRemoteDirectories(root: String, relativeDirectories: [String]) async throws {}
+    /// Las subidas llegan desde tareas en paralelo (`ProjectSyncEngine`): sin cerrojo, dos
+    /// escrituras a la vez en estos diccionarios perdían una (test intermitente en la CI).
+    private let syncLock = NSLock()
     func uploadSyncFile(root: String, file: SyncFile, from localURL: URL) async throws {
-        uploadedSyncPaths.append(file.path)
-        syncServerData[file.path] = try Data(contentsOf: localURL)
-        syncServerFiles.removeAll { $0.path == file.path }
-        syncServerFiles.append(file)
+        let data = try Data(contentsOf: localURL)
+        syncLock.withLock {
+            uploadedSyncPaths.append(file.path)
+            syncServerData[file.path] = data
+            syncServerFiles.removeAll { $0.path == file.path }
+            syncServerFiles.append(file)
+        }
     }
     func deleteRemoteSyncFile(root: String, relativePath: String) async throws {
-        deletedSyncPaths.append(relativePath)
-        syncServerFiles.removeAll { $0.path == relativePath }
+        syncLock.withLock {
+            deletedSyncPaths.append(relativePath)
+            syncServerFiles.removeAll { $0.path == relativePath }
+        }
     }
     func stopSession(named sessionName: String) async throws {
         stoppedSessions.append(sessionName)
         sessions.removeAll { $0.name == sessionName }
     }
 
-    func uploadPastedFile(data: Data, fileExtension: String) async throws -> String { "" }
-    func uploadDroppedFile(data: Data, originalName: String) async throws -> String { "" }
+    /// Subidas al `/tmp` del servidor: cada una informa del progreso a mitad y al final.
+    /// `uploadGate`, si está, retiene la subida hasta que se le da paso (tests de la cola).
+    private(set) var uploadedNames: [String] = []
+    var uploadError: Error?
+    var uploadGate: (@Sendable (String) async -> Void)?
+    func uploadPastedFile(data: Data, fileExtension: String, progress: UploadProgressHandler?) async throws -> String {
+        try await fakeUpload(name: "pasted.\(fileExtension)", data: data, progress: progress)
+    }
+    func uploadDroppedFile(data: Data, originalName: String, progress: UploadProgressHandler?) async throws -> String {
+        try await fakeUpload(name: originalName, data: data, progress: progress)
+    }
+    private func fakeUpload(name: String, data: Data, progress: UploadProgressHandler?) async throws -> String {
+        progress?(data.count / 2)
+        await uploadGate?(name)
+        try Task.checkCancellation()
+        if let uploadError { throw uploadError }
+        progress?(data.count)
+        uploadedNames.append(name)
+        return "/tmp/argos-test-\(name)"
+    }
     func capturePaneText(session: String) async throws -> String { "" }
 
     // MARK: - Ciclo de vida / terminal
@@ -442,6 +536,25 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
     var portRequests: [PortForwardRequest] = []
     private(set) var dismissedPortRequests: [Int] = []
     func pendingPortForwardRequests() async throws -> [PortForwardRequest] { portRequests }
+
+    /// Lectura de memoria que devuelve la sección `memory` del sondeo (`nil` = servidor sin
+    /// /proc/meminfo).
+    var memoryReading: ServerMemoryReading?
+
+    func workspacePoll(_ sections: Set<WorkspacePollSection>) async throws -> WorkspacePollOutput {
+        var output = WorkspacePollOutput()
+        if sections.contains(.claude) { output.claude = try await claudeActivity() }
+        if sections.contains(.sessions) {
+            do {
+                output.sessions = .sessions(try await listSessions())
+            } catch SSHService.SSHServiceError.tmuxNotInstalled {
+                output.sessions = .tmuxMissing
+            }
+        }
+        if sections.contains(.ports) { output.portRequests = try await pendingPortForwardRequests() }
+        if sections.contains(.memory) { output.memory = memoryReading }
+        return output
+    }
     func dismissPortForwardRequest(port: Int) async {
         dismissedPortRequests.append(port)
         portRequests.removeAll { $0.port == port }

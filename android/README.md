@@ -38,9 +38,10 @@ conexión: `ConnectionHealth`, `ConnectionAdmission`, `ConnectionPriority`, `Rem
 `tmux` (sesiones, ventanas, comandos y parsers), `projects` (`projects.json` del servidor),
 `homefile` (escritura de archivos privados del servidor con cerrojo y huella), `agent` (stream-json,
 reducer, lanzador persistente, hibernación, guardia de memoria, inventario), `status` (actividad de
-claude y hooks), `files`, `git` (panel «Cambios» y resumen de la lista: git corre en el servidor),
+claude y hooks), `usage` (límites de uso de Claude y su statusline), `files`, `git` (panel «Cambios» y resumen de la lista: git corre en el servidor),
 `github` (PR, CI y clonado con el `gh` del servidor), `ports`, `monitor`, `doctor` (Doctor del
-servidor y redacción del diagnóstico) y `keys` (Ed25519/OpenSSH con BouncyCastle, QR `ServerTransfer`).
+servidor y redacción del diagnóstico), `vault` (bóveda de secretos: cripto compatible con `openssl`,
+script `argos-secret` como recurso, hooks y `VaultClient`) y `keys` (Ed25519/OpenSSH con BouncyCastle, QR `ServerTransfer`).
 Los datos del dispositivo (DataStore + Keystore, `ServiceHub`, `ServerImporter`) viven en `app/data`.
 
 **Paridad byte a byte:** comandos, scripts y JSON se fijan contra salidas generadas por el
@@ -269,6 +270,18 @@ la clave pasa el mismo gate que `android.yml` (tests de `core`, `ssh` y `app`, y
 la clave, construye el `bundleRelease` firmado, verifica la firma, sube el AAB y el
 `mapping.txt` como artefacto `argos-android-aab` y, **solo si existe** `ARGOS_PLAY_SERVICE_ACCOUNT`,
 ejecuta `publishReleaseBundle` (borrador en la pista interna). Token con `contents: read`.
+
+Con un tag, también construye el APK firmado, comprueba que su certificado es el de los APK ya
+publicados (`ARGOS_APK_CERT_SHA256`: si no, Android no deja instalar encima y la build falla) y un
+segundo job, el único con `contents: write` y sin acceso a la clave, crea un **GitHub Release en
+borrador** `Argos Android <versión>` con `Argos-Android-<versión>.apk`. Completa las novedades y
+publícalo **sin marcarlo como «Latest»**: el Mac busca sus actualizaciones en
+`releases/latest/download/appcast.xml` (Sparkle) y un release de Android ahí las rompería.
+
+```bash
+gh release edit android-v1.3.0 --notes-file notas.md --draft=false --latest=false
+gh api repos/victalejo/Argos/releases/latest --jq .tag_name   # debe seguir siendo un v* del Mac
+```
 
 | Secreto de GitHub Actions | Contenido |
 |---|---|

@@ -3,6 +3,12 @@ package com.iaportafolio.argos.testing
 import com.iaportafolio.argos.core.HostKeyTrustStore
 import com.iaportafolio.argos.core.SSHServicing
 import com.iaportafolio.argos.core.Server
+import com.iaportafolio.argos.core.monitor.ServerMemoryReader
+import com.iaportafolio.argos.core.monitor.ServerMemoryReading
+import com.iaportafolio.argos.core.usage.ClaudeLimitsAccess
+import com.iaportafolio.argos.core.usage.ClaudeLimitsException
+import com.iaportafolio.argos.core.usage.ClaudeLimitsInstallState
+import com.iaportafolio.argos.core.usage.ClaudeLimitsReading
 import com.iaportafolio.argos.core.projects.Project
 import com.iaportafolio.argos.core.status.ClaudeActivityReading
 import com.iaportafolio.argos.core.status.ClaudeActivitySnapshot
@@ -143,7 +149,50 @@ class FakeServiceProvider(var service: FakeSSHService = FakeSSHService()) : Serv
 }
 
 /** Doble de [SSHServicing] para tmux, proyectos y el indicador de Claude; el resto no se usa todavía. */
-open class FakeSSHService : SSHServicing, ClaudeActivityReading, ClaudeHookMaintenance {
+open class FakeSSHService : SSHServicing, ClaudeActivityReading, ClaudeHookMaintenance, ServerMemoryReader, ClaudeLimitsAccess {
+    /** Límites que devuelve [claudeLimits] (`null` = sin datos). No se anotan en [calls]. */
+    var limits: ClaudeLimitsReading? = null
+    var limitsError: Exception? = null
+    var limitsReads = 0
+    var limitsState: ClaudeLimitsInstallState = ClaudeLimitsInstallState.Inactive
+
+    override suspend fun claudeLimits(): ClaudeLimitsReading? {
+        limitsReads++
+        limitsError?.let { throw it }
+        return limits
+    }
+
+    override suspend fun claudeLimitsState(): ClaudeLimitsInstallState {
+        limitsError?.let { throw it }
+        return limitsState
+    }
+
+    override suspend fun installClaudeLimits() {
+        calls += "installLimits"
+        limitsError?.let { throw it }
+        // Reparar con la copia del anterior perdida no la recupera (como el servicio real).
+        limitsState = (limitsState as? ClaudeLimitsInstallState.NeedsRepair)?.takeIf { it.previousMissing }
+            ?: ClaudeLimitsInstallState.Active
+    }
+
+    override suspend fun uninstallClaudeLimits() {
+        calls += "uninstallLimits"
+        limitsError?.let { throw it }
+        if ((limitsState as? ClaudeLimitsInstallState.NeedsRepair)?.previousMissing == true) throw ClaudeLimitsException.PreviousMissing()
+        limitsState = ClaudeLimitsInstallState.Inactive
+    }
+
+    /** Memoria que devuelve [serverMemory] (`null` = el servidor no la da). No se anota en [calls]. */
+    var memory: ServerMemoryReading? = null
+    var memoryError: Exception? = null
+    var memoryReads = 0
+
+    override suspend fun serverMemory(): ServerMemoryReading? {
+        memoryReads++
+        memoryError?.let { throw it }
+        return memory
+    }
+
     /** Estado de Claude que devuelve [claudeActivity]. */
     var claudeSnapshot: ClaudeActivitySnapshot = ClaudeActivitySnapshot.EMPTY
     var claudeActivityError: Exception? = null

@@ -1,0 +1,9 @@
+# argos-vault-meta 1
+scope=project
+project=~/proyectos/tienda
+project=/srv/a b
+approval=1
+created_by=user
+created_at=1800000000
+updated_at=1800000060
+description=BD de producción

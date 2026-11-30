@@ -39,6 +39,8 @@ struct ServerSessionsSection: View {
     @State private var sshGrantError: String?
     @State private var confirmsRestore = false
     @State private var confirmsForgetHostKey = false
+    /// Abrir un proyecto con la memoria del servidor en estado crítico: a la espera de confirmar.
+    @State private var memoryConfirmation: MemoryStartConfirmation?
 
     var body: some View {
         switch vm.state {
@@ -205,6 +207,20 @@ struct ServerSessionsSection: View {
 
     // MARK: - Proyectos
 
+    /// Límites de uso de Claude: aviso al acercarse al límite o, si no, la línea compacta.
+    @ViewBuilder
+    private var claudeLimitsRow: some View {
+        if let limits = vm.claudeLimits {
+            if limits.level > .normal {
+                ClaudeLimitsBanner(status: limits)
+                    .selectionDisabled()
+            } else {
+                ClaudeLimitsCompactRow(status: limits)
+                    .selectionDisabled()
+            }
+        }
+    }
+
     @ViewBuilder
     private var projectList: some View {
         if remoteChangePending {
@@ -212,6 +228,13 @@ struct ServerSessionsSection: View {
         }
         if let error = vm.projectsError {
             projectsErrorRow(error)
+        }
+        claudeLimitsRow
+        if let pressure = vm.memoryPressure, pressure.level > .normal {
+            // El diálogo cuelga del aviso: solo se pide confirmar en nivel crítico, con el aviso a la vista.
+            MemoryPressureBanner(pressure: pressure)
+                .selectionDisabled()
+                .memoryPressureConfirmation($memoryConfirmation)
         }
 
         if listing.isSourceEmpty {
@@ -388,6 +411,10 @@ struct ServerSessionsSection: View {
                 Button("Enviar al Mac…") { projectSync = .toMac(server, project) }
             }
             Divider()
+            Button("Encargos…") { projectForm = .tasks(server, project) }
+                .help("Cola de encargos para Claude: empiezan solos al terminar el anterior")
+            Button("Biblioteca de encargos…") { projectForm = .prompts(server, project) }
+                .help("Encargos guardados para reutilizarlos en la terminal, la cola, los agentes y Siri")
             Button("Ramas en paralelo…") { projectForm = .worktrees(server, project) }
                 .help("Abre otra rama del repositorio en su propia carpeta (git worktree) con su agente")
             Button("Editar proyecto…") { projectForm = .edit(server, project) }
@@ -401,6 +428,14 @@ struct ServerSessionsSection: View {
     }
 
     private func open(_ project: Project) {
+        if let pressure = vm.memoryPressure, pressure.needsConfirmationToStart {
+            memoryConfirmation = MemoryStartConfirmation(pressure: pressure) { startProject(project) }
+            return
+        }
+        startProject(project)
+    }
+
+    private func startProject(_ project: Project) {
         Task {
             do {
                 try await vm.openProject(project, defaultStartupCommand: projectSettings.defaultStartupCommand)

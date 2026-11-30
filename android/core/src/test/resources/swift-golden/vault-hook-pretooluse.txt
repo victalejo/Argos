@@ -1,0 +1,1 @@
+f="$HOME/.config/argos/bin/argos-secret"; [ -x "$f" ] || exit 0; "$f" hook; exit 0 # argos-vault

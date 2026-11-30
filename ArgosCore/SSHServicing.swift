@@ -75,6 +75,13 @@ protocol SSHServicing: Sendable {
 
     /// Muestra de CPU, memoria, disco y procesos del servidor (monitor de recursos).
     func resourceSample() async throws -> ServerResourceSample
+    /// Historial de recursos guardado en el servidor (ver `ServerMetricsScript`).
+    func serverMetricsHistory(range: ServerMetricsRange) async throws -> ServerMetricsHistory
+    @discardableResult func installServerMetrics() async throws -> ClaudeTaskTimer.Kind
+    func uninstallServerMetrics() async throws
+    /// Procesos de Claude para buscar huérfanos (ver `ClaudeProcessSurvey`).
+    func claudeProcessSurvey() async throws -> ClaudeProcessSurvey
+    func killClaudeOrphans(_ orphans: [ClaudeOrphan]) async throws -> [Int: ClaudeOrphanKillOutcome]
 
     /// Estado de Claude Code en los paneles de tmux (indicador por sesión/ventana).
     func claudeActivity() async throws -> ClaudeActivitySnapshot
@@ -82,6 +89,31 @@ protocol SSHServicing: Sendable {
     func installClaudeHooks() async throws
     /// Actualiza hooks de Argos de una versión anterior (si los hay). `true` si escribió.
     @discardableResult func upgradeClaudeHooksIfOutdated() async throws -> Bool
+    /// Statusline de Argos que guarda los límites de uso de Claude (ver `ClaudeLimitsInstaller`).
+    func claudeLimitsState() async throws -> ClaudeLimitsInstallState
+    func installClaudeLimits() async throws
+    func uninstallClaudeLimits() async throws
+    /// Índice de uso de tokens de Claude (ver `ClaudeUsageIndex`).
+    func startClaudeUsageIndex() async throws
+    func readClaudeUsage() async throws -> ClaudeUsageSnapshot
+    /// Cola de encargos (ver `ClaudeTaskScript` y `docs/encargos.md`).
+    func ensureTaskDispatcher() async throws
+    func enqueueTask(_ request: ClaudeTaskRequest, projectPath: String) async throws
+    func listTasks() async throws -> [ClaudeTask]
+    func cancelTask(_ task: ClaudeTask) async throws
+    func retryTask(_ task: ClaudeTask) async throws
+    /// «Subir igualmente» lo que bloqueó el revisor automático.
+    func pushTaskAnyway(_ task: ClaudeTask) async throws
+    /// Tareas programadas (ver `ClaudeSchedule`).
+    @discardableResult func saveSchedule(_ schedule: ClaudeSchedule) async throws -> ClaudeTaskTimer.Kind
+    func listSchedules(projects: [Project]) async throws -> [ClaudeSchedule]
+    func deleteSchedule(id: String) async throws
+    func runScheduleNow(id: String) async throws
+    func taskTimerStatus() async throws -> ClaudeTaskTimer.Kind
+    /// Presupuesto por proyecto (ver `ClaudeBudgetScript`).
+    func readProjectBudget(projectKey: String) async throws -> ClaudeBudgetReading
+    @discardableResult
+    func saveProjectBudget(_ budget: ClaudeProjectBudget, projectKey: String) async throws -> ClaudeTaskTimer.Kind?
 
     // MARK: - Proyectos (carpetas con sesión tmux efímera)
 
@@ -140,10 +172,21 @@ protocol SSHServicing: Sendable {
     func uploadSyncFile(root: String, file: SyncFile, from localURL: URL) async throws
     func deleteRemoteSyncFile(root: String, relativePath: String) async throws
 
-    func uploadPastedFile(data: Data, fileExtension: String) async throws -> String
-    func uploadDroppedFile(data: Data, originalName: String) async throws -> String
+    /// Sube a una ruta privada de `/tmp`; `progress` recibe los bytes ya enviados.
+    func uploadPastedFile(data: Data, fileExtension: String, progress: UploadProgressHandler?) async throws -> String
+    func uploadDroppedFile(data: Data, originalName: String, progress: UploadProgressHandler?) async throws -> String
     /// Texto del panel activo de la sesión con su historial (`tmux capture-pane`).
     func capturePaneText(session: String) async throws -> String
+
+    // MARK: Herramientas del terminal (ver `SSHTerminalTools.swift`)
+
+    /// Comando corto de la búsqueda en el historial o de «Copiar la salida del último
+    /// comando» (sh POSIX, con plazo). Devuelve stdout; lanza si sale con error.
+    func runTerminalCommand(_ script: String) async throws -> String
+    /// Marcas de prompt OSC 133 en los rc del servidor (ver `ShellIntegrationBlock`).
+    func shellIntegrationStatus() async throws -> ShellIntegrationReport
+    func installShellIntegration() async throws
+    func removeShellIntegration() async throws
 
     func attachTerminal(
         session name: String,
@@ -225,6 +268,12 @@ protocol SSHServicing: Sendable {
     func loadProjectsReport() async throws -> ProjectsLoadReport
     /// Lee-modifica-escribe projects.json sin pisar cambios ajenos (ver `ProjectsUpdater`).
     func updateProjects(_ transform: @escaping @Sendable ([Project]) throws -> [Project]) async throws -> ProjectsLoadReport
+    /// Como `updateProjects`, pero cambiando el documento entero (biblioteca de encargos).
+    func updateProjectsDocument(_ transform: @escaping @Sendable (ProjectsDocument) throws -> ProjectsDocument) async throws -> ProjectsLoadReport
+    /// Variables de git de la carpeta de un proyecto (`PromptVariables`).
+    func promptVariableValues(projectPath: String) async throws -> PromptVariables.Values
+    /// Pega `text` en la terminal de la sesión y pulsa Enter (`PromptPasteScript`).
+    func pastePromptToTerminal(session: String, window: Int?, text: String) async throws
     /// Sustituye projects.json por su copia `.argos-backup` (el dañado queda en `.argos-damaged`).
     func restoreProjectsBackup() async throws -> ProjectsLoadReport
     /// Sube a `<ruta>.argos-up` sin colocarlo (ver `SyncStaging`).
@@ -257,6 +306,15 @@ protocol SSHServicing: Sendable {
     func installCheckpointHook() async throws
     /// Quita el hook de captura y su script del servidor.
     func uninstallCheckpointHook() async throws
+
+    // MARK: Contexto al arrancar Claude (implementación por defecto en `SSHSessionContext.swift`)
+
+    /// ¿Recibe Claude el contexto de Argos al arrancar en este servidor?
+    func sessionContextStatus() async throws -> SessionContextStatus
+    /// Activa (hook y script) o apaga (y recuerda que se apagó) el contexto al arrancar.
+    func setSessionContextEnabled(_ enabled: Bool) async throws
+    /// Lo que recibiría Claude ahora al arrancar en `projectPath`.
+    func previewSessionContext(projectPath: String) async throws -> SessionContextPreview
 }
 
 extension SSHServicing {

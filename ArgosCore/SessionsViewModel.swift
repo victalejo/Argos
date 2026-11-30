@@ -43,6 +43,24 @@ final class SessionsViewModel {
     /// reportan sus errores dentro del propio formulario.
     var operationError: String?
 
+    /// Memoria del servidor según el último sondeo (`nil` = sin dato o servidor no Linux).
+    /// Ver `ServerMemoryPressure`: avisa antes de que el sistema empiece a cerrar procesos.
+    private(set) var memoryPressure: ServerMemoryPressure?
+    /// Límites de uso de Claude según el último sondeo (`nil` = sin statusline de Argos o
+    /// sin datos aún). Ver `ClaudeLimitsStatus`.
+    private(set) var claudeLimits: ClaudeLimitsStatus?
+    /// Encargos que el revisor automático dejó en pausa (bandeja «Te necesita»); lo
+    /// escribe el sondeo.
+    var reviewBlocks: [ClaudeTaskReviewBlock] = []
+    /// Agentes que esperan aprobación para usar un secreto de la bóveda (del sondeo).
+    var vaultRequests: [VaultApprovalRequest] = []
+    /// Proyectos con encargos frenados por su presupuesto (último sondeo; solo vigentes).
+    private(set) var budgetBlocks: [ClaudeBudgetBlock] = []
+    /// Última lectura suelta de memoria (iPhone/iPad), para espaciarlas.
+    @ObservationIgnored private var lastMemoryRead: ContinuousClock.Instant?
+    /// Cada cuánto, como mucho, se relee la memoria fuera del sondeador del Mac.
+    static let memoryReadInterval: Duration = .seconds(20)
+
     /// Servicio SSH del servidor activo (abstraído para poder inyectar un mock).
     let service: any SSHServicing
 
@@ -206,6 +224,8 @@ final class SessionsViewModel {
     var projects: [Project] = []
     /// Error al leer/guardar proyectos (no impide listar sesiones).
     var projectsError: String?
+    /// Biblioteca de encargos del servidor (viene con projects.json).
+    var promptLibrary: PromptLibrary = .empty
 
     // MARK: - Resumen git (ver Git/SessionsViewModel+Git.swift)
 
@@ -263,6 +283,52 @@ final class SessionsViewModel {
             state = .loaded(current.filter { $0.name != name })
         }
         await refreshSessionsQuietly()
+    }
+
+    /// Aplica la sección `limits` de un sondeo (dentro de una misma ventana se queda con el
+    /// uso más alto visto). Devuelve los avisos de las ventanas que acaban de pasar al 85 %
+    /// (o al 95 %).
+    @discardableResult
+    func absorbLimits(_ reading: ClaudeLimitsReading?, now: Date = Date()) -> [ClaudeLimitAlert] {
+        let previous = claudeLimits?.reading
+        let merged = reading?.merging(previous: previous)
+        claudeLimits = merged.flatMap { ClaudeLimitsStatus.evaluate($0, now: now) }
+        return ClaudeLimitAlert.transitions(from: previous, to: merged, now: now)
+    }
+
+    /// Aplica la sección `budget` de un sondeo. Devuelve los bloqueos nuevos (para avisar;
+    /// quien avisa recuerda los ya avisados entre arranques).
+    @discardableResult
+    func absorbBudgetBlocks(_ blocks: [ClaudeBudgetBlock], now: Date = Date()) -> [ClaudeBudgetBlock] {
+        let active = blocks.filter { $0.isActive(now: now) }
+        let known = Set(budgetBlocks.map(\.id))
+        budgetBlocks = active
+        return active.filter { !known.contains($0.id) }
+    }
+
+    /// Aplica una lectura de memoria (con histéresis sobre el nivel anterior).
+    func absorbMemory(_ reading: ServerMemoryReading) {
+        memoryPressure = ServerMemoryPressure.evaluate(reading, previous: memoryPressure?.level)
+    }
+
+    /// Relee la memoria y los límites de Claude (iPhone/iPad, que no usa el sondeador del
+    /// Mac). Un fallo no borra la última lectura.
+    /// Devuelve los bloqueos por presupuesto nuevos (para avisar).
+    @discardableResult
+    func refreshServerReadings() async -> [ClaudeBudgetBlock] {
+        guard case .loaded = state else { return [] }
+        let now = ContinuousClock.now
+        if let lastMemoryRead, now - lastMemoryRead < Self.memoryReadInterval { return [] }
+        lastMemoryRead = now
+        do {
+            let output = try await ConnectionPriority.background { try await service.workspacePoll([.memory, .limits, .budget]) }
+            if let memory = output.memory { absorbMemory(memory) }
+            if output.limitsChecked { absorbLimits(output.limits) }
+            return output.budgetBlocks.map { absorbBudgetBlocks($0) } ?? []
+        } catch {
+            noteBackgroundFailure(error, during: "leer la memoria y los límites del servidor")
+            return []
+        }
     }
 
     /// Pone `fresh` (leída en segundo plano sobre `current`) salvo que entretanto un

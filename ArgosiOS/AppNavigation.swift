@@ -32,11 +32,21 @@ final class AppNavigation {
         compactColumn = id == nil ? .sidebar : .content
     }
 
-    /// Abre un proyecto o sesión en el detalle.
+    /// Abre un proyecto o sesión en el detalle. En iPhone quien navega es la selección de
+    /// la lista de proyectos (`ProjectsView`), enlazada a `target`: en iOS 27 cambiar
+    /// `compactColumn` desde el código no basta.
     func open(_ newTarget: ProjectTarget?) {
         if newTarget?.id != target?.id { mode = .terminal }
         target = newTarget
         if newTarget != nil { compactColumn = .detail }
+    }
+
+    /// El detalle de `targetID` dejó de verse (en iPhone, volver atrás a la lista). Si
+    /// sigue siendo el abierto, el modelo vuelve a la columna de proyectos aunque iOS no
+    /// lo haya comunicado por el enlace de `preferredCompactColumn`.
+    func detailDidDisappear(targetID: String, isCompact: Bool) {
+        guard isCompact, target?.id == targetID, compactColumn == .detail else { return }
+        compactColumn = .content
     }
 
     /// Si el servidor guardado ya no existe (borrado, otro dispositivo), se vuelve al inicio.

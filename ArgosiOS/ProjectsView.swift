@@ -24,6 +24,8 @@ struct ProjectsView: View {
     @State private var promptText = ""
     @State private var pendingKill: TmuxSession?
     @State private var errorMessage: String?
+    /// Abrir un proyecto con la memoria del servidor en estado crítico: a la espera de confirmar.
+    @State private var memoryConfirmation: MemoryStartConfirmation?
     @State private var editingServer: ServerFormView.Mode?
     @State private var scanningQR = false
     @State private var projectForm: ProjectFormMode?
@@ -89,6 +91,7 @@ struct ProjectsView: View {
             // Atajos, Siri y Spotlight listan los proyectos sin red.
             .onChange(of: viewModel.projects, initial: true) { _, _ in updateShortcutIndex() }
             .onChange(of: isLoaded) { _, _ in updateShortcutIndex() }
+            .onChange(of: viewModel.promptLibrary) { _, _ in updateShortcutIndex() }
             // La vuelta de segundo plano la gestiona `ServerHub.didBecomeActive`: sondea la
             // conexión y refresca sin vaciar la lista (antes cualquier paso de inactivo a
             // activo, como abrir el Centro de control, la cambiaba por «Conectando…»).
@@ -235,10 +238,52 @@ struct ProjectsView: View {
         }
     }
 
+    /// Límites de uso de Claude: aviso al acercarse al límite o, si no, la línea compacta.
+    @ViewBuilder
+    private var claudeLimitsRow: some View {
+        if let limits = viewModel.claudeLimits {
+            Group {
+                if limits.level > .normal {
+                    ClaudeLimitsBanner(status: limits)
+                } else {
+                    ClaudeLimitsCompactRow(status: limits)
+                }
+            }
+            .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+        }
+    }
+
+    /// Selección de la lista enlazada al proyecto abierto. En iOS 27 cambiar
+    /// `preferredCompactColumn` desde el código ya no navega en iPhone: la que lleva al
+    /// terminal es la selección nativa de la lista (también cuando la cambia el código).
+    /// Un toque en la fila pasa por `open(_:)` (puede tener que arrancar la sesión antes);
+    /// volver atrás la deja en `nil`.
+    private var listSelection: Binding<ProjectTarget?> {
+        Binding(
+            get: { selection },
+            set: { (newValue: ProjectTarget?) in
+                guard let newValue else { selection = nil; return }
+                guard newValue != selection else { return }
+                if let entry = viewModel.projectListing.entries.first(where: { $0.project.sessionName == newValue.sessionName }) {
+                    open(entry)
+                } else {
+                    open(newValue)
+                }
+            }
+        )
+    }
+
     private var projectList: some View {
         let visible = visibleListing
-        return List {
+        return List(selection: listSelection) {
             ServerTipsSection(server: currentServer, viewModel: viewModel)
+            claudeLimitsRow
+            if let pressure = viewModel.memoryPressure, pressure.level > .normal {
+                // El diálogo cuelga del aviso: solo se confirma en nivel crítico, con el aviso a la vista.
+                MemoryPressureBanner(pressure: pressure)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                    .memoryPressureConfirmation($memoryConfirmation)
+            }
             if let projectsError = viewModel.projectsError {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(projectsError, systemImage: "exclamationmark.triangle")
@@ -399,43 +444,43 @@ struct ProjectsView: View {
             // También la lista: recoge lo creado o cerrado desde el Mac u otro cliente.
             await viewModel.refreshSessionsQuietly()
             await viewModel.refreshGitSummaries()
+            let budgetBlocks = await viewModel.refreshServerReadings()
+            AgentNotifier.shared.postBudget(budgetBlocks, server: currentServer, projects: viewModel.projects)
             AgentNotifier.shared.postCI(await viewModel.pollCIWatches(), server: currentServer)
             try? await Task.sleep(for: .seconds(5))
         }
     }
 
     private func projectRow(_ entry: ProjectEntry) -> some View {
-        Button {
-            open(entry)
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: entry.isRunning ? "folder.fill" : "folder")
-                    .foregroundStyle(entry.isRunning ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.project.name).font(.body.weight(.medium))
-                    Text(subtitle(for: entry))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-                Spacer()
-                if let claude = viewModel.claudeActivity.activity(forSession: entry.project.sessionName) {
-                    ClaudeActivityBadge(activity: claude, size: 15)
-                }
-                if let git = viewModel.gitSummary(for: entry.project) {
-                    GitSummaryBadge(summary: git)
-                }
-                if busyProject == entry.id {
-                    ProgressView()
-                } else if entry.isRunning {
-                    Circle().fill(.green).frame(width: 8, height: 8)
-                        .accessibilityLabel("En marcha")
-                }
+        HStack(spacing: 12) {
+            Image(systemName: entry.isRunning ? "folder.fill" : "folder")
+                .foregroundStyle(entry.isRunning ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.project.name).font(.body.weight(.medium))
+                Text(subtitle(for: entry))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer()
+            if let claude = viewModel.claudeActivity.activity(forSession: entry.project.sessionName) {
+                ClaudeActivityBadge(activity: claude, size: 15)
+            }
+            if let git = viewModel.gitSummary(for: entry.project) {
+                GitSummaryBadge(summary: git)
+            }
+            if busyProject == entry.id {
+                ProgressView()
+            } else if entry.isRunning {
+                Circle().fill(.green).frame(width: 8, height: 8)
+                    .accessibilityLabel("En marcha")
             }
         }
+        .contentShape(Rectangle())
         .foregroundStyle(.primary)
+        .tag(Self.target(for: entry.project))
         .swipeActions(edge: .trailing) {
             if let session = entry.session {
                 Button("Detener", systemImage: "stop.fill", role: .destructive) { pendingKill = session }
@@ -454,24 +499,22 @@ struct ProjectsView: View {
     }
 
     private func sessionRow(_ session: TmuxSession) -> some View {
-        Button {
-            show(session: session.name)
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "terminal").foregroundStyle(.tint).frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(session.name).font(.body.weight(.medium))
-                    Text("\(session.windowCount) ventanas")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if let claude = viewModel.claudeActivity.activity(forSession: session.name) {
-                    ClaudeActivityBadge(activity: claude, size: 15)
-                }
+        HStack(spacing: 12) {
+            Image(systemName: "terminal").foregroundStyle(.tint).frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.name).font(.body.weight(.medium))
+                Text("\(session.windowCount) ventanas")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let claude = viewModel.claudeActivity.activity(forSession: session.name) {
+                ClaudeActivityBadge(activity: claude, size: 15)
             }
         }
+        .contentShape(Rectangle())
         .foregroundStyle(.primary)
+        .tag(Self.target(forSession: session.name))
         .swipeActions(edge: .trailing) {
             Button("Cerrar", systemImage: "xmark", role: .destructive) { pendingKill = session }
             Button("Renombrar", systemImage: "pencil") {
@@ -498,6 +541,14 @@ struct ProjectsView: View {
             show(entry.project)
             return
         }
+        if let pressure = viewModel.memoryPressure, pressure.needsConfirmationToStart {
+            memoryConfirmation = MemoryStartConfirmation(pressure: pressure) { start(entry) }
+            return
+        }
+        start(entry)
+    }
+
+    private func start(_ entry: ProjectEntry) {
         busyProject = entry.id
         Task {
             defer { busyProject = nil }
@@ -514,11 +565,19 @@ struct ProjectsView: View {
     }
 
     private func show(_ project: Project) {
-        open(ProjectTarget(sessionName: project.sessionName, title: project.name, path: project.path))
+        open(Self.target(for: project))
     }
 
     private func show(session name: String) {
-        open(ProjectTarget(sessionName: name, title: name, path: nil))
+        open(Self.target(forSession: name))
+    }
+
+    private static func target(for project: Project) -> ProjectTarget {
+        ProjectTarget(sessionName: project.sessionName, title: project.name, path: project.path)
+    }
+
+    private static func target(forSession name: String) -> ProjectTarget {
+        ProjectTarget(sessionName: name, title: name, path: nil)
     }
 
     private func open(_ target: ProjectTarget) {
@@ -533,7 +592,7 @@ struct ProjectsView: View {
     private func updateShortcutIndex() {
         let projects = viewModel.projects
         guard !projects.isEmpty || (isLoaded && viewModel.projectsError == nil) else { return }
-        ProjectShortcutIndex.update(serverID: server.id, projects: projects)
+        ProjectShortcutIndex.update(serverID: server.id, projects: projects, prompts: viewModel.promptLibrary)
     }
 
     private var isLoaded: Bool {
