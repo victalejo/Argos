@@ -21,6 +21,9 @@ options:
     iOS: "18.0"
   createIntermediateGroups: true
   groupSortPosition: top
+  # Fijo: si no, cada versión de XcodeGen pone su propio LastUpgradeCheck y la CI
+  # (que instala la última con brew) ve drift en el .pbxproj.
+  xcodeVersion: "16.0"
 
 # --- Swift Package Manager dependencies ---------------------------------------
 packages:
@@ -47,8 +50,8 @@ packages:
 # App Store comparan CURRENT_PROJECT_VERSION: debe crecer en cada release.
 settings:
   base:
-    MARKETING_VERSION: "1.8.10"
-    CURRENT_PROJECT_VERSION: "63"
+    MARKETING_VERSION: "1.17.0"
+    CURRENT_PROJECT_VERSION: "75"
 
 # Lo común a las dos variantes de Mac. Cada target añade sus entitlements, su
 # Info.plist y sus dependencias (las listas no se fusionan con la plantilla).

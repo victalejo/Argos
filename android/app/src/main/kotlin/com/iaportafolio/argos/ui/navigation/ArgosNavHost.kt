@@ -22,7 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
@@ -32,8 +35,11 @@ import androidx.navigation.toRoute
 import com.iaportafolio.argos.AppContainer
 import com.iaportafolio.argos.R
 import com.iaportafolio.argos.background.AgentChatTarget
+import com.iaportafolio.argos.ui.claude.ClaudeLimitsScreen
 import com.iaportafolio.argos.ui.doctor.DoctorScreen
 import com.iaportafolio.argos.ui.doctor.doctorViewModel
+import com.iaportafolio.argos.ui.vault.VaultScreen
+import com.iaportafolio.argos.ui.vault.vaultViewModel
 import com.iaportafolio.argos.background.CheckTrigger
 import com.iaportafolio.argos.background.ClaudeTarget
 import com.iaportafolio.argos.ui.claude.ClaudeHooksDialogs
@@ -57,6 +63,7 @@ import com.iaportafolio.argos.ui.projects.WorktreesDialog
 import com.iaportafolio.argos.ui.form.ServerFormScreen
 import com.iaportafolio.argos.ui.importer.ImportServerScreen
 import com.iaportafolio.argos.ui.monitor.ResourceMonitorScreen
+import com.iaportafolio.argos.ui.monitor.ServerMemoryStartDialog
 import com.iaportafolio.argos.ui.project.ProjectLoad
 import com.iaportafolio.argos.ui.project.ProjectScreen
 import com.iaportafolio.argos.ui.project.ProjectTab
@@ -75,6 +82,7 @@ import com.iaportafolio.argos.ui.servers.ServersScreen
 import com.iaportafolio.argos.ui.servers.StartupCommandDialog
 import com.iaportafolio.argos.ui.sessions.SessionsLoad
 import com.iaportafolio.argos.ui.terminal.TerminalConnectionEffect
+import com.iaportafolio.argos.ui.terminal.SessionRestart
 import com.iaportafolio.argos.ui.terminal.TerminalScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -102,7 +110,13 @@ data class PortsRoute(val serverId: String)
 data class DoctorRoute(val serverId: String)
 
 @Serializable
+data class VaultRoute(val serverId: String)
+
+@Serializable
 data class MonitorRoute(val serverId: String)
+
+@Serializable
+data class ClaudeLimitsRoute(val serverId: String)
 
 @Serializable
 data class TerminalRoute(val serverId: String, val sessionName: String)
@@ -184,6 +198,8 @@ fun ArgosNavHost(
                 onOpenPorts = { id -> navController.navigate(PortsRoute(id)) },
                 onOpenMonitor = { id -> navController.navigate(MonitorRoute(id)) },
                 onOpenDoctor = { id -> navController.navigate(DoctorRoute(id)) },
+                onOpenVault = { id -> navController.navigate(VaultRoute(id)) },
+                onOpenClaudeLimits = { id -> navController.navigate(ClaudeLimitsRoute(id)) },
             )
         }
         composable<ServerFormRoute> { entry ->
@@ -247,11 +263,20 @@ fun ArgosNavHost(
                 onOpenTerminal = { openTerminal(route.serverId, it) },
                 onOpenPorts = { navController.navigate(PortsRoute(route.serverId)) },
                 onOpenMonitor = { navController.navigate(MonitorRoute(route.serverId)) },
+                onOpenClaudeLimits = { navController.navigate(ClaudeLimitsRoute(route.serverId)) },
             )
         }
         composable<MonitorRoute> { entry ->
             val route = entry.toRoute<MonitorRoute>()
             ResourceMonitorScreen(resourceMonitorViewModel(container, route.serverId), onBack = { navController.popBackStack() })
+        }
+        composable<ClaudeLimitsRoute> { entry ->
+            val route = entry.toRoute<ClaudeLimitsRoute>()
+            ClaudeLimitsScreen(claudeLimitsViewModel(container, route.serverId), onBack = { navController.popBackStack() })
+        }
+        composable<VaultRoute> { entry ->
+            val route = entry.toRoute<VaultRoute>()
+            VaultScreen(vaultViewModel(container, route.serverId), onBack = { navController.popBackStack() })
         }
         composable<DoctorRoute> { entry ->
             val route = entry.toRoute<DoctorRoute>()
@@ -357,6 +382,8 @@ private fun ServersDestination(
     onOpenPorts: (serverId: String) -> Unit,
     onOpenMonitor: (serverId: String) -> Unit,
     onOpenDoctor: (serverId: String) -> Unit,
+    onOpenVault: (serverId: String) -> Unit,
+    onOpenClaudeLimits: (serverId: String) -> Unit,
 ) {
     val viewModel = serversViewModel(container)
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -406,6 +433,8 @@ private fun ServersDestination(
                 diagnostics = { onDismiss -> DiagnosticsDestination(container, onDismiss) },
                 onEnableClaude = { server -> claudeHooksFor = server.id },
                 onOpenDoctor = { server -> onOpenDoctor(server.id) },
+                onOpenVault = { server -> onOpenVault(server.id) },
+                onOpenClaudeLimits = { server -> onOpenClaudeLimits(server.id) },
                 extraSettings = { closeMenu ->
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.startup_command_menu)) },
@@ -438,6 +467,7 @@ private fun ServersDestination(
                         onOpenTerminal = { onOpenTerminal(selected, it) },
                         onOpenPorts = { onOpenPorts(selected) },
                         onOpenMonitor = { onOpenMonitor(selected) },
+                        onOpenClaudeLimits = { onOpenClaudeLimits(selected) },
                     )
                 }
             }
@@ -454,6 +484,7 @@ private fun ProjectsDestination(
     onOpenTerminal: (sessionName: String) -> Unit,
     onOpenPorts: () -> Unit,
     onOpenMonitor: () -> Unit,
+    onOpenClaudeLimits: () -> Unit,
 ) {
     val viewModel = projectsViewModel(container, serverId)
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -479,6 +510,9 @@ private fun ProjectsDestination(
         if (viewModel.state.value.load == SessionsLoad.Loaded) viewModel.refresh()
         onPauseOrDispose { }
     }
+    // Aviso de memoria y límites de Claude del servidor: se releen solo mientras la lista está a la vista.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.pollServerReadingsWhileVisible() } }
     val picker = folderPickerViewModel(container, serverId)
     val hooks = claudeHooksViewModel(container, serverId)
     val hooksState by hooks.state.collectAsStateWithLifecycle()
@@ -502,6 +536,7 @@ private fun ProjectsDestination(
         onBack = onBack,
         onOpenPorts = onOpenPorts,
         onOpenMonitor = onOpenMonitor,
+        onOpenClaudeLimits = onOpenClaudeLimits,
         onSendCommand = { sendCommand.open(state.sessions.map { it.name }) },
         onEnableClaude = hooks::requestInstall,
         claudeHint = { if (hooksState.showHint) ClaudeHooksHint(onEnable = hooks::requestInstall, onDismiss = hooks::dismissHint) },
@@ -538,6 +573,10 @@ private fun ProjectDestination(
         viewModel.reload()
         onPauseOrDispose { }
     }
+    // «Arrancar» / «Iniciar de nuevo» con el servidor casi sin memoria: se confirma antes.
+    state.memoryConfirmation?.let { warning ->
+        ServerMemoryStartDialog(warning, onConfirm = viewModel::confirmStartDespiteMemory, onDismiss = viewModel::dismissMemoryConfirmation)
+    }
     // Chat abierto junto a la lista (pantallas anchas): aquí para seguir conectado en otras pestañas.
     var selectedAgentId by rememberSaveable(projectId) { mutableStateOf<String?>(null) }
     val isRunning = (state.load as? ProjectLoad.Loaded)?.isRunning == true
@@ -549,12 +588,15 @@ private fun ProjectDestination(
         onBack = onBack,
         terminal = { project ->
             RequestAgentNotificationPermission(container.agentNotifier, forTerminal = true)
+            val terminal = terminalViewModel(container, serverId, project.sessionName)
             TerminalScreen(
-                viewModel = terminalViewModel(container, serverId, project.sessionName),
+                viewModel = terminal,
                 onBack = onBack,
                 autoShowKeyboard = false,
                 windows = terminalWindowsViewModel(container, serverId, project.sessionName, project.path),
                 ownsConnection = false,
+                // Sesión desaparecida: arranca el proyecto (comando por defecto) y reconecta.
+                restart = SessionRestart(state.isStarting) { viewModel.start(onStarted = terminal::reconnect) },
             )
         },
         files = { project, twoPane ->

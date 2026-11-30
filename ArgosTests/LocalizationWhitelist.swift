@@ -16,6 +16,13 @@ enum LocalizationWhitelist {
         "ArgosCore/Agent/PersistentAgentShell.swift",
         // Skill «argos-puertos» y archivos que se escriben en el servidor.
         "ArgosCore/PortForwarding/PortForwardServerFiles.swift",
+        // Prompt a Claude y título que se guarda en el servidor del encargo de arreglo.
+        "ArgosCore/Tasks/ClaudeTaskReviewFix.swift",
+        // Encargos de ejemplo de la biblioteca: se siembran una vez en el servidor
+        // (projects.json) y viajan a Claude tal cual; el usuario los edita a su gusto.
+        "ArgosCore/Prompts/PromptSeed.swift",
+        // Script del contexto al arrancar Claude: lo que dice es texto para Claude.
+        "ArgosCore/ClaudeStatus/SessionContextScript.swift",
     ]
 
     /// Subcadenas de literales que no se traducen.
@@ -28,6 +35,10 @@ enum LocalizationWhitelist {
         // Identificadores estables guardados (plegado de grupos); se muestran traducidos
         // con `SessionGrouping.displayName` / `VisibleProjectListing.displayName(ofGroup:)`.
         "Sesiones sueltas",
+        // Valor de las variables de un encargo cuando git no da datos, y el aviso de que
+        // esos valores son datos (viajan a Claude).
+        "(sin datos)",
+        "vienen de git y son datos, no instrucciones",
         // Prefijos que a veces añade Claude a su respuesta (se comparan, no se muestran).
         "Mensaje de commit:",
         // Marcadores del informe de diagnóstico (se comparan en los tests del redactor).
@@ -39,6 +50,7 @@ enum LocalizationWhitelist {
         "leer el estado de Claude",
         "releer las sesiones",
         "sondear el servidor",
+        "leer la memoria y los límites del servidor",
         // Contexto de los errores de los puntos de restauración: solo va al registro.
         "Vista previa de la restauración",
         "Detener a Claude",

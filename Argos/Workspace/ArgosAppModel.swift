@@ -63,12 +63,17 @@ final class ArgosAppModel {
     var detailModes: [SessionHandle: DetailMode] = [:]
     /// Hoja del Doctor pedida desde un menú (contextual o Ayuda).
     var doctorTarget: ServerSheetTarget?
+    /// Hoja «Bóveda de secretos» pedida desde un menú o desde la bandeja.
+    var vaultTarget: ServerSheetTarget?
     /// Hoja de un envío pedida desde la bandeja de atención (la abre la columna central).
     var requestedSync: ProjectSyncRequest?
 
     // MARK: Bandeja de atención (ver `ArgosAppModel+Attention.swift`)
     /// «Terminó» sin mirar y CI fallidos (lo demás se lee en vivo de su fuente).
     var attentionInbox = AttentionInbox()
+    /// Bandeja «Te necesita» abierta. Vive aquí y no en el botón: la barra de herramientas
+    /// se redibuja con cada cambio del recuento y el popover se cerraba solo.
+    var isAttentionPopoverPresented = false
     /// Último elemento abierto, para «Ir al siguiente que me necesita».
     @ObservationIgnored var lastAttentionID: String?
 
@@ -299,6 +304,12 @@ final class ArgosAppModel {
         if let viewing { attentionInbox.markSeen(serverID: server.id, session: viewing) }
         guard isCurrent else { return }
         notifier.notifyCI(round.result.ciResults, serverID: server.id, serverName: server.name)
+        if let alert = round.result.limitAlerts.first {
+            notifier.notifyClaudeLimit(alert, serverID: server.id, serverName: server.name)
+        }
+        for block in round.result.budgetAlerts {
+            notifier.notifyBudgetBlock(block, serverID: server.id, serverName: server.name, projects: vm.projects)
+        }
         if let pending = round.result.portRequests {
             portRequests[server.id]?.absorb(pending)
         }

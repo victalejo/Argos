@@ -7,6 +7,223 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ## [Unreleased]
 
 ### Añadido
+- **Bóveda de secretos para Claude y otros agentes (Mac, iPhone, iPad y Android).** Guarda contraseñas
+  y tokens en la bóveda de cada servidor (menú del servidor → «Bóveda de secretos») y los agentes los
+  usan por nombre sin ver nunca su valor: Claude escribe `{{secret:NOMBRE}}` en sus comandos
+  y Argos lo inyecta al ejecutarlos, o usa `argos-secret` para pasarlo por una variable,
+  por stdin o a un `.env`, e incluso crear uno aleatorio sin verlo. Lo que devuelven esos
+  comandos llega con el valor tachado, y Claude no puede leer la bóveda ni los `.env` que
+  escribe con ella. Cada secreto vale en todo el servidor o solo en los proyectos que
+  elijas, y puede pedir tu aprobación: aparece en «Te necesita» para permitirlo una vez o
+  durante una hora (con Touch ID). Los valores se cifran en tu dispositivo con tu frase maestra, que
+  nunca sale de tus dispositivos; los agentes solo pueden usarlos mientras la bóveda está
+  desbloqueada (8 horas por defecto) y cada uso queda registrado. Necesita `openssl` en el
+  servidor. En el iPhone/iPad se abre con Face ID y las solicitudes de aprobación se responden
+  dentro de la propia bóveda. En Android se abre con la frase maestra cada vez (aún no se
+  recuerda en el dispositivo) y también ahí se responden las solicitudes.
+- **Insertar secreto en el terminal (Mac, iPhone y iPad).** Cuando sudo, ssh o una base de
+  datos te piden una contraseña, elige un secreto de la bóveda y, tras Touch ID o Face ID,
+  Argos lo teclea por ti sin mostrarlo.
+
+### Corregido
+- **Android: el teclado del terminal se abría en modo incógnito.** Ahora abre el teclado
+  normal (sigue sin autocorrección ni predicciones, que rompen lo que tecleas). Si prefieres
+  que el teclado no aprenda lo que escribes (contraseñas, tokens), activa «Teclado privado»
+  en el menú ⋮ del terminal.
+
+## [1.17.0] - 2026-11-28
+
+### Añadido
+- **Contexto de Argos al arrancar Claude (Mac e iPhone/iPad).** Cuando abres Claude Code en
+  un proyecto del servidor, recibe un resumen breve de lo que pasa ahí: cómo acabó el último
+  CI de la rama (si `gh` está instalado), los cambios sin commit y lo que va por delante o
+  por detrás del remoto, los servidores de desarrollo abiertos en el proyecto, cuántos
+  encargos hay en cola o bloqueados, cuántos Claude más trabajan en el mismo repositorio o
+  sus worktrees y lo que queda de tus límites y del presupuesto del proyecto. Se activa al
+  activar el indicador de Claude en un servidor nuevo; donde ya lo tenías, «Uso y límites de
+  Claude» te lo ofrece. Ahí también puedes quitarlo y ver lo que verá Claude en cada
+  proyecto. Solo lee, tarda como mucho unos 3 segundos y solo da recuentos y nombres de
+  rama: ni secretos ni textos del servidor.
+
+## [1.16.0] - 2026-11-27
+
+### Añadido
+- **Biblioteca de encargos: ves el texto antes de enviarlo.** Si el encargo lleva variables
+  (`{rama}`, `{ultimo_commit}`…), «Enviar ya» y «Añadir a la cola» enseñan primero el texto
+  ya relleno con lo que dice git, y no sale nada hasta que pulsas Enviar. Además, la rama y
+  los nombres de archivo solo llevan letras, números y `. _ / @ + -` (lo demás sale como
+  «?»), y el último commit es su hash y un asunto corto en una sola línea.
+- **Historial de recursos del servidor (Mac e iPhone/iPad).** En «Recursos del servidor»,
+  «Guardar historial» deja al servidor tomando una muestra por minuto (memoria, swap, CPU,
+  carga y cuánta memoria ocupan los procesos de Claude con sus MCP), aunque no tengas la app
+  abierta. Gráficas de 6 h, 24 h y 7 días, con una marca roja cada vez que el sistema se
+  quedó sin memoria (si el servidor deja leerlo sin sudo) y los procesos que más memoria
+  usan ahora. Ocupa unos cientos de KB, se limpia solo y se puede quitar cuando quieras (el
+  temporizador del servidor se queda: lo usan también los encargos y los presupuestos). Si
+  después abres una versión anterior de Argos que reinstale el despachador de encargos, el
+  historial deja de avanzar hasta que lo vuelvas a abrir con esta versión.
+- **Cerrar procesos de Claude huérfanos.** En «Recursos del servidor», «Huérfanos» lista los
+  `claude` que ya no cuelgan de ningún panel de tmux ni son agentes de Argos (quedan tras
+  cerrarse mal un terminal o tras un OOM), con su memoria, antigüedad, carpeta y orden;
+  marca los que quieras cerrar y confirma. Nunca toca los de tmux, screen, zellij, una
+  sesión SSH abierta, VS Code Remote, los agentes ni los que lanza Argos para encargos y
+  revisiones.
+
+### Corregido
+- **«Copiar la salida del último comando» con Claude Code** ya no dice «No se encontró la
+  última respuesta de Claude» con las versiones actuales: copia la respuesta entera desde
+  la conversación guardada de Claude en el servidor. Si no la encuentra, copia la parte
+  visible en pantalla y lo avisa.
+
+## [1.15.0] - 2026-11-27
+
+### Añadido
+- **Biblioteca de encargos**: guarda prompts para reutilizarlos, de cada proyecto o comunes a
+  todo el servidor (en Mac: menú del proyecto → «Biblioteca de encargos…»; en iPhone/iPad:
+  el botón de libros del proyecto). Créalos, edítalos, bórralos y ordénalos; envíalos ya a
+  la terminal, añádelos a la cola, elígelos al escribir un encargo, una tarea programada o a
+  un agente, o pídelos con Siri y Atajos («Pedir a Claude» → «Encargo guardado»). Rellenan
+  solos `{rama}`, `{ultimo_commit}`, `{archivos_cambiados}` y `{fecha}` con lo que diga git
+  en el servidor, pueden llevar el modelo y el esfuerzo que prefieras, y la biblioteca
+  empieza con unos ejemplos que puedes cambiar. Se guardan en el servidor: los ves en todos
+  tus dispositivos.
+- **Modelo y esfuerzo por encargo (Mac e iPhone/iPad).** Al añadir un encargo o una tarea
+  programada eliges el modelo (Haiku, Sonnet u Opus) y el esfuerzo: Haiku para «actualiza
+  las dependencias», Opus para «rediseña esto»; una plantilla de la biblioteca los rellena
+  sola. La lista de encargos enseña el modelo de cada uno. En la terminal, la ventana usa
+  ese modelo mientras dura el encargo y al terminar vuelve al que tenías.
+
+## [1.14.0] - 2026-11-27
+
+### Añadido
+- **Presupuesto por proyecto (Mac e iPhone/iPad).** En «Encargos», apartado «Presupuesto»:
+  «este proyecto no gasta más del 20 % de la ventana de 5 h» y/o «como mucho 5 USD al día»
+  (coste equivalente con precios de la API). La cola de encargos y las tareas programadas
+  del proyecto no empiezan un encargo nuevo mientras pase de su tope: queda en cola con el
+  motivo («Pausado por presupuesto: 18 % de 20 % de la ventana, se libera a las 15:00»),
+  empieza solo al liberarse y se avisa una vez en la bandeja «Te necesita» y con una
+  notificación. Lo que ya está en marcha no se corta y lo que lanzas a mano en el terminal
+  no se frena. El tope de la ventana necesita los límites de Claude activados. Actualiza
+  Argos en todos tus dispositivos: una versión anterior que encole encargos en el mismo
+  servidor reinstala un despachador sin presupuesto (la pantalla te avisa si pasa).
+
+### Corregido
+- **Revisor automático antes del push, más difícil de engañar.** Solo aprueba con un
+  veredicto claro en su respuesta (uno ambiguo, repetido o disfrazado ya no cuenta como
+  aprobado, y cualquier gravedad que no sea baja o media bloquea), y ya no lee la
+  configuración de Claude que traiga el propio cambio que revisa (ajustes, hooks o
+  servidores MCP del repositorio; tampoco puede suplantar el lector de su respuesta).
+- **El uso de Claude vuelve a bajar cuando Anthropic lo rebaja** (por ejemplo, tras usar un
+  reinicio) aunque no cambie la fecha de reinicio: ya no se queda en el 95 %.
+
+## [1.13.1] - 2026-11-27
+
+### Corregido
+- **iPhone: los proyectos vuelven a abrirse al tocarlos** (iOS 27). La 1.13.0 no bastaba:
+  el proyecto arrancaba en el servidor pero la pantalla se quedaba en la lista.
+
+## [1.13.0] - 2026-11-27
+
+### Añadido
+- **Revisor automático antes del push (Mac e iPhone/iPad).** Todo encargo que sube a main
+  (encargos con push y tareas programadas) pasa antes por Claude Sonnet en tu servidor, en
+  solo lectura: mira el cambio completo y lo que se pidió, y si ve un problema de seguridad o
+  secretos, algo destructivo, un fallo claro (tests borrados, cambios fuera del encargo) o
+  cualquier hallazgo grave, **no sube nada**: el commit queda en su rama y el encargo, en
+  pausa con el informe. En «Encargos» y en la bandeja «Te necesita» del Mac eliges «Subir
+  igualmente» o «Pedir a Claude que lo arregle» (en la misma rama, y el arreglo se vuelve a
+  revisar). Si el revisor no responde a tiempo o su respuesta no se entiende, tampoco sube.
+
+### Corregido
+- **iPhone: tocar un proyecto no hacía nada.** Tras volver atrás desde un proyecto, la app
+  podía creer que seguía en el terminal y ningún proyecto se abría al tocarlo.
+
+## [1.12.0] - 2026-11-27
+
+### Añadido
+- **Vista previa de lo que subes al terminal**: la imagen pegada, la foto o el archivo de
+  imagen salen en miniatura en el aviso de subida (y en la cola); púlsala para verla en
+  grande y comprobar que es la correcta.
+- **Buscar en el historial del terminal** (⌘F en el Mac; la lupa o ⌘F con teclado en el
+  iPhone/iPad): busca en todo el historial de la ventana, resalta las coincidencias en el
+  propio terminal y salta entre ellas con ↑/↓ (⌘G / ⇧⌘G), con el contador «3 de 12». Opciones
+  para distinguir mayúsculas, usar una expresión regular, buscar en todas las ventanas de la
+  sesión (con la lista de resultados: al elegir uno, cambia a esa ventana y salta) y copiar
+  las líneas que coinciden. Esc cierra la búsqueda.
+- **Copiar la salida del último comando** (⌥⌘C en el Mac; en «Opciones» en el iPhone/iPad):
+  en un shell copia lo que escribió el último comando; con Claude Code, su última respuesta
+  sin la caja del prompt ni la barra de estado. Opcionalmente, las **marcas de prompt
+  (OSC 133)** añaden a .zshrc/.bashrc del servidor un bloque (con copia del archivo, y se
+  quita igual de limpio) para que el corte sea exacto con tmux 3.4 o posterior.
+
+## [1.11.1] - 2026-11-26
+
+### Corregido
+- **Mac: la bandeja «Te necesita» se cerraba sola** al cambiar el número de pendientes o la
+  actividad de Claude mientras estaba abierta.
+
+## [1.11.0] - 2026-11-26
+
+### Añadido
+- **Tareas programadas (Mac e iPhone/iPad).** En «Encargos», «Nueva tarea programada»:
+  «cada noche a las 3:00, corre los tests y arregla lo que falle» o «los lunes, actualiza las
+  dependencias». Cada ejecución trabaja en un agente aparte, en su propia rama, hace commit
+  y, si lo pides, push a main solo si pasa una comprobación (p. ej. `npm test`). No arranca
+  con Claude trabajando en el proyecto, cerca del límite de uso o con el servidor justo de
+  memoria; se corta al pasar de su tiempo máximo y, si el servidor estaba apagado a su hora,
+  se ejecuta al volver (hasta 12 horas tarde). Argos pone un temporizador en el servidor
+  (launchd en macOS, systemd en Linux o cron).
+- **Encargos en un agente aparte (Mac e iPhone/iPad).** En «Encargos», «En un agente aparte,
+  en su propia rama» hace que el encargo trabaje en una carpeta y una rama nuevas
+  (`argos/encargo-…`) sin tocar lo que tengas abierto en el proyecto, con el modo de
+  permisos de tus Ajustes; si pides commit, se hace en esa rama.
+
+## [1.10.0] - 2026-11-26
+
+### Añadido
+- **Cola de encargos para Claude (Mac e iPhone/iPad).** «Encargos…» en el menú del proyecto
+  (en el iPhone, el botón de la portapapeles en el proyecto): escribe lo siguiente que debe
+  hacer Claude y empezará solo en cuanto termine lo que está haciendo, uno tras otro, aunque
+  la app esté cerrada. Cada encargo puede empezar con la conversación limpia y hacer commit
+  al terminar. Si Claude se detiene por el límite de uso, la cola se pausa y sigue sola al
+  reiniciarse la ventana. Necesita el indicador de Claude activado.
+- **Uso de Claude por proyecto y día (Mac e iPhone/iPad).** En «Uso y límites de Claude» (menú
+  del servidor): tokens, respuestas y coste equivalente en precios de la API de hoy, de los
+  últimos 7 o de los últimos 30 días, con una gráfica por día y el desglose por proyecto y por
+  modelo. Se calcula en el servidor a partir del historial de Claude Code; la primera vez tarda
+  unos minutos y después solo lee lo nuevo.
+- **Límites de Claude (Mac, iPhone/iPad y Android).** Cuánto llevas de la ventana de 5 horas y de
+  la semanal de tu suscripción de Claude, con la hora a la que se reinician, en la lista de
+  cada servidor; al llegar al 85 % la línea se convierte en aviso (y en el Mac, en una
+  notificación). Es opcional: se activa por servidor desde «Uso y límites de Claude» en su menú.
+  Como Claude Code solo da esos datos a su barra de estado, Argos pone la suya, que los
+  guarda y después ejecuta la que ya tuvieras (se sigue viendo igual); al quitarla vuelve
+  la tuya.
+
+## [1.9.1] - 2026-11-26
+
+### Corregido
+- **Mac e iPhone/iPad: la app podía cerrarse sola** al cortar un canal SSH (cancelar un
+  comando, cerrar el terminal o terminar una subida) mientras aún llegaban datos de él. Era
+  un fallo de la librería SSH; se actualiza a la versión que lo corrige.
+- **Claude aparecía como «terminó» con subagentes aún trabajando (Mac, iPhone/iPad y
+  Android).** Cuando Claude deja agentes en segundo plano («Waiting for 1 background agent
+  to finish»), el indicador ahora sigue en «trabajando» y el aviso de «terminó» llega cuando
+  acaban de verdad.
+
+## [1.9.0] - 2026-11-26
+
+### Añadido
+- **Cola de subidas con progreso en el terminal (Mac e iPhone/iPad).** Al pegar una
+  captura o soltar/adjuntar archivos, un panel muestra el porcentaje y lo que va subido de
+  cada archivo. Ya puedes pegar o soltar más cosas mientras otra se sube: esperan su turno
+  y sus rutas se escriben en el prompt en el mismo orden. Cada archivo se puede cancelar y,
+  si falla, reintentar. El límite por archivo es de 100 MB también en el Mac.
+- **Aviso de memoria del servidor (Mac, iPhone/iPad y Android).** Cada sesión con Claude
+  ocupa memoria en el servidor; si se llena, el sistema empieza a cerrar procesos y puede
+  llevarse todas las sesiones de tmux. Argos vigila la memoria (RAM y swap) y avisa en la
+  lista del servidor cuando queda menos del 20 % libre, con cuántos procesos de Claude hay
+  en marcha. Por debajo del 10 %, abrir otra sesión pide confirmación.
 - **Argos en inglés.** En Mac, iPhone y iPad la app sigue el idioma del sistema: español e
   inglés, y quien tenga otro idioma la verá en inglés. Los mensajes de error, los plurales
   y los tamaños también se adaptan. Lo que Argos ejecuta en el servidor y lo que guarda en
@@ -112,6 +329,10 @@ El detalle por commit vive en el historial git (Conventional Commits):
   proyecto → Agentes → su chat.
 
 ### Mejorado
+- **Contraseña rechazada: qué hacer.** Si el servidor rechaza la contraseña o la clave, el
+  aviso recuerda que las contraseñas no se sincronizan entre dispositivos (si la cambiaste o
+  funciona en otro, hay que escribirla de nuevo en este) y, en iPhone y iPad, trae un botón
+  «Editar servidor» para corregirla sin buscar el menú.
 - **No insistir contra un servidor caído ni con credenciales rechazadas.** Una contraseña o
   clave rechazada, o una host key que cambió, detienen los reintentos hasta que hagas algo
   (Conectar, Reintentar, ⌘R, «Olvidar host key»); si es la red la que falla, las
@@ -175,6 +396,13 @@ El detalle por commit vive en el historial git (Conventional Commits):
   de su registro de errores. Los resultados de herramienta se recortan a 16 000 caracteres.
 
 ### Corregido
+- **Sesión que muere en el servidor (Mac, iPhone/iPad y Android).** Si la sesión de un
+  proyecto se cerraba en el servidor, el terminal se quedaba «Reconectando…» en bucle e
+  «Iniciar» no hacía nada mientras la lista no se actualizaba. Ahora el terminal reconoce
+  que la sesión ya no existe, deja de reintentar, marca el proyecto como detenido y ofrece
+  iniciarlo de nuevo; e «Iniciar» siempre comprueba en el servidor si hace falta crearla.
+  Además, el terminal ya no puede engancharse por error a otra sesión cuyo nombre empiece
+  igual.
 - **«Enviar al servidor» deja el proyecto intacto si falla.** Todo se sube a una carpeta
   temporal y se coloca por lotes sin borrar antes el destino; ante un fallo se limpian los
   temporales, que además no aparecen en los listados.

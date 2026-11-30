@@ -3,6 +3,7 @@ package com.iaportafolio.argos.ui.projects
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iaportafolio.argos.background.ClaudeActivitySource
+import com.iaportafolio.argos.core.ConnectionPriority
 import com.iaportafolio.argos.core.HostKeyTrustStore
 import com.iaportafolio.argos.core.status.ClaudeActivitySnapshot
 import com.iaportafolio.argos.core.SSHServicing
@@ -12,6 +13,12 @@ import com.iaportafolio.argos.core.git.GitOperations
 import com.iaportafolio.argos.core.github.GitHubOperations
 import com.iaportafolio.argos.core.github.GitHubRepositoriesResult
 import com.iaportafolio.argos.core.github.GitHubRepository
+import com.iaportafolio.argos.core.monitor.ServerMemoryPressure
+import com.iaportafolio.argos.core.monitor.ServerMemoryReader
+import com.iaportafolio.argos.core.usage.ClaudeLimitAlert
+import com.iaportafolio.argos.core.usage.ClaudeLimitsAccess
+import com.iaportafolio.argos.core.usage.ClaudeLimitsReading
+import com.iaportafolio.argos.core.usage.ClaudeLimitsStatus
 import com.iaportafolio.argos.core.projects.Project
 import com.iaportafolio.argos.core.projects.ProjectConfirmation
 import com.iaportafolio.argos.core.projects.ProjectEntry
@@ -33,14 +40,18 @@ import com.iaportafolio.argos.ui.sessions.SessionDialogActions
 import com.iaportafolio.argos.ui.sessions.SessionsLoad
 import com.iaportafolio.argos.ui.sessions.ensureTmuxEnvironment
 import com.iaportafolio.argos.ui.sessions.loadFailure
+import com.iaportafolio.argos.ui.terminal.VanishedSession
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -63,6 +74,10 @@ class ProjectsViewModel(
     private val preferences: ProjectPreferencesStore,
     private val io: CoroutineDispatcher,
     private val claude: ClaudeActivitySource = ClaudeActivitySource.None,
+    /** Sesiones que un terminal vio desaparecer ([sessionDidDisappear]). */
+    vanished: Flow<VanishedSession> = emptyFlow(),
+    private val memoryIntervalMillis: Long = MEMORY_REFRESH_MILLIS,
+    private val clock: () -> Instant = Instant::now,
 ) : ViewModel(), ProjectsActions, SessionDialogActions {
 
     private val mutableState = MutableStateFlow(
@@ -95,6 +110,9 @@ class ProjectsViewModel(
         viewModelScope.launch {
             claude.activity.map { it[serverId] ?: ClaudeActivitySnapshot.EMPTY }.distinctUntilChanged()
                 .collect { snapshot -> mutableState.update { it.copy(claudeActivity = snapshot) } }
+        }
+        viewModelScope.launch {
+            vanished.filter { it.serverId == serverId }.collect { sessionDidDisappear(it.sessionName) }
         }
         load()
     }
@@ -164,6 +182,40 @@ class ProjectsViewModel(
         }
     }
 
+    /**
+     * El terminal comprobó que la sesión [name] ya no existe en el servidor: se quita de la lista
+     * en el acto (el proyecto pasa a detenido y «Abrir» vuelve a crearla) sin esperar a la
+     * relectura, que puede ir con retraso o fallar, y luego se relee la lista en silencio.
+     */
+    fun sessionDidDisappear(name: String) {
+        mutableState.update { state ->
+            if (state.load == SessionsLoad.Loaded && state.sessions.any { it.name == name }) {
+                state.copy(sessions = state.sessions.filterNot { it.name == name })
+            } else {
+                state
+            }
+        }
+        viewModelScope.launch { relistQuietly() }
+    }
+
+    /**
+     * Relee las sesiones sin avisar de fallos (se conserva lo último). Solo con la lista cargada;
+     * si entretanto un refresco explícito la cambió, manda ese.
+     */
+    private suspend fun relistQuietly() {
+        val before = state.value
+        if (before.load != SessionsLoad.Loaded || before.isRefreshing) return
+        val server = repository.server(serverId) ?: return
+        logFailures(ArgosLog.TAG_SSH, "No se pudo releer en silencio las sesiones de ${server.endpoint}") {
+            withContext(io) { services.service(server).listSessions() }
+        }.onSuccess { fresh ->
+            mutableState.update { now ->
+                val unchanged = now.load == SessionsLoad.Loaded && !now.isRefreshing && now.sessions == before.sessions
+                if (unchanged) now.copy(sessions = fresh) else now
+            }
+        }
+    }
+
     /** Relee `projects.json`. Un fallo no tumba la lista de sesiones: se muestra aparte. */
     private suspend fun reloadProjects(server: Server) {
         logFailures(ArgosLog.TAG_STORE, "No se pudo leer projects.json de ${server.endpoint}") {
@@ -204,6 +256,62 @@ class ProjectsViewModel(
         mutableState.update { it.copy(projects = next, projectsError = null) }
     }
 
+    // MARK: - Memoria y límites de Claude del servidor
+
+    /**
+     * Lo lanza la pantalla mientras está a la vista (y lo cancela al salir): relee la memoria y los
+     * límites de Claude del servidor cada [memoryIntervalMillis] solo con la lista cargada (la
+     * conexión ya está abierta). Como `refreshServerReadings` de iOS.
+     */
+    suspend fun pollServerReadingsWhileVisible() {
+        while (true) {
+            if (state.value.load == SessionsLoad.Loaded) {
+                refreshMemory()
+                refreshClaudeLimits()
+            }
+            delay(memoryIntervalMillis)
+        }
+    }
+
+    /**
+     * Una lectura de los límites de uso de Claude como sondeo de fondo. Un fallo («no se leyó»)
+     * conserva la última; «no hay» (sin statusline de Argos o aún sin datos) la retira.
+     */
+    suspend fun refreshClaudeLimits() {
+        val server = repository.server(serverId) ?: return
+        logFailures(ArgosLog.TAG_SSH, "No se pudieron leer los límites de Claude de ${server.endpoint}") {
+            val access = services.service(server) as? ClaudeLimitsAccess ?: return
+            ConnectionPriority.background { withContext(io) { access.claudeLimits() } }
+        }.onSuccess { reading -> absorbLimits(reading) }
+    }
+
+    /**
+     * Aplica una lectura de límites: dentro de una misma ventana se queda con el uso más alto visto.
+     * Devuelve los avisos de las ventanas que acaban de pasar al 85 % (o al 95 %); hoy Android no
+     * los notifica (como iOS), pero quedan calculados.
+     */
+    fun absorbLimits(reading: ClaudeLimitsReading?): List<ClaudeLimitAlert> {
+        val now = clock()
+        val previous = state.value.claudeLimits?.reading
+        val merged = reading?.merging(previous)
+        mutableState.update { it.copy(claudeLimits = merged?.let { m -> ClaudeLimitsStatus.evaluate(m, now) }) }
+        return ClaudeLimitAlert.transitions(previous, merged, now)
+    }
+
+    /**
+     * Una lectura de memoria como sondeo de fondo. Es informativa: un fallo conserva la última
+     * lectura y no se avisa; un servidor que no la da (no Linux) retira el aviso.
+     */
+    suspend fun refreshMemory() {
+        val server = repository.server(serverId) ?: return
+        logFailures(ArgosLog.TAG_SSH, "No se pudo leer la memoria de ${server.endpoint}") {
+            val reader = services.service(server) as? ServerMemoryReader ?: return
+            ConnectionPriority.background { withContext(io) { reader.serverMemory() } }
+        }.onSuccess { reading ->
+            mutableState.update { it.copy(memory = reading, memoryLevel = ServerMemoryPressure.evaluate(reading, it.memoryLevel)) }
+        }
+    }
+
     // MARK: - Filtro y grupos
 
     override fun setFilter(filter: ProjectStatusFilter) = preferences.setStatusFilter(filter)
@@ -214,11 +322,32 @@ class ProjectsViewModel(
 
     // MARK: - Abrir / detener / quitar
 
-    /** Abre el proyecto: si no corre, crea su sesión en la carpeta con su comando de arranque. */
+    /**
+     * Abre el proyecto: si no corre, crea su sesión en la carpeta con su comando de arranque.
+     * Siempre se pide al servidor (`has-session` decide): la lista local puede creer viva una
+     * sesión que ya murió, y entonces «Abrir» no hacía nada.
+     */
     override fun openProject(entry: ProjectEntry) {
         if (state.value.busyProjectId != null) return
-        val request = ProjectLifecycle.startRequest(entry.project, state.value.sessions, state.value.preferences.defaultStartupCommand)
-            ?: return emit(ProjectsEvent.OpenProject(entry.project.id))
+        // Arrancar otra sesión con el servidor casi sin memoria puede tumbarlo: se confirma antes.
+        val warning = state.value.memoryWarning
+        if (!entry.isRunning && warning != null && warning.needsConfirmationToStart) {
+            mutableState.update { it.copy(dialog = ProjectsDialog.MemoryWarning(entry, warning)) }
+            return
+        }
+        startProject(entry)
+    }
+
+    /** «Iniciar igualmente» del aviso de memoria. */
+    override fun confirmStartDespiteMemory() {
+        val dialog = state.value.dialog as? ProjectsDialog.MemoryWarning ?: return
+        mutableState.update { it.copy(dialog = null) }
+        startProject(dialog.entry)
+    }
+
+    private fun startProject(entry: ProjectEntry) {
+        if (state.value.busyProjectId != null) return
+        val request = ProjectLifecycle.startRequest(entry.project, state.value.preferences.defaultStartupCommand)
         val server = currentServer() ?: return
         mutableState.update { it.copy(busyProjectId = entry.project.id) }
         viewModelScope.launch {
@@ -441,7 +570,7 @@ class ProjectsViewModel(
             is ProjectsDialog.Confirm -> dialog.isSubmitting
             is ProjectsDialog.Form -> dialog.form.isSubmitting
             is ProjectsDialog.Import -> dialog.state.isImporting
-            null -> false
+            is ProjectsDialog.MemoryWarning, null -> false
         }
         if (busy) state else state.copy(dialog = null)
     }
@@ -541,6 +670,11 @@ class ProjectsViewModel(
     private fun emit(event: ProjectsEvent) {
         eventChannel.trySend(event)
     }
+
+    companion object {
+        /** La memoria cambia despacio comparada con el estado de Claude: basta cada 15 s. */
+        const val MEMORY_REFRESH_MILLIS = 15_000L
+    }
 }
 
 /** Acciones de la pantalla de proyectos. */
@@ -553,6 +687,7 @@ interface ProjectsActions {
     fun toggleGroup(group: String)
     fun setQuery(query: String)
     fun openProject(entry: ProjectEntry)
+    fun confirmStartDespiteMemory()
     fun openSession(session: TmuxSession)
     fun openWorktrees(project: Project)
     fun requestStop(project: Project)

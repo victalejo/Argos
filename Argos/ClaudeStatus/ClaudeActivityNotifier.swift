@@ -114,6 +114,49 @@ final class ClaudeActivityNotifier: NSObject {
         }
     }
 
+    /// «Te acercas al límite de Claude» (una vez por ventana, reinicio y nivel, también
+    /// entre arranques de la app y reconexiones: lo recuerda `ClaudeLimitAlertLedger`).
+    func notifyClaudeLimit(_ alert: ClaudeLimitAlert, serverID: Server.ID, serverName: String) {
+        guard ClaudeLimitAlertLedger.claim("\(serverID.uuidString)-\(alert.key)") else { return }
+        requestAuthorizationIfNeeded()
+        let content = UNMutableNotificationContent()
+        content.title = alert.title
+        content.subtitle = serverName
+        content.body = alert.message()
+        content.sound = .default
+        content.threadIdentifier = "claude-limits-\(serverName)"
+        content.userInfo = NotificationRoute(serverID: serverID).userInfo
+        let request = UNNotificationRequest(
+            identifier: "claude-limits-\(serverName)-\(alert.key)", content: content, trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error {
+                Log.terminal.error("Notificación de límites de Claude: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    /// «La cola de encargos se frenó por el presupuesto» (una vez por bloqueo, también
+    /// entre arranques: lo recuerda `ClaudeLimitAlertLedger`).
+    func notifyBudgetBlock(_ block: ClaudeBudgetBlock, serverID: Server.ID, serverName: String, projects: [Project]) {
+        guard ClaudeLimitAlertLedger.claim("\(serverID.uuidString)-budget-\(block.id)") else { return }
+        requestAuthorizationIfNeeded()
+        let project = projects.first { ClaudeUsageProjects.key(forPath: $0.path) == block.projectKey }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Encargos en pausa por presupuesto")
+        content.subtitle = "\(project?.name ?? ClaudeUsageProjects.fallbackName(block.projectKey)) · \(serverName)"
+        content.body = block.message()
+        content.sound = .default
+        content.threadIdentifier = "claude-budget-\(serverName)"
+        content.userInfo = NotificationRoute(serverID: serverID, session: project?.sessionName).userInfo
+        let request = UNNotificationRequest(identifier: "claude-budget-\(serverID.uuidString)-\(block.id)", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error {
+                Log.terminal.error("Notificación de presupuesto: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
     /// Pide permiso de notificaciones (una vez). Se llama al detectar actividad de
     /// Claude por primera vez, ANTES de necesitar notificar (la petición es asíncrona).
     func requestAuthorizationIfNeeded() {

@@ -1,0 +1,15 @@
+# argos-vault-meta 1
+scope=project
+project=~/proyectos/tienda
+project=/srv/a b
+approval=1
+created_by=user
+created_at=1800000000
+updated_at=1800000060
+description=BD de producción
+--
+argos-vault-value 1
+keyid=2f4ca6ae6c391879
+mac=c8f4f9b465ac3bf26307a9970e62ced83460a7ee5293a495e7ba80b02c43ac3a
+U2FsdGVkX18BAgMEBQYHCDr2u4G0lzULY77qnqElyCE=
+end

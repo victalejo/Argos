@@ -41,21 +41,46 @@ enum AttentionList {
         let message: String
     }
 
+    /// Un encargo que el revisor automático dejó en pausa.
+    struct ReviewInput: Sendable {
+        let serverID: Server.ID
+        let block: ClaudeTaskReviewBlock
+    }
+
+    /// Un proyecto con la cola frenada por su presupuesto.
+    struct BudgetInput: Sendable {
+        let serverID: Server.ID
+        let block: ClaudeBudgetBlock
+    }
+
+    /// Un agente que espera aprobación para usar un secreto.
+    struct VaultInput: Sendable {
+        let serverID: Server.ID
+        let request: VaultApprovalRequest
+    }
+
     static func build(
         inbox: AttentionInbox,
         servers: [ServerInput],
         agents: [AgentPermissionInput] = [],
         ports: [PortInput] = [],
         syncs: [SyncInput] = [],
-        persistentAgents: [PersistentAgentAttentionTracker.Notice] = []
+        persistentAgents: [PersistentAgentAttentionTracker.Notice] = [],
+        reviews: [ReviewInput] = [],
+        budgets: [BudgetInput] = [],
+        vault: [VaultInput] = [],
+        now: Date = Date()
     ) -> [AttentionItem] {
         let projects = Dictionary(servers.map { ($0.serverID, $0.projects) }, uniquingKeysWith: { first, _ in first })
         var items = servers.flatMap(waitingItems)
         items += agents.map(agentItem)
+        items += vault.map { vaultItem($0, projects: projects[$0.serverID] ?? []) }
         items += persistentAgents.map { persistentItem($0, projects: projects[$0.serverID] ?? []) }
         items += inbox.failedCI.values.map { ciItem($0, projects: projects[$0.serverID] ?? []) }
+        items += reviews.map { reviewItem($0, projects: projects[$0.serverID] ?? []) }
         items += ports.map(portItem)
         items += syncs.map(syncItem)
+        items += budgets.map { budgetItem($0, projects: projects[$0.serverID] ?? [], now: now) }
         items += inbox.unseenDone.values.map { doneItem($0, projects: projects[$0.serverID] ?? []) }
         let order = Dictionary(servers.enumerated().map { ($1.serverID, $0) }, uniquingKeysWith: { first, _ in first })
         return items.sorted { lhs, rhs in
@@ -134,6 +159,48 @@ enum AttentionList {
         return AttentionItem(
             id: ci.id, kind: .ciFailed, serverID: ci.serverID,
             title: ci.name, detail: ci.summary, destination: destination
+        )
+    }
+
+    private static func reviewItem(_ review: ReviewInput, projects: [Project]) -> AttentionItem {
+        let project = projects.first { ClaudeUsageProjects.key(forPath: $0.path) == review.block.projectKey }
+        let title = review.block.title.isEmpty ? String(localized: "Encargo") : review.block.title
+        return AttentionItem(
+            id: "review|\(review.serverID)|\(review.block.id)",
+            kind: .reviewBlocked,
+            serverID: review.serverID,
+            title: project?.name ?? review.block.projectKey,
+            detail: String(localized: "\(title) · no se subió: decide si subirlo igualmente o pedir el arreglo"),
+            destination: .taskReview(serverID: review.serverID, block: review.block, session: project?.sessionName)
+        )
+    }
+
+    private static func budgetItem(_ input: BudgetInput, projects: [Project], now: Date) -> AttentionItem {
+        let project = projects.first { ClaudeUsageProjects.key(forPath: $0.path) == input.block.projectKey }
+        let destination: AttentionDestination = project.map {
+            .terminal(SessionHandle(serverID: input.serverID, sessionID: $0.sessionName), window: nil)
+        } ?? .server(input.serverID)
+        return AttentionItem(
+            id: "budget|\(input.serverID)|\(input.block.id)",
+            kind: .budgetPaused,
+            serverID: input.serverID,
+            title: project?.name ?? ClaudeUsageProjects.fallbackName(input.block.projectKey),
+            detail: input.block.message(now: now),
+            destination: destination
+        )
+    }
+
+    private static func vaultItem(_ input: VaultInput, projects: [Project]) -> AttentionItem {
+        let request = input.request
+        let project = projects.filter { request.isInside(projectPath: $0.path) }.max { $0.path.count < $1.path.count }
+        let folder = (request.directory as NSString).lastPathComponent
+        return AttentionItem(
+            id: "vault|\(input.serverID)|\(request.id)",
+            kind: .secretApproval,
+            serverID: input.serverID,
+            title: project?.name ?? (folder.isEmpty ? request.directory : folder),
+            detail: String(localized: "Quiere usar el secreto «\(request.name)» (\(request.action))"),
+            destination: .vaultApproval(serverID: input.serverID, request: request)
         )
     }
 

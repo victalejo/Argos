@@ -1,33 +1,43 @@
 package com.iaportafolio.argos.ssh
 
-import com.iaportafolio.argos.core.RemoteTimeout
 import com.iaportafolio.argos.core.ConnectionHealthProbing
 import com.iaportafolio.argos.core.ConnectionProbeResult
+import com.iaportafolio.argos.core.RemoteTimeout
 import com.iaportafolio.argos.core.SSHServiceError
 import com.iaportafolio.argos.core.SSHServicing
+import com.iaportafolio.argos.core.TerminalAttach
 import com.iaportafolio.argos.core.TerminalControlEvent
 import com.iaportafolio.argos.core.TerminalStreaming
 import com.iaportafolio.argos.core.agent.AgentExecCommands
 import com.iaportafolio.argos.core.agent.AgentExecException
 import com.iaportafolio.argos.core.agent.AgentExecStreaming
+import com.iaportafolio.argos.core.agent.AgentStdinExchange
 import com.iaportafolio.argos.core.agent.ClaudeAuthStatus
-import com.iaportafolio.argos.core.agent.PersistentAgentException
 import com.iaportafolio.argos.core.agent.PersistentAgentError
+import com.iaportafolio.argos.core.agent.PersistentAgentException
 import com.iaportafolio.argos.core.agent.RemoteDirectoryListing
 import com.iaportafolio.argos.core.files.RemoteFileBrowsing
 import com.iaportafolio.argos.core.files.RemoteFileContent
 import com.iaportafolio.argos.core.files.RemoteFileEntry
 import com.iaportafolio.argos.core.git.GitOperations
 import com.iaportafolio.argos.core.github.GitHubOperations
-import com.iaportafolio.argos.core.keys.AuthorizedKeysCommands
 import com.iaportafolio.argos.core.homefile.HomeFileExpectation
-import com.iaportafolio.argos.core.projects.Project
-import com.iaportafolio.argos.core.projects.ProjectCommands
-import com.iaportafolio.argos.core.projects.ProjectListing
+import com.iaportafolio.argos.core.homefile.HomeFileWriteOutcome
+import com.iaportafolio.argos.core.keys.AuthorizedKeysCommands
+import com.iaportafolio.argos.core.monitor.ServerMemoryPressure
+import com.iaportafolio.argos.core.monitor.ServerMemoryReader
+import com.iaportafolio.argos.core.monitor.ServerMemoryReading
 import com.iaportafolio.argos.core.monitor.ServerResourceCommands
 import com.iaportafolio.argos.core.monitor.ServerResourceParser
 import com.iaportafolio.argos.core.monitor.ServerResourceReading
 import com.iaportafolio.argos.core.monitor.ServerResourceSample
+import com.iaportafolio.argos.core.ports.ActivePortForward
+import com.iaportafolio.argos.core.ports.ListeningPort
+import com.iaportafolio.argos.core.ports.PortForwardOperations
+import com.iaportafolio.argos.core.ports.PortForwardRequest
+import com.iaportafolio.argos.core.projects.Project
+import com.iaportafolio.argos.core.projects.ProjectCommands
+import com.iaportafolio.argos.core.projects.ProjectListing
 import com.iaportafolio.argos.core.status.ClaudeActivityReading
 import com.iaportafolio.argos.core.status.ClaudeActivitySnapshot
 import com.iaportafolio.argos.core.status.ClaudeHookInstaller
@@ -41,14 +51,21 @@ import com.iaportafolio.argos.core.tmux.TmuxSession
 import com.iaportafolio.argos.core.tmux.TmuxWindow
 import com.iaportafolio.argos.core.tmux.WindowColor
 import com.iaportafolio.argos.core.tmux.WindowNameValidator
-import com.iaportafolio.argos.core.ports.ActivePortForward
-import com.iaportafolio.argos.core.ports.ListeningPort
-import com.iaportafolio.argos.core.ports.PortForwardOperations
-import com.iaportafolio.argos.core.ports.PortForwardRequest
-import kotlinx.coroutines.flow.Flow
+import com.iaportafolio.argos.core.usage.ClaudeLimitsAccess
+import com.iaportafolio.argos.core.usage.ClaudeLimitsException
+import com.iaportafolio.argos.core.usage.ClaudeLimitsInstallState
+import com.iaportafolio.argos.core.usage.ClaudeLimitsInstaller
+import com.iaportafolio.argos.core.usage.ClaudeLimitsReading
+import com.iaportafolio.argos.core.vault.VaultCommandOutput
+import com.iaportafolio.argos.core.vault.VaultCommands
+import com.iaportafolio.argos.core.vault.VaultHookInstaller
+import com.iaportafolio.argos.core.vault.VaultScript
+import com.iaportafolio.argos.core.vault.VaultTransport
 import java.io.OutputStream
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.JsonObject
 
 /**
  * [SSHServicing] sobre sshj (port de `SSHService.swift` + `SSHSessionManagement.swift`,
@@ -83,7 +100,10 @@ class SshjSSHService internal constructor(private val connection: SshjConnection
     ConnectionHealthProbing,
     ClaudeHookMaintenance,
     ClaudeActivityReading,
-    ServerResourceReading {
+    ServerResourceReading,
+    ServerMemoryReader,
+    ClaudeLimitsAccess,
+    VaultTransport {
 
     private val terminal = SshjTerminal(connection)
     private val files = SshjFileBrowser(connection)
@@ -128,7 +148,10 @@ class SshjSSHService internal constructor(private val connection: SshjConnection
         initialRows: Int,
         control: Flow<TerminalControlEvent>,
         output: suspend (ByteArray) -> Unit,
-    ) = terminal.run(TmuxCommands.attach(session), initialCols, initialRows, control, output)
+    ) = TerminalAttach.monitoring(session, output) { monitored ->
+        // Si tmux dice que la sesión no existe, lanza TerminalSessionMissingError (no reintentable).
+        terminal.run(TmuxCommands.attach(session), initialCols, initialRows, control, monitored)
+    }
 
     override suspend fun attachCommand(
         command: String,
@@ -265,6 +288,10 @@ class SshjSSHService internal constructor(private val connection: SshjConnection
     override suspend fun resourceSample(): ServerResourceSample =
         ServerResourceParser.parse(connection.capture(ServerResourceCommands.COMMAND).stdout)
 
+    /** Aviso de memoria (port de la sección de memoria de `WorkspacePollCommand`): con plazo remoto, como los sondeos. */
+    override suspend fun serverMemory(): ServerMemoryReading? =
+        ServerMemoryReading.parse(connection.capture(RemoteTimeout.wrap(ServerMemoryPressure.COMMAND)).stdout)
+
     override suspend fun claudeActivity(): ClaudeActivitySnapshot {
         val result = connection.capture(RemoteTimeout.wrap(ClaudeStatusCommands.CLAUDE_ACTIVITY_COMMAND))
         return ClaudeStatusCommands.parseActivity(result.exitCode, result.stdout)
@@ -289,6 +316,63 @@ class SshjSSHService internal constructor(private val connection: SshjConnection
 
     private suspend fun readClaudeSettings() =
         ClaudeHookInstaller.parseSettings(readHomeFile(ClaudeStatusCommands.CLAUDE_SETTINGS_RELATIVE_PATH))
+
+    // MARK: Límites de uso de Claude (port de ClaudeUsage/SSHClaudeLimits.swift)
+
+    override suspend fun claudeLimitsState(): ClaudeLimitsInstallState {
+        val settings = readClaudeSettings()
+        if (!ClaudeLimitsInstaller.isInstalled(settings)) return ClaudeLimitsInstallState.Inactive
+        return ClaudeLimitsInstallState.of(
+            settings,
+            previousFile = readHomeFile(ClaudeLimitsInstaller.PREVIOUS_RELATIVE_PATH),
+            script = readHomeFile(ClaudeLimitsInstaller.SCRIPT_RELATIVE_PATH),
+        )
+    }
+
+    /**
+     * Primero el script y el comando anterior (la statusline nueva debe encontrarlos); después
+     * settings.json, solo si no cambió desde que se leyó. Ya puesta, nunca inventa el anterior.
+     */
+    override suspend fun installClaudeLimits() {
+        val before = readHomeFile(ClaudeStatusCommands.CLAUDE_SETTINGS_RELATIVE_PATH)
+        val installation = ClaudeLimitsInstaller.installing(ClaudeHookInstaller.parseSettings(before))
+        writeHomeFilePrivately(ClaudeLimitsInstaller.SCRIPT.toByteArray(Charsets.UTF_8), ClaudeLimitsInstaller.SCRIPT_RELATIVE_PATH, backup = false)
+        installation.previousCommand?.let { previous ->
+            val contents = ClaudeLimitsInstaller.previousFileContents(previous)
+            writeHomeFilePrivately(contents.toByteArray(Charsets.UTF_8), ClaudeLimitsInstaller.PREVIOUS_RELATIVE_PATH, backup = false)
+        }
+        writeClaudeSettings(installation.settings, readAs = before)
+    }
+
+    /** Sin la cabecera del anterior se niega sin tocar settings.json; después borra los límites guardados. */
+    override suspend fun uninstallClaudeLimits() {
+        val before = readHomeFile(ClaudeStatusCommands.CLAUDE_SETTINGS_RELATIVE_PATH)
+        val settings = ClaudeHookInstaller.parseSettings(before)
+        if (ClaudeLimitsInstaller.isInstalled(settings)) {
+            val previous = ClaudeLimitsInstaller.previousCommand(readHomeFile(ClaudeLimitsInstaller.PREVIOUS_RELATIVE_PATH))
+                ?: throw ClaudeLimitsException.PreviousMissing()
+            writeClaudeSettings(ClaudeLimitsInstaller.removing(settings, previous), readAs = before)
+        }
+        runChecked("rm -f \"\$HOME/${ClaudeLimitsInstaller.LIMITS_RELATIVE_PATH}\"", "No se pudieron borrar los límites guardados.")
+    }
+
+    /** settings.json se relee justo antes de escribirlo: Claude Code u otro dispositivo pueden haberlo tocado. */
+    private suspend fun writeClaudeSettings(settings: JsonObject, readAs: String) {
+        if (readHomeFile(ClaudeStatusCommands.CLAUDE_SETTINGS_RELATIVE_PATH) != readAs) throw ClaudeLimitsException.SettingsChanged()
+        val content = ClaudeHookInstaller.serialize(settings).toByteArray(Charsets.UTF_8)
+        writeHomeFilePrivately(content, ClaudeStatusCommands.CLAUDE_SETTINGS_RELATIVE_PATH, backup = true)
+    }
+
+    /**
+     * Sección `limits` del sondeo, con plazo remoto. Sin archivo `cat` sale con 1 y no es un fallo;
+     * sin la línea `now` (plazo vencido, salida cortada) sí: «no se leyó» no borra la última lectura.
+     */
+    override suspend fun claudeLimits(): ClaudeLimitsReading? {
+        val result = connection.capture(RemoteTimeout.wrap(ClaudeLimitsInstaller.POLL_COMMAND))
+        val answered = result.exitCode != RemoteTimeout.EXPIRED_EXIT_CODE && result.stdout.lineSequence().any { it.startsWith("now ") }
+        if (!answered) throw SSHServiceError.CommandFailed(result.exitCode, "no se pudieron leer los límites de Claude")
+        return ClaudeLimitsReading.parse(result.stdout)
+    }
 
     // MARK: Proyectos
 
@@ -350,6 +434,41 @@ class SshjSSHService internal constructor(private val connection: SshjConnection
         if (AgentExecCommands.isAgentBusy(detail)) throw PersistentAgentException(PersistentAgentError.SEND_BUSY)
         if (AgentExecCommands.isAgentStuck(detail)) throw PersistentAgentException(PersistentAgentError.STUCK)
         throw AgentExecException(if (detail.isEmpty()) "código de salida ${result.exitCode}" else detail.takeLast(AGENT_DETAIL_LIMIT))
+    }
+
+    // MARK: Bóveda de secretos (port de Vault/SSHVault.swift)
+
+    override suspend fun runVaultCommand(command: String): VaultCommandOutput {
+        val result = connection.capture(command, CommandTimeouts.MEDIUM)
+        return VaultCommandOutput(result.stdout, result.stderr, result.exitCode)
+    }
+
+    /** stdin (claves de trabajo, valores cifrados) nunca por la línea de comandos. */
+    override suspend fun runVaultCommand(command: String, input: ByteArray): String =
+        AgentStdinExchange.firstLine(this, command, input) { it.contains("ARGOS_VAULT_") }
+
+    override suspend fun readVaultFile(relativePath: String): String = readHomeFile(relativePath)
+
+    override suspend fun writeVaultHeader(text: String, onlyIfAbsent: Boolean): Boolean {
+        val outcome = homeFiles.write(
+            text.toByteArray(Charsets.UTF_8),
+            VaultScript.HEADER_RELATIVE_PATH,
+            if (onlyIfAbsent) HomeFileExpectation.AbsentOrEmpty else HomeFileExpectation.Any,
+            if (onlyIfAbsent) null else SshjHomeFiles.BACKUP_SUFFIX,
+        )
+        return outcome == HomeFileWriteOutcome.WRITTEN
+    }
+
+    override suspend fun installVaultScript() {
+        writeHomeFilePrivately(VaultScript.source.toByteArray(Charsets.UTF_8), VaultScript.INSTALLED_RELATIVE_PATH, backup = false)
+        runChecked(VaultCommands.markInstalledExecutable(), "No se pudo instalar argos-secret en el servidor.")
+    }
+
+    override suspend fun installVaultHooks() {
+        val settings = readClaudeSettings()
+        if (VaultHookInstaller.isInstalled(settings)) return
+        val content = ClaudeHookInstaller.serialize(VaultHookInstaller.installing(settings)).toByteArray(Charsets.UTF_8)
+        writeHomeFilePrivately(content, ClaudeStatusCommands.CLAUDE_SETTINGS_RELATIVE_PATH, backup = true)
     }
 
     // MARK: Ficheros privados en $HOME (port de RemotePrivateFile.swift)

@@ -87,6 +87,50 @@ extension GoldenCatalog {
             "serialize-empty": try ClaudeHookInstaller.serialize([:]),
             "claude-activity": SSHService.claudeActivityCommand,
             "monitor-resources": SSHService.resourcesCommand,
+        ].merging(try claudeLimits()) { current, _ in current }
+    }
+
+    /// Statusline de Argos para los límites de uso de Claude (`ClaudeLimitsInstaller`).
+    static func claudeLimits() throws -> [String: String] {
+        let existing = try ClaudeHookInstaller.parseSettings(
+            #"{"model":"opus","statusLine":{"type":"command","command":"~/bin/mi barra.sh","padding":2}}"#
+        )
+        let installed = ClaudeLimitsInstaller.installing(into: existing)
+        return [
+            "limits-script": ClaudeLimitsInstaller.script,
+            "limits-command": ClaudeLimitsInstaller.command,
+            "limits-poll": ClaudeLimitsInstaller.pollCommand,
+            "limits-installed": try ClaudeHookInstaller.serialize(installed.settings),
+            "limits-installed-empty": try ClaudeHookInstaller.serialize(ClaudeLimitsInstaller.installing(into: [:]).settings),
+            "limits-removed": try ClaudeHookInstaller.serialize(
+                ClaudeLimitsInstaller.removing(from: installed.settings, previousCommand: installed.previousCommand ?? "")
+            ),
+            "limits-previous": ClaudeLimitsInstaller.previousFileContents(installed.previousCommand ?? ""),
+            "usage-index-script": ClaudeUsageIndex.script,
+            "usage-index-start": ClaudeUsageIndex.startCommand,
+            "usage-index-read": ClaudeUsageIndex.readCommand,
+            "task-dispatch-script": ClaudeTaskScript.script,
+            "task-list": ClaudeTaskScript.listCommand,
+            "budget-poll": ClaudeBudgetScript.pollCommand,
+            "budget-read": ClaudeBudgetScript.readCommand(projectKey: "-Users-v-app"),
+            "budget-config": ClaudeProjectBudget(windowPercent: 20, dailyUSD: 5).configText,
+            "schedule-list": ClaudeScheduleScripts.listCommand,
+            "timer-install": ClaudeTaskTimer.installCommand,
+            "timer-status": ClaudeTaskTimer.statusCommand,
+            "timer-uninstall": ClaudeTaskTimer.uninstallCommand,
+            "schedule-config": try ClaudeScheduleScripts.make(ClaudeScheduleScriptsTests.schedule(), claudePath: "/usr/local/bin/claude").config,
+            "schedule-launch-tpl": try ClaudeScheduleScripts.make(ClaudeScheduleScriptsTests.schedule(), claudePath: "/usr/local/bin/claude").launch,
+            "schedule-meta-tpl": try ClaudeScheduleScripts.make(ClaudeScheduleScriptsTests.schedule(), claudePath: "/usr/local/bin/claude").meta,
+            "schedule-task-tpl": try ClaudeScheduleScripts.make(ClaudeScheduleScriptsTests.schedule(), claudePath: "/usr/local/bin/claude").task,
+            "task-dispatch-enqueue": ClaudeTaskScript.dispatchCommand(["enqueue", "-Users-v-app", "abc123def456"]),
+            "task-meta": ClaudeTaskRequest(prompt: "Arregla los tests\nque fallen", session: "app", window: 2, cleanContext: true, commit: true)
+                .metaText(directory: "/Users/v/app"),
+            "metrics-sample-script": ServerMetricsScript.script,
+            "metrics-history-6h": ServerMetricsScript.historyCommand(.sixHours),
+            "metrics-history-7d": ServerMetricsScript.historyCommand(.week),
+            "metrics-uninstall": ServerMetricsScript.uninstallCommand,
+            "orphans-list": ClaudeOrphanScript.listCommand,
+            "orphans-kill": ClaudeOrphanScript.killCommand([(4242, "Wed Nov 26 10:00:00 2026")]),
         ]
     }
 

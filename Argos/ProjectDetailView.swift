@@ -18,6 +18,10 @@ struct ProjectDetailView: View {
 
     private var session: TmuxSession? { vm.session(withID: handle.sessionID) }
     private var project: Project? { vm.project(forSession: handle.sessionID) }
+    /// Biblioteca de encargos para la caja de mensaje del agente (solo en un proyecto).
+    private var promptContext: SavedPromptContext? {
+        project.map { SavedPromptContext.make(library: vm.promptLibrary, projectID: $0.id, service: vm.service, path: $0.path) }
+    }
     private var serverName: String { model.store.server(withID: handle.serverID)?.name ?? String(localized: "el servidor") }
     private var mode: DetailMode { model.detailModes[handle] ?? .terminal }
 
@@ -110,7 +114,8 @@ struct ProjectDetailView: View {
                     claudeByWindow: vm.claudeActivity.windows(forSession: session.name),
                     projectPath: project?.path,
                     serverName: model.store.server(withID: handle.serverID)?.name ?? "",
-                    onEnded: { Task { await vm.refreshSessionsQuietly() } }
+                    onEnded: { Task { await vm.refreshSessionsQuietly() } },
+                    onSessionMissing: { Task { await vm.sessionDidDisappear(named: session.name) } }
                 )
                 .id(handle)
             } else if let project {
@@ -145,6 +150,7 @@ struct ProjectDetailView: View {
                 serverName: serverName,
                 projectPath: project?.path
             )
+            .environment(\.savedPromptContext, promptContext)
             .id(handle)
         }
     }

@@ -15,12 +15,18 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     case claudeWaiting
     /// Una conversación del panel Agente tiene un permiso pendiente.
     case agentPermission
+    /// Un agente pide usar un secreto de la bóveda que necesita aprobación.
+    case secretApproval
     /// Falló el CI de un push vigilado.
     case ciFailed
+    /// El revisor automático bloqueó el push de un encargo.
+    case reviewBlocked
     /// Claude pide abrir un puerto en este dispositivo.
     case portRequest
     /// Un envío («Enviar al Mac / al servidor») falló.
     case syncFailed
+    /// La cola de encargos de un proyecto se frenó por su presupuesto.
+    case budgetPaused
     /// Un envío terminó.
     case syncFinished
     /// Claude terminó y aún no se ha mirado.
@@ -31,8 +37,8 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
     /// Pide una respuesta del usuario (cuenta en la insignia del Dock).
     var needsResponse: Bool {
         switch self {
-        case .claudeWaiting, .agentPermission, .portRequest: return true
-        case .ciFailed, .syncFailed, .syncFinished, .claudeDone: return false
+        case .claudeWaiting, .agentPermission, .secretApproval, .portRequest, .reviewBlocked: return true
+        case .ciFailed, .syncFailed, .budgetPaused, .syncFinished, .claudeDone: return false
         }
     }
 
@@ -41,9 +47,12 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
         switch self {
         case .claudeWaiting: return "hand.raised.fill"
         case .agentPermission: return "lock.shield"
+        case .secretApproval: return "key.fill"
         case .ciFailed: return "xmark.octagon"
+        case .reviewBlocked: return "exclamationmark.shield"
         case .portRequest: return "network"
         case .syncFailed: return "exclamationmark.arrow.triangle.2.circlepath"
+        case .budgetPaused: return "gauge.with.needle"
         case .syncFinished: return "checkmark.circle"
         case .claudeDone: return "checkmark.seal"
         }
@@ -54,9 +63,12 @@ enum AttentionKind: Int, CaseIterable, Comparable, Sendable {
         switch self {
         case .claudeWaiting: return String(localized: "Claude espera tu respuesta")
         case .agentPermission: return String(localized: "Permiso pendiente del agente")
+        case .secretApproval: return String(localized: "Un agente pide usar un secreto")
         case .ciFailed: return String(localized: "Falló el CI")
+        case .reviewBlocked: return String(localized: "El revisor bloqueó el push")
         case .portRequest: return String(localized: "Claude quiere abrir un puerto")
         case .syncFailed: return String(localized: "Falló un envío")
+        case .budgetPaused: return String(localized: "Encargos en pausa por presupuesto")
         case .syncFinished: return String(localized: "Envío terminado")
         case .claudeDone: return String(localized: "Claude terminó")
         }
@@ -77,6 +89,10 @@ enum AttentionDestination: Equatable, Hashable, Sendable {
     case server(Server.ID)
     /// La hoja del envío de un proyecto.
     case sync(serverID: Server.ID, projectID: UUID)
+    /// Un encargo que bloqueó el revisor (con su proyecto, si se conoce).
+    case taskReview(serverID: Server.ID, block: ClaudeTaskReviewBlock, session: String?)
+    /// Un agente espera aprobación para usar un secreto de la bóveda.
+    case vaultApproval(serverID: Server.ID, request: VaultApprovalRequest)
 }
 
 struct AttentionItem: Identifiable, Equatable, Hashable, Sendable {

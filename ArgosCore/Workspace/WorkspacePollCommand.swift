@@ -19,6 +19,18 @@
 //      @@argos-poll:sessions-exit <código> <stderr en una línea>
 //      @@argos-poll:ports
 //      <hora del servidor> y `puerto<TAB>creada<TAB>nota`  (ver PortForwardRequestParser)
+//      @@argos-poll:memory
+//      mem <total> <disponible> <swapTotal> <swapLibre>    (KB; solo Linux)
+//      claude <procesos claude del usuario>                (ver ServerMemoryReading)
+//      @@argos-poll:limits
+//      now <epoch del servidor>, y si existe el archivo de la statusline de Argos:
+//      <epoch en que se guardó> + JSON de la statusline   (ver ClaudeLimitsReading)
+//      @@argos-poll:reviews
+//      <proyecto>/<encargo>|<título>   encargos que bloqueó el revisor (ClaudeTaskReviewBlock)
+//      @@argos-poll:budget
+//      blocked <proyecto> <campos>                         (ver ClaudeBudgetBlock)
+//      @@argos-poll:vault
+//      <id>\t<secreto>\t<acción>\t<epoch>\t<carpeta>     (ver VaultApprovalRequest)
 //      @@argos-poll:end
 //
 //  Una sección cuenta solo si llega completa (le sigue otro marcador): si el plazo remoto
@@ -32,6 +44,13 @@ enum WorkspacePollSection: String, CaseIterable, Sendable, Hashable {
     case claude
     case sessions
     case ports
+    case memory
+    case limits
+    case reviews
+    /// Encargos frenados por el presupuesto de su proyecto.
+    case budget
+    /// Solicitudes de agentes para usar un secreto de la bóveda que pide aprobación.
+    case vault
 }
 
 /// Lista de sesiones leída en el sondeo.
@@ -48,11 +67,31 @@ struct WorkspacePollOutput: Equatable, Sendable {
     var claude: ClaudeActivitySnapshot?
     var sessions: SessionsPollResult?
     var portRequests: [PortForwardRequest]?
+    /// `nil` también en servidores sin /proc/meminfo (macOS): no hay aviso de memoria.
+    var memory: ServerMemoryReading?
+    /// `nil` también si la statusline de Argos no está puesta o aún no guardó límites.
+    var limits: ClaudeLimitsReading?
+    /// La sección `limits` llegó completa (con o sin datos): distingue «no hay» de «no se leyó».
+    var limitsChecked = false
+    /// Encargos que el revisor automático dejó en pausa (`nil` = no llegó).
+    var reviewBlocks: [ClaudeTaskReviewBlock]?
+    /// Bloqueos por presupuesto anotados por el despachador (`nil` = no se leyó).
+    var budgetBlocks: [ClaudeBudgetBlock]?
+    /// Solicitudes de aprobación de la bóveda (`nil` = no se leyó).
+    var vaultRequests: [VaultApprovalRequest]?
 
-    init(claude: ClaudeActivitySnapshot? = nil, sessions: SessionsPollResult? = nil, portRequests: [PortForwardRequest]? = nil) {
+    init(
+        claude: ClaudeActivitySnapshot? = nil,
+        sessions: SessionsPollResult? = nil,
+        portRequests: [PortForwardRequest]? = nil,
+        memory: ServerMemoryReading? = nil,
+        limits: ClaudeLimitsReading? = nil
+    ) {
         self.claude = claude
         self.sessions = sessions
         self.portRequests = portRequests
+        self.memory = memory
+        self.limits = limits
     }
 }
 
@@ -89,8 +128,22 @@ enum WorkspacePollCommand {
                 + "printf '%s %s %s\\n' '\(sessionsExitMarker)' \"$s\" \"$(printf '%s' \"$e\" | tr '\\n\\r' '  ')\""
         case .ports:
             return PortForwardServerFiles.listRequestsCommand
+        case .memory:
+            return memoryCommand
+        case .limits:
+            return ClaudeLimitsInstaller.pollCommand
+        case .reviews:
+            return ClaudeTaskReviewScript.pollCommand
+        case .budget:
+            return "{ \(ClaudeBudgetScript.pollCommand); }"
+        case .vault:
+            return VaultCommands.pollCommand
         }
     }
+
+    /// Memoria (RAM y swap, de /proc/meminfo) y procesos `claude` del usuario.
+    static let memoryCommand = #"awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{st=$2} /^SwapFree:/{sf=$2} END{if(t>0) print "mem", t, a+0, st+0, sf+0}' /proc/meminfo 2>/dev/null; "#
+        + #"printf 'claude %s\n' "$(pgrep -x -u "$(id -u)" claude 2>/dev/null | wc -l | tr -d ' ')""#
 
     // MARK: - Parser
 
@@ -106,6 +159,22 @@ enum WorkspacePollCommand {
         }
         if requested.contains(.ports), let lines = sections[.ports] {
             result.portRequests = PortForwardRequestParser.parse(lines.joined(separator: "\n"))
+        }
+        if requested.contains(.memory), let lines = sections[.memory] {
+            result.memory = ServerMemoryReading(lines: lines)
+        }
+        if requested.contains(.limits), let lines = sections[.limits] {
+            result.limits = ClaudeLimitsReading(lines: lines)
+            result.limitsChecked = true
+        }
+        if requested.contains(.reviews), let lines = sections[.reviews] {
+            result.reviewBlocks = ClaudeTaskReviewBlock.parse(lines: lines)
+        }
+        if requested.contains(.budget), let lines = sections[.budget] {
+            result.budgetBlocks = ClaudeBudgetBlock.parse(pollLines: lines)
+        }
+        if requested.contains(.vault), let lines = sections[.vault] {
+            result.vaultRequests = VaultApprovalRequest.parse(lines: lines)
         }
         return result
     }

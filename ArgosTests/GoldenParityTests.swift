@@ -56,6 +56,14 @@ struct GoldenParityTests {
         "checkpoint-script", "checkpoint-hook", "hooks-with-checkpoint", "hooks-checkpoint-removed",
         "checkpoint-list", "checkpoint-files", "checkpoint-preview", "checkpoint-restore",
         "checkpoint-restore-file", "checkpoint-enable", "checkpoint-disable",
+        "usage-index-script", "usage-index-start", "usage-index-read",
+        "task-dispatch-script", "task-list", "task-dispatch-enqueue", "task-meta",
+        "budget-poll", "budget-read", "budget-config",
+        "schedule-list", "timer-install", "timer-status", "timer-uninstall", "schedule-config",
+        "schedule-launch-tpl", "schedule-meta-tpl", "schedule-task-tpl",
+        "metrics-sample-script", "metrics-history-6h", "metrics-history-7d", "metrics-uninstall",
+        "orphans-list", "orphans-kill",
+        "session-context-script", "session-context-hook", "session-context-preview", "hooks-with-session-context",
     ]
 
     @Test func losPendientesDePortTienenGenerador() throws {

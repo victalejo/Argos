@@ -23,7 +23,7 @@ extension SessionsViewModel {
     /// Relee projects.json. Un fallo no tumba la lista de sesiones: se muestra aparte.
     func reloadProjects() async {
         do {
-            apply(try await service.loadProjectsReport())
+            applyProjectsReport(try await service.loadProjectsReport())
         } catch {
             Log.store.error("Leer proyectos: \(error.userMessage, privacy: .public)")
             projectsError = error.userMessage
@@ -86,9 +86,10 @@ extension SessionsViewModel {
     // MARK: - Abrir / detener
 
     /// Abre el proyecto: si no corre, crea su sesión en la carpeta y lanza el comando de
-    /// arranque. Si ya corre, no hace nada (la UI solo tiene que conectarse).
+    /// arranque. Si ya corre, no hace nada (la UI solo tiene que conectarse). Lo decide el
+    /// SERVIDOR (`has-session`), no la lista local: si esta va con retraso y aún cree viva
+    /// una sesión que murió, «Iniciar» no puede quedarse sin hacer nada.
     func openProject(_ project: Project, defaultStartupCommand: String) async throws {
-        guard session(withID: project.sessionName) == nil else { return }
         try await service.startProject(
             sessionName: project.sessionName,
             path: project.path,
@@ -133,7 +134,7 @@ extension SessionsViewModel {
     /// Restaura projects.json desde su copia `.argos-backup` (para cuando está dañado).
     /// Lanza `ProjectError.noBackup`/`.invalidBackup` si no se puede.
     func restoreProjectsBackup() async throws {
-        apply(try await service.restoreProjectsBackup())
+        applyProjectsReport(try await service.restoreProjectsBackup())
         await refresh()
     }
 
@@ -146,11 +147,12 @@ extension SessionsViewModel {
             transform(&updated)
             return updated
         }
-        apply(report)
+        applyProjectsReport(report)
     }
 
-    private func apply(_ report: ProjectsLoadReport) {
+    func applyProjectsReport(_ report: ProjectsLoadReport) {
         projects = report.projects
+        promptLibrary = report.prompts
         projectsError = report.warning
         if let warning = report.warning { Log.store.notice("Proyectos: \(warning, privacy: .public)") }
     }

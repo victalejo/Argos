@@ -39,7 +39,10 @@ extension ArgosAppModel {
             agents: attentionAgentInputs,
             ports: attentionPortInputs,
             syncs: attentionSyncInputs,
-            persistentAgents: attentionPersistentInputs
+            persistentAgents: attentionPersistentInputs,
+            reviews: attentionReviewInputs,
+            budgets: attentionBudgetInputs,
+            vault: attentionVaultInputs
         )
     }
 
@@ -78,6 +81,10 @@ extension ArgosAppModel {
             loadSelectedIfNeeded()
         case .sync(let serverID, let projectID):
             openSync(serverID: serverID, projectID: projectID)
+        case .taskReview(let serverID, _, let session):
+            openTaskReview(serverID: serverID, session: session)
+        case .vaultApproval(let serverID, _):
+            if let server = store.server(withID: serverID) { presentVault(for: server) }
         }
     }
 
@@ -192,6 +199,13 @@ extension ArgosAppModel {
         }
         let watch = agentStore.watch
         return live + watch.tracker.notices(agents: watch.agents, excluding: Set(attached.map(\.tab.session.id)))
+    }
+
+    private var attentionBudgetInputs: [AttentionList.BudgetInput] {
+        store.servers.flatMap { server -> [AttentionList.BudgetInput] in
+            guard let vm = vms[server.id], case .loaded = vm.state else { return [] }
+            return vm.budgetBlocks.map { AttentionList.BudgetInput(serverID: server.id, block: $0) }
+        }
     }
 
     private var attentionPortInputs: [AttentionList.PortInput] {
