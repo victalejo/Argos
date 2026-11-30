@@ -9,6 +9,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
+# Clave: ASC_KEY_ID o, si no, la única AuthKey_*.p8 de ~/.appstoreconnect/private_keys
+# (cada Mac puede tener la suya; la de 576N2X283X solo existe en el Mac original).
+KEY_DIR="$HOME/.appstoreconnect/private_keys"
+if [ -z "${ASC_KEY_ID:-}" ] && [ ! -f "$KEY_DIR/AuthKey_576N2X283X.p8" ]; then
+  set -- "$KEY_DIR"/AuthKey_*.p8
+  [ "$#" -eq 1 ] && [ -f "$1" ] && ASC_KEY_ID=$(basename "$1" .p8) && ASC_KEY_ID=${ASC_KEY_ID#AuthKey_}
+fi
 KEY_ID="${ASC_KEY_ID:-576N2X283X}"
 ISSUER_ID="${ASC_ISSUER_ID:-0cfaa54f-c1ad-4ebd-84f8-c6b6c5530a1e}"
 KEY_PATH="${ASC_KEY_PATH:-$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8}"

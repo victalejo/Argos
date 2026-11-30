@@ -26,13 +26,21 @@ los targets): **sube `CURRENT_PROJECT_VERSION` antes de cada subida**.
 
 ## Firma (team Impulse Vibes S.A.S., `L6WGLNT9XZ`)
 
+**Dos Macs pueden subir.** Cada uno tiene su clave de API (`576N2X283X` en el original,
+`2UBA4WQ5B5` en el segundo; los scripts usan la que encuentren en
+`~/.appstoreconnect/private_keys/`) y su certificado «Apple Distribution» (`PJ8AR2TRWA` /
+`78SYB4BBG8`) e instalador (`22MD2PXSD9` / `888RH62FXH`). Los perfiles de Argos incluyen
+los dos certificados de distribución: si se regeneran, mantenlos ambos. Tras regenerarlos,
+el otro Mac debe volver a descargarlos (Xcode → Ajustes → Cuentas → Descargar perfiles).
+
 La clave de API (`AuthKey_576N2X283X.p8`) no tiene acceso a la firma en la nube, así
 que `ExportOptions.plist` usa firma **manual** con material del llavero de sesión:
 
 - **Apple Distribution: Impulse Vibes S A S** (`PJ8AR2TRWA`): firma la app.
 - **3rd Party Mac Developer Installer: Impulse Vibes S A S** (`22MD2PXSD9`, creado
   por la API el 2026-11-06, caduca 2027-11-06): firma el `.pkg`.
-- Perfil **Argos Mac App Store** (`MAC_APP_STORE`, id `BZ8LA6RTY8`, bundle id `YH7WZ4KP29`; regenerado el 2026-11-07 con iCloud) en
+- Perfil **Argos Mac App Store** (`MAC_APP_STORE`, id `53V5CC25U3`, bundle id `YH7WZ4KP29`; regenerado el 2026-11-30 con los
+  dos certificados de distribución, el del Mac original `PJ8AR2TRWA` y el del segundo Mac `78SYB4BBG8`) en
   `~/Library/Developer/Xcode/UserData/Provisioning Profiles/`. Caduca con el
   certificado de distribución (2027-08-19): regénéralo por la API entonces.
 
@@ -46,7 +54,7 @@ scripts/appstore/upload-ios.sh
 
 Archiva con firma automática y exporta con `ExportOptions-iOS.plist`: certificado
 **Apple Distribution** y perfil **Argos iOS App Store** (`IOS_APP_STORE`, id
-`6WHKKAQ6K7`, regenerado por la API el 2026-11-07 con iCloud; caduca con el certificado). El grupo
+`PQN9GG5X9K`, regenerado por la API el 2026-11-30 con los dos certificados de distribución). El grupo
 interno de TestFlight «Equipo» recibe todos los builds.
 
 Prueba de extremo a extremo contra la cuenta de demostración (ver
