@@ -96,7 +96,8 @@ Pruebas y puertas de la CI que conviene conocer:
   `Files/`, `Git/` (cambios, worktrees y **puntos de restauración**), `GitHub/`,
   `Lifecycle/` (vuelta de segundo plano), `Monitor/`, `PortForwarding/`, `Projects/`
   (`projects.json`), `Shortcuts/` (lógica de los atajos de iOS), `Sync/`, `Tabs/`,
-  `Terminal/` (reconexión y teclas) y `Workspace/` (sondeador compartido, impacto de
+  `Terminal/` (reconexión y teclas), `Vault/` (bóveda de secretos para agentes: cripto,
+  script `argos-secret`, `VaultClient`) y `Workspace/` (sondeador compartido, impacto de
   editar un servidor, cierre ordenado). En la raíz: `SSHService` y sus extensiones,
   `ChannelGate`, `ConnectionHealth`, `LinkLiveness`, `RemoteTimeout`, `Deadline`, stores.
 - `android/` — app de **Android**, Kotlin + Jetpack Compose (Gradle, NO XcodeGen). El
@@ -238,6 +239,14 @@ español a propósito va en `ArgosTests/LocalizationWhitelist.swift`; que siga c
   (verificación por hash justo antes de cada escritura); no toca archivos ignorados y
   se niega ante carpetas, repos anidados o enlaces en el camino. Cualquier cambio aquí
   exige conservar esas garantías y sus tests.
+- **Bóveda de secretos** (`ArgosCore/Vault/`): los agentes usan secretos por NOMBRE con
+  `~/.config/argos/bin/argos-secret` (`exec --env`, `pipe`, `write`, `generate`) sin ver el
+  valor. Los valores se cifran en el dispositivo (formato compatible con `openssl enc
+  -pbkdf2` + HMAC, ver `VaultCrypto`); la clave maestra va envuelta con la frase maestra en
+  `vault.json` y al servidor solo llegan, por stdin, las claves de trabajo con caducidad (8 h
+  por defecto; en `/dev/shm` si existe). Invariantes con tests: ningún valor sale por
+  stdout/stderr ni por argumentos, la salida de lo que se ejecuta vuelve tachada, se respeta
+  el alcance (global o por proyecto) y la aprobación, y cada uso queda en `audit.log`.
 - **Diagnóstico** (`DiagnosticRedactor`, `DiagnosticSecretScrubber`): «Copiar diagnóstico»
   redacta SIEMPRE claves, tokens y contraseñas y, por defecto, también servidores, usuarios
   e IPs. El Doctor del servidor es de solo lectura y no escribe en el `HOME` del servidor.

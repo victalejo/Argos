@@ -11001,6 +11001,54 @@
         }
       }
     },
+    "El archivo de la bóveda (~/.config/argos/vault/vault.json) está dañado; no se modificó." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault file (~/.config/argos/vault/vault.json) is damaged; it wasn’t modified."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo de la bóveda (~/.config/argos/vault/vault.json) está dañado; no se modificó."
+          }
+        }
+      }
+    },
+    "El secreto «%@» no supera la verificación de integridad o se cifró con otra clave." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The secret “%@” failed the integrity check or was encrypted with a different key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El secreto «%@» no supera la verificación de integridad o se cifró con otra clave."
+          }
+        }
+      }
+    },
+    "El servidor no tiene openssl (≥ 1.1.1), que la bóveda necesita." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server doesn’t have openssl (≥ 1.1.1), which the vault needs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor no tiene openssl (≥ 1.1.1), que la bóveda necesita."
+          }
+        }
+      }
+    },
     "En la terminal, Argos escribe /model y /effort antes del encargo y, al terminar, vuelve a poner los que Claude Code tenía guardados. Mientras dura, esa ventana (y las sesiones nuevas de Claude Code) usan los del encargo." : {
       "localizations" : {
         "en" : {
@@ -11033,6 +11081,150 @@
         }
       }
     },
+    "Este servidor aún no tiene bóveda. Créala con una frase maestra." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server doesn’t have a vault yet. Create one with a master passphrase."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor aún no tiene bóveda. Créala con una frase maestra."
+          }
+        }
+      }
+    },
+    "Este servidor ya tiene una bóveda: desbloquéala con su frase maestra." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server already has a vault: unlock it with its master passphrase."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor ya tiene una bóveda: desbloquéala con su frase maestra."
+          }
+        }
+      }
+    },
+    "La bóveda del servidor respondió con un error: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server’s vault returned an error: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda del servidor respondió con un error: %@"
+          }
+        }
+      }
+    },
+    "La bóveda está bloqueada en el servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault is locked on the server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda está bloqueada en el servidor."
+          }
+        }
+      }
+    },
+    "La bóveda la creó una versión más nueva de Argos. Actualiza la app para usarla." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault was created by a newer version of Argos. Update the app to use it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda la creó una versión más nueva de Argos. Actualiza la app para usarla."
+          }
+        }
+      }
+    },
+    "La bóveda no está disponible en esta conexión." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault isn’t available on this connection."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda no está disponible en esta conexión."
+          }
+        }
+      }
+    },
+    "La frase maestra debe tener al menos 12 caracteres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The master passphrase must be at least 12 characters long."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase maestra debe tener al menos 12 caracteres."
+          }
+        }
+      }
+    },
+    "La frase maestra no es correcta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The master passphrase is incorrect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase maestra no es correcta."
+          }
+        }
+      }
+    },
+    "Los datos del secreto no son válidos: sin saltos de línea y, si es por proyecto, al menos un proyecto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The secret’s details aren’t valid: no line breaks and, if it’s per project, at least one project."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los datos del secreto no son válidos: sin saltos de línea y, si es por proyecto, al menos un proyecto."
+          }
+        }
+      }
+    },
     "No se pudo borrar ~/.config/argos/session-context.off en el servidor." : {
       "localizations" : {
         "en" : {
@@ -11045,6 +11237,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo borrar ~/.config/argos/session-context.off en el servidor."
+          }
+        }
+      }
+    },
+    "No se pudo instalar argos-secret en el servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t install argos-secret on the server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo instalar argos-secret en el servidor."
           }
         }
       }
@@ -32335,6 +32543,22 @@
         }
       }
     },
+    "Ya existe un secreto llamado «%@»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A secret named “%@” already exists."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya existe un secreto llamado «%@»."
+          }
+        }
+      }
+    },
     "Ya existe una carpeta con contenido en %@. Elige otra carpeta destino o muévela." : {
       "localizations" : {
         "en" : {
@@ -35067,6 +35291,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«%@» llegó de tu Mac por iCloud, pero las claves SSH no viajan. En el Mac, abre el menú del servidor → «Enviar al iPhone…» y escanea el código: se crea una clave solo para este dispositivo."
+          }
+        }
+      }
+    },
+    "«%@» no es un nombre válido: usa letras, números y _ (empieza por letra, hasta 64)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” isn’t a valid name: use letters, numbers and _ (start with a letter, up to 64)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no es un nombre válido: usa letras, números y _ (empieza por letra, hasta 64)."
           }
         }
       }
