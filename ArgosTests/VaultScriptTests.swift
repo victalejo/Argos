@@ -178,6 +178,47 @@ struct VaultScriptTests {
         #expect(try await f.client.list().first { $0.name == "GLOBAL" }?.meta.scope == .global)
     }
 
+    @Test("save guarda lo que llega por stdin o archivo sin mostrarlo y solo sustituye lo de un agente", arguments: LocalVaultTransport.shells)
+    func save(shell: String) async throws {
+        let f = try await Fixture(shell: shell)
+        let token = "token-de-prueba-0123456789abcdef"
+        let output = try f.transport.cli(["save", "SHOPIFY_TOKEN", "--description", "Shopify\tAdmin\nAPI"],
+                                         cwd: f.project, stdin: Data((token + "\n").utf8))
+        #expect(output.exitCode == 0, "\(output.stderr)")
+        Self.expectHidden(output, [token])
+        #expect(try await f.client.reveal(name: "SHOPIFY_TOKEN", master: f.master) == Data(token.utf8))
+        let meta = try #require(try await f.client.list().first { $0.name == "SHOPIFY_TOKEN" }).meta
+        #expect(meta.createdBy == "cli")
+        #expect(meta.scope != .global)
+        #expect(meta.description == "Shopify Admin API")
+        let used = try f.transport.cli(["exec", "--env", "T=SHOPIFY_TOKEN", "--", "sh", "-c", "echo $T"], cwd: f.project)
+        #expect(used.stdout == "[secret:SHOPIFY_TOKEN]\n")
+
+        // No pisa sin --replace; con --replace sí (lo creó un agente).
+        let again = try f.transport.cli(["save", "SHOPIFY_TOKEN"], cwd: f.project, stdin: Data("otro".utf8))
+        #expect(again.exitCode == 73)
+        let file = f.project.appendingPathComponent("token.txt")
+        try Data("nuevo-valor-123\r\n".utf8).write(to: file)
+        let replaced = try f.transport.cli(["save", "SHOPIFY_TOKEN", "--file", "token.txt", "--replace"], cwd: f.project)
+        #expect(replaced.exitCode == 0, "\(replaced.stderr)")
+        #expect(try await f.client.reveal(name: "SHOPIFY_TOKEN", master: f.master) == Data("nuevo-valor-123".utf8))
+        // Fuera de su proyecto no se sustituye.
+        #expect(try f.transport.cli(["save", "SHOPIFY_TOKEN", "--replace"], cwd: f.other, stdin: Data("x".utf8)).exitCode == 66)
+
+        // Lo creado por el usuario solo se cambia desde la app.
+        let user = try f.transport.cli(["save", "DB", "--replace"], cwd: f.project, stdin: Data("pisado".utf8))
+        #expect(user.exitCode == 77)
+        #expect(try await f.client.reveal(name: "DB", master: f.master) == Data(Self.secretValue.utf8))
+
+        // El valor nunca va como argumento; vacío no guarda nada; global desde cualquier carpeta.
+        #expect(try f.transport.cli(["save", "OTRO", "valor"], cwd: f.project).exitCode == 64)
+        #expect(try f.transport.cli(["save", "VACIO"], cwd: f.project, stdin: Data("\n".utf8)).exitCode == 64)
+        #expect(try await f.client.list().first { $0.name == "VACIO" } == nil)
+        #expect(try f.transport.cli(["save", "G", "--global"], cwd: f.other, stdin: Data("abc".utf8)).exitCode == 0)
+        #expect(try await f.client.list().first { $0.name == "G" }?.meta.scope == .global)
+        #expect(try await f.client.audit().contains { $0.action == "save" && $0.name == "SHOPIFY_TOKEN" })
+    }
+
     @Test("Cambiar la meta conserva el valor; un valor manipulado no se usa", arguments: LocalVaultTransport.shells)
     func metaEIntegridad(shell: String) async throws {
         let f = try await Fixture(shell: shell)

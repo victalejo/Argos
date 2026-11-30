@@ -6,6 +6,14 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **Los agentes también pueden guardar secretos en la bóveda.** Con la bóveda desbloqueada,
+  Claude guarda un token que obtiene de una API, un archivo o la salida de un comando
+  (`comando | argos-secret save NOMBRE`, o `save NOMBRE --file ARCHIVO`) sin que el valor pase
+  por sus argumentos ni salga en su respuesta. Queda marcado como «creado por un agente», en el
+  proyecto actual o global (`--global`). Solo puede sustituir (`--replace`) los secretos que creó
+  un agente: los tuyos solo se cambian desde Argos.
+
 ## [1.18.1] - 2026-11-30
 
 ### Añadido

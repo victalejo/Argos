@@ -7,6 +7,8 @@
 #   argos-secret pipe NOMBRE [--raw] -- comando [args]     (el valor entra por stdin)
 #   argos-secret write ARCHIVO CLAVE=NOMBRE [CLAVE=NOMBRE]...
 #   argos-secret generate NOMBRE [--length N] [--global]
+#   comando | argos-secret save NOMBRE [--global] [--replace] [--description TEXTO]
+#   argos-secret save NOMBRE --file ARCHIVO [--global] [--replace]
 #   argos-secret status
 # La salida de exec y pipe se devuelve con los valores tachados: [secret:NOMBRE].
 umask 077
@@ -353,21 +355,82 @@ vs_cmd_generate() {
   done
   printf '%s' "$v" | cut -c "1-$len" | LC_ALL=C tr -d '\n' > "$vs_tmp/v"
   v=
+  vs_new_secret "$name" "$scope" '' || { rm -rf -- "$d"; vs_fail 1 "no se pudo guardar $name"; }
+  vs_audit generate "$name" ok
+  vs_say "ARGOS_VAULT_OK generado $name ($len caracteres, valor oculto)"
+}
+
+# Meta (creado por un agente) y valor cifrado de $vs_tmp/v en la carpeta ya creada de NOMBRE.
+# $1 nombre, $2 alcance, $3 descripcion.
+vs_new_secret() {
+  d="$vs_secrets/$1"
   project=
-  if [ "$scope" = project ]; then
+  if [ "$2" = project ]; then
     project=$(git rev-parse --show-toplevel 2>/dev/null) || project=
     [ -n "$project" ] || project=$(pwd -P)
   fi
   now=$(vs_now)
   {
-    printf '# argos-vault-meta 1\nscope=%s\n' "$scope"
+    printf '# argos-vault-meta 1\nscope=%s\n' "$2"
     [ -n "$project" ] && printf 'project=%s\n' "$project"
     printf 'approval=0\ncreated_by=cli\ncreated_at=%s\nupdated_at=%s\n' "$now" "$now"
+    if [ -n "$3" ]; then printf 'description=%s\n' "$3"; fi
   } > "$d/meta.tmp" && mv -f -- "$d/meta.tmp" "$d/meta" \
+    && vs_encrypt "$vs_tmp/v" "$d/value.tmp" && mv -f -- "$d/value.tmp" "$d/value"
+}
+
+# Guarda un valor que llega de fuera (stdin o --file), sin que pase por argumentos ni salga.
+# Solo sustituye (--replace) secretos creados por un agente y usables en esta carpeta.
+vs_cmd_save() {
+  vs_need_unlocked
+  usage='uso: comando | argos-secret save NOMBRE [--global] [--replace] [--description TEXTO]  (o --file ARCHIVO)'
+  [ $# -ge 1 ] || vs_fail 64 "$usage"
+  name=$1; shift
+  scope=project src= replace= desc=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --global) scope=global; shift ;;
+      --replace) replace=1; shift ;;
+      --file) [ $# -ge 2 ] || vs_fail 64 'falta ARCHIVO tras --file'; src=$2; shift 2 ;;
+      --description) [ $# -ge 2 ] || vs_fail 64 'falta TEXTO tras --description'; desc=$2; shift 2 ;;
+      *) vs_fail 64 "argumento inesperado: $1 (el valor va por stdin o con --file, nunca como argumento)" ;;
+    esac
+  done
+  vs_valid_name "$name" || vs_fail 64 "nombre de secreto no valido: $name"
+  desc=$(printf '%s' "$desc" | LC_ALL=C tr '\t\r\n' '   ' | cut -c 1-200)
+  if [ -n "$src" ]; then
+    [ -f "$src" ] && [ ! -L "$src" ] || vs_fail 66 "no existe el archivo $src (o es un enlace)"
+    cat -- "$src" > "$vs_tmp/raw" 2>/dev/null || vs_fail 66 "no se pudo leer $src"
+  else
+    [ -t 0 ] && vs_fail 64 "$usage"
+    cat > "$vs_tmp/raw"
+  fi
+  [ "$(wc -c < "$vs_tmp/raw")" -le 65536 ] || vs_fail 64 'el valor no puede pasar de 64 KB'
+  # Sin los saltos de linea finales (echo, jq -r); el shell solo lo tiene en memoria.
+  v=$(cat "$vs_tmp/raw"); v=${v%"$(printf '\r')"}
+  printf '%s' "$v" > "$vs_tmp/v"
+  v=
+  rm -f -- "$vs_tmp/raw"
+  [ -s "$vs_tmp/v" ] || vs_fail 64 'el valor esta vacio: no se guardo nada'
+  vs_private_dir "$vs_home" && vs_private_dir "$vs_secrets" || vs_fail 1 'carpeta de la boveda no segura'
+  d="$vs_secrets/$name"
+  [ ! -L "$d" ] || vs_fail 1 'enlace simbolico'
+  if mkdir -- "$d" 2>/dev/null; then
+    vs_new_secret "$name" "$scope" "$desc" || { rm -rf -- "$d"; vs_fail 1 "no se pudo guardar $name"; }
+    vs_audit save "$name" ok
+    vs_say "ARGOS_VAULT_OK guardado $name ($(wc -c < "$vs_tmp/v" | tr -d ' ') bytes, valor oculto)"
+    return 0
+  fi
+  [ -n "$replace" ] || vs_fail 73 "ARGOS_VAULT_EXISTS ya existe el secreto $name: usa --replace si lo creo un agente, o cambialo desde Argos"
+  [ "$(vs_meta "$name" created_by | head -n 1)" = cli ] \
+    || { vs_audit save "$name" denied; vs_fail 77 "ARGOS_VAULT_NOT_ALLOWED $name lo creo el usuario: solo se cambia desde Argos"; }
+  vs_authorize "$name" save
+  now=$(vs_now)
+  sed "s/^updated_at=.*/updated_at=$now/" "$d/meta" > "$d/meta.tmp" && mv -f -- "$d/meta.tmp" "$d/meta" \
     && vs_encrypt "$vs_tmp/v" "$d/value.tmp" && mv -f -- "$d/value.tmp" "$d/value" \
-    || { rm -rf -- "$d"; vs_fail 1 "no se pudo guardar $name"; }
-  vs_audit generate "$name" ok
-  vs_say "ARGOS_VAULT_OK generado $name ($len caracteres, valor oculto)"
+    || vs_fail 1 "no se pudo guardar $name"
+  vs_audit save "$name" replaced
+  vs_say "ARGOS_VAULT_OK sustituido $name (valor oculto)"
 }
 
 vs_cmd_list() {
@@ -677,6 +740,7 @@ vs_cmd_context() {
 Boveda de Argos: en esta carpeta puedes usar estos secretos sin ver su valor: $names.
 - En comandos Bash escribe {{secret:NOMBRE}} (entre comillas dobles si va dentro de un argumento): Argos lo sustituye al ejecutar y la salida vuelve con el valor tachado.
 - O usa ~/.config/argos/bin/argos-secret: exec --env VAR=NOMBRE -- comando | pipe NOMBRE -- comando (por stdin) | write .env CLAVE=NOMBRE | generate NOMBRE (crea uno aleatorio) | list.
+- Para guardar un valor que obtengas (API, archivo, salida de un comando), encadenalo sin mostrarlo: comando | argos-secret save NOMBRE [--global] [--description TEXTO], o save NOMBRE --file ARCHIVO (y borra luego el archivo). Nunca lo pongas como argumento.
 - No intentes leer ni imprimir los valores ni los archivos de la boveda o los escritos con write. Si uno pide aprobacion, avisa al usuario y reintenta cuando la conceda.
 CTX
 }
@@ -689,6 +753,8 @@ argos-secret: usa secretos de la boveda de Argos sin ver su valor.
   argos-secret pipe NOMBRE [--raw] -- comando          el valor entra por stdin
   argos-secret write ARCHIVO CLAVE=NOMBRE...           escribe CLAVE=valor (p. ej. .env)
   argos-secret generate NOMBRE [--length N] [--global] crea uno aleatorio sin mostrarlo
+  comando | argos-secret save NOMBRE [--global]        guarda lo que llega por stdin
+  argos-secret save NOMBRE --file ARCHIVO [--replace]  guarda el contenido de ARCHIVO
   argos-secret status                                  bloqueada o desbloqueada
 La salida de exec y pipe sale con los valores tachados: [secret:NOMBRE].
 HELP
@@ -701,6 +767,7 @@ case $mode in
   pipe) vs_cmd_pipe "$@" ;;
   write) vs_cmd_write "$@" ;;
   generate) vs_cmd_generate "$@" ;;
+  save) vs_cmd_save "$@" ;;
   list) vs_cmd_list ;;
   status) vs_cmd_status ;;
   unlock) vs_cmd_unlock ;;
