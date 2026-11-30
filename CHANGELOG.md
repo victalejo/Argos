@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [1.18.2] - 2026-11-30
+
 ### Añadido
 - **Los agentes también pueden guardar secretos en la bóveda.** Con la bóveda desbloqueada,
   Claude guarda un token que obtiene de una API, un archivo o la salida de un comando
