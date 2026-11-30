@@ -1,0 +1,145 @@
+{
+  "hooks" : {
+    "Notification" : [
+      {
+        "hooks" : [
+          {
+            "command" : "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @argos_claude waiting >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ],
+        "matcher" : "permission_prompt|elicitation_dialog|elicitation_url_dialog|agent_needs_input"
+      }
+    ],
+    "PermissionDenied" : [
+      {
+        "hooks" : [
+          {
+            "command" : "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @argos_claude working >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest" : [
+      {
+        "hooks" : [
+          {
+            "command" : "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @argos_claude waiting >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      }
+    ],
+    "PostToolUse" : [
+      {
+        "hooks" : [
+          {
+            "command" : "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @argos_claude working >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure" : [
+      {
+        "hooks" : [
+          {
+            "command" : "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @argos_claude working >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      }
+    ],
+    "PreToolUse" : [
+      {
+        "hooks" : [
+          {
+            "command" : "f=\"$HOME/.config/argos/bin/argos-secret\"; [ -x \"$f\" ] || exit 0; \"$f\" hook; exit 0 # argos-vault",
+            "timeout" : 10,
+            "type" : "command"
+          }
+        ],
+        "matcher" : "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob"
+      }
+    ],
+    "SessionEnd" : [
+      {
+        "hooks" : [
+          {
+            "command" : "[ -n \"$TMUX_PANE\" ] && tmux set-option -pu -t \"$TMUX_PANE\" @argos_claude >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      }
+    ],
+    "SessionStart" : [
+      {
+        "hooks" : [
+          {
+            "command" : "f=\"$HOME/.config/argos/bin/argos-secret\"; [ -x \"$f\" ] || exit 0; \"$f\" context; exit 0 # argos-vault",
+            "timeout" : 10,
+            "type" : "command"
+          }
+        ]
+      }
+    ],
+    "Stop" : [
+      {
+        "hooks" : [
+          {
+            "command" : "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @argos_claude done >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      },
+      {
+        "hooks" : [
+          {
+            "command" : "[ -f \"$HOME/.config/argos/tasks/dispatch.sh\" ] && sh \"$HOME/.config/argos/tasks/dispatch.sh\" stop \"$TMUX_PANE\" >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      }
+    ],
+    "StopFailure" : [
+      {
+        "hooks" : [
+          {
+            "command" : "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @argos_claude done >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      },
+      {
+        "hooks" : [
+          {
+            "command" : "[ -f \"$HOME/.config/argos/tasks/dispatch.sh\" ] && sh \"$HOME/.config/argos/tasks/dispatch.sh\" failure \"$TMUX_PANE\" >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit" : [
+      {
+        "hooks" : [
+          {
+            "command" : "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @argos_claude working >/dev/null 2>&1; exit 0 # argos-claude-status",
+            "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -82,6 +82,8 @@ struct SessionTerminalView: View {
     @State var renamingWindow: TmuxWindow?
     /// Ventana pendiente de confirmar su cierre.
     @State var closingWindow: TmuxWindow?
+    /// Hoja «Insertar secreto» (teclea un secreto de la bóveda en el terminal).
+    @State var isInsertingSecret = false
     /// Barra «Buscar en el historial» (modo copia de tmux).
     @State var search: TerminalSearchModel
     /// Aviso de «Copiar la salida del último comando».
@@ -151,6 +153,7 @@ struct SessionTerminalView: View {
         .navigationSubtitle("Terminal remoto")
         .toolbar { paneToolbar }
         .modifier(windowDialogs)
+        .sheet(isPresented: $isInsertingSecret) { insertSecretSheet }
         // Toma el controlador del pool (lo crea si es la primera vez). NO lo detiene al
         // desaparecer: la conexión persiste para que volver a la sesión sea instantáneo.
         .task(id: handle) {

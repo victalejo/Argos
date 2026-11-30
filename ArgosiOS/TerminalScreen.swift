@@ -37,6 +37,7 @@ struct TerminalScreen: View {
     @State private var isPickingPhotos = false
     @State private var isPickingFiles = false
     @State private var isShowingText = false
+    @State private var isInsertingSecret = false
     /// Ventana que se está renombrando y el nombre tecleado.
     @State private var renamingWindow: TmuxWindow?
     @State private var windowName = ""
@@ -116,6 +117,15 @@ struct TerminalScreen: View {
                 isPickingFiles: $isPickingFiles,
                 isShowingText: $isShowingText
             ))
+            .sheet(isPresented: $isInsertingSecret) { insertSecretSheet }
+    }
+
+    /// «Insertar secreto»: teclea un secreto de la bóveda (tras Face ID) en el terminal.
+    private var insertSecretSheet: some View {
+        VaultInsertSheet(
+            model: VaultInsertModel(serverID: server.id, transport: service as? any VaultTransport),
+            type: { (bytes: [UInt8]) in controller?.send(bytes) }
+        )
     }
 
     private var isClosingWindow: Binding<Bool> {
@@ -618,6 +628,8 @@ struct TerminalScreen: View {
             .disabled(controller == nil)
             Menu("Opciones", systemImage: "ellipsis.circle") {
                 Button("Seleccionar texto", systemImage: "text.cursor") { isShowingText = true }
+                    .disabled(controller == nil)
+                Button("Insertar secreto…", systemImage: "key") { isInsertingSecret = true }
                     .disabled(controller == nil)
                 if let tools {
                     TerminalToolsMenuItems(tools: tools, window: activeWindowIndex, agent: activeAgent)

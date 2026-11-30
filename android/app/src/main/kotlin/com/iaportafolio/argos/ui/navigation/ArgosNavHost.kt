@@ -38,6 +38,8 @@ import com.iaportafolio.argos.background.AgentChatTarget
 import com.iaportafolio.argos.ui.claude.ClaudeLimitsScreen
 import com.iaportafolio.argos.ui.doctor.DoctorScreen
 import com.iaportafolio.argos.ui.doctor.doctorViewModel
+import com.iaportafolio.argos.ui.vault.VaultScreen
+import com.iaportafolio.argos.ui.vault.vaultViewModel
 import com.iaportafolio.argos.background.CheckTrigger
 import com.iaportafolio.argos.background.ClaudeTarget
 import com.iaportafolio.argos.ui.claude.ClaudeHooksDialogs
@@ -106,6 +108,9 @@ data class PortsRoute(val serverId: String)
 
 @Serializable
 data class DoctorRoute(val serverId: String)
+
+@Serializable
+data class VaultRoute(val serverId: String)
 
 @Serializable
 data class MonitorRoute(val serverId: String)
@@ -193,6 +198,7 @@ fun ArgosNavHost(
                 onOpenPorts = { id -> navController.navigate(PortsRoute(id)) },
                 onOpenMonitor = { id -> navController.navigate(MonitorRoute(id)) },
                 onOpenDoctor = { id -> navController.navigate(DoctorRoute(id)) },
+                onOpenVault = { id -> navController.navigate(VaultRoute(id)) },
                 onOpenClaudeLimits = { id -> navController.navigate(ClaudeLimitsRoute(id)) },
             )
         }
@@ -267,6 +273,10 @@ fun ArgosNavHost(
         composable<ClaudeLimitsRoute> { entry ->
             val route = entry.toRoute<ClaudeLimitsRoute>()
             ClaudeLimitsScreen(claudeLimitsViewModel(container, route.serverId), onBack = { navController.popBackStack() })
+        }
+        composable<VaultRoute> { entry ->
+            val route = entry.toRoute<VaultRoute>()
+            VaultScreen(vaultViewModel(container, route.serverId), onBack = { navController.popBackStack() })
         }
         composable<DoctorRoute> { entry ->
             val route = entry.toRoute<DoctorRoute>()
@@ -372,6 +382,7 @@ private fun ServersDestination(
     onOpenPorts: (serverId: String) -> Unit,
     onOpenMonitor: (serverId: String) -> Unit,
     onOpenDoctor: (serverId: String) -> Unit,
+    onOpenVault: (serverId: String) -> Unit,
     onOpenClaudeLimits: (serverId: String) -> Unit,
 ) {
     val viewModel = serversViewModel(container)
@@ -422,6 +433,7 @@ private fun ServersDestination(
                 diagnostics = { onDismiss -> DiagnosticsDestination(container, onDismiss) },
                 onEnableClaude = { server -> claudeHooksFor = server.id },
                 onOpenDoctor = { server -> onOpenDoctor(server.id) },
+                onOpenVault = { server -> onOpenVault(server.id) },
                 onOpenClaudeLimits = { server -> onOpenClaudeLimits(server.id) },
                 extraSettings = { closeMenu ->
                     DropdownMenuItem(

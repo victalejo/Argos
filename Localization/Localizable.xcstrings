@@ -996,6 +996,22 @@
         }
       }
     },
+    "%lld h" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h"
+          }
+        }
+      }
+    },
     "%MEM" : {
       "localizations" : {
         "en" : {
@@ -2673,6 +2689,38 @@
         }
       }
     },
+    "Abrir con Face ID o el código" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open with Face ID or the passcode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir con Face ID o el código"
+          }
+        }
+      }
+    },
+    "Abrir con Touch ID o la contraseña del Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open with Touch ID or the Mac password"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir con Touch ID o la contraseña del Mac"
+          }
+        }
+      }
+    },
     "Abrir de nuevo" : {
       "localizations" : {
         "en" : {
@@ -2749,6 +2797,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir en una pestaña (cerrarla no detiene el agente)"
+          }
+        }
+      }
+    },
+    "abrir la bóveda de secretos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "open the secrets vault"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "abrir la bóveda de secretos"
           }
         }
       }
@@ -3245,6 +3309,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activar…"
+          }
+        }
+      }
+    },
+    "Actividad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad"
           }
         }
       }
@@ -3777,6 +3857,22 @@
         }
       }
     },
+    "Alcance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcance"
+          }
+        }
+      }
+    },
     "Algo salió mal" : {
       "localizations" : {
         "en" : {
@@ -3857,6 +3953,22 @@
         }
       }
     },
+    "Ampliar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extend"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampliar"
+          }
+        }
+      }
+    },
     "Ampliar / restaurar panel" : {
       "localizations" : {
         "en" : {
@@ -3885,6 +3997,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Antes se guarda un punto con el estado actual, así que se puede deshacer. Los archivos ignorados por git (.env, node_modules…) y los repositorios anidados nunca se tocan, y la rama y los commits no se mueven."
+          }
+        }
+      }
+    },
+    "Aparecerá en «Te necesita» y podrás permitirlo una vez o durante una hora." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will appear in “Needs You” and you can allow it once or for an hour."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparecerá en «Te necesita» y podrás permitirlo una vez o durante una hora."
           }
         }
       }
@@ -4625,6 +4753,22 @@
         }
       }
     },
+    "Añade uno, o pide a Claude que cree uno con argos-secret generate: lo guardará sin verlo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add one, or ask Claude to create one with argos-secret generate: it will store it without seeing it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade uno, o pide a Claude que cree uno con argos-secret generate: lo guardará sin verlo."
+          }
+        }
+      }
+    },
     "Añadida, línea %@: %@" : {
       "localizations" : {
         "en" : {
@@ -4753,6 +4897,22 @@
         }
       }
     },
+    "Añadir secreto…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Secret…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir secreto…"
+          }
+        }
+      }
+    },
     "Añadir servidor" : {
       "localizations" : {
         "en" : {
@@ -4813,6 +4973,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aún no hay puntos de restauración"
+          }
+        }
+      }
+    },
+    "Aún no hay secretos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No secrets yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay secretos."
           }
         }
       }
@@ -4973,6 +5149,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bloque %@"
+          }
+        }
+      }
+    },
+    "Bloqueada: los agentes no pueden usar ningún secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked: agents can’t use any secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueada: los agentes no pueden usar ningún secreto"
+          }
+        }
+      }
+    },
+    "Bloquear" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloquear"
           }
         }
       }
@@ -5441,6 +5649,38 @@
         }
       }
     },
+    "Bóveda de secretos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secrets Vault"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bóveda de secretos"
+          }
+        }
+      }
+    },
+    "Bóveda de secretos…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secrets Vault…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bóveda de secretos…"
+          }
+        }
+      }
+    },
     "CAMBIAR DE SESIÓN" : {
       "localizations" : {
         "en" : {
@@ -5485,6 +5725,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CI · %@"
+          }
+        }
+      }
+    },
+    "Contraseñas y tokens que Claude y otros agentes usan por nombre sin ver su valor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwords and tokens that Claude and other agents use by name without seeing their value"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseñas y tokens que Claude y otros agentes usan por nombre sin ver su valor"
           }
         }
       }
@@ -9241,6 +9497,22 @@
         }
       }
     },
+    "creado por un agente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "created by an agent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "creado por un agente"
+          }
+        }
+      }
+    },
     "Creado «%@» en la rama %@." : {
       "localizations" : {
         "en" : {
@@ -9285,6 +9557,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crear"
+          }
+        }
+      }
+    },
+    "Crear bóveda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Vault"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear bóveda"
           }
         }
       }
@@ -9589,6 +9877,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cómo llegan"
+          }
+        }
+      }
+    },
+    "Desbloquear para los agentes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock for Agents"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquear para los agentes"
+          }
+        }
+      }
+    },
+    "Descripción (opcional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description (optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descripción (opcional)"
           }
         }
       }
@@ -10969,6 +11289,22 @@
         }
       }
     },
+    "Durante 1 hora" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For 1 hour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durante 1 hora"
+          }
+        }
+      }
+    },
     "Día" : {
       "localizations" : {
         "en" : {
@@ -11001,6 +11337,150 @@
         }
       }
     },
+    "Dónde se puede usar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where it can be used"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dónde se puede usar"
+          }
+        }
+      }
+    },
+    "Editar…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar…"
+          }
+        }
+      }
+    },
+    "El agente puede usarlo una vez en los próximos 10 minutos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent can use it once in the next 10 minutes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El agente puede usarlo una vez en los próximos 10 minutos"
+          }
+        }
+      }
+    },
+    "El archivo de la bóveda (~/.config/argos/vault/vault.json) está dañado; no se modificó." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault file (~/.config/argos/vault/vault.json) is damaged; it wasn’t modified."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo de la bóveda (~/.config/argos/vault/vault.json) está dañado; no se modificó."
+          }
+        }
+      }
+    },
+    "El secreto «%@» no supera la verificación de integridad o se cifró con otra clave." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The secret “%@” failed the integrity check or was encrypted with a different key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El secreto «%@» no supera la verificación de integridad o se cifró con otra clave."
+          }
+        }
+      }
+    },
+    "El servidor no tiene openssl (≥ 1.1.1), que la bóveda necesita." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server doesn’t have openssl (≥ 1.1.1), which the vault needs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor no tiene openssl (≥ 1.1.1), que la bóveda necesita."
+          }
+        }
+      }
+    },
+    "Elige al menos un proyecto o hazlo global." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose at least one project or make it global."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige al menos un proyecto o hazlo global."
+          }
+        }
+      }
+    },
+    "Eliminar…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar…"
+          }
+        }
+      }
+    },
+    "En Bash, Claude escribe {{secret:NOMBRE}} y Argos lo inyecta al ejecutar; la salida vuelve con el valor tachado. Los Claude ya abiertos lo verán al reiniciarlos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Bash, Claude writes {{secret:NAME}} and Argos injects it when the command runs; the output comes back with the value redacted. Claude sessions already open will see it once restarted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Bash, Claude escribe {{secret:NOMBRE}} y Argos lo inyecta al ejecutar; la salida vuelve con el valor tachado. Los Claude ya abiertos lo verán al reiniciarlos."
+          }
+        }
+      }
+    },
     "En la terminal, Argos escribe /model y /effort antes del encargo y, al terminar, vuelve a poner los que Claude Code tenía guardados. Mientras dura, esa ventana (y las sesiones nuevas de Claude Code) usan los del encargo." : {
       "localizations" : {
         "en" : {
@@ -11013,6 +11493,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En la terminal, Argos escribe /model y /effort antes del encargo y, al terminar, vuelve a poner los que Claude Code tenía guardados. Mientras dura, esa ventana (y las sesiones nuevas de Claude Code) usan los del encargo."
+          }
+        }
+      }
+    },
+    "En todos los proyectos del servidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In every project on the server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En todos los proyectos del servidor"
           }
         }
       }
@@ -11033,6 +11529,470 @@
         }
       }
     },
+    "Escribe el valor o genera uno." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the value or generate one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe el valor o genera uno."
+          }
+        }
+      }
+    },
+    "Escribe un secreto de la bóveda en el terminal, p. ej. cuando sudo pide la contraseña" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Types a secret from the vault into the terminal, e.g. when sudo asks for the password"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe un secreto de la bóveda en el terminal, p. ej. cuando sudo pide la contraseña"
+          }
+        }
+      }
+    },
+    "escribir %@ en el terminal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "type %@ in the terminal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escribir %@ en el terminal"
+          }
+        }
+      }
+    },
+    "Este dispositivo no recuerda la clave de la bóveda: ábrela con su frase maestra en «Bóveda de secretos…»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device doesn’t remember the vault key: open it with its master passphrase in “Secrets Vault…”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo no recuerda la clave de la bóveda: ábrela con su frase maestra en «Bóveda de secretos…»."
+          }
+        }
+      }
+    },
+    "Este servidor aún no tiene bóveda. Créala con una frase maestra." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server doesn’t have a vault yet. Create one with a master passphrase."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor aún no tiene bóveda. Créala con una frase maestra."
+          }
+        }
+      }
+    },
+    "Este servidor no tiene proyectos todavía." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server has no projects yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor no tiene proyectos todavía."
+          }
+        }
+      }
+    },
+    "Este servidor ya tiene una bóveda: desbloquéala con su frase maestra." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server already has a vault: unlock it with its master passphrase."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor ya tiene una bóveda: desbloquéala con su frase maestra."
+          }
+        }
+      }
+    },
+    "Frase maestra" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Master passphrase"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frase maestra"
+          }
+        }
+      }
+    },
+    "Frase maestra (12 caracteres o más)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Master passphrase (12 characters or more)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frase maestra (12 caracteres o más)"
+          }
+        }
+      }
+    },
+    "Generar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generar"
+          }
+        }
+      }
+    },
+    "Guarda aquí contraseñas y tokens. Claude y los demás agentes los usan por nombre — {{secret:NOMBRE}} en sus comandos o argos-secret — sin ver nunca su valor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep passwords and tokens here. Claude and other agents use them by name — {{secret:NAME}} in their commands or argos-secret — without ever seeing their value."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda aquí contraseñas y tokens. Claude y los demás agentes los usan por nombre — {{secret:NOMBRE}} en sus comandos o argos-secret — sin ver nunca su valor."
+          }
+        }
+      }
+    },
+    "Insertar secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert Secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insertar secreto"
+          }
+        }
+      }
+    },
+    "Insertar secreto…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert Secret…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insertar secreto…"
+          }
+        }
+      }
+    },
+    "La bóveda del servidor respondió con un error: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server’s vault returned an error: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda del servidor respondió con un error: %@"
+          }
+        }
+      }
+    },
+    "La bóveda está bloqueada en el servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault is locked on the server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda está bloqueada en el servidor."
+          }
+        }
+      }
+    },
+    "La bóveda la creó una versión más nueva de Argos. Actualiza la app para usarla." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault was created by a newer version of Argos. Update the app to use it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda la creó una versión más nueva de Argos. Actualiza la app para usarla."
+          }
+        }
+      }
+    },
+    "La bóveda no está disponible en esta conexión." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault isn’t available on this connection."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda no está disponible en esta conexión."
+          }
+        }
+      }
+    },
+    "La frase maestra cifra la bóveda y no sale de tus dispositivos: guárdala bien, sin ella no se recuperan los secretos. Este dispositivo la recordará con Face ID." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The master passphrase encrypts the vault and never leaves your devices: keep it safe, the secrets can’t be recovered without it. This device will remember it with Face ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase maestra cifra la bóveda y no sale de tus dispositivos: guárdala bien, sin ella no se recuperan los secretos. Este dispositivo la recordará con Face ID."
+          }
+        }
+      }
+    },
+    "La frase maestra cifra la bóveda y no sale de tus dispositivos: guárdala bien, sin ella no se recuperan los secretos. Este Mac la recordará en el llavero." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The master passphrase encrypts the vault and never leaves your devices: keep it safe, the secrets can’t be recovered without it. This Mac will remember it in the keychain."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase maestra cifra la bóveda y no sale de tus dispositivos: guárdala bien, sin ella no se recuperan los secretos. Este Mac la recordará en el llavero."
+          }
+        }
+      }
+    },
+    "La frase maestra debe tener al menos 12 caracteres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The master passphrase must be at least 12 characters long."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase maestra debe tener al menos 12 caracteres."
+          }
+        }
+      }
+    },
+    "La frase maestra no es correcta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The master passphrase is incorrect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase maestra no es correcta."
+          }
+        }
+      }
+    },
+    "Las dos frases no coinciden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The two passphrases don’t match."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las dos frases no coinciden."
+          }
+        }
+      }
+    },
+    "Las solicitudes aparecen aquí, en la bóveda, para permitirlas una vez o durante una hora." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests show up here, in the vault, so you can allow them once or for an hour."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las solicitudes aparecen aquí, en la bóveda, para permitirlas una vez o durante una hora."
+          }
+        }
+      }
+    },
+    "Los agentes dejarán de poder usarlo. Los archivos ya escritos con él no cambian." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents will no longer be able to use it. Files already written with it don’t change."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los agentes dejarán de poder usarlo. Los archivos ya escritos con él no cambian."
+          }
+        }
+      }
+    },
+    "Los agentes lo usan como {{secret:%@}}. El valor se cifra en este dispositivo antes de enviarse." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents use it as {{secret:%@}}. The value is encrypted on this device before it’s sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los agentes lo usan como {{secret:%@}}. El valor se cifra en este dispositivo antes de enviarse."
+          }
+        }
+      }
+    },
+    "Los agentes lo usan como {{secret:%@}}. El valor se cifra en este Mac antes de enviarse." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents use it as {{secret:%@}}. The value is encrypted on this Mac before it’s sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los agentes lo usan como {{secret:%@}}. El valor se cifra en este Mac antes de enviarse."
+          }
+        }
+      }
+    },
+    "Los agentes pueden usarla hasta las %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents can use it until %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los agentes pueden usarla hasta las %@"
+          }
+        }
+      }
+    },
+    "Los datos del secreto no son válidos: sin saltos de línea y, si es por proyecto, al menos un proyecto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The secret’s details aren’t valid: no line breaks and, if it’s per project, at least one project."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los datos del secreto no son válidos: sin saltos de línea y, si es por proyecto, al menos un proyecto."
+          }
+        }
+      }
+    },
+    "No se confirmó tu identidad." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your identity wasn’t confirmed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se confirmó tu identidad."
+          }
+        }
+      }
+    },
     "No se pudo borrar ~/.config/argos/session-context.off en el servidor." : {
       "localizations" : {
         "en" : {
@@ -11045,6 +12005,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo borrar ~/.config/argos/session-context.off en el servidor."
+          }
+        }
+      }
+    },
+    "No se pudo instalar argos-secret en el servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t install argos-secret on the server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo instalar argos-secret en el servidor."
+          }
+        }
+      }
+    },
+    "Nuevo secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo secreto"
+          }
+        }
+      }
+    },
+    "Nuevo valor (vacío = no cambiarlo)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New value (empty = keep it)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo valor (vacío = no cambiarlo)"
           }
         }
       }
@@ -23754,6 +24762,22 @@
         }
       }
     },
+    "Ocultar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "en" : {
@@ -24314,6 +25338,54 @@
         }
       }
     },
+    "Pedir mi aprobación cada vez que un agente lo use" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask for my approval each time an agent uses it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir mi aprobación cada vez que un agente lo use"
+          }
+        }
+      }
+    },
+    "permitir que un agente use %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allow an agent to use %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "permitir que un agente use %@"
+          }
+        }
+      }
+    },
+    "Permitir una vez" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow once"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir una vez"
+          }
+        }
+      }
+    },
     "PID" : {
       "localizations" : {
         "en" : {
@@ -24342,6 +25414,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PID %@"
+          }
+        }
+      }
+    },
+    "Pide aprobación" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks for approval"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide aprobación"
           }
         }
       }
@@ -26234,6 +27322,22 @@
         }
       }
     },
+    "Pulsar Intro después" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press Return afterwards"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsar Intro después"
+          }
+        }
+      }
+    },
     "Punto de restauración creado." : {
       "localizations" : {
         "en" : {
@@ -26374,6 +27478,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quiere usar %@. Ábrelo para permitir o denegar."
+          }
+        }
+      }
+    },
+    "Quiere usar el secreto «%@» (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wants to use the secret “%1$@” (%2$@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiere usar el secreto «%@» (%@)"
           }
         }
       }
@@ -26630,6 +27750,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ramas en paralelo…"
+          }
+        }
+      }
+    },
+    "Rechazar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechazar"
+          }
+        }
+      }
+    },
+    "Recordar en este dispositivo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remember on this device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordar en este dispositivo"
+          }
+        }
+      }
+    },
+    "Recordar en este Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remember on this Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordar en este Mac"
           }
         }
       }
@@ -27306,6 +28474,22 @@
         }
       }
     },
+    "Repítela" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repítela"
+          }
+        }
+      }
+    },
     "Respuesta de gh no válida." : {
       "localizations" : {
         "en" : {
@@ -27734,6 +28918,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ruta de configuración no válida: %@."
+          }
+        }
+      }
+    },
+    "Se escribe en el terminal tal cual, sin mostrarlo. Úsalo cuando un programa te pida una contraseña." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s typed into the terminal as is, without showing it. Use it when a program asks you for a password."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se escribe en el terminal tal cual, sin mostrarlo. Úsalo cuando un programa te pida una contraseña."
+          }
+        }
+      }
+    },
+    "Secretos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secrets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secretos"
           }
         }
       }
@@ -29147,6 +30363,22 @@
         }
       }
     },
+    "Sin actividad todavía." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No activity yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin actividad todavía."
+          }
+        }
+      }
+    },
     "Sin PR para esta rama" : {
       "localizations" : {
         "en" : {
@@ -29723,6 +30955,22 @@
         }
       }
     },
+    "Solicitudes de los agentes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests from agents"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitudes de los agentes"
+          }
+        }
+      }
+    },
     "Solo abrir la terminal" : {
       "localizations" : {
         "en" : {
@@ -29783,6 +31031,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo en esta sesión: se detiene al cerrar la pestaña o salir de Argos."
+          }
+        }
+      }
+    },
+    "Solo en estos proyectos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only in these projects"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en estos proyectos"
           }
         }
       }
@@ -31231,6 +32495,22 @@
         }
       }
     },
+    "Un agente pide usar un secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An agent wants to use a secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agente pide usar un secreto"
+          }
+        }
+      }
+    },
     "USD" : {
       "localizations" : {
         "es" : {
@@ -31707,6 +32987,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utilidades del sistema"
+          }
+        }
+      }
+    },
+    "Valor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valor"
+          }
+        }
+      }
+    },
+    "Ver" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver"
+          }
+        }
+      }
+    },
+    "ver el valor de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "view the value of %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver el valor de %@"
+          }
+        }
+      }
+    },
+    "Ver el valor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Value…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver el valor…"
           }
         }
       }
@@ -32331,6 +33675,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ya existe un proyecto o sesión llamado '%@' en este servidor."
+          }
+        }
+      }
+    },
+    "Ya existe un secreto llamado «%@»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A secret named “%@” already exists."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya existe un secreto llamado «%@»."
           }
         }
       }
@@ -35071,6 +36431,22 @@
         }
       }
     },
+    "«%@» no es un nombre válido: usa letras, números y _ (empieza por letra, hasta 64)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” isn’t a valid name: use letters, numbers and _ (start with a letter, up to 64)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no es un nombre válido: usa letras, números y _ (empieza por letra, hasta 64)."
+          }
+        }
+      }
+    },
     "«%@» pesa más de %lld MB: súbelo de otra forma." : {
       "localizations" : {
         "en" : {
@@ -35603,6 +36979,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Eliminar el servidor '%@'?"
+          }
+        }
+      }
+    },
+    "¿Eliminar «%@»?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete “%@”?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar «%@»?"
           }
         }
       }

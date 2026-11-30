@@ -1,0 +1,6 @@
+# argos-vault-meta 1
+scope=global
+approval=0
+created_by=user
+created_at=5
+updated_at=5

@@ -41,7 +41,8 @@ extension ArgosAppModel {
             syncs: attentionSyncInputs,
             persistentAgents: attentionPersistentInputs,
             reviews: attentionReviewInputs,
-            budgets: attentionBudgetInputs
+            budgets: attentionBudgetInputs,
+            vault: attentionVaultInputs
         )
     }
 
@@ -82,6 +83,8 @@ extension ArgosAppModel {
             openSync(serverID: serverID, projectID: projectID)
         case .taskReview(let serverID, _, let session):
             openTaskReview(serverID: serverID, session: session)
+        case .vaultApproval(let serverID, _):
+            if let server = store.server(withID: serverID) { presentVault(for: server) }
         }
     }
 

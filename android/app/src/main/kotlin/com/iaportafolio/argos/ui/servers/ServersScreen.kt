@@ -91,6 +91,8 @@ fun ServersScreen(
     onEnableClaude: (Server) -> Unit = {},
     /** «Doctor del servidor» del menú de un servidor. */
     onOpenDoctor: (Server) -> Unit = {},
+    /** «Bóveda de secretos» del menú de un servidor. */
+    onOpenVault: (Server) -> Unit = {},
     /** «Límites de Claude» del menú de un servidor. */
     onOpenClaudeLimits: (Server) -> Unit = {},
     /** Ajustes globales extra del menú (p. ej. el comando de arranque). */
@@ -200,6 +202,7 @@ fun ServersScreen(
                         onForgetHostKey = { onForgetHostKey(server) },
                         onEnableClaude = { onEnableClaude(server) },
                         onOpenDoctor = { onOpenDoctor(server) },
+                        onOpenVault = { onOpenVault(server) },
                         onOpenClaudeLimits = { onOpenClaudeLimits(server) },
                     )
                 }
@@ -256,6 +259,7 @@ private fun ServerRow(
     onForgetHostKey: () -> Unit,
     onEnableClaude: () -> Unit,
     onOpenDoctor: () -> Unit,
+    onOpenVault: () -> Unit,
     onOpenClaudeLimits: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -303,6 +307,11 @@ private fun ServerRow(
                         text = { Text(stringResource(R.string.doctor_menu)) },
                         leadingIcon = { Icon(Icons.Filled.Build, contentDescription = null) },
                         onClick = { menuOpen = false; onOpenDoctor() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.vault_menu)) },
+                        leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                        onClick = { menuOpen = false; onOpenVault() },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },

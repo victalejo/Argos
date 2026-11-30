@@ -63,6 +63,8 @@ final class ArgosAppModel {
     var detailModes: [SessionHandle: DetailMode] = [:]
     /// Hoja del Doctor pedida desde un menú (contextual o Ayuda).
     var doctorTarget: ServerSheetTarget?
+    /// Hoja «Bóveda de secretos» pedida desde un menú o desde la bandeja.
+    var vaultTarget: ServerSheetTarget?
     /// Hoja de un envío pedida desde la bandeja de atención (la abre la columna central).
     var requestedSync: ProjectSyncRequest?
 
