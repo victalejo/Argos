@@ -153,6 +153,13 @@ struct VaultClient: Sendable {
         guard output.exitCode == 0, output.stdout.contains(VaultCommands.okPrefix) else { throw Self.serverError(output) }
     }
 
+    /// Solicitudes pendientes (la misma lectura que la sección `vault` del sondeo).
+    func pendingRequests() async throws -> [VaultApprovalRequest] {
+        let output = try await service.runVaultCommand(VaultCommands.pollCommand)
+        guard output.exitCode == 0 else { throw Self.serverError(output) }
+        return VaultApprovalRequest.parse(lines: output.stdout.split(separator: "\n").map(String.init))
+    }
+
     func deny(_ request: VaultApprovalRequest) async throws {
         let output = try await service.runVaultCommand(VaultCommands.deny(requestID: request.id))
         guard output.exitCode == 0 else { throw Self.serverError(output) }

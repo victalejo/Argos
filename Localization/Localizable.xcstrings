@@ -2689,6 +2689,22 @@
         }
       }
     },
+    "Abrir con Face ID o el código" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open with Face ID or the passcode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir con Face ID o el código"
+          }
+        }
+      }
+    },
     "Abrir con Touch ID o la contraseña del Mac" : {
       "localizations" : {
         "en" : {
@@ -11529,6 +11545,38 @@
         }
       }
     },
+    "Escribe un secreto de la bóveda en el terminal, p. ej. cuando sudo pide la contraseña" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Types a secret from the vault into the terminal, e.g. when sudo asks for the password"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe un secreto de la bóveda en el terminal, p. ej. cuando sudo pide la contraseña"
+          }
+        }
+      }
+    },
+    "escribir %@ en el terminal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "type %@ in the terminal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escribir %@ en el terminal"
+          }
+        }
+      }
+    },
     "Este dispositivo no recuerda la clave de la bóveda: ábrela con su frase maestra en «Bóveda de secretos…»." : {
       "localizations" : {
         "en" : {
@@ -11657,6 +11705,38 @@
         }
       }
     },
+    "Insertar secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert Secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insertar secreto"
+          }
+        }
+      }
+    },
+    "Insertar secreto…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert Secret…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insertar secreto…"
+          }
+        }
+      }
+    },
     "La bóveda del servidor respondió con un error: %@" : {
       "localizations" : {
         "en" : {
@@ -11717,6 +11797,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La bóveda no está disponible en esta conexión."
+          }
+        }
+      }
+    },
+    "La frase maestra cifra la bóveda y no sale de tus dispositivos: guárdala bien, sin ella no se recuperan los secretos. Este dispositivo la recordará con Face ID." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The master passphrase encrypts the vault and never leaves your devices: keep it safe, the secrets can’t be recovered without it. This device will remember it with Face ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase maestra cifra la bóveda y no sale de tus dispositivos: guárdala bien, sin ella no se recuperan los secretos. Este dispositivo la recordará con Face ID."
           }
         }
       }
@@ -11785,6 +11881,22 @@
         }
       }
     },
+    "Las solicitudes aparecen aquí, en la bóveda, para permitirlas una vez o durante una hora." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests show up here, in the vault, so you can allow them once or for an hour."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las solicitudes aparecen aquí, en la bóveda, para permitirlas una vez o durante una hora."
+          }
+        }
+      }
+    },
     "Los agentes dejarán de poder usarlo. Los archivos ya escritos con él no cambian." : {
       "localizations" : {
         "en" : {
@@ -11797,6 +11909,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los agentes dejarán de poder usarlo. Los archivos ya escritos con él no cambian."
+          }
+        }
+      }
+    },
+    "Los agentes lo usan como {{secret:%@}}. El valor se cifra en este dispositivo antes de enviarse." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents use it as {{secret:%@}}. The value is encrypted on this device before it’s sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los agentes lo usan como {{secret:%@}}. El valor se cifra en este dispositivo antes de enviarse."
           }
         }
       }
@@ -11893,6 +12021,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo instalar argos-secret en el servidor."
+          }
+        }
+      }
+    },
+    "Nuevo secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo secreto"
           }
         }
       }
@@ -24618,6 +24762,22 @@
         }
       }
     },
+    "Ocultar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "en" : {
@@ -27162,6 +27322,22 @@
         }
       }
     },
+    "Pulsar Intro después" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press Return afterwards"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsar Intro después"
+          }
+        }
+      }
+    },
     "Punto de restauración creado." : {
       "localizations" : {
         "en" : {
@@ -27590,6 +27766,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechazar"
+          }
+        }
+      }
+    },
+    "Recordar en este dispositivo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remember on this device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordar en este dispositivo"
           }
         }
       }
@@ -28726,6 +28918,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ruta de configuración no válida: %@."
+          }
+        }
+      }
+    },
+    "Se escribe en el terminal tal cual, sin mostrarlo. Úsalo cuando un programa te pida una contraseña." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s typed into the terminal as is, without showing it. Use it when a program asks you for a password."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se escribe en el terminal tal cual, sin mostrarlo. Úsalo cuando un programa te pida una contraseña."
+          }
+        }
+      }
+    },
+    "Secretos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secrets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secretos"
           }
         }
       }
@@ -30727,6 +30951,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skill «argos-puertos»"
+          }
+        }
+      }
+    },
+    "Solicitudes de los agentes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests from agents"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitudes de los agentes"
           }
         }
       }

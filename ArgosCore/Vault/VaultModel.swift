@@ -324,4 +324,13 @@ struct VaultProjectChoice: Equatable, Hashable, Sendable, Identifiable {
     let name: String
     let path: String
     var id: String { path }
+
+    /// Los proyectos del servidor sin repetir carpeta, por nombre.
+    static func choices(from projects: [Project]) -> [VaultProjectChoice] {
+        var seen = Set<String>()
+        return projects
+            .filter { seen.insert($0.path).inserted }
+            .map { VaultProjectChoice(name: $0.name, path: $0.path) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
 }

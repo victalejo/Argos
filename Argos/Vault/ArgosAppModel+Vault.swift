@@ -38,11 +38,7 @@ extension ArgosAppModel {
     }
 
     func vaultProjectChoices(for serverID: Server.ID) -> [VaultProjectChoice] {
-        var seen = Set<String>()
-        return (vms[serverID]?.projects ?? [])
-            .filter { seen.insert($0.path).inserted }
-            .map { VaultProjectChoice(name: $0.name, path: $0.path) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        VaultProjectChoice.choices(from: vms[serverID]?.projects ?? [])
     }
 
     func performVaultDecision(_ decision: VaultApprovalDecision, on item: AttentionItem) {

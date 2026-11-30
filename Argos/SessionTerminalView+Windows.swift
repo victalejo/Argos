@@ -22,6 +22,13 @@ extension SessionTerminalView {
             .help("Buscar en el historial del terminal (⌘F)")
         }
         ToolbarItem(placement: .primaryAction) {
+            Button { isInsertingSecret = true } label: {
+                Label("Insertar secreto", systemImage: "key")
+            }
+            .disabled(!isConnected)
+            .help("Escribe un secreto de la bóveda en el terminal, p. ej. cuando sudo pide la contraseña")
+        }
+        ToolbarItem(placement: .primaryAction) {
             Menu {
                 Button { run { await $0.splitPane(vertical: false) } } label: {
                     Label("Dividir a la derecha", systemImage: "rectangle.split.2x1")
@@ -49,6 +56,15 @@ extension SessionTerminalView {
             .disabled(!isConnected)
             .help("Acciones de panel de tmux (dividir, navegar, zoom, cerrar)")
         }
+    }
+
+    /// «Insertar secreto»: tras Touch ID, teclea el secreto elegido en el terminal.
+    var insertSecretSheet: some View {
+        VaultInsertPanel(
+            model: VaultInsertModel(serverID: handle.serverID, transport: service as? any VaultTransport),
+            type: { (bytes: [UInt8]) in controller?.sendText(String(decoding: bytes, as: UTF8.self)) },
+            onClose: { isInsertingSecret = false }
+        )
     }
 
     /// Renombrar ventana y confirmaciones de cerrar panel o ventana.

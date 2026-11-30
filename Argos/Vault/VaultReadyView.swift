@@ -28,6 +28,10 @@ struct VaultReadyView: View {
         VStack(alignment: .leading, spacing: 0) {
             VaultServerLockBar(model: model)
             Divider()
+            if !model.requests.isEmpty {
+                VaultRequestsList(model: model)
+                Divider()
+            }
             secretsList
             Divider()
             footer
@@ -127,6 +131,33 @@ struct VaultReadyView: View {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(value, forType: .string)
         revealed = nil
+    }
+}
+
+/// Agentes que esperan aprobación (también llegan a «Te necesita»).
+private struct VaultRequestsList: View {
+    let model: VaultSheetModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Solicitudes de los agentes").font(.subheadline.weight(.semibold))
+            ForEach(model.requests) { (request: VaultApprovalRequest) in
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(String(localized: "Quiere usar el secreto «\(request.name)» (\(request.action))")).font(.callout)
+                        Text(request.directory).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                    }
+                    Spacer()
+                    Button("Permitir una vez") { Task { await model.approve(request, uses: .once) } }
+                        .buttonStyle(.borderedProminent)
+                    Button("Durante 1 hora") { Task { await model.approve(request, uses: .time) } }
+                    Button("Rechazar", role: .destructive) { Task { await model.deny(request) } }
+                }
+                .controlSize(.small)
+            }
+        }
+        .padding(12)
+        .background(Color.orange.opacity(0.08))
     }
 }
 

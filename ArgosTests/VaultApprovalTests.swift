@@ -219,4 +219,58 @@ struct VaultApprovalTests {
         await unavailable.load()
         #expect(unavailable.phase == .unavailable(VaultError.unavailable.errorDescription ?? ""))
     }
+
+    @MainActor
+    @Test("La hoja muestra las solicitudes y las aprueba o rechaza", arguments: ["/bin/sh"])
+    func modeloSolicitudes(shell: String) async throws {
+        let f = try await Fixture(shell: shell, approval: true)
+        let use = ["exec", "--env", "P=DB", "--", "true"]
+        _ = try f.transport.cli(use, cwd: f.project)
+        let keys = MemoryVaultKeyStore()
+        let server = UUID()
+        try keys.setMaster(f.master, for: server)
+        var presence = false
+        let model = VaultSheetModel(serverID: server, transport: f.transport, keyStore: keys, confirmPresence: { _ in presence })
+        await model.load()
+        presence = true
+        await model.openWithDeviceKey()
+        let request = try #require(model.requests.first)
+        presence = false
+        await model.approve(request, uses: .once)
+        #expect(model.requests.count == 1, "sin confirmar no se concede")
+        presence = true
+        await model.approve(request, uses: .once)
+        #expect(model.requests.isEmpty)
+        #expect(try f.transport.cli(use, cwd: f.project).exitCode == 0)
+        _ = try f.transport.cli(use, cwd: f.project)
+        await model.refresh()
+        let again = try #require(model.requests.first)
+        await model.deny(again)
+        #expect(model.requests.isEmpty)
+    }
+
+    @MainActor
+    @Test("Insertar secreto: nombres, confirmación y bytes a teclear", arguments: ["/bin/sh"])
+    func insertar(shell: String) async throws {
+        let f = try await Fixture(shell: shell)
+        let keys = MemoryVaultKeyStore()
+        let server = UUID()
+        var presence = true
+        let model = VaultInsertModel(serverID: server, transport: f.transport, keyStore: keys, confirmPresence: { _ in presence })
+        await model.load()
+        #expect(model.phase == .unavailable(VaultError.noDeviceKey.errorDescription ?? ""), "sin clave en el dispositivo")
+        try keys.setMaster(f.master, for: server)
+        await model.load()
+        #expect(model.phase == .ready)
+        #expect(model.names == ["DB", "TOKEN"])
+        #expect(await model.value(of: "TOKEN") == "tok-abcdef-123456")
+        presence = false
+        #expect(await model.value(of: "TOKEN") == nil)
+        #expect(VaultInsertModel.keystrokes(for: "ab", pressReturn: true) == [97, 98, 13])
+        #expect(VaultInsertModel.keystrokes(for: "ab", pressReturn: false) == [97, 98])
+        let stale = VaultInsertModel(serverID: UUID(), transport: f.transport, keyStore: keys, confirmPresence: { _ in true })
+        try keys.setMaster(Data(repeating: 2, count: 32), for: stale.serverID)
+        await stale.load()
+        #expect(stale.phase == .unavailable(VaultError.noDeviceKey.errorDescription ?? ""), "clave de otra bóveda")
+    }
 }

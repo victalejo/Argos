@@ -84,6 +84,8 @@ final class VaultSheetModel {
     private(set) var secrets: [VaultSecretSummary] = []
     private(set) var lockState: VaultLockState = .locked
     private(set) var audit: [VaultAuditEntry] = []
+    /// Agentes que esperan aprobación para usar un secreto.
+    private(set) var requests: [VaultApprovalRequest] = []
     private(set) var isBusy = false
     var errorMessage: String?
 
@@ -210,6 +212,25 @@ final class VaultSheetModel {
         }
     }
 
+    // MARK: - Aprobaciones
+
+    func approve(_ request: VaultApprovalRequest, uses: VaultGrantUses) async {
+        guard let client, let master else { return }
+        guard await confirmPresence(String(localized: "permitir que un agente use \(request.name)")) else { return }
+        await perform {
+            try await client.approve(request, master: master, uses: uses)
+            try await self.reload(client)
+        }
+    }
+
+    func deny(_ request: VaultApprovalRequest) async {
+        guard let client else { return }
+        await perform {
+            try await client.deny(request)
+            try await self.reload(client)
+        }
+    }
+
     // MARK: - Secretos
 
     /// Guarda el borrador. Devuelve si se guardó (para cerrar el formulario).
@@ -270,6 +291,7 @@ final class VaultSheetModel {
         secrets = try await client.list()
         lockState = try await client.status()
         audit = (try? await client.audit(limit: 100))?.reversed() ?? []
+        requests = (try? await client.pendingRequests()) ?? []
     }
 
     @discardableResult
