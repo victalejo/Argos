@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-11-30
+
 ### Añadido
 - **Mac: la bóveda de secretos, a un clic.** Nuevo botón con una llave en la barra de la
   ventana y «Bóveda de secretos…» en el menú Visualización (⇧⌘B): abre la del servidor
