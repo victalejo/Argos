@@ -864,4 +864,52 @@
     <string name="claude_limits_removed">Quitado. Claude Code vuelve a usar tu barra de estado anterior.</string>
     <string name="claude_limits_activate_failed">No se pudo activar: %1$s</string>
     <string name="claude_limits_remove_failed">No se pudo quitar: %1$s</string>
+
+    <!-- Bóveda de secretos -->
+    <string name="vault_menu">Bóveda de secretos</string>
+    <string name="vault_title">Bóveda de secretos</string>
+    <string name="vault_loading">Abriendo la bóveda…</string>
+    <string name="vault_retry">Reintentar</string>
+    <string name="vault_refresh">Actualizar</string>
+    <string name="vault_add">Añadir secreto</string>
+    <string name="vault_intro">Guarda aquí contraseñas y tokens. Claude y los demás agentes los usan por nombre ({{secret:NOMBRE}} en sus comandos o argos-secret) sin ver nunca su valor.</string>
+    <string name="vault_passphrase_note">La frase maestra cifra la bóveda y no sale de tus dispositivos: guárdala bien, sin ella no se recuperan los secretos. En Android se pide cada vez que abres la bóveda.</string>
+    <string name="vault_passphrase_new">Frase maestra (12 caracteres o más)</string>
+    <string name="vault_passphrase_repeat">Repítela</string>
+    <string name="vault_passphrase">Frase maestra</string>
+    <string name="vault_create">Crear bóveda</string>
+    <string name="vault_open_hint">Escribe la frase maestra de la bóveda de este servidor. La clave solo queda en memoria mientras esta pantalla esté abierta.</string>
+    <string name="vault_open">Abrir</string>
+    <string name="vault_delete_title">¿Eliminar «%1$s»?</string>
+    <string name="vault_delete_message">Los agentes dejarán de poder usarlo. Los archivos ya escritos con él no cambian.</string>
+    <string name="vault_secrets">Secretos</string>
+    <string name="vault_empty">Aún no hay secretos. Añade uno o pide a Claude que cree uno con argos-secret generate: lo guardará sin verlo.</string>
+    <string name="vault_activity">Actividad</string>
+    <string name="vault_usage_hint">En Bash, Claude escribe {{secret:NOMBRE}} y Argos lo inyecta al ejecutar; la salida vuelve con el valor tachado. Los Claude ya abiertos lo verán al reiniciarlos.</string>
+    <string name="vault_unlocked_until">Los agentes pueden usarla hasta las %1$s</string>
+    <string name="vault_locked">Bloqueada: los agentes no pueden usar ningún secreto</string>
+    <string name="vault_hours">%1$d h</string>
+    <string name="vault_lock">Bloquear</string>
+    <string name="vault_request">Un agente quiere usar «%1$s» (%2$s)</string>
+    <string name="vault_allow_once">Permitir una vez</string>
+    <string name="vault_allow_hour">Durante 1 hora</string>
+    <string name="vault_deny">Rechazar</string>
+    <string name="vault_view">Ver</string>
+    <string name="vault_scope_global">Todos los proyectos</string>
+    <string name="vault_needs_approval">pide aprobación</string>
+    <string name="vault_created_by_agent">creado por un agente</string>
+    <string name="vault_copy">Copiar</string>
+    <string name="vault_close">Cerrar</string>
+    <string name="vault_new_secret">Nuevo secreto</string>
+    <string name="vault_name">Nombre</string>
+    <string name="vault_value">Valor</string>
+    <string name="vault_value_keep">Nuevo valor (vacío = no cambiarlo)</string>
+    <string name="vault_hide">Ocultar</string>
+    <string name="vault_show">Mostrar</string>
+    <string name="vault_generate">Generar</string>
+    <string name="vault_description">Descripción (opcional)</string>
+    <string name="vault_scope_all">En todos los proyectos del servidor</string>
+    <string name="vault_approval">Pedir mi aprobación cada vez que un agente lo use</string>
+    <string name="vault_editor_hint">Los agentes lo usan como {{secret:%1$s}}. El valor se cifra en este dispositivo antes de enviarse.</string>
+    <string name="vault_save">Guardar</string>
 </resources>

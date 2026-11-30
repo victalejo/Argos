@@ -4,7 +4,7 @@
 //
 //  Goldens de la bóveda: el script `argos-secret`, los comandos de la app, los formatos de
 //  meta y de valor (cifrado con clave y sal fijas: Kotlin debe producir los MISMOS bytes) y
-//  lo que viaja por stdin. Android aún no los porta (`GoldenParityTests.pendingAndroidPort`).
+//  lo que viaja por stdin. Android los comprueba en `VaultTest.kt` con estas MISMAS entradas.
 //
 
 import Foundation

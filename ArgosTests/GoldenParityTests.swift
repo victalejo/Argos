@@ -64,10 +64,6 @@ struct GoldenParityTests {
         "metrics-sample-script", "metrics-history-6h", "metrics-history-7d", "metrics-uninstall",
         "orphans-list", "orphans-kill",
         "session-context-script", "session-context-hook", "session-context-preview", "hooks-with-session-context",
-        "vault-script", "vault-keys", "vault-value", "vault-meta", "vault-meta-global", "vault-unlock-payload",
-        "vault-store-input", "vault-status", "vault-unlock", "vault-lock", "vault-dump", "vault-audit",
-        "vault-store-new", "vault-store", "vault-delete", "vault-grant", "vault-grant-time", "vault-deny",
-        "vault-poll", "vault-hook-pretooluse", "vault-hook-sessionstart", "hooks-with-vault",
     ]
 
     @Test func losPendientesDePortTienenGenerador() throws {

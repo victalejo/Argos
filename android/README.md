@@ -40,7 +40,8 @@ conexión: `ConnectionHealth`, `ConnectionAdmission`, `ConnectionPriority`, `Rem
 reducer, lanzador persistente, hibernación, guardia de memoria, inventario), `status` (actividad de
 claude y hooks), `usage` (límites de uso de Claude y su statusline), `files`, `git` (panel «Cambios» y resumen de la lista: git corre en el servidor),
 `github` (PR, CI y clonado con el `gh` del servidor), `ports`, `monitor`, `doctor` (Doctor del
-servidor y redacción del diagnóstico) y `keys` (Ed25519/OpenSSH con BouncyCastle, QR `ServerTransfer`).
+servidor y redacción del diagnóstico), `vault` (bóveda de secretos: cripto compatible con `openssl`,
+script `argos-secret` como recurso, hooks y `VaultClient`) y `keys` (Ed25519/OpenSSH con BouncyCastle, QR `ServerTransfer`).
 Los datos del dispositivo (DataStore + Keystore, `ServiceHub`, `ServerImporter`) viven en `app/data`.
 
 **Paridad byte a byte:** comandos, scripts y JSON se fijan contra salidas generadas por el

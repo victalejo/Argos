@@ -7,7 +7,7 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ## [Unreleased]
 
 ### Añadido
-- **Bóveda de secretos para Claude y otros agentes (Mac, iPhone y iPad).** Guarda contraseñas
+- **Bóveda de secretos para Claude y otros agentes (Mac, iPhone, iPad y Android).** Guarda contraseñas
   y tokens en la bóveda de cada servidor (menú del servidor → «Bóveda de secretos») y los agentes los
   usan por nombre sin ver nunca su valor: Claude escribe `{{secret:NOMBRE}}` en sus comandos
   y Argos lo inyecta al ejecutarlos, o usa `argos-secret` para pasarlo por una variable,
@@ -15,11 +15,12 @@ El detalle por commit vive en el historial git (Conventional Commits):
   comandos llega con el valor tachado, y Claude no puede leer la bóveda ni los `.env` que
   escribe con ella. Cada secreto vale en todo el servidor o solo en los proyectos que
   elijas, y puede pedir tu aprobación: aparece en «Te necesita» para permitirlo una vez o
-  durante una hora (con Touch ID). Los valores se cifran en el Mac con tu frase maestra, que
+  durante una hora (con Touch ID). Los valores se cifran en tu dispositivo con tu frase maestra, que
   nunca sale de tus dispositivos; los agentes solo pueden usarlos mientras la bóveda está
   desbloqueada (8 horas por defecto) y cada uso queda registrado. Necesita `openssl` en el
   servidor. En el iPhone/iPad se abre con Face ID y las solicitudes de aprobación se responden
-  dentro de la propia bóveda.
+  dentro de la propia bóveda. En Android se abre con la frase maestra cada vez (aún no se
+  recuerda en el dispositivo) y también ahí se responden las solicitudes.
 - **Insertar secreto en el terminal (Mac, iPhone y iPad).** Cuando sudo, ssh o una base de
   datos te piden una contraseña, elige un secreto de la bóveda y, tras Touch ID o Face ID,
   Argos lo teclea por ti sin mostrarlo.
