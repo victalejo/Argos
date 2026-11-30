@@ -9,7 +9,7 @@ require "json"
 require "net/http"
 require "base64"
 
-KEY_ID = ENV.fetch("ASC_KEY_ID", "576N2X283X")
+KEY_ID = ENV.fetch("ASC_KEY_ID", "2UBA4WQ5B5")
 ISSUER = ENV.fetch("ASC_ISSUER_ID", "0cfaa54f-c1ad-4ebd-84f8-c6b6c5530a1e")
 KEY = OpenSSL::PKey::EC.new(File.read(File.expand_path("~/.appstoreconnect/private_keys/AuthKey_#{KEY_ID}.p8")))
 APP_ID = "6831410935"
