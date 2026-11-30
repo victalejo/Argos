@@ -33,6 +33,18 @@ enum VaultCommands {
 
     static func delete(name: String) -> String { command("delete", [name]) }
 
+    static func grant(name: String, expiresAt: Int, uses: VaultGrantUses, signature: String, requestID: String?) -> String {
+        command("grant", [name, String(expiresAt), uses.rawValue, signature] + (requestID.map { [$0] } ?? []))
+    }
+
+    static func deny(requestID: String) -> String { command("deny", [requestID]) }
+
+    /// Sección del sondeo: solicitudes de aprobación pendientes (las de más de una hora se
+    /// borran). Sin bóveda no imprime nada.
+    static let pollCommand = #"{ d="$HOME/.config/argos/vault/requests"; if [ -d "$d" ]; then "#
+        + #"find "$d" -type f -mmin +60 -exec rm -f {} + 2>/dev/null; "#
+        + #"for f in "$d"/*; do [ -f "$f" ] && head -n 1 "$f"; done; fi; :; }"#
+
     /// Tras subir el script con `writeHomeFilePrivately` (600): ejecutable solo por el dueño.
     static func markInstalledExecutable() -> String {
         "chmod 700 \"$HOME/\(VaultScript.installedRelativePath)\""
@@ -61,6 +73,8 @@ enum VaultError: LocalizedError, Equatable {
     case noOpenSSL
     case server(String)
     case unavailable
+    case noDeviceKey
+    case presenceDenied
 
     var errorDescription: String? {
         switch self {
@@ -92,6 +106,10 @@ enum VaultError: LocalizedError, Equatable {
             return String(localized: "La bóveda del servidor respondió con un error: \(detail)")
         case .unavailable:
             return String(localized: "La bóveda no está disponible en esta conexión.")
+        case .noDeviceKey:
+            return String(localized: "Este dispositivo no recuerda la clave de la bóveda: ábrela con su frase maestra en «Bóveda de secretos…».")
+        case .presenceDenied:
+            return String(localized: "No se confirmó tu identidad.")
         }
     }
 }

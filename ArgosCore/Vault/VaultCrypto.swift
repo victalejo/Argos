@@ -122,6 +122,15 @@ enum VaultCrypto {
         return Data(text.utf8)
     }
 
+    // MARK: - Aprobaciones
+
+    /// Firma de una concesión (`argos-secret grant`): HMAC de
+    /// `argos-vault-grant\nNOMBRE\nCADUCIDAD\nUSOS\n`. Sin la clave no se puede falsificar.
+    static func grantSignature(keys: VaultKeys, name: String, expiresAt: Int, uses: VaultGrantUses) -> String {
+        let message = Data("argos-vault-grant\n\(name)\n\(expiresAt)\n\(uses.rawValue)\n".utf8)
+        return Data(HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: keys.macKey))).hexString
+    }
+
     // MARK: - Frase maestra
 
     static func passphraseKey(_ passphrase: String, salt: Data, iterations: UInt32) throws -> SymmetricKey {

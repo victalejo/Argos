@@ -53,6 +53,12 @@ enum AttentionList {
         let block: ClaudeBudgetBlock
     }
 
+    /// Un agente que espera aprobación para usar un secreto.
+    struct VaultInput: Sendable {
+        let serverID: Server.ID
+        let request: VaultApprovalRequest
+    }
+
     static func build(
         inbox: AttentionInbox,
         servers: [ServerInput],
@@ -62,11 +68,13 @@ enum AttentionList {
         persistentAgents: [PersistentAgentAttentionTracker.Notice] = [],
         reviews: [ReviewInput] = [],
         budgets: [BudgetInput] = [],
+        vault: [VaultInput] = [],
         now: Date = Date()
     ) -> [AttentionItem] {
         let projects = Dictionary(servers.map { ($0.serverID, $0.projects) }, uniquingKeysWith: { first, _ in first })
         var items = servers.flatMap(waitingItems)
         items += agents.map(agentItem)
+        items += vault.map { vaultItem($0, projects: projects[$0.serverID] ?? []) }
         items += persistentAgents.map { persistentItem($0, projects: projects[$0.serverID] ?? []) }
         items += inbox.failedCI.values.map { ciItem($0, projects: projects[$0.serverID] ?? []) }
         items += reviews.map { reviewItem($0, projects: projects[$0.serverID] ?? []) }
@@ -179,6 +187,20 @@ enum AttentionList {
             title: project?.name ?? ClaudeUsageProjects.fallbackName(input.block.projectKey),
             detail: input.block.message(now: now),
             destination: destination
+        )
+    }
+
+    private static func vaultItem(_ input: VaultInput, projects: [Project]) -> AttentionItem {
+        let request = input.request
+        let project = projects.filter { request.isInside(projectPath: $0.path) }.max { $0.path.count < $1.path.count }
+        let folder = (request.directory as NSString).lastPathComponent
+        return AttentionItem(
+            id: "vault|\(input.serverID)|\(request.id)",
+            kind: .secretApproval,
+            serverID: input.serverID,
+            title: project?.name ?? (folder.isEmpty ? request.directory : folder),
+            detail: String(localized: "Quiere usar el secreto «\(request.name)» (\(request.action))"),
+            destination: .vaultApproval(serverID: input.serverID, request: request)
         )
     }
 

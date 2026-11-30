@@ -40,4 +40,12 @@ extension SSHService: VaultTransport {
         _ = try await runChecked(VaultCommands.markInstalledExecutable(),
                                  failureMessage: String(localized: "No se pudo instalar argos-secret en el servidor."))
     }
+
+    func installVaultHooks() async throws {
+        let path = ".claude/settings.json"
+        let settings = try ClaudeHookInstaller.parseSettings(try await readHomeFile(path))
+        guard !VaultHookInstaller.isInstalled(in: settings) else { return }
+        let merged = VaultHookInstaller.installing(into: settings)
+        try await writeHomeFilePrivately(Data(try ClaudeHookInstaller.serialize(merged).utf8), to: path, backup: true)
+    }
 }

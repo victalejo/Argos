@@ -6,6 +6,20 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **Bóveda de secretos para Claude y otros agentes (Mac).** Guarda contraseñas y tokens en
+  la bóveda de cada servidor (menú del servidor → «Bóveda de secretos…») y los agentes los
+  usan por nombre sin ver nunca su valor: Claude escribe `{{secret:NOMBRE}}` en sus comandos
+  y Argos lo inyecta al ejecutarlos, o usa `argos-secret` para pasarlo por una variable,
+  por stdin o a un `.env`, e incluso crear uno aleatorio sin verlo. Lo que devuelven esos
+  comandos llega con el valor tachado, y Claude no puede leer la bóveda ni los `.env` que
+  escribe con ella. Cada secreto vale en todo el servidor o solo en los proyectos que
+  elijas, y puede pedir tu aprobación: aparece en «Te necesita» para permitirlo una vez o
+  durante una hora (con Touch ID). Los valores se cifran en el Mac con tu frase maestra, que
+  nunca sale de tus dispositivos; los agentes solo pueden usarlos mientras la bóveda está
+  desbloqueada (8 horas por defecto) y cada uso queda registrado. Necesita `openssl` en el
+  servidor.
+
 ### Corregido
 - **Android: el teclado del terminal se abría en modo incógnito.** Ahora abre el teclado
   normal (sigue sin autocorrección ni predicciones, que rompen lo que tecleas). Si prefieres

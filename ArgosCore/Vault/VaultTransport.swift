@@ -29,4 +29,7 @@ protocol VaultTransport: Sendable {
     func writeVaultHeader(_ text: String, onlyIfAbsent: Bool) async throws -> Bool
     /// Sube `argos-secret` a `~/.config/argos/bin/` (700).
     func installVaultScript() async throws
+    /// Deja los hooks de la bóveda (`VaultHookInstaller`) en `~/.claude/settings.json`,
+    /// conservando todo lo demás. No escribe si ya están al día.
+    func installVaultHooks() async throws
 }

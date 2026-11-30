@@ -126,6 +126,7 @@ struct ContentView: View {
         case .claudeHooks(let server): claudeHooksServer = server
         case .claudeLimits(let server): claudeLimitsServer = model.sheetTarget(for: server)
         case .doctor(let server): model.presentDoctor(for: server)
+        case .vault(let server): model.presentVault(for: server)
         case .forgetHostKey(let server): hostKeyToForget = server
         case .delete(let server): serverToDelete = server
         }

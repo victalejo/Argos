@@ -35,6 +35,19 @@ extension GoldenCatalog {
             "vault-store-new": VaultCommands.store(name: "DB_PASS", isNew: true),
             "vault-store": VaultCommands.store(name: "DB_PASS", isNew: false),
             "vault-delete": VaultCommands.delete(name: "DB_PASS"),
+            "vault-grant": VaultCommands.grant(name: "DB_PASS", expiresAt: 1_800_000_600, uses: .once,
+                                               signature: VaultCrypto.grantSignature(keys: keys, name: "DB_PASS",
+                                                                                      expiresAt: 1_800_000_600, uses: .once),
+                                               requestID: "DB_PASS.123456"),
+            "vault-grant-time": VaultCommands.grant(name: "DB_PASS", expiresAt: 1_800_003_600, uses: .time,
+                                                    signature: VaultCrypto.grantSignature(keys: keys, name: "DB_PASS",
+                                                                                           expiresAt: 1_800_003_600, uses: .time),
+                                                    requestID: nil),
+            "vault-deny": VaultCommands.deny(requestID: "DB_PASS.123456"),
+            "vault-poll": VaultCommands.pollCommand,
+            "vault-hook-pretooluse": VaultHookInstaller.command("hook"),
+            "vault-hook-sessionstart": VaultHookInstaller.command("context"),
+            "hooks-with-vault": try ClaudeHookInstaller.serialize(VaultHookInstaller.installing(into: ClaudeHookInstaller.installing(into: [:]))),
         ]
     }
 }

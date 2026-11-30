@@ -96,6 +96,39 @@ final class LocalVaultTransport: VaultTransport, @unchecked Sendable {
         return true
     }
 
+    var settingsURL: URL { home.appendingPathComponent(".claude/settings.json") }
+
+    func installVaultHooks() async throws {
+        var settings: [String: Any] = [:]
+        if let data = FileManager.default.contents(atPath: settingsURL.path), !data.isEmpty {
+            settings = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+        }
+        guard !VaultHookInstaller.isInstalled(in: settings) else { return }
+        let merged = VaultHookInstaller.installing(into: settings)
+        try FileManager.default.createDirectory(at: settingsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: merged, options: [.prettyPrinted, .sortedKeys]).write(to: settingsURL)
+    }
+
+    /// Ejecuta un hook de `settings.json` tal como lo haría Claude Code: su comando con el
+    /// JSON del evento por stdin, desde `cwd`.
+    func runHook(event: String, json: [String: Any], cwd: URL) throws -> VaultCommandOutput {
+        let data = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys, .withoutEscapingSlashes])
+        let mode = event == "SessionStart" ? "context" : "hook"
+        return try run(VaultHookInstaller.command(mode), stdin: data, cwd: cwd)
+    }
+
+    /// Lo que devuelve el hook `PreToolUse` para una herramienta.
+    func preToolUse(_ tool: String, _ input: [String: Any], cwd: URL, mode: String = "default") throws -> [String: Any]? {
+        let output = try runHook(event: "PreToolUse", json: [
+            "session_id": "s1", "transcript_path": "/x/t.jsonl", "cwd": cwd.path, "permission_mode": mode,
+            "hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": input,
+        ], cwd: cwd)
+        let text = output.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        let object = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
+        return object?["hookSpecificOutput"] as? [String: Any]
+    }
+
     func installVaultScript() async throws {
         let url = URL(fileURLWithPath: installedScript)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -110,4 +143,11 @@ enum VaultTestData {
     static let passphrase = "caballo correcto batería grapa"
     /// Iteraciones bajas para que las pruebas vayan rápido (el formato es el mismo).
     static let fastIterations: UInt32 = 1_000
+}
+
+/// Llavero en memoria para las pruebas.
+final class MemoryVaultKeyStore: VaultMasterKeyStoring, @unchecked Sendable {
+    private var keys: [UUID: Data] = [:]
+    func master(for serverID: UUID) -> Data? { keys[serverID] }
+    func setMaster(_ master: Data?, for serverID: UUID) throws { keys[serverID] = master }
 }

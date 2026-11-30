@@ -40,6 +40,13 @@ struct ServerSheets: ViewModifier {
             .sheet(item: $model.doctorTarget) { target in
                 DoctorSheet(service: target.service, serverName: target.server.name, knownServers: model.store.servers)
             }
+            .sheet(item: $model.vaultTarget) { target in
+                VaultSheet(
+                    model: VaultSheetModel(serverID: target.id, transport: target.service as? any VaultTransport),
+                    serverName: target.server.name,
+                    projects: model.vaultProjectChoices(for: target.id)
+                ) { model.vaultTarget = nil }
+            }
             .sheet(isPresented: $showSSHConfig) {
                 SSHConfigSheet(
                     existingServers: model.store.servers,
@@ -65,6 +72,7 @@ struct ServerSheets: ViewModifier {
         if let target = devicesServer, changed(target.id) { devicesServer = nil }
         if let target = claudeLimitsServer, changed(target.id) { claudeLimitsServer = nil }
         if let target = model.doctorTarget, changed(target.id) { model.doctorTarget = nil }
+        if let target = model.vaultTarget, changed(target.id) { model.vaultTarget = nil }
         if case .edit(let server) = serverFormMode, model.store.server(withID: server.id) == nil {
             serverFormMode = nil
         }

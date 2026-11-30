@@ -272,3 +272,56 @@ struct VaultHeader: Equatable, Sendable {
         return String(decoding: try encoder.encode(object), as: UTF8.self) + "\n"
     }
 }
+
+/// Un agente pidió usar un secreto con aprobación (`requests/<id>`; llega con el sondeo).
+struct VaultApprovalRequest: Equatable, Hashable, Sendable, Identifiable {
+    /// `NOMBRE.<cksum de la carpeta>`: uno por secreto y carpeta.
+    let id: String
+    let name: String
+    /// `exec`, `pipe` o `write`.
+    let action: String
+    let createdAt: Int
+    /// Carpeta física desde la que se pidió.
+    let directory: String
+
+    /// Líneas `id<TAB>nombre<TAB>acción<TAB>epoch<TAB>carpeta` (ignora las mal formadas).
+    static func parse(lines: [String]) -> [VaultApprovalRequest] {
+        lines.compactMap { line in
+            let fields = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            guard fields.count >= 5, let createdAt = Int(fields[3]), VaultSecretName.isValid(fields[1]),
+                  fields[0].hasPrefix(fields[1] + "."),
+                  fields[0].unicodeScalars.allSatisfy({ $0.isASCII && ($0 == "." || $0 == "_" || CharacterSet.alphanumerics.contains($0)) })
+            else { return nil }
+            return VaultApprovalRequest(id: fields[0], name: fields[1], action: fields[2], createdAt: createdAt,
+                                        directory: fields[4...].joined(separator: "\t"))
+        }
+        .sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
+    }
+
+    /// ¿Se pidió desde dentro de la carpeta del proyecto `projectPath` (`~/x` o absoluta)?
+    func isInside(projectPath: String) -> Bool {
+        let path = AgentFolderMatch.normalized(projectPath)
+        if path.hasPrefix("~/") {
+            let relative = "/" + path.dropFirst(2)
+            return directory.hasSuffix(relative) || directory.contains(relative + "/")
+        }
+        return directory == path || directory.hasPrefix(path + "/")
+    }
+}
+
+/// Cuánto dura una aprobación.
+enum VaultGrantUses: String, Sendable, CaseIterable {
+    /// Un solo uso (caduca a los 10 minutos si no se usa).
+    case once
+    /// Todos los usos durante un tiempo.
+    case time
+
+    static let onceValidity: TimeInterval = 600
+}
+
+/// Un proyecto que se puede elegir como alcance de un secreto.
+struct VaultProjectChoice: Equatable, Hashable, Sendable, Identifiable {
+    let name: String
+    let path: String
+    var id: String { path }
+}

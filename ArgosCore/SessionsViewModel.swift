@@ -52,6 +52,8 @@ final class SessionsViewModel {
     /// Encargos que el revisor automático dejó en pausa (bandeja «Te necesita»); lo
     /// escribe el sondeo.
     var reviewBlocks: [ClaudeTaskReviewBlock] = []
+    /// Agentes que esperan aprobación para usar un secreto de la bóveda (del sondeo).
+    var vaultRequests: [VaultApprovalRequest] = []
     /// Proyectos con encargos frenados por su presupuesto (último sondeo; solo vigentes).
     private(set) var budgetBlocks: [ClaudeBudgetBlock] = []
     /// Última lectura suelta de memoria (iPhone/iPad), para espaciarlas.

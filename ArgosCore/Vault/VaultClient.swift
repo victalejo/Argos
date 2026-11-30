@@ -77,6 +77,7 @@ struct VaultClient: Sendable {
     func unlock(master: Data, duration: TimeInterval = defaultUnlockDuration, now: Date = Date()) async throws -> Int {
         let expires = Int(now.addingTimeInterval(max(60, duration)).timeIntervalSince1970)
         try await service.installVaultScript()
+        try await service.installVaultHooks()
         let payload = VaultCrypto.unlockPayload(keys: VaultKeys(master: master), expiresAt: expires)
         let reply = try await service.runVaultCommand(VaultCommands.unlock(), input: payload)
         guard reply.hasPrefix(VaultCommands.okPrefix + " ") || reply == VaultCommands.okPrefix else { throw Self.replyError(reply) }
@@ -132,6 +133,28 @@ struct VaultClient: Sendable {
         guard VaultSecretName.isValid(name) else { throw VaultError.invalidName(name) }
         let output = try await service.runVaultCommand(VaultCommands.delete(name: name))
         try Self.checkCommon(output)
+        guard output.exitCode == 0 else { throw Self.serverError(output) }
+    }
+
+    // MARK: - Aprobaciones
+
+    /// Concede a un agente el uso de un secreto que pide aprobación: una vez (10 minutos
+    /// para usarla) o durante `duration`. La concesión va firmada con la clave del MAC.
+    func approve(_ request: VaultApprovalRequest, master: Data, uses: VaultGrantUses,
+                 duration: TimeInterval = 3600, now: Date = Date()) async throws {
+        guard VaultSecretName.isValid(request.name) else { throw VaultError.invalidName(request.name) }
+        let validity = uses == .once ? VaultGrantUses.onceValidity : max(60, duration)
+        let expires = Int(now.addingTimeInterval(validity).timeIntervalSince1970)
+        let signature = VaultCrypto.grantSignature(keys: VaultKeys(master: master), name: request.name,
+                                                   expiresAt: expires, uses: uses)
+        let output = try await service.runVaultCommand(
+            VaultCommands.grant(name: request.name, expiresAt: expires, uses: uses, signature: signature, requestID: request.id)
+        )
+        guard output.exitCode == 0, output.stdout.contains(VaultCommands.okPrefix) else { throw Self.serverError(output) }
+    }
+
+    func deny(_ request: VaultApprovalRequest) async throws {
+        let output = try await service.runVaultCommand(VaultCommands.deny(requestID: request.id))
         guard output.exitCode == 0 else { throw Self.serverError(output) }
     }
 

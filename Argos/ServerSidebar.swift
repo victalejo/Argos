@@ -18,6 +18,7 @@ enum ServerSidebarRequest {
     case claudeHooks(Server)
     case claudeLimits(Server)
     case doctor(Server)
+    case vault(Server)
     case forgetHostKey(Server)
     case delete(Server)
 }
@@ -122,6 +123,9 @@ struct ServerSidebar: View {
         Button("Doctor del servidor…", systemImage: "stethoscope") { onRequest(.doctor(server)) }
             .disabled(!connected)
             .help("Comprueba tmux, Claude Code, git y la conexión con este servidor")
+        Button("Bóveda de secretos…", systemImage: "key") { onRequest(.vault(server)) }
+            .disabled(!connected)
+            .help("Contraseñas y tokens que Claude y otros agentes usan por nombre sin ver su valor")
         Divider()
         Button("Olvidar host key…") { onRequest(.forgetHostKey(server)) }
         Divider()

@@ -247,6 +247,12 @@ español a propósito va en `ArgosTests/LocalizationWhitelist.swift`; que siga c
   por defecto; en `/dev/shm` si existe). Invariantes con tests: ningún valor sale por
   stdout/stderr ni por argumentos, la salida de lo que se ejecuta vuelve tachada, se respeta
   el alcance (global o por proyecto) y la aprobación, y cada uso queda en `audit.log`.
+  Hooks propios (`VaultHookInstaller`, marcador `argos-vault`): `PreToolUse` cambia
+  `{{secret:NOMBRE}}` por `argos-secret exec` y niega leer la bóveda o los archivos escritos
+  con `write`; `SessionStart` le dice a Claude qué nombres tiene. Las aprobaciones son
+  concesiones firmadas con la clave del MAC (`grants/`); las solicitudes llegan por la
+  sección `vault` del sondeo. Límite conocido: un agente con shell puede saltarse los hooks
+  con trucos deliberados; la defensa real es el alcance, la aprobación y la auditoría.
 - **Diagnóstico** (`DiagnosticRedactor`, `DiagnosticSecretScrubber`): «Copiar diagnóstico»
   redacta SIEMPRE claves, tokens y contraseñas y, por defecto, también servidores, usuarios
   e IPs. El Doctor del servidor es de solo lectura y no escribe en el `HOME` del servidor.
