@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-11-30
+
 ### Añadido
 - **Bóveda de secretos para Claude y otros agentes (Mac, iPhone, iPad y Android).** Guarda contraseñas
   y tokens en la bóveda de cada servidor (menú del servidor → «Bóveda de secretos») y los agentes los
@@ -25,7 +27,17 @@ El detalle por commit vive en el historial git (Conventional Commits):
   datos te piden una contraseña, elige un secreto de la bóveda y, tras Touch ID o Face ID,
   Argos lo teclea por ti sin mostrarlo.
 
+### Cambiado
+- **Android: terminal más legible.** Usa JetBrains Mono (antes la mono del sistema, que en
+  algunos teléfonos descuadraba las columnas) y el texto empieza a 14 en vez de 12. Las
+  pestañas de las ventanas de tmux se distinguen mejor y muestran su punto de color.
+- **Android: subir archivos, junto a «Pegar».** El botón para subir una foto o un archivo
+  del teléfono al servidor está ahora al lado de Pegar en la barra del terminal.
+
 ### Corregido
+- **Android: la barra de ventanas de tmux podía no aparecer.** Si el servidor tardaba en
+  listar las ventanas, la barra (y su «+» para crear ventanas) no salía; ahora siempre está,
+  con «cargando» o el error y «Reintentar».
 - **Android: el teclado del terminal se abría en modo incógnito.** Ahora abre el teclado
   normal (sigue sin autocorrección ni predicciones, que rompen lo que tecleas). Si prefieres
   que el teclado no aprenda lo que escribes (contraseñas, tokens), activa «Teclado privado»
@@ -315,8 +327,7 @@ El detalle por commit vive en el historial git (Conventional Commits):
   tu respuesta / terminó en proyectos, sesiones y pestañas de ventana, con avisos de los
   cambios (también en segundo plano) que abren el proyecto en esa ventana; «Activar
   indicador de Claude…» en el menú del servidor.
-- **Android: adjuntar y compartir al terminal.** Botón de subir (flecha hacia arriba, justo
-  después del botón de pegar) para enviar fotos y archivos del teléfono al servidor, pegar
+- **Android: adjuntar y compartir al terminal.** Botón Adjuntar (fotos y archivos), pegar
   una captura y Argos como destino de «Compartir» de otras apps, eligiendo servidor y
   proyecto; la ruta del archivo subido se escribe en la línea de comandos.
 - **Android: visores de HTML y PDF** en Archivos. El HTML se ve aislado (sin JavaScript, red
