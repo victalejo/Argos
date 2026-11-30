@@ -37,6 +37,34 @@ extension ArgosAppModel {
         vaultTarget = target
     }
 
+    /// Botón de la barra y ⇧⌘B: la bóveda del servidor seleccionado o, si no está
+    /// conectado, la del primero que lo esté.
+    func presentVault() {
+        let connected = store.servers.filter { vms[$0.id] != nil }
+        guard let server = connected.first(where: { $0.id == selectedServerID }) ?? connected.first else {
+            NSSound.beep()
+            return
+        }
+        presentVault(for: server)
+    }
+
+    /// ¿Hay algún servidor conectado cuya bóveda se pueda abrir?
+    var canPresentVault: Bool {
+        store.servers.contains { vms[$0.id] != nil }
+    }
+
+    /// Servidores conectados para el selector de la hoja (en el orden de la barra lateral).
+    var vaultServerOptions: [VaultServerOption] {
+        store.servers.compactMap { server -> VaultServerOption? in
+            guard let vm = vms[server.id] else { return nil }
+            return VaultServerOption(
+                id: server.id, name: server.name,
+                transport: vm.service as? any VaultTransport,
+                projects: vaultProjectChoices(for: server.id)
+            )
+        }
+    }
+
     func vaultProjectChoices(for serverID: Server.ID) -> [VaultProjectChoice] {
         VaultProjectChoice.choices(from: vms[serverID]?.projects ?? [])
     }

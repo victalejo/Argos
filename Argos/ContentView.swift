@@ -70,6 +70,7 @@ struct ContentView: View {
         .onChange(of: model.selectedSession) { _, handle in model.didSelect(handle) }
         .toolbar {
             ToolbarItem(placement: .navigation) { AttentionToolbarButton(model: model) }
+            ToolbarItem(placement: .navigation) { VaultToolbarButton(model: model) }
         }
         .attentionPopover(model: model)
         .onChange(of: model.selectedServerID) { _, newValue in

@@ -99,6 +99,9 @@ struct ArgosApp: App {
                     .keyboardShortcut("k", modifiers: .command)
                 Button("Ir al siguiente que me necesita") { appDelegate.model.openNextAttention() }
                     .keyboardShortcut("j", modifiers: .command)
+                Button("Bóveda de secretos…") { appDelegate.model.presentVault() }
+                    .keyboardShortcut("b", modifiers: [.command, .shift])
+                    .disabled(!appDelegate.model.canPresentVault)
                 Divider()
                 Button("Aumentar tamaño de fuente") { TerminalSettings.shared.increaseFontSize() }
                     .keyboardShortcut("+", modifiers: .command)
