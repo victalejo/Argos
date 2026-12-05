@@ -1,7 +1,7 @@
 [versions]
-agp = "9.5.1"
+agp = "9.5.3"
 kotlin = "2.4.21"
-composeBom = "2026.09.00"
+composeBom = "2026.11.01"
 activityCompose = "1.13.0"
 coreKtx = "1.19.1"
 lifecycle = "2.11.0"
@@ -9,9 +9,9 @@ navigation = "2.10.2"
 turbine = "1.2.1"
 coroutines = "1.11.0"
 work = "2.12.0"
-serialization = "1.12.0"
+serialization = "1.13.0"
 junit = "6.1.3"
-bouncycastle = "1.86"
+bouncycastle = "1.87"
 sshj = "0.41.2"
 slf4j = "2.0.20"
 sshd = "2.20.1"
@@ -20,12 +20,12 @@ pty4j = "0.14.0"
 # Markdown en Compose (Apache 2.0). Sin cargador de imágenes: no hay peticiones de red.
 markdownRenderer = "0.46.0"
 # Escáner del QR del Mac: CameraX (Apache 2.0) + ZXing core (Apache 2.0). Sin ML Kit ni servicios de Google.
-camerax = "1.6.2"
+camerax = "1.7.0"
 zxing = "3.5.4"
 # Pantalla «Licencias de código abierto» generada en la build (Apache 2.0, mikepenz).
 aboutLibraries = "15.3.0"
 # Gradle Play Publisher (MIT): ficha y subida a Play. Solo en la build, no llega al APK.
-playPublisher = "4.1.1"
+playPublisher = "4.1.2"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
