@@ -45,6 +45,8 @@ struct NotificationSettingsView: View {
                 Text("Estado en este dispositivo")
             }
 
+            WidgetSettingsSection()
+
             PushSettingsSection()
 
             Section {

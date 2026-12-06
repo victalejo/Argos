@@ -420,6 +420,22 @@
         }
       }
     },
+    "%@ CI fallidos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ failed CI runs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ CI fallidos"
+          }
+        }
+      }
+    },
     "%@ Conviene activar la sincronización horaria (NTP)." : {
       "localizations" : {
         "en" : {
@@ -500,6 +516,38 @@
         }
       }
     },
+    "%@ agentes en curso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ agents running"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ agentes en curso"
+          }
+        }
+      }
+    },
+    "%@ agentes te necesitan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ agents need you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ agentes te necesitan"
+          }
+        }
+      }
+    },
     "%@ coincidencias" : {
       "localizations" : {
         "en" : {
@@ -564,6 +612,22 @@
         }
       }
     },
+    "%@ en curso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ running"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ en curso"
+          }
+        }
+      }
+    },
     "%@ libres de %@." : {
       "localizations" : {
         "en" : {
@@ -608,6 +672,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ rechazó la conexión en el puerto %@. Comprueba el puerto y que el servicio SSH esté en marcha."
+          }
+        }
+      }
+    },
+    "%@ te necesitan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ need you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ te necesitan"
           }
         }
       }
@@ -2317,6 +2397,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "/ruta/app-worktrees/rama"
+          }
+        }
+      }
+    },
+    "1 CI fallido" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 failed CI run"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 CI fallido"
+          }
+        }
+      }
+    },
+    "1 agente en curso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agent running"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agente en curso"
+          }
+        }
+      }
+    },
+    "1 agente te necesita" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agent needs you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agente te necesita"
           }
         }
       }
@@ -4465,6 +4593,22 @@
         }
       }
     },
+    "Argos: todo tranquilo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Argos: all quiet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Argos: todo tranquilo"
+          }
+        }
+      }
+    },
     "Arrancar el agente al crearla" : {
       "localizations" : {
         "en" : {
@@ -4733,6 +4877,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Azul"
+          }
+        }
+      }
+    },
+    "Añade el widget «Agentes» desde la pantalla de inicio o de bloqueo. La Live Activity muestra los agentes en curso y los que te necesitan mientras Argos está abierta; si iOS la pasa a segundo plano, se marca «sin actualizar». Con el bloqueo de Face ID activo, los nombres de proyecto no salen en pantalla de bloqueo salvo que lo permitas en Seguridad." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the “Agents” widget from the Home Screen or Lock Screen. The Live Activity shows running agents and those that need you while Argos is open; if iOS moves it to the background, it is marked “not up to date”. With the Face ID lock on, project names do not appear on the Lock Screen unless you allow it in Security."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade el widget «Agentes» desde la pantalla de inicio o de bloqueo. La Live Activity muestra los agentes en curso y los que te necesitan mientras Argos está abierta; si iOS la pasa a segundo plano, se marca «sin actualizar». Con el bloqueo de Face ID activo, los nombres de proyecto no salen en pantalla de bloqueo salvo que lo permitas en Seguridad."
           }
         }
       }
@@ -5853,6 +6013,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CI de «%@»: %@"
+          }
+        }
+      }
+    },
+    "CI fallido" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI failed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI fallido"
           }
         }
       }
@@ -20218,6 +20394,22 @@
         }
       }
     },
+    "Live Activity en la pantalla de bloqueo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live Activity on the lock screen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live Activity en la pantalla de bloqueo"
+          }
+        }
+      }
+    },
     "Llegan con Argos abierto y, en segundo plano, cuando iOS lo permite." : {
       "localizations" : {
         "en" : {
@@ -24986,6 +25178,22 @@
         }
       }
     },
+    "Nombres ocultos por el bloqueo de Argos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Names hidden by Argos's lock"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombres ocultos por el bloqueo de Argos"
+          }
+        }
+      }
+    },
     "Nota de memoria" : {
       "localizations" : {
         "en" : {
@@ -28378,6 +28586,22 @@
         }
       }
     },
+    "Qué agentes trabajan, qué te necesita y cómo va el CI." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which agents are working, what needs you and how CI is doing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué agentes trabajan, qué te necesita y cómo va el CI."
+          }
+        }
+      }
+    },
     "Qué te avisa Argos" : {
       "localizations" : {
         "en" : {
@@ -31147,6 +31371,22 @@
         }
       }
     },
+    "Sin actualizar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not up to date"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin actualizar"
+          }
+        }
+      }
+    },
     "Sin archivos disponibles" : {
       "localizations" : {
         "en" : {
@@ -32751,6 +32991,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todo listo para trabajar"
+          }
+        }
+      }
+    },
+    "Todo tranquilo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All quiet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo tranquilo"
           }
         }
       }
@@ -34447,6 +34703,22 @@
         }
       }
     },
+    "Widgets y pantalla de bloqueo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgets and lock screen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgets y pantalla de bloqueo"
+          }
+        }
+      }
+    },
     "Worktrees del repositorio" : {
       "localizations" : {
         "en" : {
@@ -35507,6 +35779,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "el servidor"
+          }
+        }
+      }
+    },
+    "en curso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "running"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en curso"
           }
         }
       }
@@ -36699,6 +36987,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sin rama remota"
+          }
+        }
+      }
+    },
+    "te necesitan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "need you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "te necesitan"
           }
         }
       }
