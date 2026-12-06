@@ -5585,6 +5585,22 @@
         }
       }
     },
+    "Buscar secreto…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search secrets…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar secreto…"
+          }
+        }
+      }
+    },
     "Buscar siguiente" : {
       "localizations" : {
         "en" : {
@@ -5651,16 +5667,16 @@
     },
     "Bóveda de secretos (⇧⌘B)" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bóveda de secretos (⇧⌘B)"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Secrets Vault (⇧⌘B)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bóveda de secretos (⇧⌘B)"
           }
         }
       }
@@ -5923,16 +5939,16 @@
     },
     "Cambiar de servidor" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambiar de servidor"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Switch server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar de servidor"
           }
         }
       }
@@ -10009,6 +10025,38 @@
         }
       }
     },
+    "Deja los archivos como estaban cuando empezó el encargo. Antes se guarda un punto con el estado actual, así que se puede deshacer. Los archivos ignorados por git y los repositorios anidados no se tocan, y la rama y los commits no se mueven." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puts the files back as they were when the task started. A point with the current state is saved first, so this can be undone. Files ignored by git and nested repositories are not touched, and the branch and commits do not move."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja los archivos como estaban cuando empezó el encargo. Antes se guarda un punto con el estado actual, así que se puede deshacer. Los archivos ignorados por git y los repositorios anidados no se tocan, y la rama y los commits no se mueven."
+          }
+        }
+      }
+    },
+    "Deja los archivos como estaban cuando empezó este encargo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puts the files back as they were when this task started"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja los archivos como estaban cuando empezó este encargo"
+          }
+        }
+      }
+    },
     "Deja los archivos como estaban justo antes de este mensaje (pide confirmación)" : {
       "localizations" : {
         "en" : {
@@ -10633,6 +10681,22 @@
         }
       }
     },
+    "Deshacer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer"
+          }
+        }
+      }
+    },
     "Deshacer hasta aquí…" : {
       "localizations" : {
         "en" : {
@@ -10645,6 +10709,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deshacer hasta aquí…"
+          }
+        }
+      }
+    },
+    "Deshacer lo que hizo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo what it did"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer lo que hizo"
           }
         }
       }
@@ -15349,6 +15429,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este dispositivo no tiene código ni %@ configurado."
+          }
+        }
+      }
+    },
+    "Este encargo no dejó marca para deshacerlo: los puntos de restauración no estaban activados en su carpeta cuando empezó." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This task left no mark to undo it: restore points were not enabled in its folder when it started."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este encargo no dejó marca para deshacerlo: los puntos de restauración no estaban activados en su carpeta cuando empezó."
           }
         }
       }
@@ -21482,6 +21578,22 @@
         }
       }
     },
+    "No hay secretos que coincidan con la búsqueda." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No secrets match your search."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay secretos que coincidan con la búsqueda."
+          }
+        }
+      }
+    },
     "No hay servidores de desarrollo escuchando." : {
       "localizations" : {
         "en" : {
@@ -27046,6 +27158,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prueba con otro nombre o parte de la ruta."
+          }
+        }
+      }
+    },
+    "Prueba con un nombre diferente o revisa si el secreto existe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try a different name, or check that the secret exists."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba con un nombre diferente o revisa si el secreto existe."
           }
         }
       }
@@ -36907,6 +37035,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Deshacer hasta aquí?"
+          }
+        }
+      }
+    },
+    "¿Deshacer lo que hizo este agente?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo what this agent did?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Deshacer lo que hizo este agente?"
           }
         }
       }

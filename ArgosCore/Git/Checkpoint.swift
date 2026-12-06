@@ -18,6 +18,10 @@ enum CheckpointKind: String, Sendable, Hashable {
     case restore
     /// Creado a mano desde la app.
     case manual
+    /// Marca de un encargo: el estado al arrancar (`Argos-Kind: task-start`).
+    case taskStart = "task-start"
+    /// Marca de un encargo: el estado al terminar, con el commit del agente.
+    case taskEnd = "task-end"
     case unknown
 }
 
@@ -43,8 +47,40 @@ struct Checkpoint: Identifiable, Hashable, Sendable {
     var title: String {
         switch kind {
         case .prompt, .unknown, .manual: return label.isEmpty ? String(localized: "(sin mensaje)") : label
-        case .restore: return label
+        case .restore, .taskStart, .taskEnd: return label
         }
+    }
+}
+
+/// Marca de un encargo (`refs/tasks/<encargo>/start|end` en el almacén de puntos).
+struct TaskMark: Hashable, Sendable {
+    enum Phase: String, Sendable { case start, end }
+
+    let phase: Phase
+    let commit: String
+    let date: Date
+    /// `HEAD` cuando se hizo la marca: al terminar, el commit del agente.
+    let head: String?
+    /// Le faltan objetos: no se puede restaurar.
+    let isDamaged: Bool
+}
+
+/// Las marcas de arranque y de fin de un encargo (las que existan).
+struct TaskMarks: Sendable, Equatable {
+    let taskID: String
+    var start: TaskMark?
+    var end: TaskMark?
+
+    /// «Deshacer lo que hizo este agente»: restaurar el estado de antes de empezar.
+    var canUndo: Bool { start.map { !$0.isDamaged } ?? false }
+
+    /// El punto de restauración de la marca de arranque (para la vista previa y la restauración).
+    func undoPoint(title: String) -> Checkpoint? {
+        guard let start else { return nil }
+        return Checkpoint(
+            ref: "refs/tasks/\(taskID)/start", commit: start.commit, parent: start.head, date: start.date,
+            kind: .taskStart, sessionID: nil, label: title, changedFiles: nil, isDamaged: start.isDamaged
+        )
     }
 }
 

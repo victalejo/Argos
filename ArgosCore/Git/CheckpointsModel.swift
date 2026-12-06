@@ -270,6 +270,31 @@ final class CheckpointsModel {
         }
     }
 
+    /// «Deshacer lo que hizo este agente»: la vista previa de volver al estado que tenía la
+    /// carpeta cuando arrancó el encargo `taskID` (su marca `start`). Después sigue el camino
+    /// de siempre: confirmación, copia previa y comprobación por hash al restaurar.
+    func prepareUndo(taskID: String, title: String) async {
+        guard operation == nil else { return }
+        if listing == nil { await refresh() }
+        guard let listing else { return }
+        do {
+            let marks = try CheckpointParser.parseMarks(
+                try await output(CheckpointCommands.marks(root: listing.root, task: taskID)), taskID: taskID
+            )
+            guard let point = marks.undoPoint(title: title) else {
+                notice = CheckpointTexts.noTaskMark
+                return
+            }
+            guard marks.canUndo else {
+                errorMessage = CheckpointError.damaged.userMessage
+                return
+            }
+            await prepareRestore(point)
+        } catch {
+            report(error, "Undo agent task")
+        }
+    }
+
     func cancelHeavy() { pendingHeavy = nil }
     func cancelRestore() { pendingRestore = nil }
 

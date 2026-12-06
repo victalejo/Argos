@@ -55,7 +55,7 @@ struct GoldenParityTests {
     static let pendingAndroidPort: Set<String> = [
         "checkpoint-script", "checkpoint-hook", "hooks-with-checkpoint", "hooks-checkpoint-removed",
         "checkpoint-list", "checkpoint-files", "checkpoint-preview", "checkpoint-restore",
-        "checkpoint-restore-file", "checkpoint-enable", "checkpoint-disable",
+        "checkpoint-restore-file", "checkpoint-enable", "checkpoint-disable", "checkpoint-marks",
         "usage-index-script", "usage-index-start", "usage-index-read",
         "task-dispatch-script", "task-list", "task-dispatch-enqueue", "task-meta",
         "budget-poll", "budget-read", "budget-config",

@@ -64,6 +64,9 @@ enum CheckpointCommands {
         invocation(["prompts", root, enabled ? "true" : "false"])
     }
 
+    /// Marcas de arranque y de fin de un encargo (`<seq>-<id>`, el nombre de su carpeta).
+    static func marks(root: String, task: String) -> String { invocation(["marks", root, task]) }
+
     /// Borra el script instalado (al quitar el hook del servidor).
     static func removeScript() -> String { invocation(["remove-script"]) }
 }
@@ -146,6 +149,28 @@ enum CheckpointParser {
                 sessionID: message.session, label: message.subject, changedFiles: counts[commit]
             )
         }
+    }
+
+    /// Marcas de un encargo: líneas `ARGOS_CP_MARK <fase> <commit> <epoch> <HEAD|-> <1|0>`.
+    static func parseMarks(_ output: String, taskID: String) throws -> TaskMarks {
+        let lines = output.components(separatedBy: "\n")
+        if lines.contains("ARGOS_CP_NOGIT") || lines.contains("ARGOS_CP_NOREPO") { return TaskMarks(taskID: taskID) }
+        if lines.contains("ARGOS_CP_GITOLD") { throw CheckpointError.gitTooOld }
+        guard lines.contains("ARGOS_CP_MARKS 1") else { throw CheckpointError.unexpectedOutput("") }
+        var marks = TaskMarks(taskID: taskID)
+        for line in lines {
+            guard let value = line.value(after: "ARGOS_CP_MARK ") else { continue }
+            let parts = value.split(separator: " ").map(String.init)
+            guard parts.count == 5, let phase = TaskMark.Phase(rawValue: parts[0]),
+                  let epoch = TimeInterval(parts[2])
+            else { continue }
+            let mark = TaskMark(
+                phase: phase, commit: parts[1], date: Date(timeIntervalSince1970: epoch),
+                head: parts[3] == "-" ? nil : parts[3], isDamaged: parts[4] != "1"
+            )
+            if phase == .start { marks.start = mark } else { marks.end = mark }
+        }
+        return marks
     }
 
     /// Asunto (el extracto) y metadatos `Argos-Kind` / `Argos-Session` del mensaje.

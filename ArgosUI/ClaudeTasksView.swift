@@ -23,6 +23,7 @@ struct ClaudeTasksView: View {
         }
         .task { await model.watch() }
         .task { await model.budget.watch() }
+        .modifier(ClaudeTaskUndoDialogs(model: model))
     }
 
     private var hooksNotice: some View {
@@ -73,7 +74,8 @@ extension ClaudeTasksView {
             item: task,
             budgetBlock: model.budget.activeBlock(),
             onCancel: { Task { await model.cancel(task) } },
-            onRetry: { Task { await model.retry(task) } }
+            onRetry: { Task { await model.retry(task) } },
+            onUndo: model.canUndo(task) ? { Task { await model.undoAgent(task) } } : nil
         )
         if task.isBlockedByReview {
             ClaudeTaskReviewView(
@@ -138,6 +140,8 @@ private struct ClaudeTaskRow: View {
     let budgetBlock: ClaudeBudgetBlock?
     let onCancel: () -> Void
     let onRetry: () -> Void
+    /// «Deshacer lo que hizo este agente» (solo si el encargo ya arrancó y no corre).
+    var onUndo: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -147,7 +151,14 @@ private struct ClaudeTaskRow: View {
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
-            actions
+            VStack(alignment: .trailing, spacing: 4) {
+                actions
+                if let onUndo {
+                    Button("Deshacer lo que hizo", action: onUndo)
+                        .buttonStyle(.borderless)
+                        .help("Deja los archivos como estaban cuando empezó este encargo")
+                }
+            }
         }
         .accessibilityElement(children: .combine)
     }
