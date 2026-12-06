@@ -351,6 +351,7 @@ final class AgentNotifier {
     /// plano iOS no deja sondear GitHub con la frecuencia necesaria).
     func postCI(_ results: [CIResult], server: Server) {
         guard !results.isEmpty else { return }
+        WidgetPublisher.shared.noteCI(results, server: server)
         let center = UNUserNotificationCenter.current()
         for result in results {
             let content = UNMutableNotificationContent()

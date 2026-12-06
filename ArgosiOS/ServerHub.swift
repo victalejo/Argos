@@ -246,6 +246,7 @@ final class ServerHub {
                     }
                 }
                 for poll in polls { await poll.value }
+                WidgetPublisher.shared.publish(self.loadedViewModels())
                 do { try await Task.sleep(for: Self.activityPollInterval) } catch { return }
             }
         }

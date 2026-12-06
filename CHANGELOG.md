@@ -6,6 +6,14 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **iPhone y iPad: widgets y Live Activity.** El widget «Agentes» (pantalla de inicio y de
+  bloqueo) muestra cuántos agentes trabajan, cuáles te necesitan y el último CI vigilado. En
+  Ajustes → Avisos se puede activar una Live Activity en la pantalla de bloqueo y la Dynamic
+  Island con lo mismo. Solo llevan nombres de proyecto y servidor (nunca contenido de
+  Claude), que se ocultan si usas el bloqueo con Face ID. Se actualizan con Argos abierta;
+  después se marcan «sin actualizar» (iOS corta el SSH en segundo plano).
+
 ## [1.18.5] - 2026-12-06
 
 ### Añadido

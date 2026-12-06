@@ -238,6 +238,8 @@ targets:
         # Avisos push (opcionales, con un relay propio): `development` en Debug y
         # `production` en Release/TestFlight/App Store.
         aps-environment: $(APS_ENVIRONMENT)
+        # Widgets y Live Activity: la app y la extensión comparten el último estado.
+        com.apple.security.application-groups: [group.com.iaportafolio.argos]
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
     settings:
       base:
@@ -284,10 +286,13 @@ targets:
         # Refresco en segundo plano para avisar de los agentes (AgentNotifier).
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.iaportafolio.argos.agents-refresh]
+        # Live Activity de los agentes (opcional, Ajustes → Avisos).
+        NSSupportsLiveActivities: true
     dependencies:
       - package: Citadel
       - package: SwiftTerm
       - package: MarkdownUI
+      - target: ArgosWidgets
 
   ArgosTests:
     type: bundle.unit-test
@@ -303,6 +308,42 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.iaportafolio.argos.tests
         GENERATE_INFOPLIST_FILE: "YES"
+
+  # Extensión de widgets y Live Activity de iPhone/iPad (lee lo que deja la app en el grupo).
+  ArgosWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: ArgosWidgets
+        excludes:
+          - "*.entitlements"
+      - path: ArgosCore/Widgets/Shared
+      - path: Localization
+    entitlements:
+      path: ArgosWidgets/ArgosWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.iaportafolio.argos]
+    info:
+      path: ArgosWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Argos
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [es, en]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.iaportafolio.argos.widgets
+        GENERATE_INFOPLIST_FILE: "YES"
+        SWIFT_VERSION: "5.0"
+        SWIFT_EMIT_LOC_STRINGS: "YES"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: "YES"
+        SKIP_INSTALL: "YES"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: L6WGLNT9XZ
 
   # Test de interfaz de extremo a extremo de la app de iPhone contra un servidor real
   # (la cuenta de demostración). Sin ARGOS_DEMO_* en el entorno se salta (CI).

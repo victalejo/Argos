@@ -42,6 +42,8 @@
 	<string>Argos usa Face ID para que solo tú puedas abrir tus servidores.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Argos se conecta a servidores de tu red local por SSH.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

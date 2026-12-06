@@ -135,7 +135,11 @@ Pruebas y puertas de la CI que conviene conocer:
   `AppLock`. iOS mata el SSH en segundo plano: el terminal hace detach/reattach y los
   agentes son **persistentes** (`PersistentAgentScript`/`PersistentAgentSession`: claude
   corre en el servidor leyendo de una FIFO y escribiendo un log; la app se engancha al log;
-  el Mac también puede seguirlos y crearlos). Avisos «terminó / espera tu permiso» con
+  el Mac también puede seguirlos y crearlos). Widgets y Live Activity (`ArgosWidgets/`,
+  `ArgosCore/Widgets/`): la app deja un `WidgetSnapshot` en el grupo de apps
+  (`group.com.iaportafolio.argos`) tras cada sondeo y la extensión solo lo lee; la parte
+  compartida (`Widgets/Shared/`) no puede depender del resto del núcleo. Avisos «terminó /
+  espera tu permiso» con
   notificaciones locales (`AgentNotifier`, BGAppRefreshTask). OPCIONALMENTE (desactivado por
   defecto, Ajustes → Avisos) push reales con un relay PROPIO del usuario (`relay/`, Worker de
   Cloudflare → APNs; `ArgosCore/Push/`): el hook de Claude `Notification`/`Stop` del servidor
