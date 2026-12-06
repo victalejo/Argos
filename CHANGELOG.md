@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [1.18.5] - 2026-12-06
+
 ### Añadido
 - **iPhone y iPad: avisos push reales (opcionales).** En Ajustes → Avisos, «Avisos push»
   (desactivado por defecto) registra el dispositivo en un relay que despliegas tú (un Worker
