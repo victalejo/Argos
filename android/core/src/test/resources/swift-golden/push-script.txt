@@ -1,0 +1,40 @@
+# argos-push 1: avisa a tu relay de Argos (Claude terminó / te necesita). Lo instala Argos.
+# Se ejecuta desde un hook de Claude Code: JSON por stdin; siempre sale con 0 y sin salida.
+exec >/dev/null 2>&1
+conf="${ARGOS_PUSH_CONF:-$HOME/.config/argos/push.conf}"
+[ -f "$conf" ] || exit 0
+command -v curl >/dev/null 2>&1 || exit 0
+LC_ALL=C; export LC_ALL
+input=$(head -c 16384)
+event=$(printf '%s' "$input" | sed -n 's/.*"hook_event_name"[[:space:]]*:[[:space:]]*"\([A-Za-z]*\)".*/\1/p' | head -n 1)
+case $event in
+  Stop) kind=done ;;
+  Notification) kind=needs ;;
+  *) exit 0 ;;
+esac
+cwd=$(printf '%s' "$input" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+project=${cwd##*/}
+# Solo caracteres seguros para el JSON y para el archivo de curl (nada de comillas ni barras).
+project=$(printf '%s' "$project" | tr -cd 'A-Za-z0-9 ._\200-\377-' | cut -c1-60)
+# Un aviso idéntico reciente no se repite.
+state="${ARGOS_PUSH_STATE:-$HOME/.config/argos/push.last}"
+now=$(date +%s)
+last=$(cat "$state" 2>/dev/null)
+case "$last" in
+  "$kind $project "*) t=${last##* }; case $t in ''|*[!0-9]*) ;; *) [ $((now - t)) -lt 8 ] && exit 0 ;; esac ;;
+esac
+printf '%s %s %s\n' "$kind" "$project" "$now" > "$state" 2>/dev/null
+while IFS="$(printf '\t')" read -r url token opts; do
+  case $url in https://*) ;; *) continue ;; esac
+  case $token in *[!A-Za-z0-9._-]*|'') continue ;; esac
+  case $url in *[!A-Za-z0-9:/._-]*) continue ;; esac
+  name=$project
+  case $opts in *names=0*) name= ;; esac
+  body="{\"kind\":\"$kind\",\"project\":\"$name\"}"
+  # La petición va en un archivo de configuración por stdin: el secreto no sale en `ps`.
+  printf 'url = "%s/v1/notify"\nheader = "Authorization: Bearer %s"\nheader = "Content-Type: application/json"\ndata = "%s"\n' \
+    "${url%/}" "$token" "$(printf '%s' "$body" | sed 's/"/\\"/g')" \
+    | curl -sS -K - --max-time 8 -o /dev/null &
+done < "$conf"
+wait
+exit 0

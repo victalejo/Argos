@@ -1,0 +1,13 @@
+# Relay de avisos push de Argos (OPCIONAL, desactivado por defecto en la app).
+# Despliegue: ver README.md. Secretos con `wrangler secret put` (nunca en este archivo).
+name = "argos-push-relay"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "DEVICES"
+id = "REEMPLAZA_CON_EL_ID_DE_TU_KV"
+
+[vars]
+# Bundle id de la app (topic de APNs) y entorno por defecto de los tokens nuevos.
+APNS_TOPIC = "com.iaportafolio.argos"

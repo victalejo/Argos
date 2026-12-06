@@ -45,6 +45,8 @@ struct NotificationSettingsView: View {
                 Text("Estado en este dispositivo")
             }
 
+            PushSettingsSection()
+
             Section {
                 Text("Con Argos abierto, los avisos son inmediatos. En segundo plano, iOS deja a Argos revisar tus servidores de vez en cuando (cada 15 minutos como pronto; la frecuencia la decide iOS según cómo uses la app). No hay servidor intermedio de Argos: sin él no hay notificaciones push, así que si cierras la app desde el selector de apps, desactivas la actualización en segundo plano o activas el modo de bajo consumo, los avisos esperan a que vuelvas a abrirla.")
                     .font(.footnote)
