@@ -3217,6 +3217,22 @@
         }
       }
     },
+    "Activar avisos push" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on push alerts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar avisos push"
+          }
+        }
+      }
+    },
     "Activar el indicador" : {
       "localizations" : {
         "en" : {
@@ -4673,6 +4689,22 @@
         }
       }
     },
+    "Avisos push (opcional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push alerts (optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos push (opcional)"
+          }
+        }
+      }
+    },
     "Azul" : {
       "localizations" : {
         "en" : {
@@ -4749,6 +4781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añade un servidor con SSH y tmux para ver sus proyectos y sesiones."
+          }
+        }
+      }
+    },
+    "Añade un servidor para elegir dónde se avisa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a server to choose where alerts come from."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade un servidor para elegir dónde se avisa."
           }
         }
       }
@@ -8329,6 +8377,22 @@
         }
       }
     },
+    "Con un relay propio (un Worker de Cloudflare que despliegas tú; ver relay/README.md), el aviso llega al instante aunque Argos esté cerrado. Por el relay y por Apple solo pasa «proyecto X te necesita» o «terminó» (el nombre del proyecto es opcional): nunca el contenido de Claude. Es la única excepción a que Argos solo hable con tus servidores." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With your own relay (a Cloudflare Worker you deploy; see relay/README.md), the alert arrives instantly even if Argos is closed. Only “project X needs you” or “finished” goes through the relay and Apple (the project name is optional): never Claude's content. It is the only exception to Argos talking only to your servers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con un relay propio (un Worker de Cloudflare que despliegas tú; ver relay/README.md), el aviso llega al instante aunque Argos esté cerrado. Por el relay y por Apple solo pasa «proyecto X te necesita» o «terminó» (el nombre del proyecto es opcional): nunca el contenido de Claude. Es la única excepción a que Argos solo hable con tus servidores."
+          }
+        }
+      }
+    },
     "Con un teclado físico: ⌥ envía Meta (ESC + tecla). Desactívalo para escribir @ # [ ] { } \\ | ~ con ⌥." : {
       "localizations" : {
         "en" : {
@@ -10297,6 +10361,22 @@
         }
       }
     },
+    "Desactivar y borrar el registro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off and delete the registration"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar y borrar el registro"
+          }
+        }
+      }
+    },
     "Desarrollo, Producción…" : {
       "localizations" : {
         "en" : {
@@ -11189,6 +11269,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diff recortado: es demasiado grande para mostrarlo entero."
+          }
+        }
+      }
+    },
+    "Dirección del relay (https://…)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relay address (https://…)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección del relay (https://…)"
           }
         }
       }
@@ -12629,6 +12725,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El registro de huellas de servidores de Argos está dañado, así que no se puede comprobar la identidad de %@. Conexión abortada. Usa «Olvidar host key» en este servidor para empezar un registro nuevo y volver a confiar en tus servidores."
+          }
+        }
+      }
+    },
+    "El relay debe usar https." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The relay must use https."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El relay debe usar https."
+          }
+        }
+      }
+    },
+    "El relay rechazó el registro (código %@). Revisa la dirección y el token de registro." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The relay rejected the registration (code %@). Check the address and the registration token."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El relay rechazó el registro (código %@). Revisa la dirección y el token de registro."
+          }
+        }
+      }
+    },
+    "El relay respondió algo inesperado." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The relay replied with something unexpected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El relay respondió algo inesperado."
           }
         }
       }
@@ -15545,6 +15689,22 @@
         }
       }
     },
+    "Este dispositivo está registrado en el relay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device is registered with the relay"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo está registrado en el relay"
+          }
+        }
+      }
+    },
     "Este dispositivo no recuerda la clave de la bóveda: ábrela con su frase maestra en «Bóveda de secretos…»." : {
       "localizations" : {
         "en" : {
@@ -17546,6 +17706,22 @@
         }
       }
     },
+    "Incluir el nombre del proyecto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include the project name"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluir el nombre del proyecto"
+          }
+        }
+      }
+    },
     "Incluir en el commit" : {
       "localizations" : {
         "en" : {
@@ -18986,6 +19162,22 @@
         }
       }
     },
+    "La dirección del relay no es válida." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The relay address is not valid."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dirección del relay no es válida."
+          }
+        }
+      }
+    },
     "La frase maestra cifra la bóveda y no sale de tus dispositivos: guárdala bien, sin ella no se recuperan los secretos. Este Mac la recordará en el llavero." : {
       "localizations" : {
         "en" : {
@@ -19494,6 +19686,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las notificaciones de Argos están desactivadas"
+          }
+        }
+      }
+    },
+    "Las notificaciones no están permitidas para Argos en este dispositivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are not allowed for Argos on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones no están permitidas para Argos en este dispositivo."
           }
         }
       }
@@ -32399,6 +32607,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Token (claude setup-token)"
+          }
+        }
+      }
+    },
+    "Token de registro del relay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relay registration token"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token de registro del relay"
           }
         }
       }

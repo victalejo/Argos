@@ -235,9 +235,13 @@ targets:
     entitlements:
       path: ArgosiOS/ArgosiOS.entitlements
       properties:
+        # Avisos push (opcionales, con un relay propio): `development` en Debug y
+        # `production` en Release/TestFlight/App Store.
+        aps-environment: $(APS_ENVIRONMENT)
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
     settings:
       base:
+        APS_ENVIRONMENT: production
         PRODUCT_NAME: Argos
         PRODUCT_BUNDLE_IDENTIFIER: com.iaportafolio.argos
         GENERATE_INFOPLIST_FILE: "YES"
@@ -255,6 +259,9 @@ targets:
         SWIFT_STRICT_CONCURRENCY: complete
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: L6WGLNT9XZ
+      configs:
+        Debug:
+          APS_ENVIRONMENT: development
     # Info.plist parcial (se fusiona con el generado): el esquema argos:// permite que la
     # cámara del sistema abra Argos al escanear el QR de «Enviar al iPhone».
     info:

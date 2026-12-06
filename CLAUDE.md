@@ -129,8 +129,11 @@ Pruebas y puertas de la CI que conviene conocer:
   agentes son **persistentes** (`PersistentAgentScript`/`PersistentAgentSession`: claude
   corre en el servidor leyendo de una FIFO y escribiendo un log; la app se engancha al log;
   el Mac también puede seguirlos y crearlos). Avisos «terminó / espera tu permiso» con
-  notificaciones locales (`AgentNotifier`, BGAppRefreshTask; sin push porque no hay servidor
-  intermedio).
+  notificaciones locales (`AgentNotifier`, BGAppRefreshTask). OPCIONALMENTE (desactivado por
+  defecto, Ajustes → Avisos) push reales con un relay PROPIO del usuario (`relay/`, Worker de
+  Cloudflare → APNs; `ArgosCore/Push/`): el hook de Claude `Notification`/`Stop` del servidor
+  hace POST con solo tipo y nombre del proyecto; el secreto del dispositivo va por stdin y
+  nunca sale contenido de Claude. Es la única excepción al «sin servidor intermedio».
 - **iCloud** (`ArgosCore/CloudSync/`): servidores y huellas TOFU sincronizados por iCloud
   clave-valor entre la variante App Store del Mac y el iPhone/iPad (nunca secretos). La
   variante GitHub no lo incluye (sin perfil no hay entitlement de iCloud).

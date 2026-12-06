@@ -135,6 +135,9 @@ final class AgentNotifier {
     /// «Claude terminó / espera tu respuesta» en una ventana tmux. Quien llama ya quitó
     /// lo que está a la vista (`ClaudeNoticeSuppression`).
     func postClaude(_ transitions: [ClaudeTransition], server: Server) {
+        // Con el aviso push activo en este servidor, el hook de Claude ya avisó de verdad:
+        // el local sería un duplicado.
+        guard !PushRegistrar.shared.isActive(on: server) else { return }
         for transition in transitions {
             let content = UNMutableNotificationContent()
             content.title = transition.activity.label

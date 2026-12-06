@@ -6,6 +6,15 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **iPhone y iPad: avisos push reales (opcionales).** En Ajustes → Avisos, «Avisos push»
+  (desactivado por defecto) registra el dispositivo en un relay que despliegas tú (un Worker
+  de Cloudflare, en `relay/`) y pone un hook de Claude en los servidores que elijas: el aviso
+  «proyecto X te necesita» o «terminó» llega al instante, aunque Argos esté cerrado y sin
+  esperar a iOS. Por el relay y por Apple solo pasa el tipo de aviso y, si quieres, el nombre
+  del proyecto: nunca el contenido de Claude. Es la única excepción al «Argos solo habla con
+  tus servidores», y solo si la activas. Necesita la capacidad Push Notifications en el App ID.
+
 ## [1.18.4] - 2026-12-06
 
 ### Añadido
