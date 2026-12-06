@@ -388,6 +388,22 @@
         }
       }
     },
+    "%@ (%@ commits, %@ encargos)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@ commits, %3$@ tasks)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@ commits, %3$@ encargos)"
+          }
+        }
+      }
+    },
     "%@ (%lld)" : {
       "localizations" : {
         "en" : {
@@ -752,6 +768,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ y %@"
+          }
+        }
+      }
+    },
+    "%@ y %@ más" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@ more"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ y %2$@ más"
           }
         }
       }
@@ -3633,6 +3665,22 @@
         }
       }
     },
+    "Actualizar informe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar informe"
+          }
+        }
+      }
+    },
     "Actualizar skill" : {
       "localizations" : {
         "en" : {
@@ -3805,6 +3853,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agentes"
+          }
+        }
+      }
+    },
+    "Agentes atascados" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuck agents"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentes atascados"
           }
         }
       }
@@ -4833,6 +4897,22 @@
         }
       }
     },
+    "Avances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progress"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avances"
+          }
+        }
+      }
+    },
     "Avanzar página" : {
       "localizations" : {
         "en" : {
@@ -4845,6 +4925,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avanzar página"
+          }
+        }
+      }
+    },
+    "Avanzaron %@ proyectos: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ projects moved forward: %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzaron %1$@ proyectos: %2$@."
+          }
+        }
+      }
+    },
+    "Avanzó 1 proyecto: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 project moved forward: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzó 1 proyecto: %@."
           }
         }
       }
@@ -14889,6 +15001,22 @@
         }
       }
     },
+    "Encargos bloqueados" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocked tasks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encargos bloqueados"
+          }
+        }
+      }
+    },
     "Encargos en pausa por presupuesto" : {
       "localizations" : {
         "en" : {
@@ -15961,6 +16089,22 @@
         }
       }
     },
+    "Esta semana no hubo avances registrados (ni commits ni encargos terminados)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No progress was recorded this week (no commits or finished tasks)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta semana no hubo avances registrados (ni commits ni encargos terminados)."
+          }
+        }
+      }
+    },
     "Esta sesión no es un proyecto y no se pudo leer su carpeta. Conviértela en proyecto para fijarla." : {
       "localizations" : {
         "en" : {
@@ -16629,6 +16773,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Faltan utilidades. Sin %@%@"
+          }
+        }
+      }
+    },
+    "Faltó leer algo del servidor: el informe puede estar incompleto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something could not be read from the server: the report may be incomplete."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faltó leer algo del servidor: el informe puede estar incompleto."
           }
         }
       }
@@ -18246,6 +18406,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informe para un issue"
+          }
+        }
+      }
+    },
+    "Informe semanal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informe semanal"
+          }
+        }
+      }
+    },
+    "Informe semanal de Argos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Argos weekly report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informe semanal de Argos"
           }
         }
       }
@@ -20570,6 +20762,38 @@
         }
       }
     },
+    "Lo que más costó" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biggest cost"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que más costó"
+          }
+        }
+      }
+    },
+    "Lo que más costó fue %@: %@ de %@ (%@ %%), en precios de API." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The biggest cost was %1$@: %2$@ of %3$@ (%4$@%%), at API prices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que más costó fue %1$@: %2$@ de %3$@ (%4$@ %%), en precios de API."
+          }
+        }
+      }
+    },
     "Lo que te necesita en todos los servidores (⌘J va al siguiente)" : {
       "localizations" : {
         "en" : {
@@ -22026,6 +22250,22 @@
         }
       }
     },
+    "Ningún agente se atascó." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No agent got stuck."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún agente se atascó."
+          }
+        }
+      }
+    },
     "Ningún dispositivo autorizado" : {
       "localizations" : {
         "en" : {
@@ -22342,6 +22582,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No hay copia anterior de los proyectos (projects.json.argos-backup) en este servidor."
+          }
+        }
+      }
+    },
+    "No hay encargos bloqueados." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no blocked tasks."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay encargos bloqueados."
           }
         }
       }
@@ -24550,6 +24806,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo leer la lista"
+          }
+        }
+      }
+    },
+    "No se pudo leer nada del servidor para el informe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing could be read from the server for the report."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer nada del servidor para el informe."
           }
         }
       }
@@ -28458,6 +28730,38 @@
         }
       }
     },
+    "Quedaron bloqueados %@ encargos: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tasks were left blocked: %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quedaron bloqueados %1$@ encargos: %2$@."
+          }
+        }
+      }
+    },
+    "Quedó bloqueado 1 encargo: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 task was left blocked: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quedó bloqueado 1 encargo: %@."
+          }
+        }
+      }
+    },
     "Quiere usar %@. Ábrelo para permitir o denegar." : {
       "localizations" : {
         "en" : {
@@ -30022,6 +30326,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se abrirá un túnel desde %@ y lo verás en tu navegador en localhost. Nada se abre si no aceptas."
+          }
+        }
+      }
+    },
+    "Se atascaron %@ agentes: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ agents got stuck: %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se atascaron %1$@ agentes: %2$@."
+          }
+        }
+      }
+    },
+    "Se atascó 1 agente: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agent got stuck: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se atascó 1 agente: %@."
           }
         }
       }
@@ -31591,6 +31927,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin datos"
+          }
+        }
+      }
+    },
+    "Sin datos de uso de tokens esta semana." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No token usage data this week."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin datos de uso de tokens esta semana."
           }
         }
       }

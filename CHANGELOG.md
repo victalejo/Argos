@@ -13,6 +13,12 @@ El detalle por commit vive en el historial git (Conventional Commits):
   Island con lo mismo. Solo llevan nombres de proyecto y servidor (nunca contenido de
   Claude), que se ocultan si usas el bloqueo con Face ID. Se actualizan con Argos abierta;
   después se marcan «sin actualizar» (iOS corta el SSH en segundo plano).
+- **Mac, iPhone y iPad: informe semanal.** En «Uso y límites de Claude», un resumen corto de
+  los últimos 7 días: qué proyectos avanzaron (commits de todas las ramas y encargos
+  terminados), qué costó más en tokens (en precios de API), qué agentes se atascaron y qué
+  encargos quedaron bloqueados (por el revisor, los límites o el presupuesto), con el detalle
+  debajo y un botón para compartirlo. Se calcula en el dispositivo con lo que ya hay en el
+  servidor, sin IA y sin enviar nada fuera.
 
 ## [1.18.5] - 2026-12-06
 

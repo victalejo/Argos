@@ -17,6 +17,7 @@ struct ClaudeLimitsSheet: View {
     @State private var setup: ClaudeLimitsSetupModel
     @State private var usage: ClaudeUsageModel
     @State private var context: SessionContextModel
+    @State private var weekly: WeeklyReportModel
 
     init(target: ServerSheetTarget, model: ArgosAppModel, onClose: @escaping () -> Void) {
         self.target = target
@@ -24,6 +25,9 @@ struct ClaudeLimitsSheet: View {
         self.onClose = onClose
         _setup = State(initialValue: ClaudeLimitsSetupModel(service: target.service))
         _context = State(initialValue: SessionContextModel(service: target.service))
+        _weekly = State(initialValue: WeeklyReportModel(
+            service: target.service, projects: model.vms[target.server.id]?.projects ?? []
+        ))
         _usage = State(initialValue: ClaudeUsageModel(
             service: target.service, projects: model.vms[target.server.id]?.projects ?? []
         ))
@@ -34,6 +38,7 @@ struct ClaudeLimitsSheet: View {
             Text("Uso y límites de Claude").font(.title2.weight(.semibold))
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
+                    section("Informe semanal") { WeeklyReportView(model: weekly) }
                     section("Uso") { ClaudeUsageView(model: usage) }
                     section("Límites de la suscripción") {
                         ClaudeLimitsSetupView(

@@ -17,6 +17,7 @@ struct ClaudeLimitsScreen: View {
     @State private var setup: ClaudeLimitsSetupModel
     @State private var usage: ClaudeUsageModel
     @State private var context: SessionContextModel
+    @State private var weekly: WeeklyReportModel
 
     init(server: Server, viewModel: SessionsViewModel) {
         self.server = server
@@ -24,12 +25,15 @@ struct ClaudeLimitsScreen: View {
         _setup = State(initialValue: ClaudeLimitsSetupModel(service: viewModel.service))
         _usage = State(initialValue: ClaudeUsageModel(service: viewModel.service, projects: viewModel.projects))
         _context = State(initialValue: SessionContextModel(service: viewModel.service))
+        _weekly = State(initialValue: WeeklyReportModel(service: viewModel.service, projects: viewModel.projects))
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
+                    Text("Informe semanal").font(.headline)
+                    WeeklyReportView(model: weekly)
                     Text("Uso").font(.headline)
                     ClaudeUsageView(model: usage)
                     Text("Límites de la suscripción").font(.headline)

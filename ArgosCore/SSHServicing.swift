@@ -274,6 +274,8 @@ protocol SSHServicing: Sendable {
     func writeProjectMemoryFile(projectPath: String, text: String) async throws
     /// Líneas de las últimas conversaciones de Claude Code que pueden ser un fallo de Bash.
     func scanProjectTranscripts(projectPath: String) async throws -> String
+    /// Commits de los últimos 7 días por clave de proyecto (informe semanal).
+    func weeklyCommitCounts(projects: [Project]) async throws -> [String: Int]
     /// Variables de git de la carpeta de un proyecto (`PromptVariables`).
     func promptVariableValues(projectPath: String) async throws -> PromptVariables.Values
     /// Pega `text` en la terminal de la sesión y pulsa Enter (`PromptPasteScript`).
