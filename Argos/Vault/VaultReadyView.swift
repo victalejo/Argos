@@ -23,6 +23,7 @@ struct VaultReadyView: View {
     @State private var toDelete: String?
     @State private var revealed: (name: String, value: String)?
     @State private var showsActivity = false
+    @State private var searchText = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -66,13 +67,57 @@ struct VaultReadyView: View {
             .padding(30)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            List(model.secrets) { (secret: VaultSecretSummary) in
+            VStack(alignment: .leading, spacing: 8) {
+                searchBar
+                secretListBody
+            }
+            .padding(.horizontal, 12)
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("Buscar secreto…", text: $searchText)
+                .textFieldStyle(.roundedBorder)
+                .disableAutocorrection(true)
+            if !searchText.isEmpty {
+                Button(action: { searchText = "" }) {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    @ViewBuilder
+    private var secretListBody: some View {
+        if filteredSecrets.isEmpty {
+            VStack(spacing: 8) {
+                Text("No hay secretos que coincidan con la búsqueda.").font(.headline)
+                Text("Prueba con un nombre diferente o revisa si el secreto existe.")
+                    .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }
+            .padding(30)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            List(filteredSecrets) { (secret: VaultSecretSummary) in
                 VaultSecretRow(secret: secret, projects: projects,
                                onEdit: { editing = VaultDraftItem(draft: .editing(secret)) },
                                onReveal: { reveal(secret.name) },
                                onDelete: { toDelete = secret.name })
             }
             .listStyle(.inset)
+        }
+    }
+
+    /// Filtra por nombre o descripción (nunca por el valor, que no está aquí).
+    private var filteredSecrets: [VaultSecretSummary] {
+        guard !searchText.isEmpty else { return model.secrets }
+        return model.secrets.filter {
+            $0.name.localizedStandardContains(searchText)
+                || $0.meta.description.localizedStandardContains(searchText)
         }
     }
 
