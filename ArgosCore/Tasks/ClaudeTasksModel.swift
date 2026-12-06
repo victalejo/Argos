@@ -41,6 +41,8 @@ final class ClaudeTasksModel {
     let claudeWindows: [Int: ClaudeActivity]
     /// Apartado «Presupuesto» del proyecto.
     @ObservationIgnored let budget: ClaudeBudgetModel
+    /// Apartado «Memoria del proyecto».
+    @ObservationIgnored let memory: ProjectMemoryModel
     /// Biblioteca de encargos del proyecto (los suyos y los comunes), para elegir uno.
     let savedPrompts: [SavedPrompt]
 
@@ -70,6 +72,7 @@ final class ClaudeTasksModel {
         self.refreshInterval = refreshInterval
         self.window = Self.suggestedWindow(claudeWindows)
         self.budget = ClaudeBudgetModel(service: service, projectKey: ClaudeUsageProjects.key(forPath: project.path))
+        self.memory = ProjectMemoryModel(service: service, project: project)
     }
 
     /// La ventana libre (Claude terminó) con número más bajo; si no, la primera con Claude.

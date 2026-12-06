@@ -19,7 +19,7 @@ enum GoldenCatalog {
     /// nombre del golden (sin `.txt`) → contenido.
     static func all() throws -> [String: String] {
         var result: [String: String] = [:]
-        for part in [try agentProtocol(), try persistentAgent(), try agentHardening(), try commands(), try hooksAndStatus(), homeFiles(), androidClosing(), try checkpoints(), try sessionContext(), try vault(), dictation(), try push()] {
+        for part in [try agentProtocol(), try persistentAgent(), try agentHardening(), try commands(), try hooksAndStatus(), homeFiles(), androidClosing(), try checkpoints(), try sessionContext(), try vault(), dictation(), try push(), memory()] {
             result.merge(part) { _, _ in preconditionFailure("golden duplicado") }
         }
         return result

@@ -20,6 +20,7 @@ struct ClaudeTasksView: View {
             }
             queue
             ClaudeBudgetSection(model: model.budget)
+            ProjectMemorySection(model: model.memory)
         }
         .task { await model.watch() }
         .task { await model.budget.watch() }

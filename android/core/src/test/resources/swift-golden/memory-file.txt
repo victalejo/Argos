@@ -1,0 +1,3 @@
+[Comando] swift build -c release
+[Convención] Mensajes de commit en español
+[Trampa conocida] No toques dist/ con rm

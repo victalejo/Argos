@@ -153,21 +153,24 @@ struct ProjectsLoadReport: Equatable, Sendable {
     let fileVersion: Int
     /// Biblioteca de encargos del servidor (comunes y por proyecto).
     let prompts: PromptLibrary
+    /// Memoria de cada proyecto que tiene una.
+    let memory: [UUID: ProjectMemory]
 
     init(
         projects: [Project], skippedEntries: Int = 0, fileVersion: Int = ProjectsDocument.supportedVersion,
-        prompts: PromptLibrary = .empty
+        prompts: PromptLibrary = .empty, memory: [UUID: ProjectMemory] = [:]
     ) {
         self.projects = projects
         self.skippedEntries = skippedEntries
         self.fileVersion = fileVersion
         self.prompts = prompts
+        self.memory = memory
     }
 
     init(document: ProjectsDocument) {
         self.init(
             projects: document.projects, skippedEntries: document.invalidCount, fileVersion: document.version,
-            prompts: document.promptLibrary
+            prompts: document.promptLibrary, memory: document.allProjectMemory
         )
     }
 

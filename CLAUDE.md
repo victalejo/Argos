@@ -104,6 +104,13 @@ Pruebas y puertas de la CI que conviene conocer:
   módulo `core` es Kotlin/JVM puro (sin Android) y porta `ArgosCore`: los tests de
   `ArgosTests/` y los goldens son su especificación de paridad. Ver `android/README.md`
   (comandos, pila, fases). CI aparte: `.github/workflows/android.yml`.
+- **Memoria de proyecto** (`ArgosCore/Memory/`): notas por proyecto (comandos de build,
+  convenciones, trampas) en la clave aditiva `memory` de su entrada de `projects.json`
+  (`ProjectMemory`, conserva claves desconocidas). La app mantiene además una copia de texto
+  plano en `~/.config/argos/memory/<clave>.txt` (`serverFile`) que el hook `SessionStart`
+  (`SessionContextScript`) añade al contexto, también desde un worktree. Argos propone notas
+  cuando el mismo comando de Bash falla dos veces con el mismo error en las últimas
+  conversaciones (`ProjectStumbles`: reglas fijas, sin IA; el usuario edita antes de guardar).
 - `ArgosUI/` — **vistas SwiftUI compartidas** Mac + iPhone/iPad (sin AppKit/UIKit):
   mascota de Claude, iconos de agentes, insignias, diff y estado de GitHub.
 - `Argos/` — app de **macOS**: vistas SwiftUI/AppKit, terminal SwiftTerm, Sparkle,

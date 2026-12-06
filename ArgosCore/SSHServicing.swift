@@ -270,6 +270,10 @@ protocol SSHServicing: Sendable {
     func updateProjects(_ transform: @escaping @Sendable ([Project]) throws -> [Project]) async throws -> ProjectsLoadReport
     /// Como `updateProjects`, pero cambiando el documento entero (biblioteca de encargos).
     func updateProjectsDocument(_ transform: @escaping @Sendable (ProjectsDocument) throws -> ProjectsDocument) async throws -> ProjectsLoadReport
+    /// Copia legible de la memoria del proyecto que lee el hook de arranque (vacío = borrarla).
+    func writeProjectMemoryFile(projectPath: String, text: String) async throws
+    /// Líneas de las últimas conversaciones de Claude Code que pueden ser un fallo de Bash.
+    func scanProjectTranscripts(projectPath: String) async throws -> String
     /// Variables de git de la carpeta de un proyecto (`PromptVariables`).
     func promptVariableValues(projectPath: String) async throws -> PromptVariables.Values
     /// Pega `text` en la terminal de la sesión y pulsa Enter (`PromptPasteScript`).

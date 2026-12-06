@@ -2177,6 +2177,22 @@
         }
       }
     },
+    "%lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
     "'%@' está fuera de la carpeta del proyecto (¿un enlace simbólico?)." : {
       "localizations" : {
         "en" : {
@@ -4913,6 +4929,22 @@
         }
       }
     },
+    "Añadir a la memoria" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to memory"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir a la memoria"
+          }
+        }
+      }
+    },
     "Añadir como proyecto" : {
       "localizations" : {
         "en" : {
@@ -4941,6 +4973,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añadir desde el Mac"
+          }
+        }
+      }
+    },
+    "Añadir nota" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add note"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir nota"
           }
         }
       }
@@ -5005,6 +5053,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aún no hay muestras: se toma una cada minuto, aunque no tengas la app abierta."
+          }
+        }
+      }
+    },
+    "Aún no hay notas. Añade cómo se compila, qué convenciones se siguen y con qué se suele tropezar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No notes yet. Add how it builds, which conventions it follows and what usually trips things up."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay notas. Añade cómo se compila, qué convenciones se siguen y con qué se suele tropezar."
           }
         }
       }
@@ -7585,6 +7649,22 @@
         }
       }
     },
+    "Claude tropezó varias veces con lo mismo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude hit the same problem several times"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude tropezó varias veces con lo mismo"
+          }
+        }
+      }
+    },
     "Clave Ed25519 con passphrase" : {
       "localizations" : {
         "en" : {
@@ -7949,6 +8029,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comando al abrir"
+          }
+        }
+      }
+    },
+    "Comandos de build y pruebas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build and test commands"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comandos de build y pruebas"
           }
         }
       }
@@ -9029,6 +9125,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contraseñas y tokens que Claude y otros agentes usan por nombre sin ver su valor"
+          }
+        }
+      }
+    },
+    "Convenciones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conventions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convenciones"
           }
         }
       }
@@ -13349,6 +13461,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El servidor se está quedando sin memoria"
+          }
+        }
+      }
+    },
+    "El servidor tiene la memoria en un formato más nuevo: actualiza Argos para cambiarla." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server keeps the memory in a newer format: update Argos to change it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor tiene la memoria en un formato más nuevo: actualiza Argos para cambiarla."
           }
         }
       }
@@ -19370,6 +19498,54 @@
         }
       }
     },
+    "La memoria del proyecto tiene en el servidor un formato que esta versión de Argos no entiende; no se ha cambiado. Actualiza Argos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project memory on the server has a format this version of Argos does not understand; it was not changed. Update Argos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La memoria del proyecto tiene en el servidor un formato que esta versión de Argos no entiende; no se ha cambiado. Actualiza Argos."
+          }
+        }
+      }
+    },
+    "La nota es demasiado larga (máximo %@ caracteres)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note is too long (maximum %@ characters)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La nota es demasiado larga (máximo %@ caracteres)."
+          }
+        }
+      }
+    },
+    "La nota se guardó, pero no se pudo actualizar lo que lee Claude al arrancar: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note was saved, but what Claude reads at startup could not be updated: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La nota se guardó, pero no se pudo actualizar lo que lee Claude al arrancar: %@"
+          }
+        }
+      }
+    },
     "La orden para el servidor es demasiado larga (%lld KiB; Linux admite unos 128 KiB). Hazlo con menos archivos a la vez." : {
       "localizations" : {
         "en" : {
@@ -20742,6 +20918,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memoria de Claude (GB)"
+          }
+        }
+      }
+    },
+    "Memoria del proyecto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project memory"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memoria del proyecto"
           }
         }
       }
@@ -24790,6 +24982,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre del archivo"
+          }
+        }
+      }
+    },
+    "Nota de memoria" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory note"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota de memoria"
+          }
+        }
+      }
+    },
+    "Notas que Claude recibe al arrancar en este proyecto (también los agentes), junto con el contexto de Argos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes Claude receives when it starts in this project (agents too), along with Argos's context."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas que Claude recibe al arrancar en este proyecto (también los agentes), junto con el contexto de Argos."
           }
         }
       }
@@ -32267,6 +32491,22 @@
         }
       }
     },
+    "Texto de la nota" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note text"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto de la nota"
+          }
+        }
+      }
+    },
     "Texto del encargo" : {
       "localizations" : {
         "en" : {
@@ -32399,6 +32639,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Tipo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo"
           }
         }
       }
@@ -32779,6 +33035,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Traer cambios del remoto (solo avance rápido)"
+          }
+        }
+      }
+    },
+    "Trampas conocidas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Known pitfalls"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trampas conocidas"
           }
         }
       }
@@ -34299,6 +34571,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ya existía (creado fuera de Argos): añádelo a tus proyectos"
+          }
+        }
+      }
+    },
+    "Ya hay %@ notas: borra alguna antes de añadir otra." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are already %@ notes: delete one before adding another."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya hay %@ notas: borra alguna antes de añadir otra."
           }
         }
       }
@@ -37035,6 +37323,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«%@» enviado a la terminal."
+          }
+        }
+      }
+    },
+    "«%@» falló %lld veces con «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” failed %2$lld times with “%3$@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» falló %2$lld veces con «%3$@»"
           }
         }
       }
