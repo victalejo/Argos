@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [1.18.6] - 2026-12-06
+
 ### Añadido
 - **iPhone y iPad: widgets y Live Activity.** El widget «Agentes» (pantalla de inicio y de
   bloqueo) muestra cuántos agentes trabajan, cuáles te necesitan y el último CI vigilado. En
