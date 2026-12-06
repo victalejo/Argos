@@ -193,6 +193,25 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
     private(set) var stoppedSessions: [String] = []
     func loadProjects() async throws -> [Project] { storedProjects }
     func saveProjects(_ projects: [Project]) async throws { storedProjects = projects }
+    /// Documento con claves que `Project` no conoce (memoria, biblioteca): se conserva entre lecturas.
+    var storedDocument: ProjectsDocument = .empty
+    var memoryFiles: [String: String] = [:]
+    var transcriptOutput = ""
+    func loadProjectsReport() async throws -> ProjectsLoadReport {
+        ProjectsLoadReport(document: try storedDocument.replacingProjects(storedProjects))
+    }
+    func updateProjectsDocument(
+        _ transform: @escaping @Sendable (ProjectsDocument) throws -> ProjectsDocument
+    ) async throws -> ProjectsLoadReport {
+        let updated = try transform(try storedDocument.replacingProjects(storedProjects))
+        storedDocument = updated
+        storedProjects = updated.projects
+        return ProjectsLoadReport(document: updated)
+    }
+    func writeProjectMemoryFile(projectPath: String, text: String) async throws {
+        memoryFiles[projectPath] = text.isEmpty ? nil : text
+    }
+    func scanProjectTranscripts(projectPath: String) async throws -> String { transcriptOutput }
     func sessionFirstPanePaths() async throws -> [String: String] { panePaths }
     func startProject(sessionName: String, path: String, startupCommand: String?) async throws {
         if missingFolders.contains(path) { throw ProjectError.missingFolder(path) }

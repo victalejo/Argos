@@ -14,6 +14,12 @@ El detalle por commit vive en el historial git (Conventional Commits):
   esperar a iOS. Por el relay y por Apple solo pasa el tipo de aviso y, si quieres, el nombre
   del proyecto: nunca el contenido de Claude. Es la única excepción al «Argos solo habla con
   tus servidores», y solo si la activas. Necesita la capacidad Push Notifications en el App ID.
+- **Memoria de proyecto.** En Encargos, cada proyecto tiene ahora notas (comandos de build y
+  pruebas, convenciones y trampas conocidas) que se guardan en el servidor y que Claude
+  recibe al arrancar en ese proyecto —también los agentes y los de un worktree—, junto con
+  el contexto de Argos. Cuando Claude tropieza dos veces con lo mismo (el mismo comando
+  falla con el mismo error), Argos te propone añadir una nota de «trampa conocida» que tú
+  editas antes de guardar; lo que descartas no se vuelve a proponer.
 
 ## [1.18.4] - 2026-12-06
 
