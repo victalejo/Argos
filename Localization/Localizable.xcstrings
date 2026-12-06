@@ -324,6 +324,22 @@
         }
       }
     },
+    "%@\n\nEncargo: «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n\nTask: «%@»"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n\nEncargo: «%2$@»"
+          }
+        }
+      }
+    },
     "%@\nÚltimo mensaje del servidor:\n%@" : {
       "localizations" : {
         "en" : {
@@ -9065,6 +9081,22 @@
         }
       }
     },
+    "Convierte lo que dictaste o escribiste en un encargo claro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns what you dictated or typed into a clear task"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convierte lo que dictaste o escribiste en un encargo claro"
+          }
+        }
+      }
+    },
     "Copiada" : {
       "localizations" : {
         "en" : {
@@ -10729,6 +10761,22 @@
         }
       }
     },
+    "Deshacer redacción" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo rewrite"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer redacción"
+          }
+        }
+      }
+    },
     "Desliza para cerrar. Los túneles se cortan si Argos pasa a segundo plano." : {
       "localizations" : {
         "en" : {
@@ -11061,6 +11109,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diagnóstico"
+          }
+        }
+      }
+    },
+    "Dicta un encargo: Argos lo redacta con claridad, lo manda al agente de Claude Code de un proyecto con el modo que elijas y te avisa cuando termine o necesite permiso. No abre la app." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictate a task: Argos words it clearly, sends it to a project's Claude Code agent in the mode you choose and tells you when it finishes or needs permission. It doesn't open the app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicta un encargo: Argos lo redacta con claridad, lo manda al agente de Claude Code de un proyecto con el modo que elijas y te avisa cuando termine o necesite permiso. No abre la app."
+          }
+        }
+      }
+    },
+    "Dictado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado"
+          }
+        }
+      }
+    },
+    "Dictar a Claude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictate to Claude"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictar a Claude"
+          }
+        }
+      }
+    },
+    "Dictar a Claude en ${project}: ${dictation}" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictate to Claude in ${project}: ${dictation}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictar a Claude en ${project}: ${dictation}"
           }
         }
       }
@@ -14389,6 +14501,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviado a Claude en «%@»."
+          }
+        }
+      }
+    },
+    "Enviado a Claude en «%@»: «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent to Claude in «%@»: «%@»"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviado a Claude en «%1$@»: «%2$@»"
+          }
+        }
+      }
+    },
+    "Enviado tal cual a Claude en «%@» (no se pudo redactar): «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent to Claude in «%@» as is (it couldn't be reworded): «%@»"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviado tal cual a Claude en «%1$@» (no se pudo redactar): «%2$@»"
           }
         }
       }
@@ -20586,6 +20730,22 @@
         }
       }
     },
+    "Modo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo"
+          }
+        }
+      }
+    },
     "Modo de bajo consumo" : {
       "localizations" : {
         "en" : {
@@ -20662,6 +20822,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modo de trabajo"
+          }
+        }
+      }
+    },
+    "Modo del agente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo del agente"
           }
         }
       }
@@ -23898,6 +24074,22 @@
         }
       }
     },
+    "No se pudo redactar con Claude en el servidor. Tu texto queda como estaba." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude couldn't reword it on the server. Your text is unchanged."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo redactar con Claude en el servidor. Tu texto queda como estaba."
+          }
+        }
+      }
+    },
     "No se pudo reenviar" : {
       "localizations" : {
         "en" : {
@@ -26778,6 +26970,22 @@
         }
       }
     },
+    "Preguntar cada permiso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask for every permission"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar cada permiso"
+          }
+        }
+      }
+    },
     "Preguntar siempre" : {
       "localizations" : {
         "en" : {
@@ -28214,6 +28422,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recursos del servidor"
+          }
+        }
+      }
+    },
+    "Redactar con Claude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reword with Claude"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redactar con Claude"
           }
         }
       }
@@ -30791,6 +31015,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin preferencia"
+          }
+        }
+      }
+    },
+    "Sin preguntar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't ask"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin preguntar"
           }
         }
       }

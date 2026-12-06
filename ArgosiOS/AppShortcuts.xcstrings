@@ -23,6 +23,30 @@
         }
       }
     },
+    "Dictar a Claude en ${project} con ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dictate to Claude in ${project} with ${applicationName}",
+              "Dictate a task in ${project} with ${applicationName}",
+              "Dictate to Claude with ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dictar a Claude en ${project} con ${applicationName}",
+              "Dictar un encargo en ${project} con ${applicationName}",
+              "Dictar a Claude con ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
     "Pedir a Claude en ${project} con ${applicationName}" : {
       "localizations" : {
         "en" : {

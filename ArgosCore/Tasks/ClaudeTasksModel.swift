@@ -22,6 +22,10 @@ final class ClaudeTasksModel {
     private(set) var needsHooks = false
     /// Deshacer lo que hizo un agente en curso (vista previa, confirmación y resultado).
     private(set) var undo: CheckpointsModel?
+    /// Claude está redactando el borrador (dictado a encargo).
+    private(set) var isFormulating = false
+    /// El borrador anterior a la última redacción, para volver atrás.
+    private(set) var draftBeforeFormulating: String?
 
     // Borrador del encargo nuevo.
     var draft = ""
@@ -122,7 +126,35 @@ final class ClaudeTasksModel {
         await perform {
             try await self.service.enqueueTask(request, projectPath: self.project.path)
             self.draft = ""
+            self.draftBeforeFormulating = nil
         }
+    }
+
+    var canFormulate: Bool {
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isFormulating && !isWorking
+    }
+
+    /// «Redactar con Claude»: convierte lo dictado o escrito en un encargo claro (el mismo
+    /// camino que el atajo «Dictar a Claude»). Si no se puede, el borrador queda como estaba.
+    func formulateDraft() async {
+        guard canFormulate else { return }
+        isFormulating = true
+        defer { isFormulating = false }
+        let original = draft
+        let result = await service.formulateDictation(original, projectName: project.name)
+        guard result.wasFormulated, draft == original else {
+            if !result.wasFormulated { errorMessage = String(localized: "No se pudo redactar con Claude en el servidor. Tu texto queda como estaba.") }
+            return
+        }
+        draftBeforeFormulating = original
+        draft = result.text
+        errorMessage = nil
+    }
+
+    func revertFormulation() {
+        guard let previous = draftBeforeFormulating else { return }
+        draft = previous
+        draftBeforeFormulating = nil
     }
 
     /// Pone en el borrador un prompt de la biblioteca con sus variables ya rellenas.
