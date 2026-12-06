@@ -295,6 +295,13 @@ protocol SSHServicing: Sendable {
     /// `disconnect()` (`SSHServiceRetirement.swift`).
     func retire() async
 
+    // MARK: Dictado a encargo
+
+    /// Reformula un dictado como encargo con `claude -p` del servidor (ver `DictationBrief`).
+    /// Nunca lanza: si no se puede, devuelve el dictado limpio. Por defecto (dobles de prueba):
+    /// sin reformular.
+    func formulateDictation(_ dictation: String, projectName: String) async -> DictationBrief.Result
+
     // MARK: Puntos de restauración
 
     /// Ejecuta un comando de `CheckpointCommands` (plazo largo). No lanza por el código de

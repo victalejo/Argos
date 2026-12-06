@@ -68,7 +68,7 @@ struct AskClaudeIntent: ForegroundContinuableIntent {
         let mode = prepared.plan.permissionMode
         if ShortcutAgentPlanner.requiresConfirmation(mode: mode, allowsUnconfirmed: ShortcutPreferences.allowsUnconfirmed()) {
             do {
-                try await requestConfirmation(actionName: .send, dialog: IntentDialog(stringLiteral: confirmationText(prepared)))
+                try await requestConfirmation(actionName: .send, dialog: IntentDialog(stringLiteral: ShortcutAgentSender.confirmationText(prepared)))
             } catch {
                 ShortcutAgentSender.close(prepared.service)
                 throw error
@@ -98,19 +98,4 @@ struct AskClaudeIntent: ForegroundContinuableIntent {
 
     /// Leer la biblioteca y las variables de git (la conexión ya está abierta).
     private static let promptTimeout: Duration = .seconds(8)
-
-    private func confirmationText(_ prepared: ShortcutAgentSender.Prepared) -> String {
-        let modeTitle = ShortcutAgentPlanner.modeTitle(prepared.plan.permissionMode)
-        let project = prepared.target.project.displayName
-        let server = prepared.target.server.name
-        // Frases completas (no trozos concatenados): el orden cambia entre idiomas.
-        switch prepared.plan {
-        case .reuse:
-            return String(localized: "Se mandará al agente en marcha de «\(project)» en \(server), en modo «\(modeTitle)»: puede hacer cambios sin pedirte permiso. ¿Enviar el encargo?")
-        case .resume:
-            return String(localized: "Se reanudará el último agente de «\(project)» en \(server), en modo «\(modeTitle)»: puede hacer cambios sin pedirte permiso. ¿Enviar el encargo?")
-        case .create:
-            return String(localized: "Se creará un agente nuevo de «\(project)» en \(server), en modo «\(modeTitle)»: puede hacer cambios sin pedirte permiso. ¿Enviar el encargo?")
-        }
-    }
 }

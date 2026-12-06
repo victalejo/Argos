@@ -6,6 +6,18 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [1.18.4] - 2026-12-06
+
+### Añadido
+- **iPhone, iPad y Mac: dictado a encargo.** Nuevo atajo de Siri «Dictar a Claude en ‹proyecto›»:
+  hablas («arregla el test que falla en el módulo de pagos») y Argos lo redacta como un encargo
+  claro con Claude en el servidor y lo manda al agente del proyecto, sin abrir la app y con el
+  modo que elijas (preguntar, aceptar ediciones, solo planificar o sin preguntar). Si el agente
+  actúa sin preguntar, la confirmación enseña el texto ya redactado; si no se puede redactar, se
+  manda lo dictado tal cual, limpio. El modo elegido nunca cambia el de un agente que ya
+  trabaja: se usa uno que ya lo tenga o se crea uno nuevo. En «Encargos» (Mac, iPhone y iPad)
+  hay además «Redactar con Claude» para el borrador dictado con el teclado, con «Deshacer redacción».
+
 ## [1.18.3] - 2026-12-06
 
 ### Añadido

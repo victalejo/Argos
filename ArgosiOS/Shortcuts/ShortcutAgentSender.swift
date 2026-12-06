@@ -45,11 +45,11 @@ enum ShortcutAgentSender {
     }
 
     /// Conecta y decide qué hacer. Lanza si no se puede (sin red, sin memoria, sin Claude).
-    static func prepare(_ target: Target) async throws -> Prepared {
+    static func prepare(_ target: Target, requestedMode: ClaudeAgentCommand.PermissionMode? = nil) async throws -> Prepared {
         let service = target.server.makeService()
         do {
             return try await Deadline.value(within: prepareTimeout, timeoutError: { ShortcutError.timedOut }) {
-                try await plan(target, service: service)
+                try await plan(target, service: service, requestedMode: requestedMode)
             }
         } catch {
             close(service)
@@ -73,15 +73,36 @@ enum ShortcutAgentSender {
         Task { await service.disconnect() }
     }
 
+    // MARK: - Confirmación
+
+    /// Texto de la confirmación (servidor, proyecto y modo). Frases completas (no trozos
+    /// concatenados): el orden cambia entre idiomas.
+    static func confirmationText(_ prepared: Prepared) -> String {
+        let modeTitle = ShortcutAgentPlanner.modeTitle(prepared.plan.permissionMode)
+        let project = prepared.target.project.displayName
+        let server = prepared.target.server.name
+        switch prepared.plan {
+        case .reuse:
+            return String(localized: "Se mandará al agente en marcha de «\(project)» en \(server), en modo «\(modeTitle)»: puede hacer cambios sin pedirte permiso. ¿Enviar el encargo?")
+        case .resume:
+            return String(localized: "Se reanudará el último agente de «\(project)» en \(server), en modo «\(modeTitle)»: puede hacer cambios sin pedirte permiso. ¿Enviar el encargo?")
+        case .create:
+            return String(localized: "Se creará un agente nuevo de «\(project)» en \(server), en modo «\(modeTitle)»: puede hacer cambios sin pedirte permiso. ¿Enviar el encargo?")
+        }
+    }
+
     // MARK: - Pasos
 
-    private static func plan(_ target: Target, service: SSHService) async throws -> Prepared {
+    private static func plan(
+        _ target: Target, service: SSHService, requestedMode: ClaudeAgentCommand.PermissionMode?
+    ) async throws -> Prepared {
         let agents = try await PersistentAgentSession.list(service: service)
         let folder = target.project.path
         let plan = ShortcutAgentPlanner.plan(
             agents: agents,
             workingDirectory: folder,
-            newAgentMode: AgentPermissionPreferences.effectiveMode(serverID: target.server.id, workingDirectory: folder)
+            newAgentMode: AgentPermissionPreferences.effectiveMode(serverID: target.server.id, workingDirectory: folder),
+            requestedMode: requestedMode
         )
         if plan.startsClaude {
             let inventory = try await service.serverAgentInventory()

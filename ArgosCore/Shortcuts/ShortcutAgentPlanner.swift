@@ -41,19 +41,23 @@ enum ShortcutAgentPlanner {
 
     /// Agente al que mandar el encargo: el más reciente EN MARCHA del proyecto (no arranca
     /// nada); si no hay, el más reciente parado o en reposo (se reanuda); si el proyecto no
-    /// tiene agentes, se crea uno con `newAgentMode`.
+    /// tiene agentes, se crea uno con `newAgentMode`. Con `requestedMode` (dictado a encargo:
+    /// «en modo plan») solo valen los agentes que YA trabajan en ese modo —el de uno en marcha
+    /// no se puede cambiar—; si no hay ninguno, se crea uno con ese modo.
     static func plan(
         agents: [PersistentAgentInfo],
         workingDirectory: String,
-        newAgentMode: ClaudeAgentCommand.PermissionMode
+        newAgentMode: ClaudeAgentCommand.PermissionMode,
+        requestedMode: ClaudeAgentCommand.PermissionMode? = nil
     ) -> ShortcutAgentPlan {
         let folder = normalized(workingDirectory)
         let mine = agents
             .filter { normalized($0.meta.workingDirectory) == folder }
+            .filter { requestedMode == nil || declaredMode(of: $0.meta) == requestedMode }
             .sorted { $0.meta.createdAt > $1.meta.createdAt }
         if let alive = mine.first(where: { $0.isAlive && !$0.meta.isHibernated }) { return .reuse(alive) }
         if let latest = mine.first { return .resume(latest) }
-        return .create(newAgentMode)
+        return .create(requestedMode ?? newAgentMode)
     }
 
     /// Modo que declara el `meta.json`: `nil` si trae uno desconocido. Sin modo guardado

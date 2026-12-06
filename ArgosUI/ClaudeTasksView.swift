@@ -108,6 +108,18 @@ private struct ClaudeTaskComposer: View {
                     }
                     .fixedSize()
                 }
+                Button { Task { await model.formulateDraft() } } label: {
+                    if model.isFormulating {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Label("Redactar con Claude", systemImage: "sparkles")
+                    }
+                }
+                .disabled(!model.canFormulate)
+                .help("Convierte lo que dictaste o escribiste en un encargo claro")
+                if model.draftBeforeFormulating != nil {
+                    Button("Deshacer redacción") { model.revertFormulation() }
+                }
                 Spacer()
                 Button("Añadir a la cola") { Task { await model.add() } }
                     .buttonStyle(.borderedProminent)

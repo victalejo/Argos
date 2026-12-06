@@ -40,7 +40,7 @@ enum RemoteUpload {
     /// ni carpetas), directamente en `/tmp` y con los nombres que genera este archivo. `find` no sigue
     /// enlaces, así que no puede borrar nada fuera de `/tmp`.
     static let staleCleanupCommand =
-        "find /tmp -maxdepth 1 -type f \\( -name 'argos-pasted-*' -o -name 'argos-pathspec-*' -o -name 'argos-[0-9]*-*' \\) -user \"$(id -u)\" -mmin +\(retentionDays * 24 * 60) "
+        "find /tmp -maxdepth 1 -type f \\( -name 'argos-pasted-*' -o -name 'argos-pathspec-*' -o -name 'argos-[0-9]*-*' -o -name 'argos-dictation-*' \\) -user \"$(id -u)\" -mmin +\(retentionDays * 24 * 60) "
         + "-exec rm -f -- {} + 2>/dev/null; exit 0"
 
     private static func uniqueStamp(_ now: Date) -> String {

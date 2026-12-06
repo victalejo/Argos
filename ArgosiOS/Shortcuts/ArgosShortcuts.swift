@@ -22,6 +22,16 @@ struct ArgosShortcuts: AppShortcutsProvider {
             systemImageName: "sparkles"
         )
         AppShortcut(
+            intent: DictateClaudeIntent(),
+            phrases: [
+                "Dictar a Claude en \(\.$project) con \(.applicationName)",
+                "Dictar un encargo en \(\.$project) con \(.applicationName)",
+                "Dictar a Claude con \(.applicationName)",
+            ],
+            shortTitle: "Dictar a Claude",
+            systemImageName: "mic"
+        )
+        AppShortcut(
             intent: OpenProjectIntent(),
             phrases: [
                 "Abrir \(\.$project) en \(.applicationName)",
