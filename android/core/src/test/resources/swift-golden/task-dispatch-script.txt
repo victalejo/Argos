@@ -20,6 +20,18 @@ meta() { sed -n "s/^$2=//p" "$1/meta" 2>/dev/null | head -n 1; }
 state() { cat "$1/state" 2>/dev/null; }
 put() { printf '%s\n' "$3" > "$1/$2.$$" && mv -f "$1/$2.$$" "$1/$2"; }
 
+# Marca el estado de la carpeta del encargo $1 (fase $2: start | end) en el almacén de
+# puntos de restauración (`argos-checkpoints.git`, nunca en refs/): al arrancar, y al
+# terminar con el commit del agente. Solo si el usuario activó los puntos (el script
+# existe y el repositorio tiene `argos.checkpoints`); nunca falla ni retrasa de más.
+mark_task() {
+  cps="$HOME/.config/argos/claude-checkpoint-v1.sh"
+  [ -f "$cps" ] || return 0
+  d=$(meta "$1" dir); [ -d "$d" ] || return 0
+  sh "$cps" mark "$d" "$2" "${1##*/}" "$(meta "$1" title)" </dev/null >/dev/null 2>&1
+  return 0
+}
+
 # Primer encargo del proyecto en el estado $2 (por orden de la cola).
 first_in() {
   for t in "$1"/[0-9]*-*; do
@@ -421,6 +433,7 @@ launch() {
   tmux -u load-buffer -b "$buf" "$src" 2>/dev/null || { put "$t" reason "tmux"; restore_model "$t"; return 1; }
   tmux -u paste-buffer -p -d -b "$buf" -t "$pane" 2>/dev/null || { put "$t" reason "tmux"; restore_model "$t"; return 1; }
   sleep 1
+  mark_task "$t" start
   tmux -u send-keys -t "$pane" Enter 2>/dev/null
   tmux -u set-option -p -t "$pane" @argos_claude working 2>/dev/null
   put "$t" started "$(date +%s)"; rm -f "$t/reason"
@@ -437,6 +450,7 @@ launch_agent() {
   [ -f "$t/launch.sh" ] && [ -f "$t/send.sh" ] || { put "$t" reason "agent"; return 1; }
   if ! printf '\n' | sh "$t/launch.sh" > "$t/launch.out" 2>&1; then put "$t" reason "agent"; return 1; fi
   sleep 2
+  mark_task "$t" start
   if ! sh "$t/send.sh" >> "$t/launch.out" 2>&1; then put "$t" reason "agent"; return 1; fi
   put "$t" started "$(date +%s)"; rm -f "$t/reason"
   put "$t" state running
@@ -485,10 +499,11 @@ commit_task() {
   if git -C "$dir" diff --cached --quiet 2>/dev/null; then
     # Sin cambios: nada que hacer, salvo un arreglo de lo que bloqueó el revisor (su
     # rama ya tiene el commit pendiente de subir).
-    [ -n "$(meta "$1" fixes)" ] || return 0
+    [ -n "$(meta "$1" fixes)" ] || { mark_task "$1" end; return 0; }
   else
     git -C "$dir" commit -q -m "$(meta "$1" title)" -m "Encargo de Argos." >/dev/null 2>&1 || { put "$1" reason "commit"; return 0; }
   fi
+  mark_task "$1" end
   wants_push "$1" || return 0
   # Push a main solo si pasa la comprobación (si la hay) y el revisor lo aprueba, y
   # solo del commit revisado. Desde un worktree se sube su rama como main del remoto
@@ -834,6 +849,7 @@ expire() {
     case "$mx$st" in ''|*[!0-9]*) continue ;; esac
     [ $(( $(date +%s) - st )) -gt $(( mx * 60 )) ] || continue
     [ -f "$t/stop.sh" ] && sh "$t/stop.sh" >/dev/null 2>&1
+    mark_task "$t" end
     put "$t" reason timeout; put "$t" finished "$(date +%s)"; put "$t" state failed
   done
 }
@@ -921,7 +937,7 @@ case "$1" in
         # por vencida.
         detach sh "$self" finish "${p##*/}" "${t##*/}"
       else
-        (sleep 2; restore_soon "$t"; sh "$self" next "${p##*/}") >/dev/null 2>&1 &
+        (sleep 2; mark_task "$t" end; restore_soon "$t"; sh "$self" next "${p##*/}") >/dev/null 2>&1 &
       fi
     else
       case "$i" in

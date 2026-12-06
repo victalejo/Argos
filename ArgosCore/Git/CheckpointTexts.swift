@@ -21,6 +21,12 @@ enum CheckpointTexts {
 
     static let workingWarning = String(localized: "Claude está trabajando en este proyecto: no se restaura mientras pueda seguir cambiando archivos. Espera a que termine o detenlo.")
 
+    static let noTaskMark = String(localized: "Este encargo no dejó marca para deshacerlo: los puntos de restauración no estaban activados en su carpeta cuando empezó.")
+
+    static let undoAgentTitle = String(localized: "¿Deshacer lo que hizo este agente?")
+
+    static let undoAgentFootnote = String(localized: "Deja los archivos como estaban cuando empezó el encargo. Antes se guarda un punto con el estado actual, así que se puede deshacer. Los archivos ignorados por git y los repositorios anidados no se tocan, y la rama y los commits no se mueven.")
+
     static let stopAndRestore = String(localized: "Detener a Claude y restaurar")
 
     static let enableFootnote = String(localized: "Guarda una instantánea del proyecto cada vez que envías un mensaje a Claude Code, en una carpeta privada dentro de .git que no viaja con push ni con «Enviar al Mac». Al activarlo por primera vez se instala un hook en ~/.claude/settings.json del servidor.")
@@ -72,6 +78,7 @@ enum CheckpointTexts {
         case .prompt, .unknown: return "text.bubble"
         case .restore: return "arrow.uturn.backward.circle"
         case .manual: return "bookmark"
+        case .taskStart, .taskEnd: return "checklist"
         }
     }
 

@@ -20,6 +20,8 @@ final class ClaudeTasksModel {
     private(set) var errorMessage: String?
     /// Los hooks del indicador no están puestos: sin ellos la cola no avanza sola.
     private(set) var needsHooks = false
+    /// Deshacer lo que hizo un agente en curso (vista previa, confirmación y resultado).
+    private(set) var undo: CheckpointsModel?
 
     // Borrador del encargo nuevo.
     var draft = ""
@@ -149,6 +151,29 @@ final class ClaudeTasksModel {
                 task, projectPath: self.project.path, serverID: self.serverID, service: self.service
             )
         }
+    }
+
+    /// «Deshacer lo que hizo este agente»: vuelve la carpeta del encargo a cómo estaba cuando
+    /// arrancó (su marca en los puntos de restauración). La confirmación la lleva `undo`.
+    func undoAgent(_ task: ClaudeTask) async {
+        let directory = task.directory ?? project.path
+        let checkpoints = CheckpointsModel(
+            path: directory, service: service,
+            activity: { [weak self] in
+                // Mientras un encargo corra en esa carpeta no se restaura.
+                self?.tasks.contains { $0.state == .running && ($0.directory ?? self?.project.path) == directory } == true
+                    ? .working : nil
+            }
+        )
+        undo = checkpoints
+        await checkpoints.prepareUndo(taskID: task.folder, title: task.title)
+    }
+
+    func dismissUndo() { undo = nil }
+
+    /// Se puede ofrecer «Deshacer»: el encargo ya arrancó y no corre ahora.
+    func canUndo(_ task: ClaudeTask) -> Bool {
+        task.started != nil && (task.state == .done || task.state == .failed || task.state == .paused)
     }
 
     /// Activa el indicador de Claude (sus hooks son los que hacen avanzar la cola).

@@ -6,6 +6,21 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [1.18.3] - 2026-12-06
+
+### Añadido
+- **Mac, iPhone y iPad: «Deshacer lo que hizo» un agente, en un clic.** Si el proyecto tiene
+  activados los puntos de restauración, el servidor hace una marca del estado de la carpeta
+  justo antes de que arranque cada encargo y otra al terminar (con el commit del agente), en
+  el almacén privado de puntos (`argos-checkpoints.git`, nada en `refs/`). En «Encargos», los
+  que ya empezaron tienen «Deshacer lo que hizo»: enseña qué archivos cambiarían y, al
+  confirmar, deja la carpeta como estaba al empezar, con la misma copia previa y las mismas
+  protecciones de siempre (no pisa lo que no pueda guardar, no toca archivos ignorados y no
+  mueve la rama ni los commits). Se conservan las marcas de los 40 encargos más recientes y
+  no cuentan en el límite de puntos por turno.
+- **Mac: buscador en la bóveda de secretos.** La hoja «Bóveda de secretos» ahora lleva una
+  caja para filtrar la lista por nombre o descripción del secreto, sin tocar nunca sus valores.
+
 ## [1.18.2] - 2026-11-30
 
 ### Añadido

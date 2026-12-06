@@ -394,6 +394,66 @@ cp_hook() {
   exit 0
 }
 
+# Marca de un encargo (la llama el despachador de encargos, en el servidor): el estado del
+# arbol al arrancar (start) y al terminar (end), con el HEAD de entonces (el commit del
+# agente al terminar). Va en refs/tasks/<encargo>/<fase> DENTRO del almacen: no cuenta en
+# el limite de puntos por turno ni sale en su lista, y «deshacer lo que hizo el agente» es
+# restaurar la marca start con el mismo camino seguro (copia previa y comprobacion por hash).
+# Solo si el repositorio tiene argos.checkpoints; nunca falla ni molesta al despachador.
+cp_mark() {
+  exec >/dev/null 2>&1
+  cp_deadline=$(( $(date +%s) + 20 ))
+  cp_phase=$2; cp_task=$3
+  case $cp_phase in start|end) ;; *) exit 0 ;; esac
+  case $cp_task in ''|*[!A-Za-z0-9_-]*) exit 0 ;; esac
+  [ "${#cp_task}" -le 120 ] || exit 0
+  cp_enter "$1" && cp_enabled || exit 0
+  cp_git_ok || exit 0
+  cp_busy && exit 0
+  cp_init_store || exit 0
+  cp_lfs && exit 0
+  cp_until=$(cat "$cp_store/backoff" 2>/dev/null | tr -cd 0-9)
+  [ -n "$cp_until" ] && [ "$(date +%s)" -lt "$cp_until" ] && exit 0
+  cp_lock 15 || exit 0
+  cp_use_store
+  cp_mref="refs/tasks/$cp_task/$cp_phase"
+  # Reanudar un encargo no mueve su principio.
+  if [ "$cp_phase" = start ] && cp_side rev-parse -q --verify "$cp_mref" >/dev/null 2>&1; then exit 0; fi
+  if ! cp_write_tree guard 8; then
+    cp_side prune --expire=now >/dev/null 2>&1
+    cp_note_skip; exit 0
+  fi
+  cp_head=$(git rev-parse -q --verify HEAD 2>/dev/null)
+  cp_title=$(printf '%s' "$4" | tr -c '[:print:]' ' ' | cut -c1-120)
+  cp_msg=$(printf '%s\n\nArgos-Checkpoint: 1\nArgos-Kind: task-%s\nArgos-Session: -\nArgos-Head: %s\nArgos-Task: %s' \
+    "${cp_title:-(encargo)}" "$cp_phase" "${cp_head:--}" "$cp_task")
+  export GIT_AUTHOR_NAME=Argos GIT_AUTHOR_EMAIL=argos@localhost GIT_COMMITTER_NAME=Argos GIT_COMMITTER_EMAIL=argos@localhost
+  cp_commit=$(printf '%s\n' "$cp_msg" | git -c commit.gpgsign=false commit-tree "$cp_tree" 2>/dev/null)
+  [ -n "$cp_commit" ] || exit 0
+  cp_side update-ref "$cp_mref" "$cp_commit" 2>/dev/null || exit 0
+  # Se conservan las marcas de los 40 encargos mas recientes (80 refs: start y end).
+  cp_side for-each-ref --sort=-refname --sort=-committerdate --format='%(refname) %(objectname)' refs/tasks/ \
+    | sed -n "$(( ${ARGOS_CP_TASK_REFS:-80} + 1)),\$p" | while read -r cp_r cp_c; do
+      cp_side update-ref -d "$cp_r" 2>/dev/null; rm -f "$cp_store/sealed/$cp_c"
+    done
+  ( trap - EXIT; cp_tmp=; cp_seal "$cp_commit" ) </dev/null >/dev/null 2>&1 &
+  exit 0
+}
+
+# Marcas (start / end) del encargo $2: ARGOS_CP_MARK <fase> <commit> <epoch> <HEAD de entonces|-> <1 entero|0 dañado>.
+cp_marks() {
+  echo "ARGOS_CP_MARKS 1"
+  cp_has_store || return 0
+  case $2 in ''|*[!A-Za-z0-9_-]*) return 0 ;; esac
+  for cp_phase in start end; do
+    cp_c=$(cp_side rev-parse -q --verify "refs/tasks/$2/$cp_phase^{commit}" 2>/dev/null) || continue
+    cp_when=$(cp_side log -1 --format=%ct "$cp_c" 2>/dev/null)
+    cp_then=$(git cat-file commit "$cp_c" 2>/dev/null | sed -n 's/^Argos-Head: //p' | head -n 1)
+    if cp_intact "$cp_c"; then cp_ok=1; else cp_ok=0; fi
+    echo "ARGOS_CP_MARK $cp_phase $cp_c ${cp_when:-0} ${cp_then:--} $cp_ok"
+  done
+}
+
 cp_require() {
   command -v git >/dev/null 2>&1 || { echo ARGOS_CP_NOGIT; exit 0; }
   cp_git_ok || { echo ARGOS_CP_GITOLD; exit 0; }
@@ -619,6 +679,8 @@ cp_main() {
     enable) cp_require "$1"; git config argos.checkpoints true && cp_init_store && echo ARGOS_CP_OK ;;
     disable) cp_require "$1"; git config argos.checkpoints false && cp_purge ;;
     purge) cp_require "$1"; cp_purge ;;
+    mark) cp_mark "$@" ;;
+    marks) cp_require "$1"; cp_marks "$@" ;;
     prompts) cp_require "$1"; git config argos.checkpointsPrompt "$2" && echo ARGOS_CP_OK ;;
     remove-script) rm -f "$HOME/.config/argos/claude-checkpoint-v1.sh" && echo ARGOS_CP_OK ;;
     *) echo ARGOS_CP_USAGE; exit 2 ;;

@@ -27,6 +27,7 @@ extension GoldenCatalog {
             "checkpoint-preview": CheckpointCommands.preview(root: root, commit: "abc123", force: false),
             "checkpoint-restore": CheckpointCommands.restore(root: root, commit: "abc123", expectedTree: "def456", path: nil),
             "checkpoint-restore-file": CheckpointCommands.restore(root: root, commit: "abc123", expectedTree: "def456", path: "src/a b'.swift"),
+            "checkpoint-marks": CheckpointCommands.marks(root: root, task: "000001-abc123"),
             "checkpoint-enable": CheckpointCommands.enable(root: root),
             "checkpoint-disable": CheckpointCommands.disable(root: root),
         ]
