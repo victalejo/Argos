@@ -11,7 +11,7 @@ import SwiftUI
 
 private struct PortRequestAlert: ViewModifier {
     let model: ArgosAppModel
-    @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
 
     func body(content: Content) -> some View {
         let pending = model.pendingPortRequest
@@ -27,7 +27,10 @@ private struct PortRequestAlert: ViewModifier {
             ) { pending in
                 Button("Abrir") {
                     Task {
-                        if let url = await pending.model.accept() { openURL(url) }
+                        if let url = await pending.model.accept(),
+                           let target = PortPreviewTarget(url: url, serverName: pending.server.name) {
+                            openWindow(id: PortPreviewWindow.id, value: target)
+                        }
                         PortForwardsUIState.shared.tunnelsChanged()
                     }
                 }

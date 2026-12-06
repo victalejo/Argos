@@ -17,6 +17,14 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ## [1.18.5] - 2026-12-06
 
 ### Añadido
+- **Mac, iPhone y iPad: vista previa integrada de los puertos.** Al abrir un puerto reenviado
+  (o aceptar «Claude quiere mostrarte el puerto N»), la web del servidor se abre dentro de
+  Argos —en una ventana en el Mac, a pantalla completa en iPhone y iPad— con atrás, adelante,
+  recargar y «Abrir en el navegador». No guarda cookies ni caché, solo navega al puerto del
+  túnel (nunca a otros servicios de tu dispositivo) y los enlaces a otras webs se abren en el
+  navegador solo si los tocas.
+
+### Añadido
 - **iPhone y iPad: avisos push reales (opcionales).** En Ajustes → Avisos, «Avisos push»
   (desactivado por defecto) registra el dispositivo en un relay que despliegas tú (un Worker
   de Cloudflare, en `relay/`) y pone un hook de Claude en los servidores que elijas: el aviso

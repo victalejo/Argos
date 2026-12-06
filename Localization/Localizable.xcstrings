@@ -2945,6 +2945,22 @@
         }
       }
     },
+    "Abrir en el navegador" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in browser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en el navegador"
+          }
+        }
+      }
+    },
     "Abrir en una pestaña (cerrarla no detiene el agente)" : {
       "localizations" : {
         "en" : {
@@ -3661,6 +3677,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Actívalos para que Argos te avise cuando Claude termine o espere tu permiso."
+          }
+        }
+      }
+    },
+    "Adelante" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forward"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adelante"
           }
         }
       }
@@ -4685,6 +4717,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atajos y Siri"
+          }
+        }
+      }
+    },
+    "Atrás" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atrás"
           }
         }
       }
@@ -23434,6 +23482,22 @@
         }
       }
     },
+    "No se pudo cargar %@. Comprueba que el servidor sigue escuchando en ese puerto y que el túnel está abierto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load %@. Check that the server is still listening on that port and that the tunnel is open."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar %@. Comprueba que el servidor sigue escuchando en ese puerto y que el túnel está abierto."
+          }
+        }
+      }
+    },
     "No se pudo cargar la clave Ed25519. Verifica que esté en formato OpenSSH y, si tiene passphrase, que se haya inyectado correctamente." : {
       "localizations" : {
         "en" : {
@@ -34555,6 +34619,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vista de solo lectura"
+          }
+        }
+      }
+    },
+    "Vista previa" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa"
           }
         }
       }

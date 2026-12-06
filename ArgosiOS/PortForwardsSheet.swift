@@ -3,7 +3,7 @@
 //  ArgosiOS
 //
 //  Hoja «Puertos» en iPhone/iPad: reenvía un puerto del servidor a este dispositivo y
-//  abre la web DENTRO de la app (SFSafariViewController). Abrirla en Safari mandaría
+//  abre la web DENTRO de la app (WebView de la vista previa). Abrirla en Safari mandaría
 //  Argos a segundo plano e iOS cortaría el túnel.
 //
 
@@ -48,7 +48,7 @@ struct PortForwardsSheet: View {
                 Text(model.errorMessage ?? "")
             }
             .fullScreenCover(item: $browsing) { target in
-                SafariView(url: target.url).ignoresSafeArea()
+                PortPreviewView(target: target.preview, onClose: { browsing = nil }).ignoresSafeArea(edges: .bottom)
             }
         }
     }
@@ -163,7 +163,7 @@ struct PortForwardsSheet: View {
     }
 
     private func open(_ forward: ActivePortForward) {
-        if let url = forward.localURL { browsing = BrowsingTarget(url: url) }
+        browsing = BrowsingTarget(preview: PortPreviewTarget(forward: forward, serverName: serverName))
     }
 
     private var errorBinding: Binding<Bool> {
@@ -201,7 +201,9 @@ private struct PortForwardRequestsModifier: ViewModifier {
             ) { _ in
                 Button("Abrir") {
                     Task {
-                        if let url = await requests.accept() { browsing = BrowsingTarget(url: url) }
+                        if let url = await requests.accept(), let preview = PortPreviewTarget(url: url, serverName: serverName) {
+                            browsing = BrowsingTarget(preview: preview)
+                        }
                     }
                 }
                 Button("Ahora no", role: .cancel) { Task { await requests.decline() } }
@@ -217,14 +219,14 @@ private struct PortForwardRequestsModifier: ViewModifier {
                 Text(requests.errorMessage ?? "")
             }
             .fullScreenCover(item: $browsing) { target in
-                SafariView(url: target.url).ignoresSafeArea()
+                PortPreviewView(target: target.preview, onClose: { browsing = nil }).ignoresSafeArea(edges: .bottom)
             }
     }
 }
 
 private struct BrowsingTarget: Identifiable {
-    let url: URL
-    var id: String { url.absoluteString }
+    let preview: PortPreviewTarget
+    var id: Int { preview.localPort }
 }
 
 /// Navegador dentro de la app (también lo usa `ClaudeLoginSheet`).
