@@ -53,7 +53,7 @@ struct PortForwardsPanel: View {
     let serverName: String
     @State private var model: PortForwardsModel
     @State private var manualPort = ""
-    @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
 
     init(service: any SSHServicing, serverName: String) {
         self.serverName = serverName
@@ -240,7 +240,7 @@ struct PortForwardsPanel: View {
     }
 
     private func open(_ forward: ActivePortForward) {
-        if let url = forward.localURL { openURL(url) }
+        openWindow(id: PortPreviewWindow.id, value: PortPreviewTarget(forward: forward, serverName: serverName))
     }
 
     private func copy(_ text: String) {

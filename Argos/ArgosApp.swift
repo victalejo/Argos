@@ -146,6 +146,15 @@ struct ArgosApp: App {
         }
         .menuBarExtraStyle(.menu)
 
+        // Vista previa integrada de un puerto reenviado (una ventana por puerto).
+        WindowGroup("Vista previa", id: PortPreviewWindow.id, for: PortPreviewTarget.self) { $target in
+            if let target {
+                PortPreviewView(target: target)
+                    .preferredColorScheme(colorScheme)
+            }
+        }
+        .defaultSize(width: 1000, height: 720)
+
         Settings {
             #if APPSTORE
             SettingsView()
