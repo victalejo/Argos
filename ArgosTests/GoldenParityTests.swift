@@ -53,9 +53,6 @@ struct GoldenParityTests {
     /// Goldens generados que Android TODAVÍA no comprueba (función solo en Swift por ahora).
     /// Al portarla, se quitan de aquí y se añade su test en Kotlin.
     static let pendingAndroidPort: Set<String> = [
-        "checkpoint-script", "checkpoint-hook", "hooks-with-checkpoint", "hooks-checkpoint-removed",
-        "checkpoint-list", "checkpoint-files", "checkpoint-preview", "checkpoint-restore",
-        "checkpoint-restore-file", "checkpoint-enable", "checkpoint-disable", "checkpoint-marks",
         "usage-index-script", "usage-index-start", "usage-index-read",
         "task-dispatch-script", "task-list", "task-dispatch-enqueue", "task-meta",
         "budget-poll", "budget-read", "budget-config",
