@@ -2,26 +2,28 @@
 //  ProjectRequestAlert.swift
 //  Argos
 //
-//  Aviso «Claude quiere crear el proyecto X» de CUALQUIER servidor conectado. Las
-//  solicitudes las lee el sondeador agrupado; aquí solo se muestran y se responden.
+//  Aviso de las peticiones de Claude a Argos («quiere crear el proyecto X», «dejar un
+//  encargo», «anotar en la memoria», «que veas el proyecto») de CUALQUIER servidor
+//  conectado. Las lee el sondeador agrupado; aquí solo se muestran y se responden.
 //
 
 import SwiftUI
 
-private struct PendingProjectRequest {
+private struct PendingArgosRequest {
     let server: Server
     let viewModel: SessionsViewModel
-    let request: ProjectCreationRequest
+    let request: ArgosRequest
+    let project: Project?
 }
 
-private struct ProjectRequestAlert: ViewModifier {
+private struct ArgosRequestAlert: ViewModifier {
     let model: ArgosAppModel
     @State private var errorMessage: String?
 
-    private var pending: PendingProjectRequest? {
+    private var pending: PendingArgosRequest? {
         for server in model.store.servers {
-            if let viewModel = model.vms[server.id], let request = viewModel.currentProjectRequest {
-                return PendingProjectRequest(server: server, viewModel: viewModel, request: request)
+            if let viewModel = model.vms[server.id], let request = viewModel.currentArgosRequest {
+                return PendingArgosRequest(server: server, viewModel: viewModel, request: request, project: viewModel.project(for: request))
             }
         }
         return nil
@@ -31,19 +33,21 @@ private struct ProjectRequestAlert: ViewModifier {
         let current = pending
         content
             .alert(
-                current.map { ProjectCreationRequestRules.title(for: $0.request) } ?? "",
+                current.map { ArgosRequestRules.title(for: $0.request, project: $0.project) } ?? "",
                 isPresented: Binding(get: { current != nil }, set: { _ in }),
                 presenting: current
             ) { item in
-                Button("Crear") {
-                    Task { errorMessage = await item.viewModel.acceptProjectRequest(item.request) }
+                if ArgosRequestRules.isActionable(item.request, project: item.project) {
+                    Button(acceptTitle(item.request)) { Task { await accept(item) } }
+                        .keyboardShortcut(.defaultAction)
+                    Button("Ahora no", role: .cancel) { Task { await item.viewModel.decline(item.request) } }
+                } else {
+                    Button("Descartar", role: .cancel) { Task { await item.viewModel.decline(item.request) } }
                 }
-                .keyboardShortcut(.defaultAction)
-                Button("Ahora no", role: .cancel) { Task { await item.viewModel.declineProjectRequest(item.request) } }
             } message: { item in
-                Text(verbatim: ProjectCreationRequestRules.message(for: item.request, serverName: item.server.name))
+                Text(verbatim: ArgosRequestRules.message(for: item.request, project: item.project, serverName: item.server.name))
             }
-            .alert("No se pudo crear el proyecto", isPresented: Binding(
+            .alert("No se pudo completar lo que pedía Claude", isPresented: Binding(
                 get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
             )) {
                 Button("Aceptar", role: .cancel) {}
@@ -51,11 +55,31 @@ private struct ProjectRequestAlert: ViewModifier {
                 Text(errorMessage ?? "")
             }
     }
+
+    private func acceptTitle(_ request: ArgosRequest) -> LocalizedStringKey {
+        switch request.action {
+        case .createProject: return "Crear"
+        case .enqueueTask: return "Añadir a la cola"
+        case .addMemory: return "Guardar nota"
+        case .openProject: return "Abrir"
+        }
+    }
+
+    private func accept(_ item: PendingArgosRequest) async {
+        switch await item.viewModel.accept(item.request, serverID: item.server.id) {
+        case .done:
+            break
+        case .open(let project):
+            model.open(NotificationRoute(serverID: item.server.id, session: project.sessionName, projectPath: project.path))
+        case .failed(let message):
+            errorMessage = message
+        }
+    }
 }
 
 extension View {
-    /// Muestra las solicitudes de Claude para crear proyectos de todos los servidores.
+    /// Muestra las peticiones de Claude a Argos de todos los servidores.
     func projectRequestAlerts(_ model: ArgosAppModel) -> some View {
-        modifier(ProjectRequestAlert(model: model))
+        modifier(ArgosRequestAlert(model: model))
     }
 }

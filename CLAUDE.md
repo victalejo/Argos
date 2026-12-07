@@ -146,12 +146,15 @@ Pruebas y puertas de la CI que conviene conocer:
   hace POST con solo tipo y nombre del proyecto; el secreto del dispositivo va por stdin y
   nunca sale contenido de Claude. Es la única excepción al «sin servidor intermedio».
 - **Claude le pide cosas a Argos** (`ArgosCore/Requests/`): el script `argos` (skill
-  `~/.claude/skills/argos/`, instalado con el de puertos) deja solicitudes en
-  `~/.config/argos/requests/project/*.req` (nunca escribe `projects.json`); la sección
-  `requests` del sondeo las lee y la app las muestra («Claude quiere crear el proyecto X»).
-  Solo al aceptar crea la carpeta (`prepareFolderCommand`, `mkdir`/`git init`) y guarda el
-  proyecto con `saveProject` (validación normal). Android aún no lo porta (goldens
-  `argos-tool-*` en `pendingAndroidPort`). Nuevos tipos de solicitud: misma carpeta, mismo patrón.
+  `~/.claude/skills/argos/`, instalado con el de puertos) deja peticiones en
+  `~/.config/argos/requests/<tipo>/*.req` (`project`, `task`, `memory`, `open`; nunca escribe
+  `projects.json`; textos libres en base64); la sección `requests` del sondeo las lee
+  (`ArgosRequestRules.parse` valida todo: lo del servidor no es de fiar) y la app las muestra.
+  Solo al aceptar actúa (`SessionsViewModel.accept`): crea la carpeta y guarda el proyecto
+  (`saveProject`), encola el encargo EN UN AGENTE aparte (`source=claude`), añade la nota
+  (`ProjectMemoryModel.addNote`) o navega al proyecto. Android aún no lo porta (goldens
+  `argos-tool-*` en `pendingAndroidPort`). Un tipo nuevo: caso en `ArgosRequest.Action`, campos
+  en el script, parser, `perform` y textos; mismo patrón, siempre con confirmación.
 - **iCloud** (`ArgosCore/CloudSync/`): servidores y huellas TOFU sincronizados por iCloud
   clave-valor entre la variante App Store del Mac y el iPhone/iPad (nunca secretos). La
   variante GitHub no lo incluye (sin perfil no hay entitlement de iCloud).

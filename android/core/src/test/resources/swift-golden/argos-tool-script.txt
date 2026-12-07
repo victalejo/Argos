@@ -1,75 +1,142 @@
 #!/bin/sh
 # argos v1 — instalado por la app Argos.
-# Uso:
+# Uso (cada pedido lo tiene que aceptar el usuario en Argos):
 #   argos project create NOMBRE [--group GRUPO] [--path CARPETA] [--git]
-#       pide al usuario (en Argos) crear el proyecto; no se crea nada hasta que acepte
+#   argos task add "ENCARGO" [--project PROYECTO] [--commit]     (ENCARGO "-" = leerlo de stdin)
+#   argos memory add build|convention|trap "NOTA" [--project PROYECTO]
+#   argos open [--project PROYECTO]
 #   argos requests    pedidos pendientes de que el usuario los acepte
-req="$HOME/.config/argos/requests/project"
+# PROYECTO: nombre o carpeta del proyecto en Argos; por defecto, la carpeta actual.
+root="$HOME/.config/argos/requests"
 now=$(date +%s)
 tab=$(printf '\t')
 
 usage() {
   echo "Uso: argos project create NOMBRE [--group GRUPO] [--path CARPETA] [--git]" >&2
+  echo "     argos task add \"ENCARGO\" [--project PROYECTO] [--commit]" >&2
+  echo "     argos memory add build|convention|trap \"NOTA\" [--project PROYECTO]" >&2
+  echo "     argos open [--project PROYECTO]" >&2
   echo "     argos requests" >&2
   exit 2
 }
+fail() { echo "$1" >&2; exit 2; }
 clean() { printf '%s' "$1" | tr '\t\n\r' '   ' | cut -c1-"$2"; }
+b64() { printf '%s' "$1" | base64 | tr -d '\n '; }
+# Escribe la solicitud de forma atómica: send TIPO CAMPOS (separados por tab)
+send() {
+  d="$root/$1"; id="$now$$"
+  mkdir -p "$d" || exit 1
+  printf '%s\t%s\n' "$now" "$2" > "$d/$id.req.tmp" && mv "$d/$id.req.tmp" "$d/$id.req" || exit 1
+}
+sent() {
+  echo "Pedido enviado: Argos le mostrará al usuario «$1» y debe aceptarlo."
+  echo "Caduca en 10 minutos. Mira si sigue pendiente con: argos requests"
+}
+# --project o la carpeta actual
+projref() {
+  case "$1" in "") printf '%s' "$PWD" ;; *) clean "$1" 1024 ;; esac
+}
 
 case "$1" in
   requests)
     pending=0
-    for f in "$req"/*.req; do
-      [ -f "$f" ] || continue
-      IFS="$tab" read -r created git group name path < "$f"
-      age=$((now - ${created:-0}))
-      [ "$age" -gt 600 ] && continue
-      pending=1
-      echo "  proyecto «$name» en $path (hace $((age / 60)) min)"
+    for k in project task memory open; do
+      for f in "$root/$k"/*.req; do
+        [ -f "$f" ] || continue
+        IFS="$tab" read -r created rest < "$f"
+        age=$((now - ${created:-0}))
+        [ "$age" -gt 600 ] && continue
+        pending=1
+        echo "  $k (hace $((age / 60)) min)"
+      done
     done
     [ "$pending" = 1 ] || echo "  (ninguno)"
     exit 0 ;;
   project)
     [ "$2" = "create" ] || usage
-    shift 2 ;;
+    shift 2
+    name=""; group=""; dir=""; git=0
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --group) [ $# -ge 2 ] || usage; group=$2; shift 2 ;;
+        --path) [ $# -ge 2 ] || usage; dir=$2; shift 2 ;;
+        --git) git=1; shift ;;
+        -*) usage ;;
+        *) [ -z "$name" ] || usage; name=$1; shift ;;
+      esac
+    done
+    name=$(clean "$name" 60)
+    group=$(clean "$group" 60)
+    [ -n "$name" ] || usage
+    case "$name$group" in
+      *[/:.]*|-*) fail "El nombre y el grupo no pueden llevar '/', ':' ni '.', ni empezar por '-'." ;;
+    esac
+    if [ -z "$dir" ]; then
+      slug=$(printf '%s' "$name" | tr ' ' '-')
+      dir="$HOME/$slug"
+    fi
+    case "$dir" in
+      "~") dir=$HOME ;;
+      "~/"*) dir="$HOME/${dir#"~/"}" ;;
+      /*) ;;
+      *) dir="$HOME/$dir" ;;
+    esac
+    case "$dir/" in
+      */../*) fail "La carpeta no puede llevar '..'." ;;
+    esac
+    case "$dir" in
+      "$HOME"/*) ;;
+      *) fail "La carpeta debe estar dentro de tu carpeta personal ($HOME)." ;;
+    esac
+    dir=$(clean "$dir" 1024)
+    send project "$git$tab$group$tab$name$tab$dir"
+    sent "Claude quiere crear el proyecto ${name}"
+    echo "Carpeta: $dir" ;;
+  task)
+    [ "$2" = "add" ] || usage
+    shift 2
+    prompt=""; have=0; proj=""; commit=0
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --project) [ $# -ge 2 ] || usage; proj=$2; shift 2 ;;
+        --commit) commit=1; shift ;;
+        -) [ "$have" = 0 ] || usage; prompt=$(cat); have=1; shift ;;
+        -*) usage ;;
+        *) [ "$have" = 0 ] || usage; prompt=$1; have=1; shift ;;
+      esac
+    done
+    [ -n "$prompt" ] || usage
+    [ "$(printf '%s' "$prompt" | wc -m | tr -d ' ')" -le 2000 ] || fail "El encargo es demasiado largo (máximo 2000 caracteres)."
+    send task "$commit$tab$(projref "$proj")$tab$(b64 "$prompt")"
+    sent "Claude quiere dejar un encargo en el proyecto" ;;
+  memory)
+    [ "$2" = "add" ] || usage
+    kind=$3
+    case "$kind" in build|convention|trap) ;; *) usage ;; esac
+    [ $# -ge 4 ] || usage
+    text=$(clean "$4" 5000)
+    shift 4
+    proj=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --project) [ $# -ge 2 ] || usage; proj=$2; shift 2 ;;
+        *) usage ;;
+      esac
+    done
+    [ -n "$text" ] || usage
+    [ "$(printf '%s' "$text" | wc -m | tr -d ' ')" -le 500 ] || fail "La nota es demasiado larga (máximo 500 caracteres)."
+    send memory "$kind$tab$(projref "$proj")$tab$(b64 "$text")"
+    sent "Claude quiere anotar en la memoria del proyecto" ;;
+  open)
+    shift
+    proj=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --project) [ $# -ge 2 ] || usage; proj=$2; shift 2 ;;
+        *) usage ;;
+      esac
+    done
+    send open "$(projref "$proj")"
+    sent "Claude quiere que veas el proyecto" ;;
   *) usage ;;
 esac
-
-name=""; group=""; dir=""; git=0
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --group) [ $# -ge 2 ] || usage; group=$2; shift 2 ;;
-    --path) [ $# -ge 2 ] || usage; dir=$2; shift 2 ;;
-    --git) git=1; shift ;;
-    -*) usage ;;
-    *) [ -z "$name" ] || usage; name=$1; shift ;;
-  esac
-done
-name=$(clean "$name" 60)
-group=$(clean "$group" 60)
-[ -n "$name" ] || usage
-case "$name$group" in
-  *[/:.]*|-*) echo "El nombre y el grupo no pueden llevar '/', ':' ni '.', ni empezar por '-'." >&2; exit 2 ;;
-esac
-if [ -z "$dir" ]; then
-  slug=$(printf '%s' "$name" | tr ' ' '-')
-  dir="$HOME/$slug"
-fi
-case "$dir" in
-  "~") dir=$HOME ;;
-  "~/"*) dir="$HOME/${dir#"~/"}" ;;
-  /*) ;;
-  *) dir="$HOME/$dir" ;;
-esac
-case "$dir/" in
-  */../*) echo "La carpeta no puede llevar '..'." >&2; exit 2 ;;
-esac
-case "$dir" in
-  "$HOME"/*) ;;
-  *) echo "La carpeta debe estar dentro de tu carpeta personal ($HOME)." >&2; exit 2 ;;
-esac
-dir=$(clean "$dir" 1024)
-id="$now$$"
-mkdir -p "$req" || exit 1
-printf '%s\t%s\t%s\t%s\t%s\n' "$now" "$git" "$group" "$name" "$dir" > "$req/$id.req.tmp" && mv "$req/$id.req.tmp" "$req/$id.req" || exit 1
-echo "Pedido enviado: Argos mostrará al usuario «Claude quiere crear el proyecto ${name}» y debe aceptarlo."
-echo "Carpeta: $dir. Caduca en 10 minutos. Cuando acepte, el proyecto aparecerá en Argos."

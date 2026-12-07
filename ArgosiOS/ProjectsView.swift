@@ -58,7 +58,9 @@ struct ProjectsView: View {
 
     var body: some View {
         content
-            .modifier(ProjectRequestAlert(server: server, viewModel: viewModel))
+            .modifier(ProjectRequestAlert(server: server, viewModel: viewModel) { (project: Project) in
+                hub.follow(NotificationRoute(serverID: server.id, session: project.sessionName, projectPath: project.path))
+            })
             .navigationTitle(server.name)
             .toolbar {
                 ToolbarItem(placement: .secondaryAction) {
