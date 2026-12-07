@@ -31,6 +31,8 @@
 //      blocked <proyecto> <campos>                         (ver ClaudeBudgetBlock)
 //      @@argos-poll:vault
 //      <id>\t<secreto>\t<acción>\t<epoch>\t<carpeta>     (ver VaultApprovalRequest)
+//      @@argos-poll:requests
+//      <hora del servidor> y `tipo\tid\tcreada\tcampos…`  (ver ArgosRequest)
 //      @@argos-poll:end
 //
 //  Una sección cuenta solo si llega completa (le sigue otro marcador): si el plazo remoto
@@ -51,6 +53,8 @@ enum WorkspacePollSection: String, CaseIterable, Sendable, Hashable {
     case budget
     /// Solicitudes de agentes para usar un secreto de la bóveda que pide aprobación.
     case vault
+    /// Peticiones de Claude a Argos (`argos …`).
+    case requests
 }
 
 /// Lista de sesiones leída en el sondeo.
@@ -79,6 +83,8 @@ struct WorkspacePollOutput: Equatable, Sendable {
     var budgetBlocks: [ClaudeBudgetBlock]?
     /// Solicitudes de aprobación de la bóveda (`nil` = no se leyó).
     var vaultRequests: [VaultApprovalRequest]?
+    /// Peticiones de Claude a Argos (`nil` = no se leyó).
+    var argosRequests: [ArgosRequest]?
 
     init(
         claude: ClaudeActivitySnapshot? = nil,
@@ -138,6 +144,8 @@ enum WorkspacePollCommand {
             return "{ \(ClaudeBudgetScript.pollCommand); }"
         case .vault:
             return VaultCommands.pollCommand
+        case .requests:
+            return ArgosToolFiles.listRequestsCommand
         }
     }
 
@@ -175,6 +183,9 @@ enum WorkspacePollCommand {
         }
         if requested.contains(.vault), let lines = sections[.vault] {
             result.vaultRequests = VaultApprovalRequest.parse(lines: lines)
+        }
+        if requested.contains(.requests), let lines = sections[.requests] {
+            result.argosRequests = ArgosRequestRules.parse(lines: lines)
         }
         return result
     }

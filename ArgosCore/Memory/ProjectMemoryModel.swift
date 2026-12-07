@@ -120,6 +120,26 @@ final class ProjectMemoryModel {
         }
     }
 
+    /// Añade una nota ya redactada (la pide Claude y el usuario la acepta). Devuelve el motivo
+    /// si no se pudo guardar.
+    func addNote(kind: MemoryEntry.Kind, text: String) async -> String? {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return nil }
+        guard clean.count <= MemoryEntry.maxTextLength else { return ProjectMemoryError.tooLong.errorDescription }
+        do {
+            let report = try await ConnectionPriority.background { try await self.service.loadProjectsReport() }
+            memory = report.memory[project.id] ?? .empty
+        } catch {
+            return error.userMessage
+        }
+        guard memory.isWritable else { return ProjectMemoryError.unreadable.errorDescription }
+        guard memory.canAddEntry else { return ProjectMemoryError.tooMany.errorDescription }
+        errorMessage = nil
+        let entry = MemoryEntry(kind: kind, text: clean)
+        guard await persist({ $0.upserting(entry) }) else { return errorMessage }
+        return nil
+    }
+
     func delete(_ entry: MemoryEntry) async {
         _ = await persist { $0.removing(id: entry.id) }
     }

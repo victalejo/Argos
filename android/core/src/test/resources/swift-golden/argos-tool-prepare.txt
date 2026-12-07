@@ -1,0 +1,1 @@
+sh -c 'p='\''/home/u/mi proyecto'\''\'\'''\''s'\''; if [ -e "$p" ] && [ ! -d "$p" ]; then echo '\''ARGOS_NOT_A_DIRECTORY'\''; exit 3; fi; mkdir -p -- "$p" || exit 1; if [ ! -e "$p/.git" ]; then git -C "$p" init -q || exit 4; fi; echo ARGOS_FOLDER_READY'

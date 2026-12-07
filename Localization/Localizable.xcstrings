@@ -4113,6 +4113,22 @@
         }
       }
     },
+    "Al terminar hará commit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will commit when done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al terminar hará commit."
+          }
+        }
+      }
+    },
     "Alcance" : {
       "localizations" : {
         "en" : {
@@ -7777,6 +7793,54 @@
         }
       }
     },
+    "Claude quiere anotar en la memoria de «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude wants to add a note to the memory of “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude quiere anotar en la memoria de «%@»"
+          }
+        }
+      }
+    },
+    "Claude quiere crear el proyecto «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude wants to create the project “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude quiere crear el proyecto «%@»"
+          }
+        }
+      }
+    },
+    "Claude quiere dejar un encargo en «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude wants to leave a task in “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude quiere dejar un encargo en «%@»"
+          }
+        }
+      }
+    },
     "Claude quiere mostrarte el puerto %@" : {
       "localizations" : {
         "en" : {
@@ -7805,6 +7869,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude quiere mostrártelo en este dispositivo"
+          }
+        }
+      }
+    },
+    "Claude quiere que veas «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude wants you to see “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude quiere que veas «%@»"
           }
         }
       }
@@ -8365,6 +8445,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comando al abrir"
+          }
+        }
+      }
+    },
+    "Comando de build" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build command"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comando de build"
           }
         }
       }
@@ -9477,6 +9573,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Convenciones"
+          }
+        }
+      }
+    },
+    "Convención" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convention"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convención"
           }
         }
       }
@@ -15913,6 +16025,22 @@
         }
       }
     },
+    "Ese proyecto ya no está en Argos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That project is no longer in Argos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese proyecto ya no está en Argos."
+          }
+        }
+      }
+    },
     "Ese punto de restauración ya no existe en el servidor. Recarga la lista." : {
       "localizations" : {
         "en" : {
@@ -17334,6 +17462,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guardar historial"
+          }
+        }
+      }
+    },
+    "Guardar nota" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save note"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar nota"
           }
         }
       }
@@ -20826,6 +20970,22 @@
         }
       }
     },
+    "Los agentes la recibirán al arrancar en ese proyecto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents will receive it when they start in that project."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los agentes la recibirán al arrancar en ese proyecto."
+          }
+        }
+      }
+    },
     "Los agentes lo usan como {{secret:%@}}. El valor se cifra en este Mac antes de enviarse." : {
       "localizations" : {
         "en" : {
@@ -22618,6 +22778,22 @@
         }
       }
     },
+    "No hay ningún proyecto en Argos que corresponda a «%@». Solo puedes descartarla." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no project in Argos matching “%@”. You can only dismiss it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún proyecto en Argos que corresponda a «%@». Solo puedes descartarla."
+          }
+        }
+      }
+    },
     "No hay procesos de Claude huérfanos." : {
       "localizations" : {
         "en" : {
@@ -23850,6 +24026,22 @@
         }
       }
     },
+    "No se pudo completar lo que pedía Claude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't complete what Claude asked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo completar lo que pedía Claude"
+          }
+        }
+      }
+    },
     "No se pudo comprobar" : {
       "localizations" : {
         "en" : {
@@ -24150,6 +24342,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo crear el agente en el servidor: %@"
+          }
+        }
+      }
+    },
+    "No se pudo crear la carpeta %@ en el servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't create the folder %@ on the server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear la carpeta %@ en el servidor."
           }
         }
       }
@@ -30314,6 +30522,22 @@
         }
       }
     },
+    "Se abrirá en %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will open on %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se abrirá en %@."
+          }
+        }
+      }
+    },
     "Se abrirá un túnel desde %@ y lo verás en tu navegador en localhost. Nada se abre si no aceptas." : {
       "localizations" : {
         "en" : {
@@ -30358,6 +30582,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se atascó 1 agente: %@."
+          }
+        }
+      }
+    },
+    "Se añadirá a la cola y correrá en un agente aparte, en su propia rama." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will be added to the queue and run in a separate agent, on its own branch."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se añadirá a la cola y correrá en un agente aparte, en su propia rama."
           }
         }
       }
@@ -30758,6 +30998,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se creará el proyecto «%@»%@."
+          }
+        }
+      }
+    },
+    "Se creará la carpeta %@ en %@ y se añadirá como proyecto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder %@ will be created on %@ and added as a project."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se creará la carpeta %1$@ en %2$@ y se añadirá como proyecto."
           }
         }
       }
@@ -32811,6 +33067,22 @@
         }
       }
     },
+    "También se iniciará un repositorio git." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A git repository will also be initialized."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También se iniciará un repositorio git."
+          }
+        }
+      }
+    },
     "Tareas programadas" : {
       "localizations" : {
         "en" : {
@@ -33707,6 +33979,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Traer cambios del remoto (solo avance rápido)"
+          }
+        }
+      }
+    },
+    "Trampa conocida" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Known pitfall"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trampa conocida"
           }
         }
       }

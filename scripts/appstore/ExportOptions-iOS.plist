@@ -19,6 +19,8 @@
 	<dict>
 		<key>com.iaportafolio.argos</key>
 		<string>Argos iOS App Store</string>
+		<key>com.iaportafolio.argos.widgets</key>
+		<string>Argos Widgets App Store</string>
 	</dict>
 	<key>manageAppVersionAndBuildNumber</key>
 	<false/>

@@ -26,6 +26,8 @@ enum LocalizationWhitelist {
         // Memoria de proyecto tal como la lee Claude y notas propuestas a partir de sus fallos.
         "ArgosCore/Memory/ProjectMemoryFile.swift",
         "ArgosCore/Memory/ProjectStumbles.swift",
+        // Script `argos` y su skill para Claude (se instalan en el servidor).
+        "ArgosCore/Requests/ArgosToolFiles.swift",
         // Script del contexto al arrancar Claude: lo que dice es texto para Claude.
         "ArgosCore/ClaudeStatus/SessionContextScript.swift",
     ]

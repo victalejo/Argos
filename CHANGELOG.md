@@ -6,6 +6,16 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **Mac y iPhone/iPad: Claude puede pedirle cosas a Argos.** En cada servidor Argos instala el
+  script `argos` y una skill de Claude con cuatro pedidos: crear un proyecto
+  (`argos project create "Tienda" --group tienda --git`), dejar un encargo en un proyecto
+  (`argos task add "…" --project api`, que corre en un agente aparte y en su propia rama),
+  anotar en la memoria de un proyecto (`argos memory add trap "…"`) y pedirte que abras un
+  proyecto (`argos open`). Argos te lo muestra («Claude quiere dejar un encargo en…») con el
+  texto completo y solo lo hace si aceptas; nada toca `projects.json` sin tu confirmación y
+  cada pedido caduca a los 10 minutos.
+
 ## [1.18.6] - 2026-12-06
 
 ### Añadido

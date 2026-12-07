@@ -53,6 +53,7 @@ struct GoldenParityTests {
     /// Goldens generados que Android TODAVÍA no comprueba (función solo en Swift por ahora).
     /// Al portarla, se quitan de aquí y se añade su test en Kotlin.
     static let pendingAndroidPort: Set<String> = [
+        "argos-tool-script", "argos-tool-skill", "argos-tool-poll", "argos-tool-prepare",
         "usage-index-script", "usage-index-start", "usage-index-read",
         "task-dispatch-script", "task-list", "task-dispatch-enqueue", "task-meta",
         "budget-poll", "budget-read", "budget-config",

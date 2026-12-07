@@ -1,0 +1,70 @@
+---
+name: argos
+description: Pedirle cosas a la app Argos del usuario: crear un proyecto nuevo, dejar un encargo en otro proyecto, anotar algo en la memoria de un proyecto o pedirle que abra un proyecto. Úsala cuando lo que haces involucre otro proyecto o a la propia app
+---
+
+<!-- argos v1 — instalado por la app Argos; se reinstala solo. -->
+
+# Pedirle cosas a Argos
+
+El usuario trabaja contigo desde **Argos**, una app (Mac, iPhone/iPad, Android) que se
+conecta a este servidor por SSH y organiza sus carpetas de trabajo como «proyectos».
+Cada pedido de esta skill le sale en la app y **solo se hace si lo acepta**; caduca a los
+10 minutos. No toca la configuración de Argos por tu cuenta.
+
+El script: `~/.claude/skills/argos/argos`. En `--project` va el nombre del proyecto en
+Argos o su carpeta; si lo omites, es el proyecto de la carpeta actual.
+
+## Crear un proyecto
+
+```sh
+~/.claude/skills/argos/argos project create "Tienda online" --group tienda --git
+```
+
+`--group` (opcional), `--path` (por defecto `~/<nombre>`; dentro de tu `HOME`; las rutas
+relativas cuelgan de él) y `--git` (repositorio vacío). El nombre no lleva `/`, `:` ni `.`.
+
+## Dejar un encargo en un proyecto
+
+```sh
+~/.claude/skills/argos/argos task add "Arregla el test de pagos que falla" --project api --commit
+```
+
+Entra en la cola de encargos de ese proyecto y corre en un agente aparte, en su propia rama
+(no toca el terminal del usuario). `--commit` pide hacer commit al terminar. Para un
+texto largo o con comillas, pásalo por stdin con `-`. Máximo 2000 caracteres: debe poder
+entenderse sin tu conversación, di qué hacer y dónde.
+
+## Anotar en la memoria de un proyecto
+
+```sh
+~/.claude/skills/argos/argos memory add trap "Los tests de pagos necesitan DB_URL" --project api
+```
+
+Tipos: `build` (comandos de build/test), `convention` (convenciones) y `trap` (trampas
+conocidas). Una frase de hasta 500 caracteres. Los agentes de ese proyecto la reciben al
+arrancar. Anota solo lo que le ahorre a otro agente un tropiezo, no el estado de tu tarea.
+
+## Pedir que se abra un proyecto
+
+```sh
+~/.claude/skills/argos/argos open --project api
+```
+
+Le lleva a ese proyecto en la app. Úsalo con moderación, cuando de verdad necesite verlo
+(un resultado que revisar, una decisión suya).
+
+## Ver lo pendiente
+
+```sh
+~/.claude/skills/argos/argos requests
+```
+
+Antes de repetir un pedido, mira si sigue pendiente: no lo mandes dos veces.
+
+## Cómo usarlo
+
+- Úsalo cuando el usuario lo pida o cuando sea claramente lo que necesita; nunca para
+  acumular encargos o notas por tu cuenta.
+- Tras un pedido, díselo en una frase para que lo acepte en Argos.
+- Un encargo o una nota deben bastarse solos: otro agente los leerá sin tu contexto.
