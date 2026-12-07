@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [1.18.7] - 2026-12-07
+
 ### Añadido
 - **Mac y iPhone/iPad: Claude puede pedirle cosas a Argos.** En cada servidor Argos instala el
   script `argos` y una skill de Claude con cuatro pedidos: crear un proyecto
