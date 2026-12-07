@@ -145,6 +145,13 @@ Pruebas y puertas de la CI que conviene conocer:
   Cloudflare → APNs; `ArgosCore/Push/`): el hook de Claude `Notification`/`Stop` del servidor
   hace POST con solo tipo y nombre del proyecto; el secreto del dispositivo va por stdin y
   nunca sale contenido de Claude. Es la única excepción al «sin servidor intermedio».
+- **Claude le pide cosas a Argos** (`ArgosCore/Requests/`): el script `argos` (skill
+  `~/.claude/skills/argos/`, instalado con el de puertos) deja solicitudes en
+  `~/.config/argos/requests/project/*.req` (nunca escribe `projects.json`); la sección
+  `requests` del sondeo las lee y la app las muestra («Claude quiere crear el proyecto X»).
+  Solo al aceptar crea la carpeta (`prepareFolderCommand`, `mkdir`/`git init`) y guarda el
+  proyecto con `saveProject` (validación normal). Android aún no lo porta (goldens
+  `argos-tool-*` en `pendingAndroidPort`). Nuevos tipos de solicitud: misma carpeta, mismo patrón.
 - **iCloud** (`ArgosCore/CloudSync/`): servidores y huellas TOFU sincronizados por iCloud
   clave-valor entre la variante App Store del Mac y el iPhone/iPad (nunca secretos). La
   variante GitHub no lo incluye (sin perfil no hay entitlement de iCloud).

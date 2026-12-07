@@ -54,6 +54,10 @@ final class SessionsViewModel {
     var reviewBlocks: [ClaudeTaskReviewBlock] = []
     /// Agentes que esperan aprobación para usar un secreto de la bóveda (del sondeo).
     var vaultRequests: [VaultApprovalRequest] = []
+    /// Proyectos que Claude pide crear y el usuario aún no ha respondido (del sondeo).
+    var projectRequests: [ProjectCreationRequest] = []
+    /// Ya respondidas en esta sesión: no se vuelven a mostrar aunque el borrado tarde.
+    var handledProjectRequests: Set<String> = []
     /// Proyectos con encargos frenados por su presupuesto (último sondeo; solo vigentes).
     private(set) var budgetBlocks: [ClaudeBudgetBlock] = []
     /// Última lectura suelta de memoria (iPhone/iPad), para espaciarlas.
@@ -321,8 +325,9 @@ final class SessionsViewModel {
         if let lastMemoryRead, now - lastMemoryRead < Self.memoryReadInterval { return [] }
         lastMemoryRead = now
         do {
-            let output = try await ConnectionPriority.background { try await service.workspacePoll([.memory, .limits, .budget]) }
+            let output = try await ConnectionPriority.background { try await service.workspacePoll([.memory, .limits, .budget, .requests]) }
             if let memory = output.memory { absorbMemory(memory) }
+            if let requests = output.projectRequests { absorbProjectRequests(requests) }
             if output.limitsChecked { absorbLimits(output.limits) }
             return output.budgetBlocks.map { absorbBudgetBlocks($0) } ?? []
         } catch {

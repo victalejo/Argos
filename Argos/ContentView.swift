@@ -44,6 +44,7 @@ struct ContentView: View {
                 saveError: $saveError
             ))
             .portRequestAlerts(model)
+            .projectRequestAlerts(model)
     }
 
     private var workspace: some View {

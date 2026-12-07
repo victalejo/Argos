@@ -7777,6 +7777,22 @@
         }
       }
     },
+    "Claude quiere crear el proyecto «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude wants to create the project “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude quiere crear el proyecto «%@»"
+          }
+        }
+      }
+    },
     "Claude quiere mostrarte el puerto %@" : {
       "localizations" : {
         "en" : {
@@ -24154,6 +24170,38 @@
         }
       }
     },
+    "No se pudo crear el proyecto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't create the project"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear el proyecto"
+          }
+        }
+      }
+    },
+    "No se pudo crear la carpeta %@ en el servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't create the folder %@ on the server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear la carpeta %@ en el servidor."
+          }
+        }
+      }
+    },
     "No se pudo crear ~/.tmux.conf. %@" : {
       "localizations" : {
         "en" : {
@@ -30762,6 +30810,22 @@
         }
       }
     },
+    "Se creará la carpeta %@ en %@ y se añadirá como proyecto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder %@ will be created on %@ and added as a project."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se creará la carpeta %1$@ en %2$@ y se añadirá como proyecto."
+          }
+        }
+      }
+    },
     "Se creará un agente nuevo de «%@» en %@, en modo «%@»: puede hacer cambios sin pedirte permiso. ¿Enviar el encargo?" : {
       "localizations" : {
         "en" : {
@@ -32807,6 +32871,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "También pellizcando el terminal"
+          }
+        }
+      }
+    },
+    "También se iniciará un repositorio git." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A git repository will also be initialized."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También se iniciará un repositorio git."
           }
         }
       }

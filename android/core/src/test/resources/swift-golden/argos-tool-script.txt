@@ -1,0 +1,75 @@
+#!/bin/sh
+# argos v1 — instalado por la app Argos.
+# Uso:
+#   argos project create NOMBRE [--group GRUPO] [--path CARPETA] [--git]
+#       pide al usuario (en Argos) crear el proyecto; no se crea nada hasta que acepte
+#   argos requests    pedidos pendientes de que el usuario los acepte
+req="$HOME/.config/argos/requests/project"
+now=$(date +%s)
+tab=$(printf '\t')
+
+usage() {
+  echo "Uso: argos project create NOMBRE [--group GRUPO] [--path CARPETA] [--git]" >&2
+  echo "     argos requests" >&2
+  exit 2
+}
+clean() { printf '%s' "$1" | tr '\t\n\r' '   ' | cut -c1-"$2"; }
+
+case "$1" in
+  requests)
+    pending=0
+    for f in "$req"/*.req; do
+      [ -f "$f" ] || continue
+      IFS="$tab" read -r created git group name path < "$f"
+      age=$((now - ${created:-0}))
+      [ "$age" -gt 600 ] && continue
+      pending=1
+      echo "  proyecto «$name» en $path (hace $((age / 60)) min)"
+    done
+    [ "$pending" = 1 ] || echo "  (ninguno)"
+    exit 0 ;;
+  project)
+    [ "$2" = "create" ] || usage
+    shift 2 ;;
+  *) usage ;;
+esac
+
+name=""; group=""; dir=""; git=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --group) [ $# -ge 2 ] || usage; group=$2; shift 2 ;;
+    --path) [ $# -ge 2 ] || usage; dir=$2; shift 2 ;;
+    --git) git=1; shift ;;
+    -*) usage ;;
+    *) [ -z "$name" ] || usage; name=$1; shift ;;
+  esac
+done
+name=$(clean "$name" 60)
+group=$(clean "$group" 60)
+[ -n "$name" ] || usage
+case "$name$group" in
+  *[/:.]*|-*) echo "El nombre y el grupo no pueden llevar '/', ':' ni '.', ni empezar por '-'." >&2; exit 2 ;;
+esac
+if [ -z "$dir" ]; then
+  slug=$(printf '%s' "$name" | tr ' ' '-')
+  dir="$HOME/$slug"
+fi
+case "$dir" in
+  "~") dir=$HOME ;;
+  "~/"*) dir="$HOME/${dir#"~/"}" ;;
+  /*) ;;
+  *) dir="$HOME/$dir" ;;
+esac
+case "$dir/" in
+  */../*) echo "La carpeta no puede llevar '..'." >&2; exit 2 ;;
+esac
+case "$dir" in
+  "$HOME"/*) ;;
+  *) echo "La carpeta debe estar dentro de tu carpeta personal ($HOME)." >&2; exit 2 ;;
+esac
+dir=$(clean "$dir" 1024)
+id="$now$$"
+mkdir -p "$req" || exit 1
+printf '%s\t%s\t%s\t%s\t%s\n' "$now" "$git" "$group" "$name" "$dir" > "$req/$id.req.tmp" && mv "$req/$id.req.tmp" "$req/$id.req" || exit 1
+echo "Pedido enviado: Argos mostrará al usuario «Claude quiere crear el proyecto ${name}» y debe aceptarlo."
+echo "Carpeta: $dir. Caduca en 10 minutos. Cuando acepte, el proyecto aparecerá en Argos."

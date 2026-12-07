@@ -1,0 +1,35 @@
+---
+name: argos
+description: Pedirle cosas a la app Argos del usuario, como crear un proyecto nuevo (carpeta + proyecto en su lista). Úsala cuando el usuario quiera empezar un proyecto nuevo o dices que lo vas a crear
+---
+
+<!-- argos v1 — instalado por la app Argos; se reinstala solo. -->
+
+# Pedirle cosas a Argos
+
+El usuario trabaja contigo desde **Argos**, una app (Mac, iPhone/iPad, Android) que se
+conecta a este servidor por SSH y organiza sus carpetas de trabajo como «proyectos».
+
+## Crear un proyecto
+
+```sh
+~/.claude/skills/argos/argos project create "Tienda online" --group tienda --git
+```
+
+- `NOMBRE`: el nombre del proyecto (sin `/`, `:` ni `.`).
+- `--group GRUPO`: grupo de la barra lateral (opcional).
+- `--path CARPETA`: carpeta del proyecto; por defecto `~/<nombre>`. Debe estar dentro de tu
+  `HOME`; las rutas relativas cuelgan de él.
+- `--git`: inicia un repositorio git vacío en la carpeta.
+
+Argos le muestra «Claude quiere crear el proyecto …» y SOLO crea la carpeta y el proyecto
+si el usuario acepta. El pedido caduca a los 10 minutos. No lo repitas: mira si sigue
+pendiente con `~/.claude/skills/argos/argos requests`.
+
+## Cómo usarlo
+
+- Úsalo cuando el usuario te pida empezar algo nuevo («crea un proyecto para…») y todavía
+  no exista su carpeta en Argos. No crees proyectos por tu cuenta sin que lo pida.
+- Tras pedirlo, dile al usuario que lo acepte en Argos; no sigas trabajando en esa carpeta
+  hasta que exista.
+- Esto no escribe en la configuración de Argos: solo deja una petición que él aprueba.

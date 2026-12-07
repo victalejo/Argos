@@ -207,7 +207,10 @@ extension SSHService {
     private func ensurePortsTool() async {
         guard !portsToolChecked else { return }
         portsToolChecked = true
-        if !(await captureIfConnected(PortForwardServerFiles.installCommand)) {
+        // Junto con el script `argos` (crear proyectos): comparten ciclo de instalación.
+        let ports = await captureIfConnected(PortForwardServerFiles.installCommand)
+        let tool = await captureIfConnected(ArgosToolFiles.installCommand)
+        if !(ports && tool) {
             portsToolChecked = false
         }
     }

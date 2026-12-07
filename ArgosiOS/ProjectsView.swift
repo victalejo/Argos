@@ -58,6 +58,7 @@ struct ProjectsView: View {
 
     var body: some View {
         content
+            .modifier(ProjectRequestAlert(server: server, viewModel: viewModel))
             .navigationTitle(server.name)
             .toolbar {
                 ToolbarItem(placement: .secondaryAction) {

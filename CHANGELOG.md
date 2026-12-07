@@ -6,6 +6,14 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **Mac y iPhone/iPad: Claude puede pedirle cosas a Argos, empezando por crear proyectos.** En
+  cada servidor Argos instala el script `argos` y una skill de Claude: con
+  `argos project create "Tienda" --group tienda --git`, Claude pide crear un proyecto
+  nuevo (carpeta dentro de tu carpeta personal, grupo y repositorio git opcionales). Argos te
+  muestra «Claude quiere crear el proyecto…» y solo crea la carpeta y lo añade a la lista si
+  aceptas; nada toca `projects.json` sin tu confirmación y el pedido caduca a los 10 minutos.
+
 ## [1.18.6] - 2026-12-06
 
 ### Añadido
