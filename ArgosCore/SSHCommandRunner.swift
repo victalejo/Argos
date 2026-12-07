@@ -115,6 +115,7 @@ extension SSHService {
         let priority = ConnectionPriority.current
         let epoch = connectionEpoch
         var attempt = 1
+        var recycled = false
         while true {
             try await acquireTurn(priority, epoch: epoch)
             do {
@@ -131,6 +132,13 @@ extension SSHService {
                 attempt += 1
             } catch {
                 await channelGate.release(priority)
+                // Aun tras reintentar, el servidor rechaza canales con casi ninguno en uso
+                // por nuestra parte: la conexión tiene canales perdidos. Se recicla una vez.
+                if isRejection(error), !recycled, await recycleAfterPersistentRejection() {
+                    recycled = true
+                    attempt = 1
+                    continue
+                }
                 throw error
             }
         }
@@ -149,6 +157,7 @@ extension SSHService {
         let priority = ConnectionPriority.current
         let epoch = connectionEpoch
         var attempt = 1
+        var recycled = false
         while true {
             try await acquireTurn(priority, epoch: epoch)
             do {
@@ -159,8 +168,27 @@ extension SSHService {
                 Log.ssh.notice("Canal rechazado por \(self.configuration.host, privacy: .public) (intento \(attempt)); se reintenta.")
                 try await Task.sleep(for: ChannelRetry.delay(forAttempt: attempt))
                 attempt += 1
+            } catch {
+                if isRejection(error), !recycled, await recycleAfterPersistentRejection() {
+                    recycled = true
+                    attempt = 1
+                    continue
+                }
+                throw error
             }
         }
+    }
+
+    /// El servidor sigue rechazando canales aunque aquí casi no hay ninguno en uso (el tope ya
+    /// bajó y se reintentó): la conexión compartida tiene canales perdidos —abiertos y nunca
+    /// cerrados— que cuentan para `MaxSessions`. Cerrarla los libera; la siguiente operación
+    /// abre otra. Devuelve `false` si no había conexión que reciclar.
+    private func recycleAfterPersistentRejection() async -> Bool {
+        guard client != nil else { return false }
+        Log.ssh.error("El servidor \(self.configuration.host, privacy: .public) sigue rechazando canales: se recicla la conexión compartida")
+        replaceSharedClient(with: nil)
+        await channelGate.resetLimit()
+        return true
     }
 
     // MARK: - Internos
