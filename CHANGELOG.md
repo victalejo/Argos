@@ -6,10 +6,10 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [1.18.7] - 2026-12-07
+
 ### Corregido
 - **Mac e iPhone/iPad: «El servidor rechazó abrir un canal SSH nuevo» ya no se queda atascado.** Si el servidor sigue rechazando canales tras los reintentos aunque Argos casi no tenga ninguno en uso (canales perdidos en la conexión compartida), Argos la cierra y abre otra sola, en vez de repetir el error hasta reiniciar.
-
-## [1.18.7] - 2026-12-07
 
 ### Añadido
 - **Mac y iPhone/iPad: Claude puede pedirle cosas a Argos.** En cada servidor Argos instala el
