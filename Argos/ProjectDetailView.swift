@@ -91,10 +91,12 @@ struct ProjectDetailView: View {
     private var modeBinding: Binding<DetailMode> {
         Binding(
             get: { model.detailModes[handle] ?? .terminal },
-            set: { mode in
+            set: { (mode: DetailMode) in
                 withAnimation(ArgosTheme.motion(reduceMotion: reduceMotion)) {
                     model.detailModes[handle] = mode
                 }
+                // Solo lo que elige el usuario se recuerda (no los avisos ni los atajos).
+                DetailModePreferences.recordLastUsed(mode, serverID: handle.serverID, sessionName: handle.sessionID)
             }
         )
     }

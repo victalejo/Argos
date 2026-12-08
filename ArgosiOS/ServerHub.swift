@@ -146,6 +146,7 @@ final class ServerHub {
         KeychainStore.deletePassword(for: server.id)
         KeychainStore.deletePassphrase(for: server.id)
         ImportedKeyStore.remove(for: server.id)
+        DetailModePreferences.forget(serverID: server.id)
     }
 
     // MARK: - Sesiones

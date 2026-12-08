@@ -2929,6 +2929,22 @@
         }
       }
     },
+    "Abrir en" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open In"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en"
+          }
+        }
+      }
+    },
     "Abrir en App Store…" : {
       "localizations" : {
         "en" : {
@@ -20282,6 +20298,22 @@
         }
       }
     },
+    "La última que usaste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Last One You Used"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última que usaste"
+          }
+        }
+      }
+    },
     "Las actualizaciones llegan por la App Store." : {
       "localizations" : {
         "en" : {
@@ -27866,6 +27898,22 @@
         }
       }
     },
+    "Pestaña inicial" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting Tab"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pestaña inicial"
+          }
+        }
+      }
+    },
     "Pestaña siguiente" : {
       "localizations" : {
         "en" : {
@@ -31594,6 +31642,22 @@
         }
       }
     },
+    "Según Ajustes (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Settings (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según Ajustes (%@)"
+          }
+        }
+      }
+    },
     "Selecciona para abrir · Clic derecho para más" : {
       "localizations" : {
         "en" : {
@@ -31911,6 +31975,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sesión desconectada"
+          }
+        }
+      }
+    },
+    "Si Argos ya vio que el servidor no tiene Claude Code listo, el proyecto se abre en el terminal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If Argos has already seen that the server doesn’t have Claude Code ready, the project opens in the terminal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si Argos ya vio que el servidor no tiene Claude Code listo, el proyecto se abre en el terminal."
           }
         }
       }

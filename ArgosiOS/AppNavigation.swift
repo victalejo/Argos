@@ -35,8 +35,9 @@ final class AppNavigation {
     /// Abre un proyecto o sesión en el detalle. En iPhone quien navega es la selección de
     /// la lista de proyectos (`ProjectsView`), enlazada a `target`: en iOS 27 cambiar
     /// `compactColumn` desde el código no basta.
-    func open(_ newTarget: ProjectTarget?) {
-        if newTarget?.id != target?.id { mode = .terminal }
+    /// `projectID`: el del proyecto de esa sesión, para su pestaña inicial (`nil`: suelta).
+    func open(_ newTarget: ProjectTarget?, projectID: UUID? = nil) {
+        if newTarget?.id != target?.id { mode = initialMode(for: newTarget, projectID: projectID) }
         target = newTarget
         if newTarget != nil { compactColumn = .detail }
     }
@@ -58,6 +59,21 @@ final class AppNavigation {
         compactColumn = .sidebar
     }
 
+    /// Pestaña con la que se abre un proyecto (la suya o la de Ajustes).
+    private func initialMode(for target: ProjectTarget?, projectID: UUID?) -> DetailMode {
+        guard let serverID, let target else { return .terminal }
+        return DetailModePreferences.initialMode(
+            serverID: serverID, sessionName: target.sessionName, projectID: projectID
+        )
+    }
+
+    /// El usuario cambió de pestaña: se recuerda para la próxima vez que abra el proyecto.
+    func userDidChooseMode(_ newMode: DetailMode) {
+        mode = newMode
+        guard let serverID, let target else { return }
+        DetailModePreferences.recordLastUsed(newMode, serverID: serverID, sessionName: target.sessionName)
+    }
+
     // MARK: - Restauración
 
     private struct Snapshot: Codable, Equatable {
@@ -68,7 +84,7 @@ final class AppNavigation {
 
     /// Estado en texto para `@SceneStorage`.
     var encoded: String {
-        let snapshot = Snapshot(serverID: serverID, target: target, mode: Self.name(of: mode))
+        let snapshot = Snapshot(serverID: serverID, target: target, mode: DetailModePreferences.name(of: mode))
         guard let data = try? JSONEncoder().encode(snapshot) else { return "" }
         return String(decoding: data, as: UTF8.self)
     }
@@ -79,28 +95,10 @@ final class AppNavigation {
             let snapshot = try JSONDecoder().decode(Snapshot.self, from: Data(encoded.utf8))
             serverID = snapshot.serverID
             target = snapshot.serverID == nil ? nil : snapshot.target
-            mode = Self.mode(named: snapshot.mode)
+            mode = DetailModePreferences.mode(named: snapshot.mode) ?? .terminal
             compactColumn = target != nil ? .detail : (serverID != nil ? .content : .sidebar)
         } catch {
             Log.store.notice("No se pudo restaurar la navegación: \(error.localizedDescription, privacy: .public)")
-        }
-    }
-
-    private static func name(of mode: DetailMode) -> String {
-        switch mode {
-        case .terminal: return "terminal"
-        case .files: return "files"
-        case .changes: return "changes"
-        case .agent: return "agent"
-        }
-    }
-
-    private static func mode(named name: String) -> DetailMode {
-        switch name {
-        case "files": return .files
-        case "changes": return .changes
-        case "agent": return .agent
-        default: return .terminal
         }
     }
 }

@@ -120,7 +120,7 @@ struct ProjectsView: View {
                 Text("Se terminan los procesos que corren en ella (kill-session).")
             }
             .sheet(item: $projectForm) { mode in
-                ProjectFormView(mode: mode, vm: viewModel, serverName: currentServer.name)
+                ProjectFormView(mode: mode, vm: viewModel, serverID: currentServer.id, serverName: currentServer.name)
             }
             .sheet(isPresented: $showingResources) {
                 ServerResourcesScreen(serverName: currentServer.name, service: viewModel.service)

@@ -159,6 +159,9 @@ final class AgentSessionStore {
     /// Comprobaciones de Claude ya hechas por servidor: al cambiar de proyecto se muestran
     /// las pestañas al instante y se verifica en segundo plano.
     var readinessCache: [Server.ID: AgentServerReadiness] = [:]
+    /// Servidores en los que la última comprobación vio Claude sin instalar o sin sesión:
+    /// un proyecto no se abre directamente en el panel del agente (`DetailModePreferences`).
+    @ObservationIgnored var claudeUnavailable: Set<Server.ID> = []
     @ObservationIgnored private var lastCleanup: [Server.ID: Date] = [:]
     @ObservationIgnored private var resuming: Set<UUID> = []
     /// Pestañas que se están pasando al servidor.
@@ -344,6 +347,7 @@ final class AgentSessionStore {
             closeAll(for: handle)
         }
         readinessCache[serverID] = nil
+        claudeUnavailable.remove(serverID)
         watch.forget(serverID: serverID)
     }
 

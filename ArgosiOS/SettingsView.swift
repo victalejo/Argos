@@ -16,6 +16,8 @@ struct SettingsView: View {
     @AppStorage(CloudServerSync.enabledKey) private var cloudSyncEnabled = true
     @AppStorage(AgentPermissionPreferences.globalKey)
     private var agentPermissionMode = AgentPermissionPreferences.fallback.rawValue
+    @AppStorage(DetailModePreferences.onOpenKey)
+    private var detailModeOnOpen = DetailModePreferences.fallbackOnOpen.rawValue
     @AppStorage(ShortcutPreferences.allowsUnconfirmedKey) private var shortcutsWithoutConfirmation = false
     @AppStorage(AppLockPolicy.exposesProjectsWhenLockedKey) private var exposesProjectsWhenLocked = false
     @State private var projectSettings = ProjectSettings.shared
@@ -55,6 +57,13 @@ struct SettingsView: View {
 
     private var startupSection: some View {
         Section {
+            Picker(selection: $detailModeOnOpen) {
+                ForEach(DetailModeOnOpen.allCases, id: \.self) { (option: DetailModeOnOpen) in
+                    Text(option.title).tag(option.rawValue)
+                }
+            } label: {
+                Label("Pestaña inicial", systemImage: "rectangle.on.rectangle")
+            }
             StartupCommandPicker(command: $projectSettings.defaultStartupCommand)
         } header: {
             Text("Al abrir un proyecto")
