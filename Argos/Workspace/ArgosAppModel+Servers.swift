@@ -57,6 +57,7 @@ extension ArgosAppModel {
         terminalStore.closeAll(forServer: server.id)
         agentStore.closeAll(forServer: server.id)
         secrets.removeAll(for: server.id)
+        DetailModePreferences.forget(serverID: server.id)
         syncVMs()
         if selectedServerID == server.id || selectedServerID.flatMap(store.server(withID:)) == nil {
             selectedServerID = store.servers.first?.id

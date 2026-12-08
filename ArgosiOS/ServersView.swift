@@ -47,6 +47,26 @@ struct RootView: View {
 
     private var server: Server? { navigation.serverID.flatMap { hub.store.server(withID: $0) } }
 
+    /// Proyecto abierto; al cambiarlo se busca su id para su pestaña inicial.
+    private func projectSelection(on server: Server) -> Binding<ProjectTarget?> {
+        Binding(
+            get: { navigation.target },
+            set: { (newTarget: ProjectTarget?) in
+                let project = newTarget.flatMap { hub.viewModel(for: server).project(forSession: $0.sessionName) }
+                navigation.open(newTarget, projectID: project?.id)
+            }
+        )
+    }
+
+    /// Pestaña del detalle: lo que elige el usuario se recuerda para ese proyecto (los
+    /// avisos y atajos cambian `navigation.mode` directamente y no cuentan).
+    private var userModeBinding: Binding<DetailMode> {
+        Binding(
+            get: { navigation.mode },
+            set: { (newMode: DetailMode) in navigation.userDidChooseMode(newMode) }
+        )
+    }
+
     var body: some View {
         NavigationSplitView(preferredCompactColumn: $navigation.compactColumn) {
             ServerList(selection: Binding(
@@ -55,10 +75,7 @@ struct RootView: View {
             ))
         } content: {
             if let server {
-                ProjectsView(server: server, selection: Binding(
-                    get: { navigation.target },
-                    set: { navigation.open($0) }
-                ), mode: $navigation.mode)
+                ProjectsView(server: server, selection: projectSelection(on: server), mode: $navigation.mode)
                 .id(server.id)
             } else {
                 ContentUnavailableView("Elige un servidor", systemImage: "server.rack")
@@ -66,7 +83,7 @@ struct RootView: View {
         } detail: {
             NavigationStack {
                 if let server, let target = navigation.target {
-                    ProjectScreen(server: server, target: target, mode: $navigation.mode)
+                    ProjectScreen(server: server, target: target, mode: userModeBinding)
                         .id("\(server.id)/\(target.id)")
                         .onDisappear {
                             navigation.detailDidDisappear(targetID: target.id, isCompact: horizontalSizeClass == .compact)

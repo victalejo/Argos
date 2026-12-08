@@ -66,6 +66,7 @@ extension AgentPanelView {
         claudePath = path
         guard let path else {
             store.readinessCache[handle.serverID] = nil
+            store.claudeUnavailable.insert(handle.serverID)
             if !hasTabs { readiness = .notInstalled }
             return
         }
@@ -73,10 +74,12 @@ extension AgentPanelView {
         authStatus = auth
         guard auth?.loggedIn == true || KeychainStore.hasClaudeOAuthToken() else {
             store.readinessCache[handle.serverID] = nil
+            store.claudeUnavailable.insert(handle.serverID)
             if !hasTabs { readiness = .loggedOut }
             return
         }
         store.readinessCache[handle.serverID] = AgentServerReadiness(claudePath: path, authStatus: auth)
+        store.claudeUnavailable.remove(handle.serverID)
         if !showsInstantly || readiness != .ready { readiness = .ready }
         await refreshServerAgents(userInitiated: false)
         if shouldStartAutomatically {

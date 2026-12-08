@@ -28,6 +28,7 @@ enum ProjectFormMode: Identifiable {
 struct ProjectFormView: View {
     let mode: ProjectFormMode
     let vm: SessionsViewModel
+    let serverID: Server.ID
     let serverName: String
 
     @Environment(\.dismiss) private var dismiss
@@ -38,6 +39,8 @@ struct ProjectFormView: View {
     @State private var path = ""
     @State private var commandMode: CommandMode = .default
     @State private var customCommand = ""
+    /// `DetailModeOnOpen` en crudo; vacío: sigue Ajustes. Se guarda en este dispositivo.
+    @State private var openTab = ""
     @State private var source: Source = .folder
     @State private var clone: GitHubCloneModel
     /// Carpeta ya clonada: si después falla guardar el proyecto, reintentar no vuelve a clonar.
@@ -54,9 +57,10 @@ struct ProjectFormView: View {
     enum Source: Hashable { case folder, clone }
     enum CommandMode: Hashable { case `default`, none, custom }
 
-    init(mode: ProjectFormMode, vm: SessionsViewModel, serverName: String) {
+    init(mode: ProjectFormMode, vm: SessionsViewModel, serverID: Server.ID, serverName: String) {
         self.mode = mode
         self.vm = vm
+        self.serverID = serverID
         self.serverName = serverName
         _clone = State(initialValue: GitHubCloneModel(service: vm.service))
         switch mode {
@@ -67,6 +71,8 @@ struct ProjectFormView: View {
             _name = State(initialValue: project.name)
             _group = State(initialValue: project.group ?? "")
             _path = State(initialValue: project.path)
+            let choice = DetailModePreferences.projectChoice(serverID: serverID, projectID: project.id)
+            _openTab = State(initialValue: choice?.rawValue ?? "")
             switch project.startupCommand {
             case nil: _commandMode = State(initialValue: .default)
             case let command? where command.trimmingCharacters(in: .whitespaces).isEmpty:
@@ -220,6 +226,7 @@ struct ProjectFormView: View {
     @ViewBuilder
     private var commandSection: some View {
         Section {
+            openTabPicker
             Picker("Al abrir", selection: $commandMode) {
                 Text("Predeterminado (\(settings.defaultStartupCommand.isEmpty ? "nada" : settings.defaultStartupCommand))")
                     .tag(CommandMode.default)
@@ -235,6 +242,16 @@ struct ProjectFormView: View {
             Text("Al iniciar el proyecto")
         } footer: {
             Text("«cc» es un alias de «claude» que Claude Code no instala: si el servidor no lo tiene, usa «claude --continue». El predeterminado se cambia en Ajustes.")
+        }
+    }
+
+    /// Pestaña con la que se abre el proyecto.
+    private var openTabPicker: some View {
+        Picker("Abrir en", selection: $openTab) {
+            Text("Según Ajustes (\(DetailModePreferences.onOpen().title))").tag("")
+            ForEach(DetailModeOnOpen.allCases, id: \.self) { (option: DetailModeOnOpen) in
+                Text(option.title).tag(option.rawValue)
+            }
         }
     }
 
@@ -284,6 +301,9 @@ struct ProjectFormView: View {
                     macCheckout: macCheckout
                 )
                 try await vm.saveProject(project, adoptingSession: adopted)
+                DetailModePreferences.setProjectChoice(
+                    DetailModeOnOpen(rawValue: openTab), serverID: serverID, projectID: project.id
+                )
                 dismiss()
             } catch {
                 errorMessage = error.userMessage

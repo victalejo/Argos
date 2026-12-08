@@ -6,6 +6,16 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **Mac e iPhone/iPad: elige dónde se abre cada proyecto.** En el formulario del proyecto,
+  «Abrir en» decide si empieza en el terminal (con su comando de arranque), en Archivos, en
+  Cambios, en el agente o en la última pestaña que usaste en él. Sin elegir nada sigue el
+  ajuste general («Agente» en los Ajustes del Mac, «Al abrir un proyecto» en iPhone/iPad),
+  que por defecto vuelve a la última pestaña usada, también tras reiniciar la app. En el Mac,
+  si Argos ya vio que el servidor no tiene Claude Code instalado o con sesión, el proyecto se
+  abre en el terminal en vez de en una tarjeta de error. La elección se guarda en cada
+  dispositivo.
+
 ## [1.18.7] - 2026-12-07
 
 ### Corregido

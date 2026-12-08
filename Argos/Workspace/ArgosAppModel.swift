@@ -59,7 +59,19 @@ final class ArgosAppModel {
 
     // MARK: Selección (sobrevive a cerrar y reabrir la ventana)
     var selectedServerID: Server.ID?
-    var selectedSession: SessionHandle?
+    /// Al elegir un proyecto sin pestaña en memoria, se abre con la de su proyecto o la de
+    /// Ajustes (`DetailModePreferences`). Quien pide un modo concreto (avisos, atajos) lo pone ANTES en `detailModes`.
+    var selectedSession: SessionHandle? {
+        didSet {
+            guard let handle = selectedSession, detailModes[handle] == nil else { return }
+            detailModes[handle] = DetailModePreferences.initialMode(
+                serverID: handle.serverID,
+                sessionName: handle.sessionID,
+                projectID: vms[handle.serverID]?.project(forSession: handle.sessionID)?.id,
+                claudeUnavailable: agentStore.claudeUnavailable.contains(handle.serverID)
+            )
+        }
+    }
     var detailModes: [SessionHandle: DetailMode] = [:]
     /// Hoja del Doctor pedida desde un menú (contextual o Ayuda).
     var doctorTarget: ServerSheetTarget?

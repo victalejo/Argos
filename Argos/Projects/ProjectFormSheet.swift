@@ -55,6 +55,8 @@ struct ProjectFormSheet: View {
     @State private var path = ""
     @State private var commandMode: CommandMode = .default
     @State private var customCommand = ""
+    /// `DetailModeOnOpen` en crudo; vacío: sigue Ajustes. Se guarda en este Mac.
+    @State private var openTab = ""
 
     @State private var isPickingFolder = false
     /// Origen de un proyecto nuevo: una carpeta que ya existe o un repo de GitHub a clonar.
@@ -94,6 +96,8 @@ struct ProjectFormSheet: View {
             _name = State(initialValue: project.name)
             _group = State(initialValue: project.group ?? "")
             _path = State(initialValue: project.path)
+            let choice = DetailModePreferences.projectChoice(serverID: request.server.id, projectID: project.id)
+            _openTab = State(initialValue: choice?.rawValue ?? "")
             switch project.startupCommand {
             case nil: _commandMode = State(initialValue: .default)
             case let command? where command.trimmingCharacters(in: .whitespaces).isEmpty:
@@ -173,6 +177,7 @@ struct ProjectFormSheet: View {
                 }
 
                 Section {
+                    openTabField
                     commandField
                 } header: {
                     Label("Al iniciar el proyecto", systemImage: "play.circle")
@@ -244,7 +249,7 @@ struct ProjectFormSheet: View {
     }
 
     private var formHeight: CGFloat {
-        let base: CGFloat = source == .clone ? 520 : 380
+        let base: CGFloat = source == .clone ? 555 : 415
         return base + (commandMode == .custom ? 35 : 0) + (isNew ? 50 : 0)
     }
 
@@ -311,6 +316,16 @@ struct ProjectFormSheet: View {
         }
     }
 
+    /// Pestaña con la que se abre el proyecto.
+    private var openTabField: some View {
+        Picker("Abrir en", selection: $openTab) {
+            Text("Según Ajustes (\(DetailModePreferences.onOpen().title))").tag("")
+            ForEach(DetailModeOnOpen.allCases, id: \.self) { (option: DetailModeOnOpen) in
+                Text(option.title).tag(option.rawValue)
+            }
+        }
+    }
+
     @ViewBuilder
     private var commandField: some View {
         Picker("Al abrir", selection: $commandMode) {
@@ -372,6 +387,9 @@ struct ProjectFormSheet: View {
                     macCheckout: macCheckout
                 )
                 try await vm.saveProject(project, adoptingSession: adopted)
+                DetailModePreferences.setProjectChoice(
+                    DetailModeOnOpen(rawValue: openTab), serverID: request.server.id, projectID: project.id
+                )
                 dismiss()
             } catch {
                 errorMessage = error.userMessage
