@@ -38,7 +38,7 @@ nueva clave de API, certificados nuevos y regenerar los perfiles del equipo con 
   2026-11-30, caduca 2027-11-30): firma la app.
 - **3rd Party Mac Developer Installer: Impulse Vibes S A S** (`888RH62FXH`, mismas
   fechas): firma el `.pkg`.
-- Perfil **Argos Mac App Store** (`MAC_APP_STORE`, id `47DHBQJA28`, bundle id `YH7WZ4KP29`) en
+- Perfil **Argos Mac App Store** (`MAC_APP_STORE`, id `WSJ63ZJYHJ`, regenerado el 2026-12-08; bundle id `YH7WZ4KP29`) en
   `~/Library/Developer/Xcode/UserData/Provisioning Profiles/`. Caduca con el
   certificado de distribución (2027-11-30): regénéralo por la API entonces.
 
@@ -51,9 +51,17 @@ scripts/appstore/upload-ios.sh
 ```
 
 Archiva con firma automática y exporta con `ExportOptions-iOS.plist`: certificado
-**Apple Distribution** y perfil **Argos iOS App Store** (`IOS_APP_STORE`, id
-`7M5P2Y2D83`, regenerado por la API el 2026-11-30; caduca con el certificado). El grupo
-interno de TestFlight «Equipo» recibe todos los builds.
+**Apple Distribution** y perfiles **Argos iOS App Store** (`IOS_APP_STORE`, id
+`Q2F4H3WL52`) y **Argos Widgets App Store** (id `SKZXCZB425`), regenerados por la API el
+2026-12-08; caducan con el certificado. El grupo interno de TestFlight «Equipo» recibe todos
+los builds.
+
+La app y los widgets comparten el App Group `group.com.iaportafolio.argos` (registrado el
+2026-12-08 y asignado a los dos App IDs en el portal; la API no permite asignarlo). Cambiar
+las capacidades de un App ID invalida sus perfiles: regenéralos después. La firma
+automática del archive necesita una cuenta con sesión en Xcode (Ajustes → Cuentas); sin
+ella falla con «Authentication failed» y hay que archivar con firma manual de
+distribución para `ArgosiOS` y `ArgosWidgets`.
 
 Prueba de extremo a extremo contra la cuenta de demostración (ver
 `ArgosiOSUITests/DemoServerFlowTests.swift`):
