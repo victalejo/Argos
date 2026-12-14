@@ -317,9 +317,12 @@ final class LiveTerminalController: TerminalViewDelegate {
     // continuación (Sendable, thread-safe) o APIs de AppKit no aisladas.
 
     /// El usuario tecleó: enviamos esos bytes al stdin del PTY.
+    /// Las respuestas a consultas de capacidades también pasan por aquí: la DA1 se
+    /// recorta para que tmux no desplace con márgenes (ver `TerminalQueryReplyFilter`).
     nonisolated func send(source: TerminalView, data: ArraySlice<UInt8>) {
-        perf.keyPressed()
-        controlContinuation.yield(.input(Array(data)))
+        let filtered = TerminalQueryReplyFilter.filtered(data)
+        if TerminalQueryReplyFilter.primaryAttributes(in: data) == nil { perf.keyPressed() }
+        controlContinuation.yield(.input(Array(filtered)))
     }
 
     /// El TerminalView cambió de tamaño: propagamos columnas/filas al PTY (window-change).

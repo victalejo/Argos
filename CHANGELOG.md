@@ -22,6 +22,10 @@ El detalle por commit vive en el historial git (Conventional Commits):
   podía quedar con basura hasta el siguiente repintado. Ahora no se pierde nada, y la
   salida se junta y se pinta por tandas fuera del camino de las teclas, así que escribir y
   desplazarse siguen fluidos mientras llega texto.
+- **Mac: el terminal pinta mucho más rápido cuando tmux desplaza texto.** Argos ya no le
+  anuncia a tmux que admite márgenes laterales; con ellos tmux desplazaba de una forma que
+  el terminal resolvía casilla a casilla. Con salida abundante tarda casi la mitad y las
+  teclas vuelven antes.
 
 ## [1.18.7] - 2026-12-07
 
