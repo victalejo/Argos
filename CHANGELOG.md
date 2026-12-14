@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [1.18.8] - 2026-12-14
+
 ### Añadido
 - **Mac e iPhone/iPad: elige dónde se abre cada proyecto.** En el formulario del proyecto,
   «Abrir en» decide si empieza en el terminal (con su comando de arranque), en Archivos, en
