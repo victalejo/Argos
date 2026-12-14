@@ -1,0 +1,84 @@
+// Package mcpserver exposes argosd's tools over MCP.
+package mcpserver
+
+import (
+	"context"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"argosd/internal/rc"
+)
+
+type projectArg struct {
+	Project string `json:"project" jsonschema:"Argos project name (case-insensitive) or id, as list_projects returns it"`
+}
+
+type listOut struct {
+	Projects []rc.Status `json:"projects"`
+}
+
+// New builds the MCP server with the remote-control tools.
+func New(m *rc.Manager, version string) *mcp.Server {
+	s := mcp.NewServer(&mcp.Implementation{Name: "argos", Version: version}, &mcp.ServerOptions{
+		Instructions: "Argos manages the user's projects on their own server. Each project is a folder. " +
+			"To work in a project with Claude Code, call rc_start: the project's folder then appears among the " +
+			"computer's folders when starting a Claude Code session (refresh the list if it is not there yet). " +
+			"Remote control stops by itself after a while with no sessions; call rc_stop when you are done.",
+	})
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "list_projects",
+		Description: "List the user's Argos projects on this server, with whether remote control is on and how many Claude Code sessions run in each.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, listOut, error) {
+		list, err := m.List(ctx)
+		return nil, listOut{Projects: list}, err
+	})
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "rc_status",
+		Description: "Show whether remote control is on for one project and how many sessions it has.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in projectArg) (*mcp.CallToolResult, rc.Status, error) {
+		list, err := m.List(ctx)
+		if err != nil {
+			return nil, rc.Status{}, err
+		}
+		for _, st := range list {
+			if st.ID == in.Project {
+				return nil, st, nil
+			}
+		}
+		p, err := m.Find(in.Project)
+		if err != nil {
+			return nil, rc.Status{}, err
+		}
+		for _, st := range list {
+			if st.ID == p.ID {
+				return nil, st, nil
+			}
+		}
+		return nil, rc.Status{}, nil
+	})
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name: "rc_start",
+		Description: "Turn on Claude Code remote control in a project's folder, so Claude Code sessions can be started there. " +
+			"Sessions run with permissions bypassed, each in its own git worktree when the folder is a repository.",
+		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in projectArg) (*mcp.CallToolResult, rc.Status, error) {
+		st, err := m.Start(ctx, in.Project)
+		return nil, st, err
+	})
+
+	destructive := true
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "rc_stop",
+		Description: "Turn off remote control for a project. Claude Code sessions still running there end too.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in projectArg) (*mcp.CallToolResult, rc.Status, error) {
+		st, err := m.Stop(ctx, in.Project)
+		return nil, st, err
+	})
+	return s
+}

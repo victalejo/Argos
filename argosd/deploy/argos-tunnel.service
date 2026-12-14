@@ -1,0 +1,11 @@
+[Unit]
+Description=Argos: Cloudflare Tunnel for argosd
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/cloudflared --no-autoupdate tunnel --config %h/.cloudflared/argosd.yml run
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

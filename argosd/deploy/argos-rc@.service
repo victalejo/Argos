@@ -1,0 +1,15 @@
+# One Claude Code remote control per Argos project; %i is the project id.
+# Started and stopped by argosd (rc_start / rc_stop / idle reaper).
+[Unit]
+Description=Argos: Claude Code remote control (%i)
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+EnvironmentFile=-%h/.config/argos/argosd/env
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/argosd rc-exec %i
+Restart=on-failure
+RestartSec=10
+KillMode=control-group
+TimeoutStopSec=20

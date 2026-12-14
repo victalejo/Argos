@@ -1,0 +1,12 @@
+[Unit]
+Description=Argos: MCP server for Claude Duet (argosd)
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/.config/argos/argosd/env
+ExecStart=%h/.local/bin/argosd serve
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
