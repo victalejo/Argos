@@ -5,6 +5,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -17,13 +18,16 @@ type projectArg struct {
 }
 
 type listOut struct {
+	Server   string      `json:"server" jsonschema:"hostname of the server the projects live on (not the user's Mac)"`
 	Projects []rc.Status `json:"projects"`
 }
 
 // New builds the MCP server with the remote-control tools.
 func New(m *rc.Manager, version string) *mcp.Server {
+	host, _ := os.Hostname()
 	s := mcp.NewServer(&mcp.Implementation{Name: "argos", Version: version}, &mcp.ServerOptions{
-		Instructions: "Argos manages the user's projects on their own server. Each project is a folder. " +
+		Instructions: "Argos manages the user's projects on their Linux server " + host + " (a remote machine, not the user's Mac: " +
+			"it keeps working while the Mac is off; folder paths are on that server). Each project is a folder. " +
 			"To work in a project with Claude Code, call rc_start: the project's folder then appears among the " +
 			"computer's folders when starting a Claude Code session (refresh the list if it is not there yet). " +
 			"Remote control stops by itself after a while with no sessions; call rc_stop when you are done.",
@@ -31,11 +35,11 @@ func New(m *rc.Manager, version string) *mcp.Server {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_projects",
-		Description: "List the user's Argos projects on this server, with whether remote control is on and how many Claude Code sessions run in each.",
+		Description: "List the user's Argos projects on their remote server (not the Mac), with whether remote control is on and how many Claude Code sessions run in each.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, listOut, error) {
 		list, err := m.List(ctx)
-		return nil, listOut{Projects: list}, err
+		return nil, listOut{Server: host, Projects: list}, err
 	})
 
 	mcp.AddTool(s, &mcp.Tool{
