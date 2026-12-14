@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -148,6 +149,15 @@ func newPassphrase(cfg config) error {
 	return nil
 }
 
+// allowedHosts are the Host headers /mcp accepts: the public hostname and loopback.
+func allowedHosts(issuer string) []string {
+	hosts := []string{"127.0.0.1", "localhost", "::1"}
+	if u, err := url.Parse(issuer); err == nil && u.Hostname() != "" {
+		hosts = append(hosts, u.Hostname())
+	}
+	return hosts
+}
+
 func serve(cfg config, log *slog.Logger) error {
 	hashPath, _ := passphrasePaths(cfg)
 	hash, err := os.ReadFile(hashPath)
@@ -171,7 +181,8 @@ func serve(cfg config, log *slog.Logger) error {
 	}
 
 	mcpSrv := mcpserver.New(mgr, version)
-	mcpHandler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return mcpSrv }, nil)
+	mcpHandler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return mcpSrv },
+		&mcp.StreamableHTTPOptions{DisableLocalhostProtection: true}) // HostGuard below
 	verifier := func(_ context.Context, tok string, _ *http.Request) (*auth.TokenInfo, error) {
 		client, exp, ok := az.Verify(tok)
 		if !ok {
@@ -186,7 +197,7 @@ func serve(cfg config, log *slog.Logger) error {
 
 	mux := http.NewServeMux()
 	az.Register(mux, cfg.issuer+"/mcp")
-	mux.Handle("/mcp", protected)
+	mux.Handle("/mcp", mcpserver.HostGuard(allowedHosts(cfg.issuer), protected))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
