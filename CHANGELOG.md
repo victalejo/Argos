@@ -16,6 +16,13 @@ El detalle por commit vive en el historial git (Conventional Commits):
   abre en el terminal en vez de en una tarjeta de error. La elección se guarda en cada
   dispositivo.
 
+### Corregido
+- **Mac: el terminal ya no pierde salida ni se traba con ráfagas.** Cuando llegaba mucha
+  salida de golpe (p. ej. Claude Code redibujando), Argos descartaba trozos y la pantalla
+  podía quedar con basura hasta el siguiente repintado. Ahora no se pierde nada, y la
+  salida se junta y se pinta por tandas fuera del camino de las teclas, así que escribir y
+  desplazarse siguen fluidos mientras llega texto.
+
 ## [1.18.7] - 2026-12-07
 
 ### Corregido

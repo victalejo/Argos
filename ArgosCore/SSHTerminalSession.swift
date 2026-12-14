@@ -154,8 +154,16 @@ extension SSHService {
     ) async throws {
         // Conexión dedicada: evita agotar el `MaxSessions` de la conexión compartida.
         // La actividad se anota con cada salida: un terminal con tráfico no se sondea.
+        let openStart = DispatchTime.now().uptimeNanoseconds
         try await withDedicatedClient { client, activity in
+            let connected = DispatchTime.now().uptimeNanoseconds
+            Log.terminalSignposter.emitEvent("sshConnected")
             try await client.withPTY(request) { inbound, outbound in
+                let ptyReady = DispatchTime.now().uptimeNanoseconds
+                Log.terminalSignposter.emitEvent("ptyReady")
+                let connectMs = String(format: "%.0f", TerminalPerfStats.millis(connected &- openStart))
+                let ptyMs = String(format: "%.0f", TerminalPerfStats.millis(ptyReady &- connected))
+                Log.terminal.debug("perf apertura: conexión SSH \(connectMs, privacy: .public) ms, PTY \(ptyMs, privacy: .public) ms")
                 // `exec` reemplaza el shell del PTY por el comando, para que al terminar este
                 // (detach de tmux, o fin de `claude auth login`) el canal se cierre limpiamente.
                 let command = "exec \(launchCommand)\n"
