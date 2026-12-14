@@ -33,8 +33,11 @@ final class TerminalScrollTests: XCTestCase {
         app.launchArguments += ["-ArgosResetNavigation", "-ArgosOpenURL", link]
         app.launch()
 
+        // Servidor nuevo: «Añadir servidor»; ya conocido (p. ej. llegó por iCloud): «Usar
+        // esta clave». `ARGOS_SCROLL_SERVER` puede ser el nombre o «usuario@host:puerto».
         let add = app.cells.buttons["Añadir servidor"]
-        if add.waitForExistence(timeout: 15) { add.tap() }
+        let useKey = app.buttons["Usar esta clave"]
+        if add.waitForExistence(timeout: 15) { add.tap() } else if useKey.exists { useKey.tap() }
         let serverRow = app.staticTexts[server].firstMatch
         XCTAssertTrue(serverRow.waitForExistence(timeout: 15), "No aparece el servidor:\n\(app.debugDescription)")
         serverRow.tap()

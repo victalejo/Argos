@@ -59,6 +59,8 @@ final class LiveTerminalController: TerminalViewDelegate {
     private let pendingOutput = TerminalOutputCoalescer()
     /// Medición de apertura, eco y coste de pintado (logs de depuración y signposts).
     private let perf = TerminalPerfProbe()
+    /// Contrapresión: frena la lectura del PTY mientras lo recibido no se ha pintado.
+    private let flow = TerminalFlowControl()
 
     /// Monitor local de eventos de rueda (reenvía el scroll al PTY; ver `forwardWheel`).
     private var scrollMonitor: Any?
@@ -190,6 +192,7 @@ final class LiveTerminalController: TerminalViewDelegate {
         let controlStream = self.controlStream
         let pendingOutput = self.pendingOutput
         let perf = self.perf
+        let flow = self.flow
         perf.openStarted()
 
         task = Task { [weak self] in
@@ -201,6 +204,7 @@ final class LiveTerminalController: TerminalViewDelegate {
                     perf.outputArrived(byteCount: bytes.count)
                     let result = pendingOutput.append(bytes)
                     if result.droppedBytes > 0 {
+                        flow.painted(byteCount: result.droppedBytes)
                         Log.terminal.error("Salida del terminal descartada por exceso: \(result.droppedBytes, privacy: .public) B")
                     }
                     if result.scheduleFlush {
@@ -216,7 +220,8 @@ final class LiveTerminalController: TerminalViewDelegate {
                         initialCols: initialCols,
                         initialRows: initialRows,
                         control: controlStream,
-                        output: outputCont
+                        output: outputCont,
+                        flow: flow
                     )
                 } else {
                     try await service.attachTerminal(
@@ -224,7 +229,8 @@ final class LiveTerminalController: TerminalViewDelegate {
                         initialCols: initialCols,
                         initialRows: initialRows,
                         control: controlStream,
-                        output: outputCont
+                        output: outputCont,
+                        flow: flow
                     )
                 }
                 // Deja que el lector vuelque lo último (p. ej. el mensaje de salida).
@@ -254,6 +260,7 @@ final class LiveTerminalController: TerminalViewDelegate {
             perf.measureFeed(byteCount: bytes.count) {
                 terminalView.feed(byteArray: bytes[...])
             }
+            flow.painted(byteCount: bytes.count)
             onOutput?(bytes)
             scheduleRevealIfNeeded()
         }

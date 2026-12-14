@@ -188,12 +188,15 @@ protocol SSHServicing: Sendable {
     func installShellIntegration() async throws
     func removeShellIntegration() async throws
 
+    /// Con `flow`, la lectura del PTY se frena mientras quien pinta va atrasado
+    /// (contrapresión, ver `TerminalFlowControl`); sin él se lee sin pausa.
     func attachTerminal(
         session name: String,
         initialCols: Int,
         initialRows: Int,
         control: AsyncStream<TerminalControlEvent>,
-        output: AsyncStream<[UInt8]>.Continuation
+        output: AsyncStream<[UInt8]>.Continuation,
+        flow: TerminalFlowControl?
     ) async throws
 
     // MARK: - Panel de agente (Claude Code)
@@ -223,7 +226,8 @@ protocol SSHServicing: Sendable {
         initialCols: Int,
         initialRows: Int,
         control: AsyncStream<TerminalControlEvent>,
-        output: AsyncStream<[UInt8]>.Continuation
+        output: AsyncStream<[UInt8]>.Continuation,
+        flow: TerminalFlowControl?
     ) async throws
 
     /// Ejecuta `command` por un canal exec bidireccional (8-bit safe, sin PTY):
@@ -339,3 +343,28 @@ extension SSHServicing {
 }
 
 extension SSHService: SSHServicing {}
+
+extension SSHServicing {
+    /// Sin contrapresión (quien no pinta en un terminal, p. ej. el login de Claude).
+    func attachTerminal(
+        session name: String,
+        initialCols: Int,
+        initialRows: Int,
+        control: AsyncStream<TerminalControlEvent>,
+        output: AsyncStream<[UInt8]>.Continuation
+    ) async throws {
+        try await attachTerminal(session: name, initialCols: initialCols, initialRows: initialRows,
+                                 control: control, output: output, flow: nil)
+    }
+
+    func attachCommand(
+        command: String,
+        initialCols: Int,
+        initialRows: Int,
+        control: AsyncStream<TerminalControlEvent>,
+        output: AsyncStream<[UInt8]>.Continuation
+    ) async throws {
+        try await attachCommand(command: command, initialCols: initialCols, initialRows: initialRows,
+                                control: control, output: output, flow: nil)
+    }
+}

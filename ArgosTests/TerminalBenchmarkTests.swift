@@ -184,13 +184,20 @@ struct TerminalBenchmarkTests {
         TerminalBench.report("salida masiva (seq 1 400000): \(TerminalBench.format(loadMillis)) ms, "
             + "\(output.bytes - bytesBefore) B recibidos; \(main)")
 
-        // 4) Eco con salida a chorro (lo que pasa mientras Claude Code escribe).
-        controller.sendText("while :; do seq 1 3000; done\r")
-        try await Task.sleep(for: .milliseconds(500))
+        // 4) Eco con salida a chorro (lo que pasa mientras Claude Code escribe): un panel
+        //    nuevo, sin el foco, inunda de salida; se teclea en el de `cat`, donde el eco
+        //    se queda en pantalla (en el mismo panel la inundación lo sacaría de la vista).
+        controller.sendText("cat > /dev/null\r")
+        try await Task.sleep(for: .milliseconds(300))
+        _ = try await service.runAgentScript(
+            "tmux split-window -d -v -t \(Self.session) 'while :; do seq 1 3000; done'"
+        )
+        try await Task.sleep(for: .milliseconds(800))
         heartbeat.start()
         let busy = await measureEcho(controller, output, count: 40)
         let busyMain = heartbeat.stop()
         TerminalBench.report("eco con salida a chorro: \(busy); \(busyMain)")
+        _ = try? await service.runAgentScript("tmux kill-pane -t \(Self.session).1 2>/dev/null; true")
         controller.sendText("\u{3}")
         try await Task.sleep(for: .milliseconds(300))
     }

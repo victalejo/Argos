@@ -17,15 +17,24 @@ El detalle por commit vive en el historial git (Conventional Commits):
   dispositivo.
 
 ### Corregido
-- **Mac: el terminal ya no pierde salida ni se traba con ráfagas.** Cuando llegaba mucha
+- **Mac e iPhone/iPad: el terminal ya no pierde salida ni se traba con ráfagas.** Cuando llegaba mucha
   salida de golpe (p. ej. Claude Code redibujando), Argos descartaba trozos y la pantalla
   podía quedar con basura hasta el siguiente repintado. Ahora no se pierde nada, y la
   salida se junta y se pinta por tandas fuera del camino de las teclas, así que escribir y
   desplazarse siguen fluidos mientras llega texto.
-- **Mac: el terminal pinta mucho más rápido cuando tmux desplaza texto.** Argos ya no le
+- **Mac e iPhone/iPad: el terminal pinta mucho más rápido cuando tmux desplaza texto.** Argos ya no le
   anuncia a tmux que admite márgenes laterales; con ellos tmux desplazaba de una forma que
   el terminal resolvía casilla a casilla. Con salida abundante tarda casi la mitad y las
   teclas vuelven antes.
+- **Mac e iPhone/iPad: lo que escribes aparece enseguida aunque haya salida a chorro.**
+  Mientras un programa escupía texto sin parar (Claude Code trabajando, un `build` largo),
+  las teclas esperaban detrás de segundos de salida atrasada o ni llegaban a verse. Ahora
+  Argos frena la lectura cuando va por detrás, como un terminal nativo, y tmux se salta lo
+  intermedio para mostrar directamente el estado actual.
+- **iPhone/iPad: desplazar el historial con el dedo funciona aunque tmux tenga el ratón
+  desactivado.** Con `mouse off` en tu configuración de tmux el arrastre no hacía nada;
+  ahora sube y baja por el historial (modo copia de tmux), una línea por fila recorrida,
+  sin cambiar tu configuración. Al volver al final se sale solo del modo copia.
 
 ## [1.18.7] - 2026-12-07
 
