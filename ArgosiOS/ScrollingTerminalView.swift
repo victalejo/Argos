@@ -12,6 +12,11 @@
 //  portapapeles del iPhone (`TouchTerminalController.clipboardCopy`). Tocar sigue
 //  llegando como clic.
 //
+//  Con tmux en `mouse off` la rueda no le llega y, como tmux pinta en la pantalla
+//  alternativa, aquí no hay historial que mover: el arrastre se entrega entonces a
+//  `onHistoryScroll` (líneas, positivo = hacia lo anterior) y el controlador mueve el
+//  historial de tmux por un canal aparte (`TmuxHistoryScroll`).
+//
 //  En iPad el trackpad y la rueda del ratón desplazan igual que el dedo, y pellizcar
 //  cambia el tamaño de letra.
 //
@@ -22,6 +27,10 @@ import UIKit
 final class ScrollingTerminalView: TerminalView, UIGestureRecognizerDelegate {
 
     private var wheel = TerminalWheelAccumulator()
+    /// El gesto en curso mueve el historial de tmux por órdenes (sin ratón).
+    private var panDrivesHistory = false
+    /// Desplazar el historial sin ratón; `nil` deja el arrastre a SwiftTerm.
+    var onHistoryScroll: ((Int) -> Void)?
     private lazy var wheelPan: UIPanGestureRecognizer = {
         let gesture = UIPanGestureRecognizer(target: self, action: #selector(handleWheelPan))
         gesture.maximumNumberOfTouches = 1
@@ -94,10 +103,17 @@ final class ScrollingTerminalView: TerminalView, UIGestureRecognizerDelegate {
         allowMouseReporting && getTerminal().mouseMode != .off
     }
 
+    /// Sin ratón en la app remota y en pantalla alternativa (tmux): el arrastre no
+    /// tendría efecto, así que mueve el historial de tmux.
+    private var historyScrollAvailable: Bool {
+        onHistoryScroll != nil && getTerminal().isCurrentBufferAlternate
+    }
+
     @objc private func handleWheelPan(_ gesture: UIPanGestureRecognizer) {
         switch gesture.state {
         case .began:
             wheel.reset()
+            panDrivesHistory = !mouseReportingActive
         case .changed:
             let terminal = getTerminal()
             guard terminal.rows > 0, bounds.height > 0 else { return }
@@ -105,6 +121,10 @@ final class ScrollingTerminalView: TerminalView, UIGestureRecognizerDelegate {
             gesture.setTranslation(.zero, in: self)
             let rowHeight = Double(bounds.height) / Double(terminal.rows)
             guard let result = wheel.add(deltaY: deltaY, stepHeight: rowHeight) else { return }
+            if panDrivesHistory {
+                onHistoryScroll?(result.direction == .up ? result.steps : -result.steps)
+                return
+            }
             let button = result.direction == .up ? 4 : 5
             let flags = terminal.encodeButton(button: button, release: false, shift: false, meta: false, control: false)
             let (col, row) = gridPosition(of: gesture.location(in: self), cols: terminal.cols, rows: terminal.rows)
@@ -144,7 +164,7 @@ final class ScrollingTerminalView: TerminalView, UIGestureRecognizerDelegate {
 
     // MARK: - UIGestureRecognizerDelegate
 
-    /// Solo con el ratón activo (tmux). El arrastre, además, debe ser más vertical que
+    /// Con el ratón activo (tmux) o, sin él, si se puede mover el historial de tmux. El arrastre, además, debe ser más vertical que
     /// horizontal; si no, se deja el comportamiento de SwiftTerm.
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         if gestureRecognizer === selectPress { return mouseReportingActive }
@@ -152,7 +172,7 @@ final class ScrollingTerminalView: TerminalView, UIGestureRecognizerDelegate {
         guard gestureRecognizer === wheelPan else {
             return super.gestureRecognizerShouldBegin(gestureRecognizer)
         }
-        guard mouseReportingActive else { return false }
+        guard mouseReportingActive || historyScrollAvailable else { return false }
         let velocity = wheelPan.velocity(in: self)
         return abs(velocity.y) > abs(velocity.x)
     }

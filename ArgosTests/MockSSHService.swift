@@ -404,7 +404,8 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
         initialCols: Int,
         initialRows: Int,
         control: AsyncStream<TerminalControlEvent>,
-        output: AsyncStream<[UInt8]>.Continuation
+        output: AsyncStream<[UInt8]>.Continuation,
+        flow: TerminalFlowControl?
     ) async throws {
         output.finish()
     }
@@ -489,7 +490,8 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
         initialCols: Int,
         initialRows: Int,
         control: AsyncStream<TerminalControlEvent>,
-        output: AsyncStream<[UInt8]>.Continuation
+        output: AsyncStream<[UInt8]>.Continuation,
+        flow: TerminalFlowControl?
     ) async throws {
         defer { output.finish() }
         attachedCommands.append(command)

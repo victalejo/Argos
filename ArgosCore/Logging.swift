@@ -26,4 +26,6 @@ enum Log {
     static let store = Logger(subsystem: subsystem, category: "store")
     /// Panel de agente de Claude Code (proceso remoto, protocolo stream-json).
     static let agent = Logger(subsystem: subsystem, category: "agent")
+    /// Signposts de rendimiento del terminal (Instruments; ver `TerminalPerfProbe`).
+    static let terminalSignposter = OSSignposter(subsystem: subsystem, category: "terminal.perf")
 }

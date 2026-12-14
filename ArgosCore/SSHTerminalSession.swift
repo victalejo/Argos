@@ -63,7 +63,8 @@ extension SSHService {
         initialCols: Int,
         initialRows: Int,
         control: AsyncStream<TerminalControlEvent>,
-        output: AsyncStream<[UInt8]>.Continuation
+        output: AsyncStream<[UInt8]>.Continuation,
+        flow: TerminalFlowControl?
     ) async throws {
         try await runPTY(
             launchCommand: TerminalAttach.command(session: name),
@@ -71,7 +72,8 @@ extension SSHService {
             initialCols: initialCols,
             initialRows: initialRows,
             control: control,
-            output: output
+            output: output,
+            flow: flow
         )
     }
 
@@ -82,7 +84,8 @@ extension SSHService {
         initialCols: Int,
         initialRows: Int,
         control: AsyncStream<TerminalControlEvent>,
-        output: AsyncStream<[UInt8]>.Continuation
+        output: AsyncStream<[UInt8]>.Continuation,
+        flow: TerminalFlowControl?
     ) async throws {
         try await runPTY(
             launchCommand: command,
@@ -90,7 +93,8 @@ extension SSHService {
             initialCols: initialCols,
             initialRows: initialRows,
             control: control,
-            output: output
+            output: output,
+            flow: flow
         )
     }
 
@@ -105,7 +109,8 @@ extension SSHService {
         initialCols: Int,
         initialRows: Int,
         control: AsyncStream<TerminalControlEvent>,
-        output: AsyncStream<[UInt8]>.Continuation
+        output: AsyncStream<[UInt8]>.Continuation,
+        flow: TerminalFlowControl?
     ) async throws {
         let size = PTYSize.initial(cols: initialCols, rows: initialRows)
 
@@ -133,7 +138,8 @@ extension SSHService {
                 launchCommand: launchCommand,
                 monitor: session == nil ? nil : monitor,
                 control: control,
-                output: output
+                output: output,
+                flow: flow
             )
         } catch is CancellationError {
             throw CancellationError()
@@ -150,12 +156,29 @@ extension SSHService {
         launchCommand: String,
         monitor: OSAllocatedUnfairLock<TerminalAttachMonitor>?,
         control: AsyncStream<TerminalControlEvent>,
-        output: AsyncStream<[UInt8]>.Continuation
+        output: AsyncStream<[UInt8]>.Continuation,
+        flow: TerminalFlowControl?
     ) async throws {
         // Conexión dedicada: evita agotar el `MaxSessions` de la conexión compartida.
         // La actividad se anota con cada salida: un terminal con tráfico no se sondea.
+        let openStart = DispatchTime.now().uptimeNanoseconds
         try await withDedicatedClient { client, activity in
+            let connected = DispatchTime.now().uptimeNanoseconds
+            Log.terminalSignposter.emitEvent("sshConnected")
             try await client.withPTY(request) { inbound, outbound in
+                let ptyReady = DispatchTime.now().uptimeNanoseconds
+                Log.terminalSignposter.emitEvent("ptyReady")
+                let connectMs = String(format: "%.0f", TerminalPerfStats.millis(connected &- openStart))
+                let ptyMs = String(format: "%.0f", TerminalPerfStats.millis(ptyReady &- connected))
+                Log.terminal.debug("perf apertura: conexión SSH \(connectMs, privacy: .public) ms, PTY \(ptyMs, privacy: .public) ms")
+                // Contrapresión: con la lectura en manual, el canal solo entrega (y renueva
+                // su ventana) cuando quien pinta lo pide. Sin canal accesible, se lee sin
+                // pausa como antes.
+                if let flow, let channel = Self.ptyChannel(of: outbound) {
+                    try await channel.setOption(ChannelOptions.autoRead, value: false).get()
+                    flow.attach { channel.read() }
+                }
+                defer { flow?.detach() }
                 // `exec` reemplaza el shell del PTY por el comando, para que al terminar este
                 // (detach de tmux, o fin de `claude auth login`) el canal se cierre limpiamente.
                 let command = "exec \(launchCommand)\n"
@@ -174,6 +197,7 @@ extension SSHService {
                                 ), !bytes.isEmpty {
                                     monitor?.withLock { $0.consume(bytes) }
                                     output.yield(bytes)
+                                    flow?.received(byteCount: bytes.count)
                                 }
                             }
                         }
@@ -218,4 +242,15 @@ extension SSHService {
         }
     }
 
+
+    /// El canal del PTY: Citadel lo guarda en `TTYStdinWriter.channel` (`internal`). Se lee
+    /// por reflexión para poder frenar la lectura; si una versión futura lo renombra, se
+    /// devuelve `nil` y el terminal sigue funcionando sin contrapresión.
+    static func ptyChannel(of outbound: TTYStdinWriter) -> Channel? {
+        let channel = Mirror(reflecting: outbound).children.first { $0.label == "channel" }?.value as? Channel
+        if channel == nil {
+            Log.terminal.error("Sin acceso al canal del PTY: el terminal funciona sin contrapresión")
+        }
+        return channel
+    }
 }

@@ -6,8 +6,9 @@
 //  haciendo de `TerminalViewDelegate` y gestionando el ciclo de vida (start/stop).
 //
 //  Flujo bidireccional:
-//   - PTY  -> TerminalView : SSHService entrega bytes por un AsyncStream que el
-//     `feeder` (en MainActor) inyecta con `terminalView.feed(byteArray:)`.
+//   - PTY  -> TerminalView : SSHService entrega bytes por un AsyncStream que un lector
+//     FUERA del hilo principal junta en `TerminalOutputCoalescer`; el hilo principal los
+//     pinta con un solo `terminalView.feed(byteArray:)` por ráfaga.
 //   - TerminalView -> PTY  : el delegate `send(source:data:)` encola las teclas y
 //     `sizeChanged(source:newCols:newRows:)` encola el resize (window-change).
 //
@@ -53,6 +54,13 @@ final class LiveTerminalController: TerminalViewDelegate {
 
     private var task: Task<Void, Never>?
     private var isStopping = false
+
+    /// Salida del PTY pendiente de pintar (ver `flushOutput`).
+    private let pendingOutput = TerminalOutputCoalescer()
+    /// Medición de apertura, eco y coste de pintado (logs de depuración y signposts).
+    private let perf = TerminalPerfProbe()
+    /// Contrapresión: frena la lectura del PTY mientras lo recibido no se ha pintado.
+    private let flow = TerminalFlowControl()
 
     /// Monitor local de eventos de rueda (reenvía el scroll al PTY; ver `forwardWheel`).
     private var scrollMonitor: Any?
@@ -169,13 +177,9 @@ final class LiveTerminalController: TerminalViewDelegate {
     private func start() {
         guard task == nil else { return }
 
-        // Buffer ACOTADO: ante salida remota de muy alto volumen (p. ej. Claude Code
-        // escupiendo miles de líneas), si el feeder del MainActor no drena a tiempo,
-        // se descartan los chunks más viejos en lugar de crecer en memoria sin tope.
-        // La entrada (teclas) usa su propio stream sin acotar: nunca se pierden.
-        let (outputStream, outputCont) = AsyncStream<[UInt8]>.makeStream(
-            bufferingPolicy: .bufferingNewest(4096)
-        )
+        // Sin descartes: perder un bloque en mitad de una secuencia de escape corrompe la
+        // pantalla. El lector lo vuelca enseguida en `pendingOutput`, que tiene su tope.
+        let (outputStream, outputCont) = AsyncStream<[UInt8]>.makeStream()
 
         // Tamaño inicial del PTY tomado del terminal (se corrige con el primer resize).
         let terminal = terminalView.getTerminal()
@@ -186,18 +190,26 @@ final class LiveTerminalController: TerminalViewDelegate {
         let name = self.sessionName
         let launchCommand = self.launchCommand
         let controlStream = self.controlStream
+        let pendingOutput = self.pendingOutput
+        let perf = self.perf
+        let flow = self.flow
+        perf.openStarted()
 
         task = Task { [weak self] in
-            // Feeder (MainActor): consume la salida del PTY y la pinta en el TerminalView.
-            let feeder = Task { @MainActor [weak self] in
+            // Lector (fuera del hilo principal): junta los bloques y solo pide un vaciado
+            // al hilo principal cuando no hay otro en camino. Así una ráfaga de bloques
+            // cuesta un salto y un `feed`, no uno por bloque.
+            let reader = Task.detached(priority: .userInitiated) { [weak self] in
                 for await bytes in outputStream {
-                    guard let self else { continue }
-                    // Pintamos siempre (tmux repinta DEBAJO del overlay de carga); el
-                    // overlay se retira con un margen tras la primera salida, no de golpe
-                    // en el primer byte (que es solo el eco de `exec tmux attach`).
-                    self.terminalView.feed(byteArray: bytes[...])
-                    self.onOutput?(bytes)
-                    self.scheduleRevealIfNeeded()
+                    perf.outputArrived(byteCount: bytes.count)
+                    let result = pendingOutput.append(bytes)
+                    if result.droppedBytes > 0 {
+                        flow.painted(byteCount: result.droppedBytes)
+                        Log.terminal.error("Salida del terminal descartada por exceso: \(result.droppedBytes, privacy: .public) B")
+                    }
+                    if result.scheduleFlush {
+                        Task { @MainActor [weak self] in self?.flushOutput() }
+                    }
                 }
             }
 
@@ -208,7 +220,8 @@ final class LiveTerminalController: TerminalViewDelegate {
                         initialCols: initialCols,
                         initialRows: initialRows,
                         control: controlStream,
-                        output: outputCont
+                        output: outputCont,
+                        flow: flow
                     )
                 } else {
                     try await service.attachTerminal(
@@ -216,17 +229,43 @@ final class LiveTerminalController: TerminalViewDelegate {
                         initialCols: initialCols,
                         initialRows: initialRows,
                         control: controlStream,
-                        output: outputCont
+                        output: outputCont,
+                        flow: flow
                     )
                 }
+                // Deja que el lector vuelque lo último (p. ej. el mensaje de salida).
+                outputCont.finish()
+                await reader.value
                 self?.finish(error: nil)
             } catch is CancellationError {
                 // Parada normal (cambio de sesión / cierre del detail): no es un error.
             } catch {
+                outputCont.finish()
+                await reader.value
                 self?.finish(error: error)
             }
 
-            feeder.cancel()
+            reader.cancel()
+        }
+    }
+
+    /// Pinta lo pendiente (hasta `maxBytesPerFeed`) y, si queda más, se vuelve a encolar:
+    /// entre trozo y trozo el hilo principal dibuja y atiende teclas en vez de bloquearse.
+    private func flushOutput() {
+        let (bytes, hasMore) = pendingOutput.take()
+        if !bytes.isEmpty {
+            // Pintamos siempre (tmux repinta DEBAJO del overlay de carga); el overlay se
+            // retira con un margen tras la primera salida, no de golpe en el primer byte
+            // (que es solo el eco de `exec tmux attach`).
+            perf.measureFeed(byteCount: bytes.count) {
+                terminalView.feed(byteArray: bytes[...])
+            }
+            flow.painted(byteCount: bytes.count)
+            onOutput?(bytes)
+            scheduleRevealIfNeeded()
+        }
+        if hasMore {
+            Task { @MainActor [weak self] in self?.flushOutput() }
         }
     }
 
@@ -262,6 +301,7 @@ final class LiveTerminalController: TerminalViewDelegate {
         revealTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(350))
             guard let self, !self.isStopping, self.status == .connecting else { return }
+            self.perf.revealed()
             self.status = .connected
         }
     }
@@ -284,8 +324,12 @@ final class LiveTerminalController: TerminalViewDelegate {
     // continuación (Sendable, thread-safe) o APIs de AppKit no aisladas.
 
     /// El usuario tecleó: enviamos esos bytes al stdin del PTY.
+    /// Las respuestas a consultas de capacidades también pasan por aquí: la DA1 se
+    /// recorta para que tmux no desplace con márgenes (ver `TerminalQueryReplyFilter`).
     nonisolated func send(source: TerminalView, data: ArraySlice<UInt8>) {
-        controlContinuation.yield(.input(Array(data)))
+        let filtered = TerminalQueryReplyFilter.filtered(data)
+        if TerminalQueryReplyFilter.primaryAttributes(in: data) == nil { perf.keyPressed() }
+        controlContinuation.yield(.input(Array(filtered)))
     }
 
     /// El TerminalView cambió de tamaño: propagamos columnas/filas al PTY (window-change).

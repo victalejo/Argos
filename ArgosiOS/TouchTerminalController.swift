@@ -12,6 +12,11 @@
 //  que el fallo exija una acción del usuario (huella, credenciales, sesión que ya no
 //  existe), y en cuanto vuelve la red.
 //
+//  La salida se pinta como en el Mac: un lector fuera del hilo principal la junta
+//  (`TerminalOutputCoalescer`, sin descartes) y se pinta por trozos, con contrapresión
+//  hacia el SSH (`TerminalFlowControl`). Cada conexión usa su propio agrupador y control
+//  de flujo, para que los bytes de una conexión vieja no se pinten en la nueva.
+//
 
 import Foundation
 import Observation
@@ -57,6 +62,11 @@ final class TouchTerminalController: TerminalViewDelegate {
     /// Fallos seguidos desde la última conexión buena.
     @ObservationIgnored private var failedAttempts = 0
     @ObservationIgnored private var retryTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingOutput = TerminalOutputCoalescer()
+    @ObservationIgnored private var flow = TerminalFlowControl()
+    private let perf = TerminalPerfProbe()
+    /// Desplazamiento del historial de tmux sin ratón (una orden en camino a la vez).
+    @ObservationIgnored private var historyScroll = TmuxScrollQueue()
 
     init(
         service: any SSHServicing,
@@ -90,6 +100,9 @@ final class TouchTerminalController: TerminalViewDelegate {
         (terminalView as? ScrollingTerminalView)?.onFontSizeChange = { size in
             UserDefaults.standard.set(size, forKey: TerminalAppearance.fontSizeKey)
         }
+        (terminalView as? ScrollingTerminalView)?.onHistoryScroll = { [weak self] lines in
+            self?.scrollHistory(lines: lines)
+        }
     }
 
     /// Muestra u oculta el teclado del sistema.
@@ -110,33 +123,91 @@ final class TouchTerminalController: TerminalViewDelegate {
         status = .connecting
         isSessionMissing = false
 
-        let (outputStream, outputCont) = AsyncStream<[UInt8]>.makeStream(bufferingPolicy: .bufferingNewest(4096))
+        // Sin descartes: perder un bloque en mitad de una secuencia de escape corrompe la
+        // pantalla. El lector lo vuelca enseguida en `pendingOutput`, que tiene su tope.
+        let (outputStream, outputCont) = AsyncStream<[UInt8]>.makeStream()
         let terminal = terminalView.getTerminal()
         let cols = max(terminal.cols, 20)
         let rows = max(terminal.rows, 5)
         let service = self.service
         let name = self.sessionName
         let control = self.controlStream
+        let pendingOutput = TerminalOutputCoalescer()
+        let flow = TerminalFlowControl()
+        self.pendingOutput = pendingOutput
+        self.flow = flow
+        let perf = self.perf
+        perf.openStarted()
 
         task = Task { [weak self] in
-            let feeder = Task { @MainActor [weak self] in
+            // Lector fuera del hilo principal: junta los bloques y solo pide un vaciado
+            // cuando no hay otro en camino (un salto y un `feed` por ráfaga).
+            let reader = Task.detached(priority: .userInitiated) { [weak self] in
                 for await bytes in outputStream {
-                    guard let self, self.generation == current else { continue }
-                    self.terminalView.feed(byteArray: bytes[...])
-                    self.scheduleReveal()
+                    perf.outputArrived(byteCount: bytes.count)
+                    let result = pendingOutput.append(bytes)
+                    if result.droppedBytes > 0 {
+                        flow.painted(byteCount: result.droppedBytes)
+                        Log.terminal.error("Salida del terminal descartada por exceso: \(result.droppedBytes, privacy: .public) B")
+                    }
+                    if result.scheduleFlush {
+                        Task { @MainActor [weak self] in self?.flushOutput(generation: current) }
+                    }
                 }
             }
             do {
                 try await service.attachTerminal(
-                    session: name, initialCols: cols, initialRows: rows, control: control, output: outputCont
+                    session: name, initialCols: cols, initialRows: rows, control: control, output: outputCont, flow: flow
                 )
+                outputCont.finish()
+                await reader.value
                 self?.finish(error: nil, generation: current)
             } catch is CancellationError {
                 // Parada normal (cerrar el terminal o pasar a segundo plano).
             } catch {
+                outputCont.finish()
+                await reader.value
                 self?.finish(error: error, generation: current)
             }
-            feeder.cancel()
+            reader.cancel()
+        }
+    }
+
+    /// Pinta lo pendiente (hasta `maxBytesPerFeed`) y, si queda más, se vuelve a encolar:
+    /// entre trozo y trozo el hilo principal dibuja y atiende el teclado y los gestos.
+    private func flushOutput(generation flushing: Int) {
+        guard flushing == generation else { return }
+        let (bytes, hasMore) = pendingOutput.take()
+        if !bytes.isEmpty {
+            perf.measureFeed(byteCount: bytes.count) {
+                terminalView.feed(byteArray: bytes[...])
+            }
+            flow.painted(byteCount: bytes.count)
+            scheduleReveal()
+        }
+        if hasMore {
+            Task { @MainActor [weak self] in self?.flushOutput(generation: flushing) }
+        }
+    }
+
+    /// Mueve el historial de tmux `lines` líneas (positivo = hacia lo anterior). Se usa
+    /// cuando tmux no tiene el ratón activo y la rueda no le llega.
+    private func scrollHistory(lines: Int) {
+        guard let next = historyScroll.add(lines) else { return }
+        runHistoryScroll(lines: next)
+    }
+
+    private func runHistoryScroll(lines: Int) {
+        guard let script = TmuxHistoryScroll.script(session: sessionName, lines: lines) else { return }
+        let service = self.service
+        Task { @MainActor [weak self] in
+            do {
+                _ = try await service.runTerminalCommand(script)
+            } catch {
+                Log.terminal.error("No se pudo desplazar el historial de tmux: \(error.userMessage, privacy: .public)")
+            }
+            guard let self, let next = self.historyScroll.finished() else { return }
+            self.runHistoryScroll(lines: next)
         }
     }
 
@@ -265,6 +336,7 @@ final class TouchTerminalController: TerminalViewDelegate {
             guard let self, self.generation == current, self.status == .connecting else { return }
             self.status = .connected
             self.failedAttempts = 0
+            self.perf.revealed()
         }
     }
 
@@ -311,7 +383,10 @@ final class TouchTerminalController: TerminalViewDelegate {
     // MARK: - TerminalViewDelegate
 
     nonisolated func send(source: TerminalView, data: ArraySlice<UInt8>) {
-        let bytes = Array(data)
+        // Sin los atributos DA1 que harían a tmux desplazar con márgenes (lento en
+        // SwiftTerm); ver `TerminalQueryReplyFilter`.
+        let bytes = Array(TerminalQueryReplyFilter.filtered(data))
+        if TerminalQueryReplyFilter.primaryAttributes(in: data) == nil { perf.keyPressed() }
         MainActor.assumeIsolated { controlContinuation.yield(.input(bytes)) }
     }
 
