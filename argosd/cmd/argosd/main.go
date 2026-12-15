@@ -25,6 +25,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"argosd/internal/agents"
 	"argosd/internal/mcpserver"
 	"argosd/internal/oauth"
 	"argosd/internal/projects"
@@ -180,7 +181,9 @@ func serve(cfg config, log *slog.Logger) error {
 		AllowedRedirect: []string{"https://claude.ai/", "https://claude.com/", "http://localhost:", "http://127.0.0.1:"},
 	}
 
-	mcpSrv := mcpserver.New(mgr, version)
+	home, _ := os.UserHomeDir()
+	ag := &agents.Store{Root: filepath.Join(home, ".config/argos/agents"), ClaudeBin: cfg.claudeBin}
+	mcpSrv := mcpserver.New(mgr, ag, version)
 	mcpHandler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return mcpSrv },
 		&mcp.StreamableHTTPOptions{DisableLocalhostProtection: true}) // HostGuard below
 	verifier := func(_ context.Context, tok string, _ *http.Request) (*auth.TokenInfo, error) {

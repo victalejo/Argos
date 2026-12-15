@@ -10,6 +10,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"argosd/internal/agents"
 	"argosd/internal/rc"
 )
 
@@ -23,14 +24,16 @@ type listOut struct {
 }
 
 // New builds the MCP server with the remote-control tools.
-func New(m *rc.Manager, version string) *mcp.Server {
+func New(m *rc.Manager, ag *agents.Store, version string) *mcp.Server {
 	host, _ := os.Hostname()
 	s := mcp.NewServer(&mcp.Implementation{Name: "argos", Version: version}, &mcp.ServerOptions{
 		Instructions: "Argos manages the user's projects on their Linux server " + host + " (a remote machine, not the user's Mac: " +
 			"it keeps working while the Mac is off; folder paths are on that server). Each project is a folder. " +
-			"To work in a project with Claude Code, call rc_start: the project's folder then appears among the " +
-			"computer's folders when starting a Claude Code session (refresh the list if it is not there yet). " +
-			"Remote control stops by itself after a while with no sessions; call rc_stop when you are done.",
+			"To get work done in a project, prefer agent_start: it starts Claude Code there right away with the task " +
+			"(permissions bypassed, in its own git worktree and branch when the project is a repository), several can " +
+			"run at once, and the user sees them in the Argos apps. Follow them with agent_read, answer with agent_send, " +
+			"end them with agent_stop. rc_start is for an interactive Claude Code session the user starts from claude.ai: " +
+			"the folder then appears among the computer's folders (refresh if needed); it stops by itself when idle.",
 	})
 
 	mcp.AddTool(s, &mcp.Tool{
@@ -87,6 +90,7 @@ func New(m *rc.Manager, version string) *mcp.Server {
 		st, err := m.Stop(ctx, in.Project)
 		return nil, st, err
 	})
+	addAgentTools(s, m, ag)
 	return s
 }
 

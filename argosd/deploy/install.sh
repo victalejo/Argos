@@ -44,8 +44,8 @@ systemctl --user daemon-reload
 systemctl --user enable argosd.service >/dev/null 2>&1
 systemctl --user restart argosd.service
 if [ -f ~/.cloudflared/argosd.yml ]; then
-  systemctl --user enable argos-tunnel.service >/dev/null 2>&1
-  systemctl --user restart argos-tunnel.service
+  # Never restart a running tunnel: it drops the connector for ~20 s.
+  systemctl --user enable --now argos-tunnel.service >/dev/null 2>&1
 else
   echo "NOTE: tunnel not configured yet (see argosd/README.md)."
 fi
