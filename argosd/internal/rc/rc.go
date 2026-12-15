@@ -97,8 +97,9 @@ func (m *Manager) resolve(ref string) (projects.Project, error) {
 // remote-control would wait for an answer nobody can give.
 var ErrUntrusted = errors.New("Claude Code does not trust this folder yet")
 
-// CheckTrust reads ~/.claude.json (read-only) and reports whether the folder
-// was accepted in Claude Code's trust dialog.
+// CheckTrust reads ~/.claude.json (read-only) and reports whether the folder,
+// or a folder above it, was accepted in Claude Code's trust dialog: Claude
+// Code itself inherits trust from a trusted parent.
 func CheckTrust(claudeConfig, dir string) error {
 	data, err := os.ReadFile(claudeConfig)
 	if err != nil {
@@ -112,8 +113,13 @@ func CheckTrust(claudeConfig, dir string) error {
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return fmt.Errorf("reading %s: %w", claudeConfig, err)
 	}
-	if cfg.Projects[dir].HasTrustDialogAccepted {
-		return nil
+	for d := filepath.Clean(dir); ; d = filepath.Dir(d) {
+		if cfg.Projects[d].HasTrustDialogAccepted {
+			return nil
+		}
+		if d == filepath.Dir(d) {
+			break
+		}
 	}
 	return fmt.Errorf("%w: run `claude` once in %s and accept the prompt", ErrUntrusted, dir)
 }

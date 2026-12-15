@@ -170,3 +170,17 @@ func TestExecArgs(t *testing.T) {
 		t.Fatal("git folder should use worktrees")
 	}
 }
+
+func TestCheckTrustInheritsFromParent(t *testing.T) {
+	cfg := filepath.Join(t.TempDir(), "claude.json")
+	os.WriteFile(cfg, []byte(`{"projects":{"/home/u/dev":{"hasTrustDialogAccepted":true},"/home/u/dev/app":{"hasTrustDialogAccepted":false}}}`), 0o600)
+	if err := CheckTrust(cfg, "/home/u/dev/app"); err != nil {
+		t.Fatalf("child of trusted folder: %v", err)
+	}
+	if err := CheckTrust(cfg, "/home/u/other"); !errors.Is(err, ErrUntrusted) {
+		t.Fatalf("unrelated folder: %v", err)
+	}
+	if err := CheckTrust(cfg, "/home/u/development"); !errors.Is(err, ErrUntrusted) {
+		t.Fatalf("name prefix is not a parent: %v", err)
+	}
+}
