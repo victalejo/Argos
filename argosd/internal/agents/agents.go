@@ -68,6 +68,7 @@ type Meta struct {
 
 // Agent is what the tools report.
 type Agent struct {
+	Server     string `json:"server,omitempty"`
 	ID         string `json:"id"`
 	Title      string `json:"title"`
 	Directory  string `json:"directory"`

@@ -4,6 +4,8 @@
 //	argosd serve            run the MCP server (systemd: argosd.service)
 //	argosd rc-exec <id>     exec `claude remote-control` for a project (systemd: argos-rc@.service)
 //	argosd passphrase       create a new access passphrase (printed to a 0600 file)
+//	argosd rpc              answer one JSON request on stdin (SSH forced command on other servers)
+//	argosd reaper           only stop idle remote controls (servers reached through rpc)
 package main
 
 import (
@@ -11,6 +13,7 @@ import (
 	"crypto/rand"
 	"encoding/base32"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -26,6 +29,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"argosd/internal/agents"
+	"argosd/internal/backend"
 	"argosd/internal/mcpserver"
 	"argosd/internal/oauth"
 	"argosd/internal/projects"
@@ -36,6 +40,7 @@ var version = "dev"
 
 type config struct {
 	addr, issuer, projectsFile, claudeConfig, stateDir, claudeBin, permissionMode string
+	name, remotes                                                                 string
 	idle                                                                          time.Duration
 }
 
@@ -61,7 +66,55 @@ func loadConfig() config {
 		claudeBin:      env("ARGOSD_CLAUDE", filepath.Join(home, ".local/bin/claude")),
 		permissionMode: env("ARGOSD_PERMISSION_MODE", "bypassPermissions"),
 		idle:           idle,
+		name:           env("ARGOSD_NAME", hostname()),
+		remotes:        env("ARGOSD_REMOTES", ""),
 	}
+}
+
+func hostname() string {
+	h, _ := os.Hostname()
+	return h
+}
+
+func (c config) manager(log *slog.Logger) *rc.Manager {
+	return &rc.Manager{
+		Runner:       rc.SystemdRunner{},
+		Count:        rc.ProcSessionCounter,
+		Projects:     c.loadProjects,
+		ClaudeConfig: c.claudeConfig,
+		IdleAfter:    c.idle,
+		Log:          func(msg string, args ...any) { log.Info(msg, args...) },
+	}
+}
+
+func (c config) local(log *slog.Logger) *backend.Local {
+	home, _ := os.UserHomeDir()
+	return &backend.Local{
+		RC:     c.manager(log),
+		Agents: &agents.Store{Root: filepath.Join(home, ".config/argos/agents"), ClaudeBin: c.claudeBin},
+	}
+}
+
+// servers is this machine followed by ARGOSD_REMOTES ("name=user@host,…"),
+// reached over SSH with argosd's own key and pinned host keys.
+func (c config) servers(log *slog.Logger) ([]mcpserver.Server, error) {
+	out := []mcpserver.Server{{Name: c.name, Backend: c.local(log)}}
+	for _, item := range strings.Split(c.remotes, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		name, target, ok := strings.Cut(item, "=")
+		if !ok || name == "" || !strings.Contains(target, "@") {
+			return nil, fmt.Errorf("ARGOSD_REMOTES: bad entry %q (want name=user@host)", item)
+		}
+		out = append(out, mcpserver.Server{Name: name, Backend: &backend.Remote{
+			Target:     target,
+			KeyFile:    filepath.Join(c.stateDir, "ssh_ed25519"),
+			KnownHosts: filepath.Join(c.stateDir, "known_hosts"),
+		}})
+	}
+	return out, nil
 }
 
 func main() {
@@ -81,6 +134,10 @@ func main() {
 			break
 		}
 		err = rcExec(cfg, os.Args[2])
+	case "rpc":
+		err = rpc(cfg, log)
+	case "reaper":
+		err = reaper(cfg, log)
 	case "passphrase":
 		err = newPassphrase(cfg)
 	case "version":
@@ -166,14 +223,11 @@ func serve(cfg config, log *slog.Logger) error {
 		return fmt.Errorf("no passphrase yet: run `argosd passphrase` (%w)", err)
 	}
 
-	mgr := &rc.Manager{
-		Runner:       rc.SystemdRunner{},
-		Count:        rc.ProcSessionCounter,
-		Projects:     cfg.loadProjects,
-		ClaudeConfig: cfg.claudeConfig,
-		IdleAfter:    cfg.idle,
-		Log:          func(msg string, args ...any) { log.Info(msg, args...) },
+	servers, err := cfg.servers(log)
+	if err != nil {
+		return err
 	}
+	mgr := servers[0].Backend.(*backend.Local).RC
 	az := &oauth.Server{
 		Issuer:          cfg.issuer,
 		PassphraseHash:  strings.TrimSpace(string(hash)),
@@ -181,9 +235,7 @@ func serve(cfg config, log *slog.Logger) error {
 		AllowedRedirect: []string{"https://claude.ai/", "https://claude.com/", "http://localhost:", "http://127.0.0.1:"},
 	}
 
-	home, _ := os.UserHomeDir()
-	ag := &agents.Store{Root: filepath.Join(home, ".config/argos/agents"), ClaudeBin: cfg.claudeBin}
-	mcpSrv := mcpserver.New(mgr, ag, version)
+	mcpSrv := mcpserver.New(servers, version)
 	mcpHandler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return mcpSrv },
 		&mcp.StreamableHTTPOptions{DisableLocalhostProtection: true}) // HostGuard below
 	verifier := func(_ context.Context, tok string, _ *http.Request) (*auth.TokenInfo, error) {
@@ -214,9 +266,31 @@ func serve(cfg config, log *slog.Logger) error {
 		defer cancel()
 		_ = srv.Shutdown(shut)
 	}()
-	log.Info("argosd listening", "addr", cfg.addr, "issuer", cfg.issuer, "version", version)
+	log.Info("argosd listening", "addr", cfg.addr, "issuer", cfg.issuer, "version", version, "servers", len(servers))
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		return err
 	}
+	return nil
+}
+
+// rpc answers one request from another argosd. It is the only thing the
+// caller's SSH key may run (forced command), so it reads nothing but stdin.
+func rpc(cfg config, log *slog.Logger) error {
+	in, err := io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 110*time.Second)
+	defer cancel()
+	_, err = os.Stdout.Write(backend.Serve(ctx, cfg.local(log), in))
+	return err
+}
+
+// reaper stops idle remote controls on a server that has no MCP endpoint.
+func reaper(cfg config, log *slog.Logger) error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	log.Info("argosd reaper", "idle", cfg.idle, "version", version)
+	cfg.manager(log).RunReaper(ctx, time.Minute)
 	return nil
 }

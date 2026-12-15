@@ -46,6 +46,7 @@ func Unit(id string) string { return "argos-rc@" + id + ".service" }
 
 // Status is what argosd reports for one project.
 type Status struct {
+	Server      string `json:"server,omitempty"`
 	Project     string `json:"project"`
 	ID          string `json:"id"`
 	Path        string `json:"path"`
