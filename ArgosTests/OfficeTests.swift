@@ -507,7 +507,8 @@ struct OfficeTests {
           .enabled(if: OfficeTests.hasJQ))
     func coordinationDaily() async throws {
         let office = try Office()
-        try await office.append([proposed("Cambiar el logo", project: pamela, minutesAgo: 5, extra: ["priority": .string("high")])])
+        let logo = proposed("Cambiar el logo", project: pamela, minutesAgo: 5, extra: ["priority": .string("high")])
+        try await office.append([logo])
 
         // Antes de la hora no hace nada.
         try office.setting("OFFICE_SUMMARY_HOUR=24")
@@ -524,11 +525,14 @@ struct OfficeTests {
         #expect(summary.day == WorkCalendar.day(of: Date(), in: WorkCalendar.zone))
 
         try FileManager.default.removeItem(at: office.home.appendingPathComponent("locked"))
+        try await office.append([proposed("¿Cómo va el logo?", project: pamela, minutesAgo: 2,
+                                          extra: ["kind": .string("followup"), "followup_of": .string(logo.task?.string ?? "")])])
         try office.answer(text: "## pamela\n- **Urgente**: cambiar el logo (Lina)")
         let result = try office.coord("daily")
         #expect(result.exitCode == 0, "\(result.stderr)")
         #expect(office.calls == 1)
-        #expect(office.text("claude-prompt.txt").contains("Cambiar el logo"))
+        // El seguimiento llega con el título de lo que sigue, para ir en su misma línea.
+        #expect(office.text("claude-prompt.txt").contains(#""seguimiento_de":"Cambiar el logo""#))
         let args = office.text("claude-args.txt").split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         #expect(args.firstIndex(of: "--tools").map { args[$0 + 1] } == "")
         #expect(!args.contains("--json-schema"))
@@ -536,10 +540,17 @@ struct OfficeTests {
         #expect(summary.ok)
         #expect(summary.text == "## pamela\n- **Urgente**: cambiar el logo (Lina)")
 
+        // En seco: lo escribe en pantalla y no toca el log.
+        try office.answer(text: "Prueba en seco")
+        let dry = try office.coord("daily --dry-run")
+        #expect(dry.stdout == "Prueba en seco\n")
+        #expect(WorkSummaryFold.summaries(from: try await office.events()).first?.text == "## pamela\n- **Urgente**: cambiar el logo (Lina)")
+        let calls = office.calls
+
         // Ya hecho hoy: no se repite (salvo a la fuerza).
         try office.coord("daily")
-        #expect(office.calls == 1)
+        #expect(office.calls == calls)
         try office.coord("daily --force")
-        #expect(office.calls == 2)
+        #expect(office.calls == calls + 1)
     }
 }
