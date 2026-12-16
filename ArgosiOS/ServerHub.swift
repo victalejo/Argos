@@ -60,6 +60,8 @@ final class ServerHub {
 
     /// Sincronización de servidores y huellas con el Mac y otros iPhone/iPad (iCloud).
     @ObservationIgnored private(set) var cloudSync: CloudServerSync?
+    /// Bandeja «Te necesita» (se alimenta del sondeo de Claude y del de agentes).
+    let attention = AttentionCenter()
 
     init(store: ServerStore = ServerStore(), syncWithICloud: Bool = true) {
         self.store = store
@@ -147,6 +149,7 @@ final class ServerHub {
         KeychainStore.deletePassphrase(for: server.id)
         ImportedKeyStore.remove(for: server.id)
         DetailModePreferences.forget(serverID: server.id)
+        attention.forget(serverID: server.id)
     }
 
     // MARK: - Sesiones
@@ -230,6 +233,7 @@ final class ServerHub {
         guard activityPoll == nil else { return }
         pollGeneration += 1
         let generation = pollGeneration
+        startAgentWatch()
         activityPoll = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
@@ -240,6 +244,7 @@ final class ServerHub {
                         // Parado mientras respondía (paso a segundo plano): no se avisa.
                         guard let self, self.pollGeneration == generation else { return }
                         if viewModel.claudeActivity != .empty { AgentNotifier.shared.didSeeClaude(on: server) }
+                        self.attention.absorb(serverID: server.id, transitions: transitions, snapshot: viewModel.claudeActivity)
                         let notices = ClaudeNoticeSuppression.notices(
                             transitions, serverID: server.id, focus: self.terminalFocus
                         )
@@ -248,6 +253,7 @@ final class ServerHub {
                 }
                 for poll in polls { await poll.value }
                 WidgetPublisher.shared.publish(self.loadedViewModels())
+                self.attention.updateBadge(self.attentionItems())
                 do { try await Task.sleep(for: Self.activityPollInterval) } catch { return }
             }
         }
@@ -257,6 +263,44 @@ final class ServerHub {
         pollGeneration += 1
         activityPoll?.cancel()
         activityPoll = nil
+        attention.watch.stop()
+    }
+
+    // MARK: - Bandeja «Te necesita»
+
+    /// Lo que espera al usuario ahora, en los servidores conectados.
+    func attentionItems() -> [AttentionItem] {
+        let attached = Set(agents.values.filter(\.session.isAttached).map(\.session.id))
+        return attention.items(servers: loadedViewModels(), attachedAgents: attached)
+    }
+
+    /// Abre un elemento de la bandeja por el mismo camino que un aviso tocado.
+    func openAttention(_ item: AttentionItem) {
+        attention.resolve(item)
+        follow(attention.route(for: item, servers: loadedViewModels()))
+    }
+
+    /// CI vigilados que terminaron (los lee la lista de proyectos).
+    func noteCI(_ results: [CIResult], server: Server) {
+        guard let viewModel = viewModels[server.id] else { return }
+        attention.absorbCI(results, serverID: server.id, snapshot: viewModel.claudeActivity)
+    }
+
+    /// Agentes persistentes de los servidores conectados (solo con la app delante; el
+    /// chat abierto de un agente no cuenta: ya se está mirando).
+    private func startAgentWatch() {
+        attention.watch.viewing = { [weak self] in
+            guard let self else { return [:] }
+            return Dictionary(grouping: self.agents.values.filter(\.session.isAttached), by: \.server)
+                .mapValues { Set($0.map(\.session.id)) }
+        }
+        attention.watch.start { [weak self] in
+            guard let self else { return [] }
+            return self.loadedViewModels().compactMap { server, viewModel -> (Server.ID, any SSHServicing)? in
+                guard case .loaded = viewModel.state else { return nil }
+                return (server.id, viewModel.service)
+            }
+        }
     }
 
     // MARK: - Secretos

@@ -138,7 +138,9 @@ Pruebas y puertas de la CI que conviene conocer:
   Agentes. Una sola raíz de navegación restaurable (`AppNavigation`); en iPad, tres
   columnas (`SplitRootView`). `ServerHub` reparte una conexión por servidor. Atajos de
   Siri/Spotlight en `Shortcuts/` (App Intents), Doctor en `Doctor/`, bloqueo con Face ID en
-  `AppLock`. iOS mata el SSH en segundo plano: el terminal hace detach/reattach y los
+  `AppLock`. Bandeja «Te necesita» en `Attention/` (`AttentionCenter`, la misma
+  `AttentionList` del Mac alimentada por el sondeo de `ServerHub` y `PersistentAgentWatch`;
+  abre cada elemento con `hub.follow`, como un aviso). iOS mata el SSH en segundo plano: el terminal hace detach/reattach y los
   agentes son **persistentes** (`PersistentAgentScript`/`PersistentAgentSession`: claude
   corre en el servidor leyendo de una FIFO y escribiendo un log; la app se engancha al log;
   el Mac también puede seguirlos y crearlos). Widgets y Live Activity (`ArgosWidgets/`,

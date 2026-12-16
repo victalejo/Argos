@@ -95,6 +95,11 @@ struct RootView: View {
         }
         .onAppear(perform: restoreOnce)
         .onChange(of: navigation.encoded) { _, encoded in savedNavigation = encoded }
+        // Abrir una sesión deja vistos sus «terminó» de la bandeja.
+        .onChange(of: navigation.target, initial: true) { _, target in
+            guard let serverID = navigation.serverID, let target else { return }
+            hub.attention.markSeen(serverID: serverID, session: target.sessionName)
+        }
         .onChange(of: hub.store.servers) { _, _ in
             navigation.dropMissingServer { hub.store.server(withID: $0) != nil }
         }
@@ -173,9 +178,11 @@ struct ServerList: View {
     /// Alta escaneando el QR del Mac con la cámara de la app (el enlace del QR leído con
     /// la cámara del sistema lo atiende `RootView`).
     @State private var importing: ImportRequest?
+    @State private var showingAttention = false
 
     var body: some View {
         List(selection: selection) {
+            attentionSection
             ForEach(hub.store.servers) { server in
                 row(server)
                 .swipeActions(edge: .trailing) {
@@ -221,6 +228,7 @@ struct ServerList: View {
             }
         }
         .sheet(isPresented: $showingSettings) { SettingsView() }
+        .sheet(isPresented: $showingAttention) { AttentionInboxView() }
         .serverActions($serverAction)
         .sheet(item: $editing) { mode in
             ServerFormView(mode: mode)
@@ -241,6 +249,16 @@ struct ServerList: View {
             Text("Se borran sus datos de acceso y su huella de host key de este dispositivo. Las sesiones y proyectos del servidor no se tocan.")
         }
 }
+
+    @ViewBuilder
+    private var attentionSection: some View {
+        let items = hub.attentionItems()
+        if !items.isEmpty {
+            Section {
+                AttentionInboxRow(items: items) { showingAttention = true }
+            }
+        }
+    }
 
     @ViewBuilder
     private func row(_ server: Server) -> some View {

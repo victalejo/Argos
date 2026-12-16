@@ -6,6 +6,14 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **iPhone/iPad: bandeja «Te necesita».** Como en el Mac, una lista con lo que te espera
+  en los servidores conectados: Claude pidiendo permiso o preguntando, agentes del servidor
+  que piden permiso o terminaron, CI fallidos y encargos en pausa por presupuesto. Aparece
+  al principio de la lista de servidores cuando hay algo pendiente y cada elemento se abre
+  en su sitio. El icono de la app muestra cuántos esperan tu respuesta (se puede quitar en
+  Ajustes → Avisos).
+
 ### Retirado
 - **Informe semanal.** Desaparece de «Uso y límites de Claude». El uso por proyecto y los
   límites siguen ahí.

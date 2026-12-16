@@ -4241,6 +4241,22 @@
         }
       }
     },
+    "Aquí aparece lo que espera tu respuesta en los servidores conectados." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí aparece lo que espera tu respuesta en los servidores conectados."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anything waiting for your response on connected servers shows up here."
+          }
+        }
+      }
+    },
     "Archivo binario" : {
       "localizations" : {
         "en" : {
@@ -10165,6 +10181,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crítica"
+          }
+        }
+      }
+    },
+    "Cuenta lo que espera tu respuesta (Claude pide permiso o te pregunta algo) en los servidores conectados. Se actualiza con Argos abierta." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta lo que espera tu respuesta (Claude pide permiso o te pregunta algo) en los servidores conectados. Se actualiza con Argos abierta."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts what is waiting for your response (Claude asking for permission or a question) on connected servers. Updates while Argos is open."
           }
         }
       }
@@ -25174,6 +25206,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nunca"
+          }
+        }
+      }
+    },
+    "Número en el icono de la app" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Número en el icono de la app"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count on the app icon"
           }
         }
       }
