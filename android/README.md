@@ -50,8 +50,18 @@ vectores de claves/QR del Mac). No se editan a mano: `scripts/regenerate-swift-g
 Mac) los reescribe con el Swift real y la CI de Apple falla si quedan desfasados. Si cambias un
 script o formato en Swift, regenera los goldens, commitéalos y ajusta Kotlin hasta que
 `./gradlew :core:test` pase: Mac, iPhone y Android comparten servidor y versiones publicadas.
-Los **puntos de restauración** (Mac e iPhone/iPad) aún no están portados a Android: sus goldens
-figuran como pendientes en `GoldenParityTests`; cuando se porten, los tests deben usar esas entradas.
+## Alcance: cliente ligero
+
+Android cubre terminal, archivos, cambios (git/GitHub), agentes persistentes, puertos, Doctor,
+monitor de recursos, límites de uso y bóveda. **No se le portan funciones nuevas**: encargos y su
+revisión, tareas programadas, presupuestos, índice de uso, memoria de proyecto, contexto al
+arrancar Claude, peticiones de Claude a Argos (`argos`), procesos huérfanos y la interfaz de los
+puntos de restauración (`core/git/CheckpointCommands` ya existe, sin pantalla) se quedan en Mac e
+iPhone/iPad. Sus goldens figuran en `GoldenParityTests.pendingAndroidPort`.
+
+Lo que sí se mantiene: compila, pasa su CI y **no rompe nada en el servidor**. Si un script o
+formato compartido cambia en Swift, se ajusta Kotlin igual que siempre, y los cambios siguen
+siendo aditivos.
 
 Los `claude` simulados de los tests (`AgentShellHarness` en `core` y `scripts/argos-fake-claude` en Swift) responden
 al `interrupt` como el CLI real: mantén ambos alineados.

@@ -103,7 +103,11 @@ Pruebas y puertas de la CI que conviene conocer:
 - `android/` — app de **Android**, Kotlin + Jetpack Compose (Gradle, NO XcodeGen). El
   módulo `core` es Kotlin/JVM puro (sin Android) y porta `ArgosCore`: los tests de
   `ArgosTests/` y los goldens son su especificación de paridad. Ver `android/README.md`
-  (comandos, pila, fases). CI aparte: `.github/workflows/android.yml`.
+  (comandos, pila, fases). CI aparte: `.github/workflows/android.yml`. **Android es un cliente
+  ligero** (terminal, archivos, cambios, agentes, Doctor, bóveda, puertos): las funciones
+  nuevas se hacen en Mac e iPhone/iPad y NO se portan. Sus goldens van a
+  `pendingAndroidPort` y los formatos compartidos siguen siendo aditivos, porque hay versiones
+  de Android publicadas que usan los mismos servidores.
 - **Memoria de proyecto** (`ArgosCore/Memory/`): notas por proyecto (comandos de build,
   convenciones, trampas) en la clave aditiva `memory` de su entrada de `projects.json`
   (`ProjectMemory`, conserva claves desconocidas). La app mantiene además una copia de texto
@@ -125,6 +129,8 @@ Pruebas y puertas de la CI que conviene conocer:
   Store, flag `APPSTORE`, sin Sparkle ni excepciones: ~/.ssh por carpeta concedida y
   Terminal por script de usuario; ver `Argos/AppStore/` y `scripts/appstore/README.md`).
   Ambas deben tener las MISMAS funciones: usa `#if APPSTORE` solo para elegir el mecanismo.
+  Única excepción: iCloud (ver más abajo), que necesita un perfil de aprovisionamiento que la
+  variante GitHub no tiene.
 - `ArgosiOS/` — app de **iPhone/iPad** (mismo bundle id → compra universal): servidores
   (contraseña, clave importada/pegada/creada en el dispositivo con `ImportedKeyStore`,
   `SSHKeyInspector`), proyectos/sesiones (`SessionsViewModel` compartido), y por proyecto
