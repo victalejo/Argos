@@ -9,6 +9,11 @@ WAHA. Nada de esto envía mensajes: la oficina solo **propone** tareas.
 | `office/bin/office-round` | `argos-office` | 5 min después, si hay lotes nuevos, ejecuta `claude --bare -p` **sin herramientas**, sin MCP ni hooks, con salida en el esquema `office/schemas/recepcion.json` y tope de gasto por ronda. Cada propuesta queda en `~/office/work/proposals/p-*.json`; las métricas (coste, tokens, segundos) en `~/office/metrics/rounds.ndjson`. |
 | `office/bin/office-daily` | `argos-office` | A las 19:00 (America/Bogota), Coordinación escribe `~/office/work/summaries/<día>.md`. |
 
+Los datos del usuario no están en el repositorio (es público): la lista de chats
+(`~/argos-office-poc/chats.json`) y la descripción de cada proyecto (`~/office/projects.json`,
+ver `office/projects.example.json`) solo existen en el servidor. La descripción importa: los
+chats no hablan solo de su proyecto y la recepción descarta lo que no es de él.
+
 `argos-office` no tiene sudo ni acceso a Docker; solo lee la bandeja (`/srv/argos-office-poc`,
 grupo `argos-office`, `2750`).
 

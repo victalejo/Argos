@@ -28,6 +28,7 @@ set_status() {
 mark_processed() { cat "$work/batches" >> "$STATE/processed-batches"; }
 
 touch "$STATE/processed-batches" "$STATE/seen-ids"
+[ -s "$OFFICE/projects.json" ] || printf '{}\n' > "$OFFICE/projects.json"
 pending=$(ls -1 "$OFFICE_INBOX" 2>/dev/null | grep -E '^wa-[0-9]{8}T[0-9]{6}Z\.json$' | sort \
   | grep -vxF -f "$STATE/processed-batches" || true)
 [ -n "$pending" ] || exit 0
@@ -59,7 +60,8 @@ find "$PROPOSALS" -name 'p-*.json' -mtime -14 -print0 \
   printf 'Ronda de recepción de WhatsApp. Ahora: %s. Devuelve las propuestas según el esquema.\n\n' \
     "$(date '+%Y-%m-%d %H:%M %Z')"
   jq -n --slurpfile m "$work/messages.json" --slurpfile o "$work/open.json" \
-    '{propuestas_abiertas: $o[0], mensajes: $m[0]}'
+    --slurpfile p "$OFFICE/projects.json" \
+    '{proyectos: $p[0], propuestas_abiertas: $o[0], mensajes: $m[0]}'
 } > "$work/prompt.txt"
 
 started=$(date +%s)
