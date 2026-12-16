@@ -32,6 +32,17 @@ Montada el 2026-12-16 en `vic` (el servidor de producción con WAHA): ver
 - La lectura de WAHA corre con el usuario que ya tiene acceso a Docker y deja lotes en una
   carpeta que `argos-office` solo puede leer.
 
+## Resultados (2026-12-16)
+
+| # | Resultado |
+|---|---|
+| 5 | Primera ronda (atasco de 24 h, 195 mensajes): 0,43 USD, 70 s. El coste no es un criterio para el usuario; se sigue midiendo en `metrics/rounds.ndjson`. Cada ronda lee como mucho 150 mensajes |
+| 6 | En curso. La primera ronda separó bien lo del proyecto de lo de otros clientes que salía en los mismos chats y descartó lo ya resuelto dentro del lote |
+| 7 | **Pasa.** Repetir una lectura no duplica; con el cursor retrasado a propósito, la ronda reconoce los mensajes ya vistos y no llama al modelo |
+| 8 | Parcial. En el servidor de desarrollo solo están Claude Code y Codex. **Codex dice «Logged in using ChatGPT» pero `codex exec` falla al renovar el token**: el estado de la sesión no es fiable y el adaptador debe tratar `turn.failed` + error de autenticación como «hay que volver a iniciar sesión». Su salida `--json` es JSONL legible (`thread.started`, `turn.started`, `turn.failed`, `error`). El resto de motores no está instalado |
+| 9 | **Pasa.** `argos-hub` con `restrict,command=` (script y `authorized_keys` de root): `ping`, `push` (duplicados y líneas malas contadas aparte), `pull` y `RESET` ante un cursor ajeno. Rechaza shell, `;`, `$()`, pty, túneles `-W` y `-L`, sftp, scp y pushes de más de 1 MiB |
+| 11 | Decidido: «desbloqueo largo de puesto» (30 días, solo secretos marcados de oficina, aprobado desde el iPhone), a construir en la fase 1 |
+
 ## Lo que se decide con los resultados
 
 - Si 1 o 2 fallan: los puestos se comunican **solo** a través del despachador y del log. El
