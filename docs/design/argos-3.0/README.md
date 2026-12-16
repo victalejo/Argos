@@ -139,7 +139,15 @@ básico esté probado.
 - **Maquetas** añadidas para Pendientes, Fuentes, Crear oficina, Motores en el Doctor,
   Proyecto → Secretos y Resumen diario.
 
+## Decisiones del 2026-12-16 (cuarta ronda)
+
+- **Zona horaria**: todo lo de tareas y oficina va **siempre en hora de Colombia**
+  (`America/Bogota`), fijada en el código y no como ajuste. Da igual el huso del dispositivo,
+  de los nodos o del central. Los scripts del servidor la ponen con `TZ=` explícito.
+- **Gmail**: sigue con los conectores de claude.ai. El CLI ya está en el central, pero corre
+  con API key, y los conectores solo cargan con la sesión de claude.ai: el puesto de Gmail
+  necesita un `/login` del usuario una vez.
+
 ## Preguntas abiertas
 
-1. **Zona horaria** de las tareas programadas cuando nodos y central están en husos distintos
-   (propuesta: la del usuario, guardada en la tarea).
+Ninguna por ahora.
