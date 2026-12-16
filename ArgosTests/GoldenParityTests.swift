@@ -63,6 +63,7 @@ struct GoldenParityTests {
         "orphans-list", "orphans-kill",
         "memory-file",
         "session-context-script", "session-context-hook", "session-context-preview", "hooks-with-session-context",
+        "work-script", "work-hub-script", "work-poll", "work-list",
     ]
 
     @Test func losPendientesDePortTienenGenerador() throws {

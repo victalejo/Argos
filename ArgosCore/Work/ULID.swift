@@ -75,7 +75,7 @@ extension ULID: Codable {
         let container = try decoder.singleValueContainer()
         let text = try container.decode(String.self)
         guard let value = ULID(text) else {
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "ULID no válido.")
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid ULID")
         }
         self = value
     }

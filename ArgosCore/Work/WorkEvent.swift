@@ -62,7 +62,9 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
     init(id: ULID = ULID(), ts: Date = Date(), task: ULID?, kind: Kind, by: Actor,
          data: [String: JSONValue] = [:], sig: String? = nil) {
         self.id = id
-        self.ts = ts
+        // La hora se guarda con milisegundos: se normaliza ya para que el evento recién creado
+        // sea idéntico al que leerán los demás dispositivos (y el plegado ordene igual).
+        self.ts = WorkEventRules.date(milliseconds: WorkEventRules.milliseconds(ts))
         self.task = task
         self.kind = kind
         self.by = by
@@ -156,14 +158,37 @@ enum WorkEventRules {
         return String(format: "%04d-%02d", parts.year ?? 1970, parts.month ?? 1)
     }
 
+    /// La hora viaja en UTC con milisegundos (`2026-12-16T18:00:00.250Z`). Se calcula con
+    /// milisegundos enteros para que escribir y leer den exactamente la misma `Date`.
     static func format(_ date: Date) -> String {
-        date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+        let ms = milliseconds(date)
+        let (seconds, fraction) = ms.quotientAndRemainder(dividingBy: 1000)
+        let (whole, rest) = fraction < 0 ? (seconds - 1, fraction + 1000) : (seconds, fraction)
+        let base = Date(timeIntervalSince1970: TimeInterval(whole)).formatted(Date.ISO8601FormatStyle())
+        return String(base.dropLast()) + String(format: ".%03dZ", Int(rest))
     }
 
+    /// Acepta `…Z` con o sin fracción (hasta 9 cifras; cuentan las 3 primeras).
     static func parse(_ text: String) -> Date? {
-        guard text.count <= 40 else { return nil }
-        if let date = try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) { return date }
-        return try? Date(text, strategy: Date.ISO8601FormatStyle())
+        guard text.count <= 40, text.hasSuffix("Z") else { return nil }
+        var body = Substring(text.dropLast())
+        var fraction: Int64 = 0
+        if let dot = body.lastIndex(of: ".") {
+            let digits = body[body.index(after: dot)...]
+            guard (1...9).contains(digits.count), digits.allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
+            fraction = Int64(String(digits.prefix(3)).padding(toLength: 3, withPad: "0", startingAt: 0)) ?? 0
+            body = body[..<dot]
+        }
+        guard let whole = try? Date(String(body) + "Z", strategy: Date.ISO8601FormatStyle()) else { return nil }
+        return date(milliseconds: Int64(whole.timeIntervalSince1970.rounded()) * 1000 + fraction)
+    }
+
+    static func milliseconds(_ date: Date) -> Int64 {
+        Int64((date.timeIntervalSince1970 * 1000).rounded())
+    }
+
+    static func date(milliseconds: Int64) -> Date {
+        Date(timeIntervalSince1970: TimeInterval(milliseconds) / 1000)
     }
 
     private static let utcCalendar: Calendar = {

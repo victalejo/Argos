@@ -31,6 +31,9 @@ enum LocalizationWhitelist {
         "ArgosCore/Requests/ArgosToolFiles.swift",
         // Script del contexto al arrancar Claude: lo que dice es texto para Claude.
         "ArgosCore/ClaudeStatus/SessionContextScript.swift",
+        // Scripts del log de trabajo (nodo y central): se instalan en los servidores.
+        "ArgosCore/Work/WorkScript.swift",
+        "ArgosCore/Work/WorkHubScript.swift",
     ]
 
     /// Subcadenas de literales que no se traducen.

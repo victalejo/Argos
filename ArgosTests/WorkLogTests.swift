@@ -79,6 +79,21 @@ struct WorkLogTests {
         #expect(original.relativePath == "2026-12/\(original.id.string)")
     }
 
+    @Test("La hora viaja con milisegundos exactos")
+    func timestampPrecision() throws {
+        let now = Date()
+        let created = WorkEvent(task: nil, kind: .taskComment, by: device)
+        let decoded = try WorkEvent.decode(Data(try created.encodedLine().utf8)).get()
+        #expect(decoded.ts == created.ts)
+        #expect(abs(created.ts.timeIntervalSince(now)) < 1)
+        #expect(WorkEventRules.format(date("2026-12-16T18:00:00.5Z")) == "2026-12-16T18:00:00.500Z")
+        #expect(WorkEventRules.format(date("2026-12-16T18:00:00Z")) == "2026-12-16T18:00:00.000Z")
+        #expect(WorkEventRules.parse("2026-12-16T18:00:00.123456789Z") == WorkEventRules.parse("2026-12-16T18:00:00.123Z"))
+        #expect(WorkEventRules.parse("2026-12-16T18:00:00+02:00") == nil)
+        #expect(WorkEventRules.parse("2026-12-16T18:00:00.Z") == nil)
+        #expect(WorkEventRules.parse("2026-12-16T18:00:00.1a3Z") == nil)
+    }
+
     @Test("Ignora los campos desconocidos y conserva los tipos nuevos")
     func eventForwardCompatible() throws {
         let line = #"{"v":1,"id":"01JF0000000000000000000001","ts":"2026-12-16T18:00:00Z","task":"01JF0000000000000000000002","kind":"run.finished","by":{"kind":"worker","id":"dev-pro"},"data":{"summary":"ok"},"nuevo":{"x":1}}"#
