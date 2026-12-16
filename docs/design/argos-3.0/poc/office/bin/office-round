@@ -14,6 +14,8 @@ STATE=$OFFICE/state
 PROPOSALS=$OFFICE/work/proposals
 METRICS=$OFFICE/metrics/rounds.ndjson
 MAX_FAILURES=3
+# A backlog (for example after the vault stayed locked) is split across rounds.
+MAX_MESSAGES=${OFFICE_MAX_MESSAGES:-150}
 mkdir -p "$STATE" "$PROPOSALS" "$OFFICE/metrics" "$OFFICE/log/rounds"
 
 exec 9>"$STATE/round.lock"
@@ -49,6 +51,12 @@ if [ "$count" -eq 0 ]; then
   mark_processed
   set_status idle "sin mensajes nuevos"
   exit 0
+fi
+backlog=0
+if [ "$count" -gt "$MAX_MESSAGES" ]; then
+  backlog=$((count - MAX_MESSAGES))
+  jq -c --argjson n "$MAX_MESSAGES" '.[:$n]' "$work/messages.json" > "$work/m.tmp" && mv -f "$work/m.tmp" "$work/messages.json"
+  count=$MAX_MESSAGES
 fi
 
 # Open proposals of the last 14 days, so a follow-up joins its task instead of duplicating it.
@@ -121,7 +129,8 @@ while IFS= read -r p; do
     && mv -f "$PROPOSALS/.$id.tmp" "$PROPOSALS/$id.json"
 done < "$work/proposals.ndjson"
 
-mark_processed
+# With a backlog the batches stay pending: their seen messages are skipped next round.
+[ "$backlog" -eq 0 ] && mark_processed
 jq -r '.[].id // empty' "$work/messages.json" >> "$STATE/seen-ids"
 tail -n 20000 "$STATE/seen-ids" > "$STATE/seen-ids.tmp" && mv -f "$STATE/seen-ids.tmp" "$STATE/seen-ids"
 
@@ -132,6 +141,6 @@ jq -c --arg round "$round" --arg at "$(now_utc)" --arg day "$(date +%F)" \
    messages: $messages, proposals: $proposals, cost_usd: (.total_cost_usd // 0),
    seconds: $elapsed, turns: .num_turns, usage: .usage, note: $so[0].note}
 ' "$work/out.json" >> "$METRICS"
-set_status ok "$count mensajes, $n propuestas"
+set_status ok "$count mensajes, $n propuestas$( [ "$backlog" -gt 0 ] && printf '; quedan %s para la siguiente ronda' "$backlog")"
 find "$OFFICE/log/rounds" -name 'r-*.json' -mtime +14 -delete 2>/dev/null
 exit 0
