@@ -155,4 +155,92 @@ struct WorkProposalTests {
         #expect(store.task(item.id)?.title == "Cambiar el logo")
         #expect(store.proposal(item.id)?.status.isOpen == false)
     }
+
+    private func merged(_ id: ULID?, into: ULID?, reason: String = "Es lo mismo", at time: String = "2026-12-16T20:00:00Z") -> WorkEvent {
+        WorkEvent(ts: date(time), task: id, kind: .proposalMerged, by: WorkEvent.Actor(kind: "office", id: "coordinacion"),
+                  data: ["into": .string(into?.string ?? ""), "reason": .string(reason)])
+    }
+
+    @Test("Coordinación une duplicados: la sobrante queda dentro de la otra, o de la tarea, sin cerrarse")
+    func merges() throws {
+        let first = proposed("Cambiar el logo", at: "2026-12-16T15:00:00Z")
+        let second = proposed("Logo nuevo en la web", at: "2026-12-16T16:00:00Z")
+        let task = try #require(WorkTaskActions.create(WorkTaskDraft(title: "Arreglar el formulario", project: pamela), by: mac,
+                                                       now: date("2026-12-16T14:00:00Z")))
+        let third = proposed("¿Cómo va el formulario?", at: "2026-12-16T17:00:00Z")
+        let lost = proposed("Algo suelto", at: "2026-12-16T18:00:00Z")
+        let events = [first, second, task, third, lost,
+                      merged(second.task, into: first.task, reason: "Los dos piden el logo nuevo"),
+                      merged(third.task, into: task.task),
+                      merged(lost.task, into: ULID(date: Date()))]
+        let proposals = WorkProposalFold.proposals(from: events)
+        let logo = try #require(proposals.first { $0.id == second.task })
+        #expect(logo.kind == .followup)
+        #expect(logo.followupOf == first.task)
+        #expect(logo.mergedReason == "Los dos piden el logo nuevo")
+        #expect(logo.status == .open)
+
+        let inbox = WorkInbox.items(proposals: proposals, tasks: WorkFold.tasks(from: events))
+        #expect(inbox.count == 3)
+        #expect(inbox.first { $0.id == first.task }?.followups.map(\.id) == [second.task].compactMap { $0 })
+        #expect(inbox.first { $0.id == third.task }?.target?.id == task.task)
+        // Unida a algo que no existe: sigue sola en la Bandeja.
+        #expect(inbox.contains { $0.id == lost.task && $0.followups.isEmpty && $0.target == nil })
+    }
+
+    @Test("Los seguimientos en cadena van con la primera y un ciclo no hace desaparecer nada")
+    func chainsAndCycles() throws {
+        let a = proposed("A", at: "2026-12-16T15:00:00Z")
+        let b = proposed("B", at: "2026-12-16T16:00:00Z", kind: "followup", followupOf: a.task)
+        let c = proposed("C", at: "2026-12-16T17:00:00Z", kind: "followup", followupOf: b.task)
+        let chain = WorkInbox.items(proposals: WorkProposalFold.proposals(from: [a, b, c]), tasks: [])
+        #expect(chain.count == 1)
+        #expect(chain.first?.id == a.task)
+        #expect(chain.first?.followups.map(\.title) == ["B", "C"])
+
+        // A unida a B y B a A: queda una, la más antigua, con la otra dentro.
+        let x = proposed("X", at: "2026-12-16T15:00:00Z")
+        let y = proposed("Y", at: "2026-12-16T16:00:00Z")
+        let cycle = WorkInbox.items(proposals: WorkProposalFold.proposals(from: [x, y, merged(x.task, into: y.task),
+                                                                               merged(y.task, into: x.task)]), tasks: [])
+        #expect(cycle.count == 1)
+        #expect(cycle.first?.id == x.task)
+        #expect(cycle.first?.followups.map(\.title) == ["Y"])
+    }
+
+    @Test("Un resumen por día, el último manda, y Hoy muestra el de hoy o el de ayer")
+    func summaries() throws {
+        let coord = WorkEvent.Actor(kind: "office", id: "coordinacion")
+        func summary(_ day: String, _ text: String, at time: String, ok: Bool = true) -> WorkEvent {
+            WorkEvent(ts: date(time), task: nil, kind: .officeSummary, by: coord,
+                      data: ["day": .string(day), "text": .string(text), "ok": .bool(ok)])
+        }
+        let events = [
+            summary("2026-12-15", "Ayer", at: "2026-12-16T00:00:00Z"),
+            summary("2026-12-16", "Sin hacer: bóveda bloqueada", at: "2026-12-17T00:00:00Z", ok: false),
+            summary("2026-12-16", "Hoy entraron 3", at: "2026-12-17T01:00:00Z"),
+            summary("2026-02-30", "Día que no existe", at: "2026-12-17T01:00:00Z"),
+            summary("2026-12-14", "   ", at: "2026-12-17T01:00:00Z"),
+        ]
+        let folded = WorkSummaryFold.summaries(from: events)
+        #expect(folded.map(\.day) == ["2026-12-16", "2026-12-15"])
+        #expect(folded.first?.text == "Hoy entraron 3")
+        #expect(folded.first?.ok == true)
+        // Un resumen no es una tarea ni una propuesta.
+        #expect(WorkFold.tasks(from: events).isEmpty)
+        #expect(WorkProposalFold.proposals(from: events).isEmpty)
+
+        // 2026-12-16 a las 20:00 en Colombia es 2026-12-17T01:00Z.
+        #expect(WorkSummaryFold.current(folded, now: date("2026-12-17T01:00:00Z"))?.day == "2026-12-16")
+        // El 17 por la mañana aún no hay el de ese día: se ve el del 16.
+        #expect(WorkSummaryFold.current(folded, now: date("2026-12-17T14:00:00Z"))?.day == "2026-12-16")
+        #expect(WorkSummaryFold.current(folded, now: date("2026-12-19T14:00:00Z")) == nil)
+    }
+
+    @Test("El resumen se pinta sin enlaces ni imágenes")
+    func summaryText() {
+        let text = WorkSummaryText.attributed("# Resumen\n- **Urgente**: [pagar](https://example.com/x) ![p](https://example.com/p.png)\nFin")
+        #expect(String(text.characters).hasPrefix("Resumen\n• Urgente: pagar"))
+        #expect(!text.runs.contains { $0.link != nil || $0.imageURL != nil })
+    }
 }

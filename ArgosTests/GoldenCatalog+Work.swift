@@ -23,6 +23,10 @@ extension GoldenCatalog {
             "office-reception-schema": OfficeReception.schema,
             "office-sources-read": OfficeSourcesClient.readCommand,
             "office-sources-write": OfficeSourcesClient.writeCommand(expected: "1234 56"),
+            "office-coord-script": OfficeCoordScript.source,
+            "office-coord-dedupe-prompt": OfficeCoordination.dedupePrompt,
+            "office-coord-dedupe-schema": OfficeCoordination.dedupeSchema,
+            "office-coord-daily-prompt": OfficeCoordination.dailyPrompt,
         ]
     }
 }

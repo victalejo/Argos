@@ -121,6 +121,11 @@ private struct WorkProposalOrigin: View {
             ForEach(item.followups) { (followup: WorkProposal) in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(followup.title).font(.callout)
+                    if let reason = followup.mergedReason {
+                        Label("Unida por la oficina: \(reason)", systemImage: "arrow.triangle.merge")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     if let source = followup.source {
                         WorkSourceQuote(source: source)
                     }

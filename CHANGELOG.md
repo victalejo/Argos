@@ -28,6 +28,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
   oficina…» elige qué chats de WhatsApp escucha la oficina para ese proyecto (por su nombre,
   de tu sesión de WhatsApp en el central) y cómo se describe, para que solo proponga lo
   suyo. La oficina los lee cada 20 minutos.
+- **Mac e iPhone/iPad: resumen del día y duplicados.** A las 19:00 (hora de Colombia) la
+  oficina deja en Hoy el resumen del día: qué entró por proyecto, qué se hizo, qué vence y
+  qué espera respuesta, y cómo fue la oficina (si no pudo escribirlo, por ejemplo con la
+  bóveda bloqueada, lo dice). Además une las propuestas que piden lo mismo: la repetida queda
+  dentro de la otra en la Bandeja, con el motivo, y nada se acepta ni se descarta solo.
 - **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
   marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
   desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con

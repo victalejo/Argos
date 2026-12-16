@@ -130,7 +130,7 @@ struct OfficeTests {
         defer { LocalShell.remove(home) }
         let crontab = try Self.fakeCrontab(in: home)
         for _ in 0..<2 {
-            for command in [OfficeReception.fetchInstallCommand, OfficeReception.roundInstallCommand] {
+            for command in [OfficeReception.fetchInstallCommand, OfficeReception.roundInstallCommand, OfficeCoordination.installCommand] {
                 let result = try LocalShell.run("ARGOS_OFFICE_CRONTAB=\(ShellQuoting.singleQuoted(crontab.path)) \(command)", home: home)
                 #expect(result.exitCode == 0, "\(result.stderr)")
                 #expect(result.stdout.contains("ARGOS_OFFICE_INSTALLED"))
@@ -139,6 +139,7 @@ struct OfficeTests {
         let table = try String(contentsOf: home.appendingPathComponent("crontab"), encoding: .utf8)
         #expect(table.components(separatedBy: "# argos-office-fetch").count == 2)
         #expect(table.components(separatedBy: "# argos-office-round").count == 2)
+        #expect(table.components(separatedBy: "# argos-office-coord").count == 2)
         #expect(table.contains("other job"))
         for (path, mode) in [(OfficeFetchScript.installedRelativePath, 0o700), (OfficeRoundScript.installedRelativePath, 0o700),
                              ("\(OfficeReception.directory)/prompts/reception.md", 0o600),
@@ -203,8 +204,10 @@ struct OfficeTests {
             let work = try LocalShell.run(WorkScript.installCommand, home: home)
             #expect(work.exitCode == 0, "\(work.stderr)")
             let crontab = try OfficeTests.fakeCrontab(in: home)
-            let round = try LocalShell.run("ARGOS_OFFICE_CRONTAB=\(ShellQuoting.singleQuoted(crontab.path)) \(OfficeReception.roundInstallCommand)", home: home)
-            #expect(round.exitCode == 0, "\(round.stderr)")
+            for command in [OfficeReception.roundInstallCommand, OfficeCoordination.installCommand] {
+                let installed = try LocalShell.run("ARGOS_OFFICE_CRONTAB=\(ShellQuoting.singleQuoted(crontab.path)) \(command)", home: home)
+                #expect(installed.exitCode == 0, "\(installed.stderr)")
+            }
             let claude = home.appendingPathComponent("fake-claude")
             try """
             #!/bin/sh
@@ -246,6 +249,33 @@ struct OfficeTests {
             let out: [String: Any] = ["type": "result", "total_cost_usd": 0.01, "num_turns": 1,
                                       "structured_output": ["proposals": proposals, "note": note]]
             try JSONSerialization.data(withJSONObject: out).write(to: home.appendingPathComponent("claude-out.json"))
+        }
+
+        @discardableResult
+        func coord(_ arguments: String) throws -> LocalShell.Result {
+            try LocalShell.run("sh \"$HOME/\(OfficeCoordScript.installedRelativePath)\" \(arguments)", home: home)
+        }
+
+        /// Respuesta de texto (el resumen no lleva esquema).
+        func answer(text: String) throws {
+            let out: [String: Any] = ["type": "result", "total_cost_usd": 0.02, "num_turns": 1, "result": text]
+            try JSONSerialization.data(withJSONObject: out).write(to: home.appendingPathComponent("claude-out.json"))
+        }
+
+        func answer(merges: [[String: Any]]) throws {
+            let out: [String: Any] = ["type": "result", "total_cost_usd": 0.01, "num_turns": 1,
+                                      "structured_output": ["merges": merges, "note": "prueba"]]
+            try JSONSerialization.data(withJSONObject: out).write(to: home.appendingPathComponent("claude-out.json"))
+        }
+
+        func append(_ events: [WorkEvent]) async throws {
+            try await WorkLogClient(transport: LocalWorkTransport(home: home)).append(events)
+        }
+
+        func setting(_ line: String) throws {
+            let url = home.appendingPathComponent("\(OfficeReception.directory)/office.env")
+            let text = try String(contentsOf: url, encoding: .utf8)
+            try (text + line + "\n").write(to: url, atomically: true, encoding: .utf8)
         }
 
         @discardableResult
@@ -417,5 +447,99 @@ struct OfficeTests {
         try office.round()
         #expect(office.calls == 3)
         #expect(try await office.events().isEmpty)
+    }
+
+    // MARK: - Coordinación
+
+    private let reception = WorkEvent.Actor(kind: "office", id: "recepcion-whatsapp")
+
+    private func proposed(_ title: String, project: WorkTask.ProjectRef, minutesAgo: Double, extra: [String: JSONValue] = [:]) -> WorkEvent {
+        var data: [String: JSONValue] = ["title": .string(title), "kind": .string("task"),
+                                         "project": WorkTaskActions.value(project), "priority": .string("normal")]
+        data.merge(extra) { _, new in new }
+        let when = Date().addingTimeInterval(-minutesAgo * 60)
+        return WorkEvent(ts: when, task: ULID(date: when), kind: .proposalCreated, by: reception, data: data)
+    }
+
+    @Test("Coordinación une solo duplicados válidos del mismo proyecto y no repite sin novedades",
+          .enabled(if: OfficeTests.hasJQ))
+    func coordinationMerges() async throws {
+        let office = try Office()
+        let logo = proposed("Cambiar el logo", project: pamela, minutesAgo: 60)
+        let again = proposed("Poner el logo nuevo", project: pamela, minutesAgo: 30)
+        let elsewhere = proposed("Logo del otro cliente", project: other, minutesAgo: 20)
+        let alone = proposed("Revisar la factura", project: pamela, minutesAgo: 10)
+        let mac = WorkEvent.Actor(kind: "device", id: "mac-test")
+        let task = try #require(WorkTaskActions.create(WorkTaskDraft(title: "Arreglar el formulario", project: pamela), by: mac))
+        try await office.append([logo, again, elsewhere, alone, task])
+        let ids = [logo, again, elsewhere, alone, task].map { $0.task?.string ?? "" }
+        try office.answer(merges: [
+            ["id": ids[1], "into": ids[0], "reason": "Los dos piden el logo nuevo"],
+            ["id": ids[2], "into": ids[0], "reason": "Otro proyecto"],
+            ["id": ids[3], "into": ids[3], "reason": "Ella misma"],
+            ["id": ids[3], "into": "01JFAKEFAKEFAKEFAKEFAKEFAK", "reason": "No existe"],
+            ["id": ids[4], "into": ids[0], "reason": "Una tarea no se une"],
+        ])
+        let result = try office.coord("dedupe")
+        #expect(result.exitCode == 0, "\(result.stderr)")
+        #expect(office.calls == 1)
+        let prompt = office.text("claude-prompt.txt")
+        #expect(prompt.contains("Cambiar el logo") && prompt.contains("Arreglar el formulario"))
+
+        let events = try await office.events()
+        #expect(events.filter { $0.kind == .proposalMerged }.count == 1)
+        let inbox = WorkInbox.items(proposals: WorkProposalFold.proposals(from: events), tasks: WorkFold.tasks(from: events))
+        let item = try #require(inbox.first { $0.id == logo.task })
+        #expect(item.followups.map(\.id) == [again.task].compactMap { $0 })
+        #expect(item.followups.first?.mergedReason == "Los dos piden el logo nuevo")
+        #expect(inbox.count == 3)
+
+        // Sin propuestas nuevas no vuelve a preguntar.
+        try office.coord("dedupe")
+        #expect(office.calls == 1)
+        try await office.append([proposed("Cambiar el color", project: pamela, minutesAgo: 1)])
+        try office.answer(merges: [])
+        try office.coord("dedupe")
+        #expect(office.calls == 2)
+    }
+
+    @Test("El resumen del día llega al log una vez, y con la bóveda bloqueada lo dice",
+          .enabled(if: OfficeTests.hasJQ))
+    func coordinationDaily() async throws {
+        let office = try Office()
+        try await office.append([proposed("Cambiar el logo", project: pamela, minutesAgo: 5, extra: ["priority": .string("high")])])
+
+        // Antes de la hora no hace nada.
+        try office.setting("OFFICE_SUMMARY_HOUR=24")
+        #expect(try office.coord("daily").exitCode == 0)
+        #expect(office.calls == 0)
+
+        try office.setting("OFFICE_SUMMARY_HOUR=0")
+        try Data().write(to: office.home.appendingPathComponent("locked"))
+        try office.coord("daily")
+        var summary = try #require(WorkSummaryFold.summaries(from: try await office.events()).first)
+        #expect(summary.ok == false)
+        #expect(summary.text.contains("bóveda de la oficina está bloqueada"))
+        #expect(summary.text.contains("Propuestas nuevas: 1 (1 urgentes)"))
+        #expect(summary.day == WorkCalendar.day(of: Date(), in: WorkCalendar.zone))
+
+        try FileManager.default.removeItem(at: office.home.appendingPathComponent("locked"))
+        try office.answer(text: "## pamela\n- **Urgente**: cambiar el logo (Lina)")
+        let result = try office.coord("daily")
+        #expect(result.exitCode == 0, "\(result.stderr)")
+        #expect(office.calls == 1)
+        #expect(office.text("claude-prompt.txt").contains("Cambiar el logo"))
+        let args = office.text("claude-args.txt").split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        #expect(args.firstIndex(of: "--tools").map { args[$0 + 1] } == "")
+        #expect(!args.contains("--json-schema"))
+        summary = try #require(WorkSummaryFold.summaries(from: try await office.events()).first)
+        #expect(summary.ok)
+        #expect(summary.text == "## pamela\n- **Urgente**: cambiar el logo (Lina)")
+
+        // Ya hecho hoy: no se repite (salvo a la fuerza).
+        try office.coord("daily")
+        #expect(office.calls == 1)
+        try office.coord("daily --force")
+        #expect(office.calls == 2)
     }
 }

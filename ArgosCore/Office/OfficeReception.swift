@@ -141,7 +141,7 @@ mensajes del dueño que solo informan, ni cosas que ya quedaron resueltas en el 
     /// Escribe los archivos (si la versión instalada es otra) y añade la línea de cron si
     /// falta, conservando el resto del crontab. `ARGOS_OFFICE_CRONTAB` sustituye a
     /// `crontab` en los tests. Termina con `ARGOS_OFFICE_INSTALLED <version>`.
-    private static func install(files: [(String, String, String)], version: String, cron: String, marker: String) -> String {
+    static func install(files: [(String, String, String)], version: String, cron: String, marker: String) -> String {
         var lines = [
             "set -u",
             "umask 077",

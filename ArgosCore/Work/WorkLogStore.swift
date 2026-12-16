@@ -20,6 +20,8 @@ final class WorkLogStore {
     private(set) var proposals: [WorkProposal] = []
     /// La Bandeja: propuestas abiertas con sus seguimientos.
     private(set) var inbox: [WorkInboxItem] = []
+    /// Resúmenes del día de la oficina, del más reciente al más antiguo.
+    private(set) var summaries: [WorkSummary] = []
     /// Estado del log en cada servidor según el último sondeo (`nil` = sin `argos-work`).
     private(set) var statuses: [UUID: WorkLogStatus] = [:]
     /// Eventos escritos en este dispositivo que ningún servidor ha confirmado aún.
@@ -219,6 +221,8 @@ final class WorkLogStore {
         if foldedProposals != proposals { proposals = foldedProposals }
         let items = WorkInbox.items(proposals: foldedProposals, tasks: folded)
         if items != inbox { inbox = items }
+        let foldedSummaries = WorkSummaryFold.summaries(from: all)
+        if foldedSummaries != summaries { summaries = foldedSummaries }
     }
 
     // MARK: - Copia en el dispositivo

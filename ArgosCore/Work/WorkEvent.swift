@@ -23,6 +23,10 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
         case proposalCreated
         case proposalAccepted
         case proposalRejected
+        /// Coordinación: una propuesta es la misma que otra (o que una tarea abierta).
+        case proposalMerged
+        /// Coordinación: resumen del día de la oficina (sin tarea).
+        case officeSummary
         /// Tipos de versiones más nuevas (ejecuciones, respuestas…): se conservan para la
         /// línea de tiempo pero el plegado de esta versión los ignora.
         case other(String)
@@ -35,6 +39,8 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case "proposal.created": self = .proposalCreated
             case "proposal.accepted": self = .proposalAccepted
             case "proposal.rejected": self = .proposalRejected
+            case "proposal.merged": self = .proposalMerged
+            case "office.summary": self = .officeSummary
             default: self = .other(rawValue)
             }
         }
@@ -47,6 +53,8 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case .proposalCreated: return "proposal.created"
             case .proposalAccepted: return "proposal.accepted"
             case .proposalRejected: return "proposal.rejected"
+            case .proposalMerged: return "proposal.merged"
+            case .officeSummary: return "office.summary"
             case .other(let value): return value
             }
         }

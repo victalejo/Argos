@@ -4123,16 +4123,16 @@
     },
     "Ahora escucha para «%@»" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora escucha para «%@»"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Now listening for “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora escucha para «%@»"
           }
         }
       }
@@ -5241,6 +5241,22 @@
         }
       }
     },
+    "Ayer, %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayer, %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday, %@"
+          }
+        }
+      }
+    },
     "Azul" : {
       "localizations" : {
         "en" : {
@@ -6203,16 +6219,16 @@
     },
     "Buscar chats" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar chats"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search Chats"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar chats"
           }
         }
       }
@@ -7579,16 +7595,16 @@
     },
     "Chats de WhatsApp" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chats de WhatsApp"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "WhatsApp Chats"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats de WhatsApp"
           }
         }
       }
@@ -11347,16 +11363,16 @@
     },
     "Demasiado largo: como mucho %lld caracteres." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demasiado largo: como mucho %lld caracteres."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Too long: %lld characters at most."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiado largo: como mucho %lld caracteres."
           }
         }
       }
@@ -13267,16 +13283,16 @@
     },
     "El central no pudo con las fuentes de la oficina: %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El central no pudo con las fuentes de la oficina: %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The hub couldn't handle the office sources: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El central no pudo con las fuentes de la oficina: %@"
           }
         }
       }
@@ -14755,32 +14771,32 @@
     },
     "Elegir chats" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elegir chats"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose Chats"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir chats"
           }
         }
       }
     },
     "Elegir chats…" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elegir chats…"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose Chats…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir chats…"
           }
         }
       }
@@ -15715,16 +15731,16 @@
     },
     "En sus chats también se habla de otras cosas: la oficina solo propone lo que encaje con esta descripción." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En sus chats también se habla de otras cosas: la oficina solo propone lo que encaje con esta descripción."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Its chats also cover other things: the office only proposes what fits this description."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En sus chats también se habla de otras cosas: la oficina solo propone lo que encaje con esta descripción."
           }
         }
       }
@@ -17763,32 +17779,32 @@
     },
     "Fuentes de la oficina" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuentes de la oficina"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Office Sources"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuentes de la oficina"
           }
         }
       }
     },
     "Fuentes de la oficina…" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuentes de la oficina…"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Office Sources…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuentes de la oficina…"
           }
         }
       }
@@ -18670,6 +18686,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoy lleva %1$@ de %2$@ (día del servidor)."
+          }
+        }
+      }
+    },
+    "Hoy, %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy, %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today, %@"
           }
         }
       }
@@ -20740,16 +20772,16 @@
     },
     "La oficina los lee cada 20 minutos y deja en la Bandeja lo que parezca trabajo de este proyecto. Cada chat escucha para un solo proyecto." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La oficina los lee cada 20 minutos y deja en la Bandeja lo que parezca trabajo de este proyecto. Cada chat escucha para un solo proyecto."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The office reads them every 20 minutes and leaves in Inbox whatever looks like work for this project. Each chat listens for a single project."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La oficina los lee cada 20 minutos y deja en la Bandeja lo que parezca trabajo de este proyecto. Cada chat escucha para un solo proyecto."
           }
         }
       }
@@ -23956,16 +23988,16 @@
     },
     "No se pudieron leer las fuentes" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron leer las fuentes"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't Read the Sources"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer las fuentes"
           }
         }
       }
@@ -24036,16 +24068,16 @@
     },
     "No se pudieron leer los chats" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron leer los chats"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't Read the Chats"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los chats"
           }
         }
       }
@@ -27460,16 +27492,16 @@
     },
     "Otro dispositivo cambió las fuentes mientras las editabas. Vuelve a abrirlas para ver lo último." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otro dispositivo cambió las fuentes mientras las editabas. Vuelve a abrirlas para ver lo último."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Another device changed the sources while you were editing them. Open them again to see the latest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro dispositivo cambió las fuentes mientras las editabas. Vuelve a abrirlas para ver lo último."
           }
         }
       }
@@ -30100,48 +30132,48 @@
     },
     "Qué chats de WhatsApp escucha la oficina para este proyecto y cómo lo describe" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qué chats de WhatsApp escucha la oficina para este proyecto y cómo lo describe"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Which WhatsApp chats the office listens to for this project and how it describes it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué chats de WhatsApp escucha la oficina para este proyecto y cómo lo describe"
           }
         }
       }
     },
     "Qué es «%@»" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qué es «%@»"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "What “%@” Is"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué es «%@»"
           }
         }
       }
     },
     "Qué es, para quién y en qué fase está" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qué es, para quién y en qué fase está"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "What it is, who it's for and what stage it's in"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué es, para quién y en qué fase está"
           }
         }
       }
@@ -31326,6 +31358,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resultados"
+          }
+        }
+      }
+    },
+    "Resumen del día" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen del día"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily Summary"
+          }
+        }
+      }
+    },
+    "Resumen del día sin hacer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen del día sin hacer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily Summary Not Written"
           }
         }
       }
@@ -35607,6 +35671,22 @@
         }
       }
     },
+    "Unida por la oficina: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unida por la oficina: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merged by the office: %@"
+          }
+        }
+      }
+    },
     "Urgente" : {
       "localizations" : {
         "en" : {
@@ -36291,6 +36371,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ver lo que verá Claude"
+          }
+        }
+      }
+    },
+    "Ver menos" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver menos"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Less"
+          }
+        }
+      }
+    },
+    "Ver todo" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver todo"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All"
           }
         }
       }

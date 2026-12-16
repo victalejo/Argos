@@ -110,6 +110,8 @@ struct WorkBoardView: View {
         let tasks = WorkTaskListing.tasks(store.tasks, filter: filter)
         if filter == .inbox && !store.inbox.isEmpty {
             WorkInboxList(store: store)
+        } else if filter == .today, let summary = WorkSummaryFold.current(store.summaries) {
+            todayWithSummary(summary, tasks: tasks)
         } else if tasks.isEmpty {
             ContentUnavailableView(emptyTitle, systemImage: "checklist", description: Text(emptyMessage))
         } else if filter == .open {
@@ -122,6 +124,20 @@ struct WorkBoardView: View {
             }
         } else {
             List { rows(tasks, showsProject: filterProjectID == nil) }
+        }
+    }
+
+    /// Hoy con el resumen de la oficina arriba (el de hoy o, antes de las 19:00, el de ayer).
+    private func todayWithSummary(_ summary: WorkSummary, tasks: [WorkTask]) -> some View {
+        List {
+            Section { WorkSummaryCard(summary: summary) }
+            Section {
+                if tasks.isEmpty {
+                    Text("Nada para hoy").foregroundStyle(.secondary)
+                } else {
+                    rows(tasks, showsProject: true)
+                }
+            }
         }
     }
 

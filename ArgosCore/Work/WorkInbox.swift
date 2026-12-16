@@ -28,22 +28,34 @@ enum WorkInbox {
     /// está (descartado o desconocido) se muestra como propuesta suelta.
     static func items(proposals: [WorkProposal], tasks: [WorkTask]) -> [WorkInboxItem] {
         let open = proposals.filter(\.status.isOpen)
-        let openIDs = Set(open.map(\.id))
+        let byID = Dictionary(open.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let tasksByID = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var nested: [ULID: [WorkProposal]] = [:]
-        var items: [WorkInboxItem] = []
+        var roots: [WorkProposal] = []
         for proposal in open {
-            if let parent = proposal.followupOf, openIDs.contains(parent), parent != proposal.id {
-                nested[parent, default: []].append(proposal)
-            }
+            let root = root(of: proposal.id, in: byID)
+            if root == proposal.id { roots.append(proposal) } else { nested[root, default: []].append(proposal) }
         }
-        for proposal in open {
-            if let parent = proposal.followupOf, openIDs.contains(parent), parent != proposal.id { continue }
-            let target = proposal.followupOf.flatMap { tasksByID[$0] }
+        let items = roots.map { (proposal: WorkProposal) -> WorkInboxItem in
+            // Una raíz que cerraba un ciclo apunta a otra propuesta abierta, nunca a una tarea.
+            let target = proposal.followupOf.flatMap { byID[$0] == nil ? tasksByID[$0] : nil }
             let followups = (nested[proposal.id] ?? []).sorted { $0.createdAt < $1.createdAt }
-            items.append(WorkInboxItem(proposal: proposal, followups: followups, target: target))
+            return WorkInboxItem(proposal: proposal, followups: followups, target: target)
         }
         return items.sorted(by: inboxOrder)
+    }
+
+    /// Propuesta abierta de la que cuelga `id`: sigue la cadena de seguimientos (C de B y B
+    /// de A van con A). En un ciclo (dos propuestas unidas entre sí) manda la más antigua.
+    private static func root(of id: ULID, in open: [ULID: WorkProposal]) -> ULID {
+        var path: [ULID] = [id]
+        var current = id
+        while let parent = open[current]?.followupOf, open[parent] != nil {
+            if let start = path.firstIndex(of: parent) { return path[start...].min() ?? parent }
+            path.append(parent)
+            current = parent
+        }
+        return current
     }
 
     private static func inboxOrder(_ lhs: WorkInboxItem, _ rhs: WorkInboxItem) -> Bool {

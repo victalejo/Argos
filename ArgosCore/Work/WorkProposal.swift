@@ -44,6 +44,8 @@ struct WorkProposal: Identifiable, Hashable, Sendable {
     var suggestedReply: String?
     /// Propuesta o tarea a la que se suma un seguimiento.
     var followupOf: ULID?
+    /// Por qué Coordinación la unió a otra (`proposal.merged`); entonces es un seguimiento.
+    var mergedReason: String?
     /// Seguridad de la oficina en que es trabajo real (0…1).
     var confidence: Double?
     var createdAt: Date
@@ -61,6 +63,7 @@ enum WorkProposalFold {
     static func proposals(from events: [WorkEvent]) -> [WorkProposal] {
         var created: [ULID: WorkProposal] = [:]
         var statuses: [ULID: WorkProposal.Status] = [:]
+        var merges: [ULID: (into: ULID, reason: String?)] = [:]
         for event in events.sorted(by: WorkEvent.precedes) {
             guard let id = event.task else { continue }
             switch event.kind {
@@ -72,13 +75,23 @@ enum WorkProposalFold {
             case .proposalRejected:
                 let reason = event.data["reason"]?.stringValue.flatMap { WorkFold.isLine($0, limit: WorkFold.reasonLimit) ? $0 : nil }
                 statuses[id] = .rejected(at: event.ts, by: event.by, reason: reason)
-            case .taskCreated, .taskUpdated, .taskComment, .other:
+            case .proposalMerged:
+                // La última manda. Si la meta no existe o no está abierta, la Bandeja la ignora.
+                guard let raw = event.data["into"]?.stringValue, let into = ULID(raw), into != id else { continue }
+                let reason = event.data["reason"]?.stringValue.flatMap { WorkFold.isLine($0, limit: WorkFold.reasonLimit) ? $0 : nil }
+                merges[id] = (into, reason)
+            case .taskCreated, .taskUpdated, .taskComment, .officeSummary, .other:
                 continue
             }
         }
         let folded: [WorkProposal] = created.values.map { (proposal: WorkProposal) -> WorkProposal in
             var copy = proposal
             copy.status = statuses[proposal.id] ?? .open
+            if let merge = merges[proposal.id] {
+                copy.followupOf = merge.into
+                copy.kind = .followup
+                copy.mergedReason = merge.reason
+            }
             return copy
         }
         return folded.sorted { $0.createdAt != $1.createdAt ? $0.createdAt > $1.createdAt : $0.id > $1.id }
