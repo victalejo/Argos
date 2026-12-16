@@ -724,6 +724,7 @@
 		77EC5D6DDD5072D7C696653E /* TerminalAttach.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC4FDB9B0A8AF8463CF2C8A8 /* TerminalAttach.swift */; };
 		77F5AD7D855EE793089AAE2C /* GitRepoSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E106E0AEFF98959A02815AE /* GitRepoSummary.swift */; };
 		78271EEACC2C5EFBA3BD8A84 /* CommitMessageSuggestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE55D150D74888B11887DF41 /* CommitMessageSuggestion.swift */; };
+		78665286B4EDC2424369EA05 /* WorkBoardFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA01D6745BB80FCE97DF7167 /* WorkBoardFlowTests.swift */; };
 		78A122BF7862BCC546BCB216 /* SSHCheckpoints.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0312B88BC316672B2FA1DCBF /* SSHCheckpoints.swift */; };
 		78AB4C7F3A1E4CCBB07C4C53 /* ProjectMemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A635E30A27527A519208BAFB /* ProjectMemoryView.swift */; };
 		78D3E6D44F83F3EA35FFF631 /* SSHConfigHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF1C8D98F8AA68B063706E4D /* SSHConfigHost.swift */; };
@@ -2263,6 +2264,7 @@
 		F9D1B00D093235E88B50E16D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		F9DCB1C062EA6F43AC656077 /* AgentNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentNotifier.swift; sourceTree = "<group>"; };
 		F9E06ECB0F6F2EA3AF16CFF2 /* TerminalQueryReplyFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalQueryReplyFilter.swift; sourceTree = "<group>"; };
+		FA01D6745BB80FCE97DF7167 /* WorkBoardFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkBoardFlowTests.swift; sourceTree = "<group>"; };
 		FA823C3CE772596278DD3802 /* LegacyPushCleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyPushCleanup.swift; sourceTree = "<group>"; };
 		FA93F1EDC5E97DEF86043735 /* AgentPermissionPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentPermissionPicker.swift; sourceTree = "<group>"; };
 		FB2F558B1F4F3396E088E549 /* VaultHookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultHookTests.swift; sourceTree = "<group>"; };
@@ -3421,6 +3423,7 @@
 				A24B3939F90B517525B6DDE1 /* DemoServerFlowTests.swift */,
 				DE8F14B3518F57A7C2BFECF6 /* ImportServerLinkTests.swift */,
 				4ABEB0D97A1337C5EA34E696 /* TerminalScrollTests.swift */,
+				FA01D6745BB80FCE97DF7167 /* WorkBoardFlowTests.swift */,
 			);
 			path = ArgosiOSUITests;
 			sourceTree = "<group>";
@@ -5292,6 +5295,7 @@
 				3C0660BDA787DF4CD45AAABD /* DemoServerFlowTests.swift in Sources */,
 				F1E79F27C354064A67F83DC7 /* ImportServerLinkTests.swift in Sources */,
 				1431397558E361260A4CE187 /* TerminalScrollTests.swift in Sources */,
+				78665286B4EDC2424369EA05 /* WorkBoardFlowTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
