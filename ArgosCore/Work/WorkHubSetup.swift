@@ -93,7 +93,7 @@ enum WorkHubSetup {
         \(lines.joined(separator: "\n"))
         ARGOS_HUB_KEYS
         } > "$k.new" && chown root:root "$k.new" && chmod 644 "$k.new" && mv -f "$k.new" "$k" || fail keys
-        mkdir -p "$h/.config/argos/work" && chown -R \(account) "$h/.config" || fail log
+        mkdir -p "$h/.config/argos/work" && chown -R \(account) "$h/.config" && chmod 700 "$h/.config/argos/work" || fail log
         allow=
         if command -v sshd >/dev/null 2>&1; then
           allow=$(sshd -T 2>/dev/null | awk 'tolower($1) == "allowusers" { $1 = ""; print }')

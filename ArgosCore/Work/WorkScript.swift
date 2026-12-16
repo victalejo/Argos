@@ -14,6 +14,7 @@ import Foundation
 
 enum WorkScript {
 
+    /// Súbela con CADA cambio de `source`: `installCommand` no reinstala la misma versión.
     static let version = "argos-work 1"
     /// Ruta del script en el servidor, relativa a `$HOME`.
     static let installedRelativePath = ".config/argos/bin/argos-work"
