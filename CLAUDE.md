@@ -140,11 +140,9 @@ Pruebas y puertas de la CI que conviene conocer:
   (`group.com.iaportafolio.argos`) tras cada sondeo y la extensión solo lo lee; la parte
   compartida (`Widgets/Shared/`) no puede depender del resto del núcleo. Avisos «terminó /
   espera tu permiso» con
-  notificaciones locales (`AgentNotifier`, BGAppRefreshTask). OPCIONALMENTE (desactivado por
-  defecto, Ajustes → Avisos) push reales con un relay PROPIO del usuario (`relay/`, Worker de
-  Cloudflare → APNs; `ArgosCore/Push/`): el hook de Claude `Notification`/`Stop` del servidor
-  hace POST con solo tipo y nombre del proyecto; el secreto del dispositivo va por stdin y
-  nunca sale contenido de Claude. Es la única excepción al «sin servidor intermedio».
+  notificaciones locales (`AgentNotifier`, BGAppRefreshTask). No hay push: el relay propio se
+  retiró y `ArgosCore/Push/LegacyPushCleanup.swift` + `ArgosiOS/LegacyPushRetirement.swift`
+  solo quitan de los servidores el hook `argos-push` que dejaron versiones anteriores.
 - **Claude le pide cosas a Argos** (`ArgosCore/Requests/`): el script `argos` (skill
   `~/.claude/skills/argos/`, instalado con el de puertos) deja peticiones en
   `~/.config/argos/requests/<tipo>/*.req` (`project`, `task`, `memory`, `open`; nunca escribe

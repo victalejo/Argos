@@ -19,6 +19,11 @@ enum ClaudeTaskScript {
     static let marker = "argos-tasks"
     static let directoryRelativePath = ".config/argos/tasks"
     static let scriptRelativePath = ".config/argos/tasks/dispatch.sh"
+
+    /// Argos 1.18.8 y anteriores podían dejar un historial de recursos que el `tick` muestreaba
+    /// cada minuto (`~/.config/argos/metrics/`). La función se retiró: el despachador nuevo lo
+    /// borra, así que el muestreo para aunque lo hubiera reinstalado una versión vieja.
+    static let legacyMetricsCleanupLine = #"[ -d "$HOME/.config/argos/metrics" ] && rm -rf "$HOME/.config/argos/metrics""#
     /// Carpeta donde la app deja un encargo nuevo antes de `enqueue`.
     static let incomingRelativePath = ".config/argos/tasks/incoming"
 
@@ -293,7 +298,7 @@ enum ClaudeTaskScript {
 
         case "$1" in
           tick)
-            \#(ServerMetricsScript.dispatcherStartLine)
+            \#(legacyMetricsCleanupLine)
             expire
             review_expire
             model_sweep
@@ -305,7 +310,6 @@ enum ClaudeTaskScript {
               p=${p%/}; case "${p##*/}" in incoming|schedules) continue ;; esac
               [ -d "$p" ] && advance "$p" 0
             done
-            \#(ServerMetricsScript.dispatcherWaitLine)
             ;;
           next)
             [ -d "$base/$2" ] && advance "$base/$2" 1

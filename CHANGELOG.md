@@ -6,6 +6,19 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Retirado
+- **Informe semanal.** Desaparece de «Uso y límites de Claude». El uso por proyecto y los
+  límites siguen ahí.
+- **Historial de recursos (6 h / 24 h / 7 días).** El monitor de recursos sigue mostrando
+  el estado actual y los procesos de Claude huérfanos. Argos deja de tomar muestras y borra
+  del servidor lo que había guardado (`~/.config/argos/metrics/`).
+- **iPhone/iPad: atajo «Dictar a Claude» y botón «Redactar con Claude».** Para encargar
+  algo por voz usa «Pedir a Claude» (Siri ya transcribe lo que dices).
+- **iPhone/iPad: avisos push con relay propio.** Siguen los avisos locales y la Live
+  Activity. Si los tenías activos, Argos quita sola el hook de cada servidor la próxima vez
+  que abras la app y da de baja el dispositivo en tu relay; después puedes borrar tu
+  Worker de Cloudflare.
+
 ## [1.18.8] - 2026-12-14
 
 ### Añadido

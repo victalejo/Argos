@@ -111,23 +111,6 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
     // MARK: - Transferencia de archivos
     func resourceSample() async throws -> ServerResourceSample { throw ServerResourceError.unsupported }
 
-    var metricsHistory = ServerMetricsHistory()
-    private(set) var metricsRequests: [ServerMetricsRange] = []
-    private(set) var metricsActions: [String] = []
-    func serverMetricsHistory(range: ServerMetricsRange) async throws -> ServerMetricsHistory {
-        metricsRequests.append(range)
-        return metricsHistory
-    }
-    func installServerMetrics() async throws -> ClaudeTaskTimer.Kind {
-        metricsActions.append("install")
-        metricsHistory.isInstalled = true
-        metricsHistory.timer = .systemd
-        return .systemd
-    }
-    func uninstallServerMetrics() async throws {
-        metricsActions.append("uninstall")
-        metricsHistory.isInstalled = false
-    }
     var processSurvey = ClaudeProcessSurvey()
     var orphanKillOutcome: ClaudeOrphanKillOutcome = .killed
     private(set) var killedOrphans: [Int] = []

@@ -59,9 +59,8 @@ struct GoldenParityTests {
         "budget-poll", "budget-read", "budget-config",
         "schedule-list", "timer-install", "timer-status", "timer-uninstall", "schedule-config",
         "schedule-launch-tpl", "schedule-meta-tpl", "schedule-task-tpl",
-        "metrics-sample-script", "metrics-history-6h", "metrics-history-7d", "metrics-uninstall",
         "orphans-list", "orphans-kill",
-        "dictation-script", "dictation-input", "push-script", "push-hook", "push-conf", "memory-file",
+        "memory-file",
         "session-context-script", "session-context-hook", "session-context-preview", "hooks-with-session-context",
     ]
 

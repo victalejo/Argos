@@ -14,7 +14,6 @@ struct ServerResourcesView: View {
     let service: any SSHServicing
 
     @State private var tab: ResourcesTab = .now
-    @State private var metricsModel: ServerMetricsModel
     @State private var orphansModel: ClaudeOrphansModel
     @State private var sample: ServerResourceSample?
     /// Uso de CPU calculado entre las dos últimas muestras (`nil` hasta la segunda).
@@ -27,7 +26,6 @@ struct ServerResourcesView: View {
     init(serverName: String, service: any SSHServicing) {
         self.serverName = serverName
         self.service = service
-        _metricsModel = State(initialValue: ServerMetricsModel(service: service))
         _orphansModel = State(initialValue: ClaudeOrphansModel(service: service))
     }
 
@@ -43,7 +41,6 @@ struct ServerResourcesView: View {
             .labelsHidden()
             switch tab {
             case .now: liveContent
-            case .history: ScrollView { ServerMetricsHistoryView(model: metricsModel).padding(.trailing, 4) }.frame(maxHeight: 560)
             case .orphans: ScrollView { ClaudeOrphansView(model: orphansModel).padding(.trailing, 4) }.frame(maxHeight: 520)
             }
         }
@@ -220,14 +217,13 @@ private struct MetricRow: View {
 
 /// Pestañas del popover de recursos.
 private enum ResourcesTab: String, CaseIterable, Identifiable {
-    case now, history, orphans
+    case now, orphans
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
         case .now: return String(localized: "Ahora")
-        case .history: return String(localized: "Historial")
         case .orphans: return String(localized: "Huérfanos")
         }
     }
