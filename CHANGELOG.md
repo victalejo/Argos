@@ -16,8 +16,12 @@ El detalle por commit vive en el historial git (Conventional Commits):
   servidores, no en el dispositivo: lo que cambias sin conexión se entrega en cuanto un
   servidor responde. Con «Configurar central…» un servidor guarda la copia de todas y los
   demás se sincronizan con él cada dos minutos por SSH, aunque no tengas ninguna app abierta.
-  En el Mac, menú Visualización → Tareas (⇧⌘L); en iPhone/iPad, «Tareas» al principio de
-  la lista de servidores.
+  En el Mac, menú Visualización → Tareas (⇧⌘L) o «Tareas del proyecto» en el menú de cada
+  proyecto; en iPhone/iPad, «Tareas» al principio de la lista de servidores.
+- **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
+  marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
+  desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con
+  algún secreto de proyecto en esa bóveda no se permite.
 - **iPhone/iPad: bandeja «Te necesita».** Como en el Mac, una lista con lo que te espera
   en los servidores conectados: Claude pidiendo permiso o preguntando, agentes del servidor
   que piden permiso o terminaron, CI fallidos y encargos en pausa por presupuesto. Aparece

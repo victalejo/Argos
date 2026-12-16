@@ -315,6 +315,7 @@
 		31B1DB465359E172C96F3581 /* WorkRecurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14CA0DEBCA429B5E89D206AB /* WorkRecurrence.swift */; };
 		31B2C8464767A7A4E412BDB0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0AD5B1FD6E95E1F4961CE9D6 /* Localizable.xcstrings */; };
 		31BF718E53D0CBA2E7A1B9F7 /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54C65ED06FBCFA6B658D6F5E /* QRScannerView.swift */; };
+		31DBB554407DB65ECF643013 /* VaultLongUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1DB7569CD8B9F2A3F9BE156 /* VaultLongUnlock.swift */; };
 		31EF51753681F74E069917EF /* AppActivityProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15206157CED5944A892856BF /* AppActivityProbe.swift */; };
 		31FA8656D409CB6623A37380 /* ClaudeNoticeSuppression.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D149FAF33F1B7EA7B461756 /* ClaudeNoticeSuppression.swift */; };
 		3200EC16B41495384D69449C /* WorkTaskRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 213C24729645E777021BF65B /* WorkTaskRow.swift */; };
@@ -1154,6 +1155,7 @@
 		C041F4D08A652D466BAD55E9 /* CheckpointCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C93593923670C203FF59853 /* CheckpointCommands.swift */; };
 		C04BF7E98BF182CB6E5BE620 /* ServerTransferTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F261B82B8E1FCDD8CB53DBBF /* ServerTransferTests.swift */; };
 		C0A2F0C70F8FF0969C567806 /* WorkspacePollCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F8B16E28FD4ACDF14FD3F08 /* WorkspacePollCommand.swift */; };
+		C0C983BBB7F2396BC86F08F1 /* VaultLongUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1DB7569CD8B9F2A3F9BE156 /* VaultLongUnlock.swift */; };
 		C10A768BCF360B33E0384721 /* SystemSleep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 708D2840430F88F8B09980A7 /* SystemSleep.swift */; };
 		C12C2E0D772BFB89A09C8B5D /* WorkHubSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34D4B2B1D89C6E210EF96D68 /* WorkHubSetup.swift */; };
 		C13F9F24235AA53B2D0F16CC /* DoctorInstallHints.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D80D70FD011248189E97FB4 /* DoctorInstallHints.swift */; };
@@ -1208,6 +1210,7 @@
 		C857AB532BCF63FAC3FD6349 /* AttentionRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA364D4DEF1DA055E4D3484E /* AttentionRoute.swift */; };
 		C8C0329170EB0B9D9073F488 /* ServerActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 233AA6F54A4393E6CF486D01 /* ServerActions.swift */; };
 		C8EC8B19BEC2E041EFE7628E /* TerminalOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = D076B18B1F792FE202F17056 /* TerminalOverlays.swift */; };
+		C921E2D91318345FF2EFCBE8 /* VaultLongUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1DB7569CD8B9F2A3F9BE156 /* VaultLongUnlock.swift */; };
 		C99C160D6EDA1DD11431CF9C /* ClaudeTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1112957B09D8169BC006BA1B /* ClaudeTranscript.swift */; };
 		C9B99CE20682393F1F3A1D20 /* GoldenCatalog+Checkpoints.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E6BC91AEAEA9B47B29B9FB7 /* GoldenCatalog+Checkpoints.swift */; };
 		C9DE1325F2D28F1CD727457A /* CheckpointsViewDialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33DBD98B9A52D93687874697 /* CheckpointsViewDialogs.swift */; };
@@ -1462,6 +1465,7 @@
 		F6825B682E23A98EBE43DDCD /* GitHubCloneModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 386FE83F1B1525F312EF21A6 /* GitHubCloneModel.swift */; };
 		F6B7AABC13AF156FE02446B3 /* WorktreesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E8BAF7B265A748D3A0D5FF /* WorktreesSheet.swift */; };
 		F6DA0377D130C2775E929FBC /* ArgosTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A5A06C15E0E69E0D86623E5 /* ArgosTheme.swift */; };
+		F6DB431937B3A1B911EF17E8 /* VaultLongUnlockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF3FA4BCB7ABA19C651CBFD9 /* VaultLongUnlockTests.swift */; };
 		F6E27ADF085A7CF37075B36F /* LegacyPushCleanup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA823C3CE772596278DD3802 /* LegacyPushCleanup.swift */; };
 		F70F0F4AAFD05DC2C7EC0E3F /* ShellRcProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E486C4D093D178B515E3F9 /* ShellRcProbe.swift */; };
 		F7125C9088A40A1DB6A6087A /* ProjectDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03FE981FC132007E9E69798B /* ProjectDetailView.swift */; };
@@ -2158,6 +2162,7 @@
 		D0CA89B210CD5E4FE0FD996F /* VaultCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultCrypto.swift; sourceTree = "<group>"; };
 		D12B59C4CA430C809C5A8B91 /* AgentComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentComposer.swift; sourceTree = "<group>"; };
 		D1AC3D4E6CAB9406ED4CFE7D /* AgentHardeningSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHardeningSessionTests.swift; sourceTree = "<group>"; };
+		D1DB7569CD8B9F2A3F9BE156 /* VaultLongUnlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultLongUnlock.swift; sourceTree = "<group>"; };
 		D223FBFA916EB561E300D006 /* DoctorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoctorSheet.swift; sourceTree = "<group>"; };
 		D2B1F80DA3332DD7307F87E5 /* TerminalOutputCoalescer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalOutputCoalescer.swift; sourceTree = "<group>"; };
 		D2F5B1B9C7410877FC6132DD /* LooseSessionFilesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LooseSessionFilesView.swift; sourceTree = "<group>"; };
@@ -2233,6 +2238,7 @@
 		EBBBEB50D9C0202F4AD768FE /* ClaudeSchedulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeSchedulesTests.swift; sourceTree = "<group>"; };
 		EDBCC47B326BED2F38415E02 /* ClaudeSchedulesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeSchedulesModel.swift; sourceTree = "<group>"; };
 		EF09EEFA804559D4BA0F332F /* ServerResourcesScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerResourcesScreen.swift; sourceTree = "<group>"; };
+		EF3FA4BCB7ABA19C651CBFD9 /* VaultLongUnlockTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultLongUnlockTests.swift; sourceTree = "<group>"; };
 		EFADC7972E47E4432339CF59 /* VaultMobileReadyList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultMobileReadyList.swift; sourceTree = "<group>"; };
 		F022FA65048F88C8DD2688F4 /* PortPreviewPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortPreviewPolicy.swift; sourceTree = "<group>"; };
 		F0736CFCB325CF636A33626D /* GitDiff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitDiff.swift; sourceTree = "<group>"; };
@@ -2351,6 +2357,7 @@
 				C7E3448708962628A764F34A /* VaultDeviceKey.swift */,
 				CA93293EA0FA9A84D1ABE239 /* VaultHookInstaller.swift */,
 				2295AFB74FB70FE545898054 /* VaultInsertModel.swift */,
+				D1DB7569CD8B9F2A3F9BE156 /* VaultLongUnlock.swift */,
 				4559C78099277AB66D9059C0 /* VaultModel.swift */,
 				14B02AE8F666670CE7EC654E /* VaultScript.swift */,
 				AB93515898021029839835BB /* VaultSheetModel.swift */,
@@ -3024,6 +3031,7 @@
 				8A9B1142E6965FE943442F99 /* VaultAttentionTests.swift */,
 				F9966D712393CE49651818FF /* VaultCryptoTests.swift */,
 				FB2F558B1F4F3396E088E549 /* VaultHookTests.swift */,
+				EF3FA4BCB7ABA19C651CBFD9 /* VaultLongUnlockTests.swift */,
 				E6F940814A5A7479DF25F04F /* VaultScriptTests.swift */,
 				57902045A9389F796EAA9C66 /* VaultTestSupport.swift */,
 				E4FBE5343AEC573FB8214178 /* VisibleProjectListingTests.swift */,
@@ -4160,6 +4168,7 @@
 				9E3D6E1FA843254005781CEB /* VaultHookInstaller.swift in Sources */,
 				F32287A148ECD4A759EB0E10 /* VaultInsertModel.swift in Sources */,
 				87EC7D0F6EC2F038CEE6CAE8 /* VaultInsertPanel.swift in Sources */,
+				C0C983BBB7F2396BC86F08F1 /* VaultLongUnlock.swift in Sources */,
 				3D680F96528DD051E402F015 /* VaultModel.swift in Sources */,
 				57B4DD2519ED5E572037533F /* VaultReadyView.swift in Sources */,
 				4C1E3073C4EA6A1AE2173093 /* VaultScript.swift in Sources */,
@@ -4587,6 +4596,7 @@
 				722EC0DB637D4E6FC07069D2 /* VaultHookInstaller.swift in Sources */,
 				29622C403E05FD0125152A18 /* VaultInsertModel.swift in Sources */,
 				0159B6006CC186A3A1E04501 /* VaultInsertSheet.swift in Sources */,
+				31DBB554407DB65ECF643013 /* VaultLongUnlock.swift in Sources */,
 				AB6D12E82F29D5D2FF8780A6 /* VaultMobileEditor.swift in Sources */,
 				A0E849EE3124F6089FBBCDF4 /* VaultMobileReadyList.swift in Sources */,
 				D184CF787DC5280A588FC4BE /* VaultModel.swift in Sources */,
@@ -5038,6 +5048,7 @@
 				DE4F35548A128DEB78B2D2FF /* VaultHookInstaller.swift in Sources */,
 				3651CDD1ADF1CA2DEF759D51 /* VaultInsertModel.swift in Sources */,
 				61615E231839616A57AE26AE /* VaultInsertPanel.swift in Sources */,
+				C921E2D91318345FF2EFCBE8 /* VaultLongUnlock.swift in Sources */,
 				06DFA628C1B37B2392E6E726 /* VaultModel.swift in Sources */,
 				DEEFC0D2361F77E41CB7A32B /* VaultReadyView.swift in Sources */,
 				53F4DA41E411215CF8E3D4EE /* VaultScript.swift in Sources */,
@@ -5256,6 +5267,7 @@
 				07015E4E78E3B1F429D20BFE /* VaultAttentionTests.swift in Sources */,
 				CE42BB14CE44E7C9FEB0A8D3 /* VaultCryptoTests.swift in Sources */,
 				470A4751A2C6F64E577EDA21 /* VaultHookTests.swift in Sources */,
+				F6DB431937B3A1B911EF17E8 /* VaultLongUnlockTests.swift in Sources */,
 				72F56EE485DF0B68CDD685E1 /* VaultScriptTests.swift in Sources */,
 				49C072A0BA0206A03CAC6EF7 /* VaultTestSupport.swift in Sources */,
 				86A12FBE5C3A4524ADC381A1 /* VisibleProjectListingTests.swift in Sources */,

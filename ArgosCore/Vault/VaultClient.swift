@@ -84,6 +84,18 @@ struct VaultClient: Sendable {
         return expires
     }
 
+    /// Desbloqueo largo de puesto (30 días). Relee los secretos justo antes para no dejar
+    /// abierto un mes nada que no sea de oficina.
+    @discardableResult
+    func unlockLong(master: Data, now: Date = Date()) async throws -> Int {
+        switch VaultLongUnlock.eligibility(try await list()) {
+        case .allowed: break
+        case .empty: throw VaultError.longUnlockNotAllowed([])
+        case .notOffice(let names): throw VaultError.longUnlockNotAllowed(names)
+        }
+        return try await unlock(master: master, duration: VaultLongUnlock.duration, now: now)
+    }
+
     func lock() async throws {
         let output = try await service.runVaultCommand(VaultCommands.lock())
         try Self.checkCommon(output)

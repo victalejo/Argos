@@ -232,7 +232,7 @@ private struct VaultServerLockBar: View {
     @ViewBuilder
     private var statusText: some View {
         if let until = model.serverUnlockedUntil {
-            Text("Los agentes pueden usarla hasta las \(until.formatted(date: .omitted, time: .shortened))")
+            Text(VaultLongUnlock.untilText(until))
                 .font(.callout)
         } else {
             Text("Bloqueada: los agentes no pueden usar ningún secreto").font(.callout)

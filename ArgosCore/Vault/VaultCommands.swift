@@ -75,6 +75,8 @@ enum VaultError: LocalizedError, Equatable {
     case unavailable
     case noDeviceKey
     case presenceDenied
+    /// Desbloqueo largo pedido con secretos que no son de oficina (o sin secretos).
+    case longUnlockNotAllowed([String])
 
     var errorDescription: String? {
         switch self {
@@ -110,6 +112,10 @@ enum VaultError: LocalizedError, Equatable {
             return String(localized: "Este dispositivo no recuerda la clave de la bóveda: ábrela con su frase maestra en «Bóveda de secretos…».")
         case .presenceDenied:
             return String(localized: "No se confirmó tu identidad.")
+        case .longUnlockNotAllowed(let names) where names.isEmpty:
+            return String(localized: "El desbloqueo largo necesita al menos un secreto de oficina en esta bóveda.")
+        case .longUnlockNotAllowed(let names):
+            return String(localized: "El desbloqueo largo solo se permite si todos los secretos de la bóveda son de oficina. No lo son: \(names.joined(separator: ", ")).")
         }
     }
 }

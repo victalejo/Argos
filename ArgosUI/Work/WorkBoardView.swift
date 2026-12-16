@@ -14,16 +14,20 @@ struct WorkBoardView: View {
     let projects: [WorkTask.ProjectRef]
     /// Servidores para el asistente del central (se leen al abrirlo).
     let hubCandidates: () -> [WorkHubCandidate]
+    /// Vista pedida desde fuera (p. ej. «Tareas del proyecto» en el Mac); se aplica y se vacía.
+    @Binding var filterRequest: WorkTaskFilter?
     @State private var filter: WorkTaskFilter
     @State private var creating = false
     @State private var settingUpHub: [WorkHubCandidate]?
     @State private var path: [ULID] = []
 
     init(store: WorkLogStore, projects: [WorkTask.ProjectRef], filter: WorkTaskFilter = .today,
+         filterRequest: Binding<WorkTaskFilter?> = .constant(nil),
          hubCandidates: @escaping () -> [WorkHubCandidate]) {
         self.store = store
         self.projects = projects
         self.hubCandidates = hubCandidates
+        _filterRequest = filterRequest
         _filter = State(initialValue: filter)
     }
 
@@ -36,6 +40,12 @@ struct WorkBoardView: View {
                 }
                 .toolbar { toolbar }
                 .safeAreaInset(edge: .top, spacing: 0) { header }
+        }
+        .onChange(of: filterRequest, initial: true) { (_: WorkTaskFilter?, request: WorkTaskFilter?) in
+            guard let request else { return }
+            filter = request
+            path = []
+            filterRequest = nil
         }
         .sheet(isPresented: hubSheetBinding) {
             WorkHubSetupView(candidates: settingUpHub ?? [])

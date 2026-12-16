@@ -14,6 +14,7 @@ import SwiftUI
 
 struct SessionsColumn: View {
     @Bindable var model: ArgosAppModel
+    @Environment(\.openWindow) private var openWindow
 
     @State private var projectForm: ProjectFormRequest?
     @State private var projectConfirmation: ProjectConfirmation?
@@ -53,7 +54,11 @@ struct SessionsColumn: View {
                             projectConfirmation: $projectConfirmation,
                             importServer: $importServer,
                             projectSync: $projectSync,
-                            onBroadcast: { presentBroadcast(preselecting: [$0]) }
+                            onBroadcast: { presentBroadcast(preselecting: [$0]) },
+                            onOpenTasks: { (project: Project) in
+                                model.workFilterRequest = .project(project.id)
+                                openWindow(id: WorkCommands.windowID)
+                            }
                         )
                     }
                 } header: {

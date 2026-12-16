@@ -152,6 +152,8 @@ struct ArgosApp: App {
         // Tareas de Argos 3.0: las mismas en todos los dispositivos (log de trabajo).
         Window("Tareas", id: WorkCommands.windowID) {
             WorkBoardView(store: appDelegate.model.workLog, projects: appDelegate.model.workProjects,
+                          filterRequest: Binding<WorkTaskFilter?>(get: { appDelegate.model.workFilterRequest },
+                                                                  set: { appDelegate.model.workFilterRequest = $0 }),
                           hubCandidates: { appDelegate.model.workHubCandidates() })
                 .preferredColorScheme(colorScheme)
                 .tint(ArgosTheme.controlAccent)

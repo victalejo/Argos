@@ -285,6 +285,9 @@ final class ArgosAppModel {
         workLog.forget(serverID: id)
     }
 
+    /// Vista que debe mostrar la ventana de Tareas al abrirse (la consume `WorkBoardView`).
+    var workFilterRequest: WorkTaskFilter?
+
     /// Proyectos de los servidores cargados, para las tareas.
     var workProjects: [WorkTask.ProjectRef] {
         WorkTaskListing.projectRefs(store.servers.compactMap { server in
