@@ -130,18 +130,18 @@ enum WorkTaskStyle {
         return parts
     }
 
-    /// «Hoy 17:00», «Mañana», «20 dic».
+    /// «Hoy 17:00», «Mañana», «20 dic», en hora de Colombia (`WorkCalendar.zone`).
     static func dueLabel(_ due: WorkTask.Due, now: Date = Date()) -> String? {
         guard let deadline = WorkCalendar.deadline(of: due) else { return nil }
-        let calendar = Calendar.current
-        let time = due.time == nil ? nil : deadline.formatted(date: .omitted, time: .shortened)
+        let calendar = WorkCalendar.calendar
+        let time = due.time == nil ? nil : deadline.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: WorkCalendar.zone))
         let day: String
         if calendar.isDate(deadline, inSameDayAs: now) {
             day = String(localized: "Hoy")
         } else if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(deadline, inSameDayAs: tomorrow) {
             day = String(localized: "Mañana")
         } else {
-            day = deadline.formatted(.dateTime.day().month(.abbreviated))
+            day = deadline.formatted(Date.FormatStyle(timeZone: WorkCalendar.zone).day().month(.abbreviated))
         }
         guard let time else { return day }
         return String(localized: "\(day), \(time)")

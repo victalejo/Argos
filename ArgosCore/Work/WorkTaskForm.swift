@@ -60,7 +60,7 @@ struct WorkTaskForm: Equatable, Sendable {
     var canSave: Bool { WorkFold.isLine(title.trimmingCharacters(in: .whitespacesAndNewlines), limit: WorkFold.titleLimit) }
 
     /// El borrador que se guarda. `projects`: los conocidos, para resolver `projectID`.
-    func draft(projects: [WorkTask.ProjectRef], zone: TimeZone = .current, now: Date = Date()) -> WorkTaskDraft {
+    func draft(projects: [WorkTask.ProjectRef], zone: TimeZone = WorkCalendar.zone, now: Date = Date()) -> WorkTaskDraft {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let clock = calendar.dateComponents([.hour, .minute], from: dueDate)

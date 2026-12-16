@@ -83,7 +83,7 @@ struct WorkTaskDetailView: View {
             ForEach(task.comments, id: \.id) { comment in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(comment.text).textSelection(.enabled)
-                    Text(comment.at.formatted(date: .abbreviated, time: .shortened))
+                    Text(comment.at.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: WorkCalendar.zone)))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

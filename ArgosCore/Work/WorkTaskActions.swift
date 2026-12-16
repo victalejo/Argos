@@ -121,6 +121,18 @@ enum WorkTaskActions {
 /// Días de calendario de las tareas (lógica pura).
 enum WorkCalendar {
 
+    /// Zona de todas las tareas y de la oficina: la hora de Colombia, sea cual sea el huso del
+    /// dispositivo o del servidor (decisión del usuario). Las tareas guardan su zona, así que
+    /// las creadas antes con otra siguen venciendo a su hora.
+    static let zone: TimeZone = TimeZone(identifier: "America/Bogota") ?? TimeZone(secondsFromGMT: -5 * 3600) ?? .current
+
+    /// Calendario gregoriano en `zone`.
+    static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar
+    }
+
     /// `AAAA-MM-DD` de `date` en `zone`.
     static func day(of date: Date, in zone: TimeZone) -> String {
         var calendar = Calendar(identifier: .gregorian)

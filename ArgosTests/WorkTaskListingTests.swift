@@ -76,6 +76,22 @@ struct WorkTaskListingTests {
 
     // MARK: - Formulario
 
+    @Test("Sin zona explícita todo va en hora de Colombia, aunque el dispositivo esté en otro huso")
+    func colombiaByDefault() {
+        #expect(WorkCalendar.zone.identifier == "America/Bogota")
+        // 03:00 UTC del 17 son las 22:00 del 16 en Bogotá: lo del 17 todavía es mañana.
+        let now = date("2026-12-17T03:00:00Z")
+        let all = [task("Del 16", due: "2026-12-16"), task("Del 17", due: "2026-12-17")]
+        #expect(WorkTaskListing.tasks(all, filter: .today, now: now).map(\.title) == ["Del 16"])
+
+        var form = WorkTaskForm(now: now)
+        form.title = "Llamar"
+        form.hasDue = true
+        form.hasTime = true
+        let due = form.draft(projects: [], now: now).due
+        #expect(due == WorkTask.Due(day: "2026-12-16", time: "22:00", zone: "America/Bogota"))
+    }
+
     @Test("El formulario pasa fecha, hora y repetición al borrador en la zona dada")
     func formDraft() throws {
         let now = date("2026-12-16T18:00:00Z")
