@@ -13,10 +13,18 @@ El detalle por commit vive en el historial git (Conventional Commits):
   al principio de la lista de servidores cuando hay algo pendiente y cada elemento se abre
   en su sitio. El icono de la app muestra cuántos esperan tu respuesta (se puede quitar en
   Ajustes → Avisos).
+- **Mac e iPhone/iPad: presupuestos de todos los proyectos de un vistazo.** «Uso y límites
+  de Claude» pasa a llamarse «Consumo de Claude» y añade la sección «Presupuestos»: cada
+  proyecto con tope, lo que lleva gastado en la ventana de 5 h y en el día, y si su cola
+  está en pausa. «Editar» abre los encargos del proyecto, donde se cambia el tope.
+
+### Cambiado
+- **Mac e iPhone/iPad: «Contexto al arrancar Claude» tiene su propia entrada** en el menú
+  del servidor (antes estaba dentro de «Uso y límites de Claude»).
 
 ### Retirado
-- **Informe semanal.** Desaparece de «Uso y límites de Claude». El uso por proyecto y los
-  límites siguen ahí.
+- **Informe semanal.** Desaparece de «Consumo de Claude» (antes «Uso y límites de
+  Claude»). El uso por proyecto y los límites siguen ahí.
 - **Historial de recursos (6 h / 24 h / 7 días).** El monitor de recursos sigue mostrando
   el estado actual y los procesos de Claude huérfanos. Argos deja de tomar muestras y borra
   del servidor lo que había guardado (`~/.config/argos/metrics/`).

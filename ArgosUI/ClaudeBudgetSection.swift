@@ -88,19 +88,12 @@ private struct ClaudeBudgetWindowRow: View {
             Label("Activa los límites de Claude (Ajustes del servidor) para usar este tope: sin ellos no frena.", systemImage: "info.circle")
                 .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
         case .meter(let meter)?:
-            ClaudeBudgetMeterView(meter: meter, text: Self.text(meter))
+            ClaudeBudgetMeterView(meter: meter, text: ClaudeBudgetText.window(meter))
         case .notSet?, nil:
             EmptyView()
         }
     }
 
-    private static func text(_ meter: ClaudeBudgetMeter) -> String {
-        let used = String(Int(meter.used.rounded()))
-        let cap = String(Int(meter.cap.rounded()))
-        guard let release = meter.releasesAt else { return String(localized: "Lleva \(used) % de \(cap) % de la ventana actual.") }
-        let when = ClaudeLimitsStatus.resetText(release, now: Date())
-        return String(localized: "Lleva \(used) % de \(cap) % de la ventana actual; se reinicia \(when).")
-    }
 }
 
 /// Tope diario en coste equivalente.
@@ -120,13 +113,24 @@ private struct ClaudeBudgetDailyRow: View {
                         .accessibilityLabel(Text("Máximo al día en dólares"))
                 }
                 if let meter = model.evaluation()?.daily {
-                    ClaudeBudgetMeterView(meter: meter, text: Self.text(meter))
+                    ClaudeBudgetMeterView(meter: meter, text: ClaudeBudgetText.daily(meter))
                 }
             }
         }
     }
+}
 
-    private static func text(_ meter: ClaudeBudgetMeter) -> String {
+/// Textos de lo gastado frente a cada tope (también los usa el resumen del servidor).
+enum ClaudeBudgetText {
+    static func window(_ meter: ClaudeBudgetMeter) -> String {
+        let used = String(Int(meter.used.rounded()))
+        let cap = String(Int(meter.cap.rounded()))
+        guard let release = meter.releasesAt else { return String(localized: "Lleva \(used) % de \(cap) % de la ventana actual.") }
+        let when = ClaudeLimitsStatus.resetText(release, now: Date())
+        return String(localized: "Lleva \(used) % de \(cap) % de la ventana actual; se reinicia \(when).")
+    }
+
+    static func daily(_ meter: ClaudeBudgetMeter) -> String {
         let used = ClaudeBudgetFormat.usd(meter.used)
         let cap = ClaudeBudgetFormat.usd(meter.cap)
         return String(localized: "Hoy lleva \(used) de \(cap) (día del servidor).")
@@ -134,7 +138,7 @@ private struct ClaudeBudgetDailyRow: View {
 }
 
 /// Barra de lo gastado frente al tope (con texto: nada depende solo del color).
-private struct ClaudeBudgetMeterView: View {
+struct ClaudeBudgetMeterView: View {
     let meter: ClaudeBudgetMeter
     let text: String
 

@@ -150,6 +150,8 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
     var budgetReading = ClaudeBudgetReading(output: "")
     private(set) var savedBudgets: [(ClaudeProjectBudget, String)] = []
     func readProjectBudget(projectKey: String) async throws -> ClaudeBudgetReading { budgetReading }
+    var budgetOverview = ClaudeBudgetOverview(output: "")
+    func readBudgetOverview() async throws -> ClaudeBudgetOverview { budgetOverview }
     var budgetTimer: ClaudeTaskTimer.Kind = .systemd
     func saveProjectBudget(_ budget: ClaudeProjectBudget, projectKey: String) async throws -> ClaudeTaskTimer.Kind? {
         savedBudgets.append((budget, projectKey))

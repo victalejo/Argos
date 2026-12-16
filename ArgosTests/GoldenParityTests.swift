@@ -57,7 +57,7 @@ struct GoldenParityTests {
         "argos-tool-script", "argos-tool-skill", "argos-tool-poll", "argos-tool-prepare",
         "usage-index-script", "usage-index-start", "usage-index-read",
         "task-dispatch-script", "task-list", "task-dispatch-enqueue", "task-meta",
-        "budget-poll", "budget-read", "budget-config",
+        "budget-poll", "budget-read", "budget-overview", "budget-config",
         "schedule-list", "timer-install", "timer-status", "timer-uninstall", "schedule-config",
         "schedule-launch-tpl", "schedule-meta-tpl", "schedule-task-tpl",
         "orphans-list", "orphans-kill",

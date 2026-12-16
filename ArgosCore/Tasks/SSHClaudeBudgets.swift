@@ -20,6 +20,14 @@ extension SSHService {
         return ClaudeBudgetReading(output: output)
     }
 
+    func readBudgetOverview() async throws -> ClaudeBudgetOverview {
+        let output = try await runChecked(
+            RemoteTimeout.wrap(ClaudeBudgetScript.overviewCommand),
+            failureMessage: String(localized: "No se pudieron leer los presupuestos del servidor.")
+        )
+        return ClaudeBudgetOverview(output: output)
+    }
+
     /// Guarda el presupuesto. Con algún tope, deja puesto el temporizador que llama al
     /// despachador cada minuto (sin él, un encargo frenado no empezaría solo al liberarse) y
     /// devuelve cuál; `nil` si se quitó el presupuesto.

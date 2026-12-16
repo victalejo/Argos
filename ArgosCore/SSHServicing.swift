@@ -108,6 +108,8 @@ protocol SSHServicing: Sendable {
     func taskTimerStatus() async throws -> ClaudeTaskTimer.Kind
     /// Presupuesto por proyecto (ver `ClaudeBudgetScript`).
     func readProjectBudget(projectKey: String) async throws -> ClaudeBudgetReading
+    /// Todos los presupuestos del servidor de una vez (solo lectura).
+    func readBudgetOverview() async throws -> ClaudeBudgetOverview
     @discardableResult
     func saveProjectBudget(_ budget: ClaudeProjectBudget, projectKey: String) async throws -> ClaudeTaskTimer.Kind?
 

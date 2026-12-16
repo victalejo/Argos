@@ -4243,16 +4243,16 @@
     },
     "Aquí aparece lo que espera tu respuesta en los servidores conectados." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquí aparece lo que espera tu respuesta en los servidores conectados."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anything waiting for your response on connected servers shows up here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí aparece lo que espera tu respuesta en los servidores conectados."
           }
         }
       }
@@ -9177,6 +9177,38 @@
         }
       }
     },
+    "Consumo de Claude" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consumo de Claude"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Usage"
+          }
+        }
+      }
+    },
+    "Consumo de Claude…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consumo de Claude…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Usage…"
+          }
+        }
+      }
+    },
     "Contexto al arrancar Claude" : {
       "localizations" : {
         "en" : {
@@ -9189,6 +9221,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contexto al arrancar Claude"
+          }
+        }
+      }
+    },
+    "Contexto al arrancar Claude…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contexto al arrancar Claude…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context When Claude Starts…"
           }
         }
       }
@@ -10187,16 +10235,16 @@
     },
     "Cuenta lo que espera tu respuesta (Claude pide permiso o te pregunta algo) en los servidores conectados. Se actualiza con Argos abierta." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuenta lo que espera tu respuesta (Claude pide permiso o te pregunta algo) en los servidores conectados. Se actualiza con Argos abierta."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Counts what is waiting for your response (Claude asking for permission or a question) on connected servers. Updates while Argos is open."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta lo que espera tu respuesta (Claude pide permiso o te pregunta algo) en los servidores conectados. Se actualiza con Argos abierta."
           }
         }
       }
@@ -11845,6 +11893,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editar"
+          }
+        }
+      }
+    },
+    "Editar el presupuesto de %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar el presupuesto de %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit the budget of %@"
           }
         }
       }
@@ -20154,6 +20218,38 @@
         }
       }
     },
+    "Lo guardó una versión más nueva de Argos: actualiza la app para verlo." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo guardó una versión más nueva de Argos: actualiza la app para verlo."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved by a newer version of Argos: update the app to see it."
+          }
+        }
+      }
+    },
+    "Lo que Argos le cuenta a Claude al empezar una sesión en este servidor" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que Argos le cuenta a Claude al empezar una sesión en este servidor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What Argos tells Claude when a session starts on this server"
+          }
+        }
+      }
+    },
     "Lo que te necesita en todos los servidores (⌘J va al siguiente)" : {
       "localizations" : {
         "en" : {
@@ -21578,6 +21674,22 @@
         }
       }
     },
+    "Ningún proyecto tiene presupuesto. Se pone en los encargos de cada proyecto y frena su cola cuando se pasa del tope." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún proyecto tiene presupuesto. Se pone en los encargos de cada proyecto y frena su cola cuando se pasa del tope."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No project has a budget. Set one in a project’s tasks; it pauses the project’s queue when the cap is exceeded."
+          }
+        }
+      }
+    },
     "Ningún proyecto «%@» aquí." : {
       "localizations" : {
         "en" : {
@@ -22422,6 +22534,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudieron leer los cambios"
+          }
+        }
+      }
+    },
+    "No se pudieron leer los presupuestos del servidor." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los presupuestos del servidor."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the server’s budgets."
           }
         }
       }
@@ -25212,16 +25340,16 @@
     },
     "Número en el icono de la app" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Número en el icono de la app"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Count on the app icon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Número en el icono de la app"
           }
         }
       }
@@ -27286,6 +27414,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Presupuesto"
+          }
+        }
+      }
+    },
+    "Presupuestos" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presupuestos"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets"
           }
         }
       }
@@ -32659,18 +32803,18 @@
         }
       }
     },
-    "Tokens y coste por proyecto y día, y cuánto llevas de la ventana de 5 h y de la semanal" : {
+    "Tokens y coste por proyecto, presupuestos y cuánto llevas de la ventana de 5 h y de la semanal" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tokens and cost per project and day, and how much of the 5-hour and weekly windows you’ve used"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tokens y coste por proyecto y día, y cuánto llevas de la ventana de 5 h y de la semanal"
+            "value" : "Tokens y coste por proyecto, presupuestos y cuánto llevas de la ventana de 5 h y de la semanal"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens and cost per project, budgets, and how much of the 5-hour and weekly windows you’ve used"
           }
         }
       }
@@ -32687,6 +32831,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tope alcanzado. %@"
+          }
+        }
+      }
+    },
+    "Tope de la ventana de 5 h sin datos: activa los límites de Claude más abajo." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tope de la ventana de 5 h sin datos: activa los límites de Claude más abajo."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data for the 5-hour window cap: turn on Claude limits below."
           }
         }
       }
@@ -33499,38 +33659,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uso de Claude"
-          }
-        }
-      }
-    },
-    "Uso y límites de Claude" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude usage and limits"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uso y límites de Claude"
-          }
-        }
-      }
-    },
-    "Uso y límites de Claude…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude Usage and Limits…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uso y límites de Claude…"
           }
         }
       }

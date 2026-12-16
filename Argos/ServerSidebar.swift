@@ -17,6 +17,7 @@ enum ServerSidebarRequest {
     case devices(Server)
     case claudeHooks(Server)
     case claudeLimits(Server)
+    case sessionContext(Server)
     case doctor(Server)
     case vault(Server)
     case forgetHostKey(Server)
@@ -117,9 +118,12 @@ struct ServerSidebar: View {
             .help("Ver y revocar los iPhone/iPad con acceso a este servidor")
         Button("Activar indicador de Claude Code…") { onRequest(.claudeHooks(server)) }
             .disabled(!connected)
-        Button("Uso y límites de Claude…", systemImage: "gauge.with.dots.needle.33percent") { onRequest(.claudeLimits(server)) }
+        Button("Consumo de Claude…", systemImage: "gauge.with.dots.needle.33percent") { onRequest(.claudeLimits(server)) }
             .disabled(!connected)
-            .help("Tokens y coste por proyecto y día, y cuánto llevas de la ventana de 5 h y de la semanal")
+            .help("Tokens y coste por proyecto, presupuestos y cuánto llevas de la ventana de 5 h y de la semanal")
+        Button("Contexto al arrancar Claude…", systemImage: "text.badge.plus") { onRequest(.sessionContext(server)) }
+            .disabled(!connected)
+            .help("Lo que Argos le cuenta a Claude al empezar una sesión en este servidor")
         Button("Doctor del servidor…", systemImage: "stethoscope") { onRequest(.doctor(server)) }
             .disabled(!connected)
             .help("Comprueba tmux, Claude Code, git y la conexión con este servidor")

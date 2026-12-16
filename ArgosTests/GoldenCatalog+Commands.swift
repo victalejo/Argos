@@ -113,6 +113,7 @@ extension GoldenCatalog {
             "task-list": ClaudeTaskScript.listCommand,
             "budget-poll": ClaudeBudgetScript.pollCommand,
             "budget-read": ClaudeBudgetScript.readCommand(projectKey: "-Users-v-app"),
+            "budget-overview": ClaudeBudgetScript.overviewCommand,
             "budget-config": ClaudeProjectBudget(windowPercent: 20, dailyUSD: 5).configText,
             "schedule-list": ClaudeScheduleScripts.listCommand,
             "timer-install": ClaudeTaskTimer.installCommand,

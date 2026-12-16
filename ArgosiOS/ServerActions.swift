@@ -15,6 +15,7 @@ enum ServerAction: Identifiable {
     case doctor(Server)
     case installHooks(Server)
     case claudeLimits(Server)
+    case sessionContext(Server)
     case vault(Server)
     case deviceKey(Server)
     case forgetHostKey(Server)
@@ -25,6 +26,7 @@ enum ServerAction: Identifiable {
         case .doctor(let server): return "doctor-\(server.id)"
         case .installHooks(let server): return "hooks-\(server.id)"
         case .claudeLimits(let server): return "limites-\(server.id)"
+        case .sessionContext(let server): return "contexto-\(server.id)"
         case .vault(let server): return "boveda-\(server.id)"
         case .deviceKey(let server): return "clave-\(server.id)"
         case .forgetHostKey(let server): return "huella-\(server.id)"
@@ -34,7 +36,7 @@ enum ServerAction: Identifiable {
     var server: Server {
         switch self {
         case .resources(let server), .doctor(let server), .installHooks(let server), .claudeLimits(let server),
-             .vault(let server), .deviceKey(let server), .forgetHostKey(let server):
+             .sessionContext(let server), .vault(let server), .deviceKey(let server), .forgetHostKey(let server):
             return server
         }
     }
@@ -52,7 +54,9 @@ struct ServerActionItems: View {
             .disabled(ImportedKeyStore.needsImport(server))
         Button("Activar indicador de Claude…", systemImage: "sparkles") { perform(.installHooks(server)) }
             .disabled(ImportedKeyStore.needsImport(server))
-        Button("Uso y límites de Claude", systemImage: "gauge.with.dots.needle.33percent") { perform(.claudeLimits(server)) }
+        Button("Consumo de Claude", systemImage: "gauge.with.dots.needle.33percent") { perform(.claudeLimits(server)) }
+            .disabled(ImportedKeyStore.needsImport(server))
+        Button("Contexto al arrancar Claude", systemImage: "text.badge.plus") { perform(.sessionContext(server)) }
             .disabled(ImportedKeyStore.needsImport(server))
         Button("Bóveda de secretos", systemImage: "key") { perform(.vault(server)) }
             .disabled(ImportedKeyStore.needsImport(server))
@@ -70,6 +74,7 @@ struct ServerActionsModifier: ViewModifier {
     @State private var resources: Server?
     @State private var doctor: Server?
     @State private var limits: Server?
+    @State private var context: Server?
     @State private var vault: Server?
     @State private var isWorking = false
     @State private var resultMessage: String?
@@ -77,7 +82,7 @@ struct ServerActionsModifier: ViewModifier {
     /// Recursos, Doctor y límites abren su hoja directamente; el resto pide confirmación.
     private var confirming: ServerAction? {
         switch pending {
-        case .resources, .doctor, .claudeLimits, .vault, nil: return nil
+        case .resources, .doctor, .claudeLimits, .sessionContext, .vault, nil: return nil
         default: return pending
         }
     }
@@ -94,6 +99,9 @@ struct ServerActionsModifier: ViewModifier {
                     pending = nil
                 case .claudeLimits(let server):
                     limits = server
+                    pending = nil
+                case .sessionContext(let server):
+                    context = server
                     pending = nil
                 case .vault(let server):
                     vault = server
@@ -119,6 +127,9 @@ struct ServerActionsModifier: ViewModifier {
             .sheet(item: $limits) { server in
                 ClaudeLimitsScreen(server: server, viewModel: hub.viewModel(for: server))
             }
+            .sheet(item: $context) { (server: Server) in
+                SessionContextScreen(server: server, viewModel: hub.viewModel(for: server))
+            }
             .sheet(item: $vault) { (server: Server) in
                 VaultScreen(
                     model: VaultSheetModel(serverID: server.id, transport: hub.viewModel(for: server).service as? any VaultTransport),
@@ -143,7 +154,7 @@ struct ServerActionsModifier: ViewModifier {
 
     private func title(for action: ServerAction) -> String {
         switch action {
-        case .resources, .doctor, .claudeLimits, .vault: return ""
+        case .resources, .doctor, .claudeLimits, .sessionContext, .vault: return ""
         case .installHooks(let server): return String(localized: "¿Activar el indicador de Claude Code en «\(server.name)»?")
         case .deviceKey(let server): return String(localized: "¿Usar una clave de este iPhone en «\(server.name)»?")
         case .forgetHostKey(let server): return String(localized: "¿Olvidar la host key de «\(server.name)»?")
@@ -152,7 +163,7 @@ struct ServerActionsModifier: ViewModifier {
 
     private func confirmLabel(for action: ServerAction) -> String {
         switch action {
-        case .resources, .doctor, .claudeLimits, .vault: return ""
+        case .resources, .doctor, .claudeLimits, .sessionContext, .vault: return ""
         case .installHooks: return String(localized: "Activar")
         case .deviceKey: return String(localized: "Crear e instalar la clave")
         case .forgetHostKey: return String(localized: "Olvidar host key")
@@ -161,7 +172,7 @@ struct ServerActionsModifier: ViewModifier {
 
     private func message(for action: ServerAction) -> String {
         switch action {
-        case .resources, .doctor, .claudeLimits, .vault: return ""
+        case .resources, .doctor, .claudeLimits, .sessionContext, .vault: return ""
         case .installHooks: return ClaudeHooksCopy.explanation
         case .deviceKey: return DeviceKeyCopy.explanation
         case .forgetHostKey(let server):
@@ -179,6 +190,8 @@ struct ServerActionsModifier: ViewModifier {
             doctor = server
         case .claudeLimits:
             limits = server
+        case .sessionContext:
+            context = server
         case .vault:
             vault = server
         case .forgetHostKey:
