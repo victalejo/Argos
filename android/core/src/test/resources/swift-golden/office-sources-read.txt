@@ -1,0 +1,4 @@
+sh -c 'f="$HOME/.config/argos/office/sources.json"
+if [ -s "$f" ]; then set -- $(cksum < "$f"); echo "ARGOS_OFFICE_SOURCES $1 $2"; head -c 1048576 "$f"
+else echo '\''ARGOS_OFFICE_SOURCES none'\''; fi
+'

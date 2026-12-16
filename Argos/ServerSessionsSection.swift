@@ -33,6 +33,8 @@ struct ServerSessionsSection: View {
     let onBroadcast: (SessionHandle) -> Void
     /// Abre la ventana de Tareas filtrada por el proyecto.
     var onOpenTasks: (Project) -> Void = { _ in }
+    /// Abre las fuentes de la oficina del proyecto; `nil` si no hay oficina.
+    var onOpenSources: ((Project) -> Void)?
 
     @State private var collapsedGroups = CollapsedSessionGroups.shared
     @State private var projectSettings = ProjectSettings.shared
@@ -415,6 +417,10 @@ struct ServerSessionsSection: View {
             Divider()
             Button("Tareas del proyecto") { onOpenTasks(project) }
                 .help("Tus tareas de este proyecto (las mismas en todos tus dispositivos)")
+            if let onOpenSources {
+                Button("Fuentes de la oficina…") { onOpenSources(project) }
+                    .help("Qué chats de WhatsApp escucha la oficina para este proyecto y cómo lo describe")
+            }
             Button("Encargos…") { projectForm = .tasks(server, project) }
                 .help("Cola de encargos para Claude: empiezan solos al terminar el anterior")
             Button("Biblioteca de encargos…") { projectForm = .prompts(server, project) }

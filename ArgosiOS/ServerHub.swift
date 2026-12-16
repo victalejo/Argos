@@ -156,6 +156,15 @@ final class ServerHub {
     }
 
     /// Proyectos de los servidores ya abiertos, para las tareas.
+    /// Hoja de fuentes de la oficina de un proyecto (por la conexión con el servidor de la oficina).
+    func officeSourcesTarget(project: Project, server: Server) -> OfficeSourcesTarget? {
+        guard let officeID = workLog.officeServerID, let office = store.server(withID: officeID),
+              let transport = viewModel(for: office).service as? any WorkTransport
+        else { return nil }
+        return OfficeSourcesTarget(project: WorkTask.ProjectRef(id: project.id, node: server.name, name: project.name),
+                                   transport: transport)
+    }
+
     var workProjects: [WorkTask.ProjectRef] {
         WorkTaskListing.projectRefs(store.servers.compactMap { server in
             viewModels[server.id].map { (node: server.name, projects: $0.projects) }

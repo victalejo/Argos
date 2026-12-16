@@ -31,6 +31,7 @@ struct ProjectsView: View {
     @State private var projectForm: ProjectFormMode?
     @State private var worktreesProject: Project?
     @State private var pendingRemoval: Project?
+    @State private var officeSources: OfficeSourcesTarget?
     @State private var searchText = ""
     @State private var statusFilter: ProjectStatusFilter = .all
     @State private var collapsedGroups = CollapsedSessionGroups.shared
@@ -125,6 +126,7 @@ struct ProjectsView: View {
             .sheet(isPresented: $showingResources) {
                 ServerResourcesScreen(serverName: currentServer.name, service: viewModel.service)
             }
+            .sheet(item: $officeSources) { (target: OfficeSourcesTarget) in OfficeSourcesView(target: target) }
             .sheet(item: $worktreesProject) { project in
                 WorktreesView(project: project, vm: viewModel)
             }
@@ -496,6 +498,11 @@ struct ProjectsView: View {
         .contextMenu {
             Button("Editar proyecto…", systemImage: "pencil") { projectForm = .edit(entry.project) }
             Button("Ramas en paralelo…", systemImage: "arrow.triangle.branch") { worktreesProject = entry.project }
+            if hub.workLog.officeServerID != nil {
+                Button("Fuentes de la oficina…", systemImage: "tray.and.arrow.down") {
+                    officeSources = hub.officeSourcesTarget(project: entry.project, server: currentServer)
+                }
+            }
             Divider()
             Button("Quitar de Argos", systemImage: "folder.badge.minus", role: .destructive) {
                 pendingRemoval = entry.project

@@ -1,0 +1,19 @@
+sh -c 'umask 077
+d="$HOME/.config/argos/office"; f="$d/sources.json"; l="$f.argos-lock"; t="$f.argos-tmp-$$"
+fail() { rm -f -- "$t"; echo "ARGOS_WORK_OFFICE_FAILED $1"; exit 1; }
+conflict() { rm -f -- "$t"; echo '\''ARGOS_WORK_OFFICE_CONFLICT'\''; exit 0; }
+mkdir -p "$d" || fail mkdir
+head -c 1048576 > "$t" || fail write
+n=0
+until mkdir "$l" 2>/dev/null; do
+  if [ -n "$(find "$l" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then rmdir "$l" 2>/dev/null; continue; fi
+  n=$((n + 1)); [ "$n" -lt 10 ] || fail locked
+  sleep 1
+done
+trap '\''rmdir "$l" 2>/dev/null'\'' EXIT
+[ -L "$f" ] && fail symlink
+set -- $(cksum < "$f" 2>/dev/null); [ "$1 $2" = '\''1234 56'\'' ] || conflict
+mv -f -- "$t" "$f" || fail move
+set -- $(cksum < "$f")
+echo "ARGOS_WORK_OFFICE_SAVED $1 $2"
+'

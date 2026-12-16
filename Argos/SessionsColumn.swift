@@ -28,6 +28,7 @@ struct SessionsColumn: View {
     @State private var broadcastPreselect: Set<SessionHandle> = []
     @State private var isShowingResources = false
     @FocusState private var searchFocused: Bool
+    @State private var officeSources: OfficeSourcesTarget?
     @State private var collapsedGroups = CollapsedSessionGroups.shared
 
     private var servers: [Server] { model.store.servers }
@@ -58,7 +59,8 @@ struct SessionsColumn: View {
                             onOpenTasks: { (project: Project) in
                                 model.workFilterRequest = .project(project.id)
                                 openWindow(id: WorkCommands.windowID)
-                            }
+                            },
+                            onOpenSources: officeSourcesAction(server)
                         )
                     }
                 } header: {
@@ -96,6 +98,13 @@ struct SessionsColumn: View {
         .toolbar { toolbarContent }
         .modifier(projectSheets)
         .modifier(sessionSheets)
+        .sheet(item: $officeSources) { (target: OfficeSourcesTarget) in OfficeSourcesView(target: target) }
+    }
+
+    /// «Fuentes de la oficina…» solo si algún servidor tiene la oficina.
+    private func officeSourcesAction(_ server: Server) -> ((Project) -> Void)? {
+        guard model.workLog.officeServerID != nil else { return nil }
+        return { (project: Project) in officeSources = model.officeSourcesTarget(project: project, server: server) }
     }
 
     // MARK: - Lo que se ve

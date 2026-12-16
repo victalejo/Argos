@@ -56,6 +56,11 @@ final class WorkLogStore {
     /// Un servidor tiene el central configurado: lo escrito llega a los demás.
     var hasHub: Bool { statuses.values.contains { $0.hubConfigured } }
 
+    /// Servidor donde vive la oficina (el central, si se instaló): ahí se editan sus fuentes.
+    var officeServerID: UUID? {
+        statuses.filter { $0.value.hasOffice }.map(\.key).min { $0.uuidString < $1.uuidString }
+    }
+
     // MARK: - Sondeo
 
     /// Lo que trae el sondeo de un servidor. Lee los eventos nuevos y entrega lo pendiente.

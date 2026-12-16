@@ -1,0 +1,268 @@
+//
+//  OfficeSources.swift
+//  ArgosCore
+//
+//  Fuentes de la oficina (Argos 3.0, fase 2): qué chats de WhatsApp escucha cada proyecto y
+//  cómo se describe cada proyecto para la Recepción. Viven en el central, en
+//  `~/.config/argos/office/sources.json` del usuario del servidor, que lee
+//  `argos-office-fetch`. Lo escriben el Mac y el iPhone/iPad: se conserva lo que no se
+//  entiende (claves, chats y proyectos de versiones más nuevas) y solo se reemplaza el
+//  archivo si sigue siendo el que se leyó. Un chat escucha para un solo proyecto.
+//
+
+import Foundation
+
+struct OfficeSources: Equatable, Sendable {
+
+    struct Chat: Hashable, Sendable {
+        var id: String
+        var name: String
+        var project: UUID
+    }
+
+    struct Project: Hashable, Sendable {
+        var name: String
+        var node: String
+        var about: String
+    }
+
+    static let relativePath = "\(OfficeReception.directory)/sources.json"
+    static let aboutLimit = 2000
+    static let nameLimit = 120
+
+    var session: String
+    private(set) var chats: [Chat]
+    private(set) var projects: [UUID: Project]
+    /// Documento tal como se leyó: lo que no se entiende se escribe igual.
+    private var raw: [String: JSONValue]
+
+    init(session: String = "default") {
+        self.session = session
+        chats = []
+        projects = [:]
+        raw = [:]
+    }
+
+    /// Lee el documento; uno ilegible o vacío cuenta como vacío.
+    init(json: String) {
+        self.init()
+        guard let data = json.data(using: .utf8),
+              case .object(let object)? = try? JSONDecoder().decode(JSONValue.self, from: data)
+        else { return }
+        raw = object
+        if case .object(let whatsapp)? = object["whatsapp"] {
+            if let value = whatsapp["session"]?.stringValue, !value.isEmpty { session = value }
+            if case .array(let list)? = whatsapp["chats"] {
+                chats = list.compactMap(Self.chat)
+            }
+        }
+        if case .object(let list)? = object["projects"] {
+            for (key, value) in list {
+                guard let id = UUID(uuidString: key), let name = value["name"]?.stringValue, !name.isEmpty else { continue }
+                projects[id] = Project(name: name, node: value["node"]?.stringValue ?? "", about: value["about"]?.stringValue ?? "")
+            }
+        }
+    }
+
+    private static func chat(_ value: JSONValue) -> Chat? {
+        guard let id = value["id"]?.stringValue, !id.isEmpty,
+              let project = value["project"]?.stringValue.flatMap(UUID.init(uuidString:))
+        else { return nil }
+        return Chat(id: id, name: value["name"]?.stringValue ?? "", project: project)
+    }
+
+    func chats(for project: UUID) -> [Chat] {
+        chats.filter { $0.project == project }
+    }
+
+    /// Para qué proyecto escucha ya un chat.
+    func project(listening chatID: String) -> UUID? {
+        chats.first { $0.id == chatID }?.project
+    }
+
+    /// Fija la descripción y los chats de un proyecto. Un chat que escuchaba para otro
+    /// proyecto pasa a este. Un proyecto sin chats ni descripción deja de aparecer.
+    mutating func set(project: WorkTask.ProjectRef, about: String, chats selected: [WhatsAppChat]) {
+        let ids = Set(selected.map(\.id))
+        chats.removeAll { $0.project == project.id || ids.contains($0.id) }
+        chats += selected.map { Chat(id: $0.id, name: String($0.name.prefix(Self.nameLimit)), project: project.id) }
+        let about = String(about.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.aboutLimit))
+        if selected.isEmpty && about.isEmpty {
+            projects[project.id] = nil
+        } else {
+            projects[project.id] = Project(name: String(project.name.prefix(Self.nameLimit)), node: project.node, about: about)
+        }
+    }
+
+    /// El documento, con lo desconocido de cada chat y proyecto conservado.
+    func encoded() throws -> String {
+        var object = raw
+        object["v"] = .int(1)
+        var whatsapp: [String: JSONValue] = { if case .object(let value)? = raw["whatsapp"] { return value }; return [:] }()
+        let oldChats: [String: [String: JSONValue]] = {
+            guard case .array(let list)? = whatsapp["chats"] else { return [:] }
+            return Dictionary(list.compactMap { value -> (String, [String: JSONValue])? in
+                guard case .object(let entry) = value, let id = entry["id"]?.stringValue else { return nil }
+                return (id, entry)
+            }, uniquingKeysWith: { first, _ in first })
+        }()
+        whatsapp["session"] = .string(session)
+        whatsapp["chats"] = .array(chats.map { chat in
+            var entry = oldChats[chat.id] ?? [:]
+            entry["id"] = .string(chat.id)
+            entry["name"] = .string(chat.name)
+            entry["project"] = .string(chat.project.uuidString)
+            return .object(entry)
+        })
+        object["whatsapp"] = .object(whatsapp)
+        let oldProjects: [String: JSONValue] = { if case .object(let value)? = raw["projects"] { return value }; return [:] }()
+        var list: [String: JSONValue] = [:]
+        for (id, project) in projects {
+            var entry: [String: JSONValue] = { if case .object(let value)? = oldProjects[id.uuidString] { return value }; return [:] }()
+            entry["name"] = .string(project.name)
+            entry["node"] = .string(project.node)
+            entry["about"] = .string(project.about)
+            list[id.uuidString] = .object(entry)
+        }
+        object["projects"] = .object(list)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return String(decoding: try encoder.encode(JSONValue.object(object)), as: UTF8.self) + "\n"
+    }
+}
+
+/// Un chat de la sesión de WhatsApp (solo id, tipo y nombre: nunca mensajes).
+struct WhatsAppChat: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
+    let isGroup: Bool
+
+    /// Salida de `argos-office-fetch list-chats`. Los chats sin nombre se muestran por su número.
+    static func list(_ output: String) -> [WhatsAppChat]? {
+        guard let data = output.data(using: .utf8),
+              case .object(let object)? = try? JSONDecoder().decode(JSONValue.self, from: data),
+              case .array(let list)? = object["chats"]
+        else { return nil }
+        var seen: Set<String> = []
+        return list.compactMap { value in
+            guard let id = value["id"]?.stringValue, WorkEventRules.isClean(id, limit: 256), seen.insert(id).inserted else { return nil }
+            let rawName = value["name"]?.stringValue ?? ""
+            let clean = rawName.unicodeScalars.contains { $0.value < 0x20 || $0.value == 0x7f } ? "" : rawName
+            let name = clean.isEmpty ? String(id.split(separator: "@").first ?? Substring(id)) : clean
+            return WhatsAppChat(id: id, name: String(name.prefix(OfficeSources.nameLimit)), isGroup: id.hasSuffix("@g.us"))
+        }
+    }
+}
+
+// MARK: - Servidor
+
+enum OfficeSourcesError: LocalizedError, Equatable {
+    case conflict
+    case failed(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .conflict:
+            return String(localized: "Otro dispositivo cambió las fuentes mientras las editabas. Vuelve a abrirlas para ver lo último.")
+        case .failed(let message):
+            return String(localized: "El central no pudo con las fuentes de la oficina: \(message)")
+        }
+    }
+}
+
+/// Lectura, escritura y chats de WhatsApp, en el servidor de la oficina (el central).
+struct OfficeSourcesClient: Sendable {
+    let transport: any WorkTransport
+
+    /// Documento y su huella (`cksum`); `nil` si aún no existe.
+    struct Snapshot: Equatable, Sendable {
+        var sources: OfficeSources
+        var fingerprint: String?
+    }
+
+    static var readCommand: String {
+        ShellQuoting.posixShell("""
+        f="$HOME/\(OfficeSources.relativePath)"
+        if [ -s "$f" ]; then set -- $(cksum < "$f"); echo "ARGOS_OFFICE_SOURCES $1 $2"; head -c 1048576 "$f"
+        else echo 'ARGOS_OFFICE_SOURCES none'; fi
+
+        """)
+    }
+
+    /// El documento llega por stdin. Solo se escribe si el archivo sigue teniendo la huella
+    /// leída (o sigue sin existir). Responde `ARGOS_WORK_OFFICE_SAVED <huella>`,
+    /// `ARGOS_WORK_OFFICE_CONFLICT` o `ARGOS_WORK_OFFICE_FAILED <motivo>`.
+    static func writeCommand(expected fingerprint: String?) -> String {
+        let check = fingerprint.map {
+            "set -- $(cksum < \"$f\" 2>/dev/null); [ \"$1 $2\" = \(ShellQuoting.singleQuoted($0)) ] || conflict"
+        } ?? "[ ! -s \"$f\" ] || conflict"
+        return ShellQuoting.posixShell("""
+        umask 077
+        d="$HOME/\(OfficeReception.directory)"; f="$d/sources.json"; l="$f.argos-lock"; t="$f.argos-tmp-$$"
+        fail() { rm -f -- "$t"; echo "ARGOS_WORK_OFFICE_FAILED $1"; exit 1; }
+        conflict() { rm -f -- "$t"; echo 'ARGOS_WORK_OFFICE_CONFLICT'; exit 0; }
+        mkdir -p "$d" || fail mkdir
+        head -c 1048576 > "$t" || fail write
+        n=0
+        until mkdir "$l" 2>/dev/null; do
+          if [ -n "$(find "$l" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then rmdir "$l" 2>/dev/null; continue; fi
+          n=$((n + 1)); [ "$n" -lt 10 ] || fail locked
+          sleep 1
+        done
+        trap 'rmdir "$l" 2>/dev/null' EXIT
+        [ -L "$f" ] && fail symlink
+        \(check)
+        mv -f -- "$t" "$f" || fail move
+        set -- $(cksum < "$f")
+        echo "ARGOS_WORK_OFFICE_SAVED $1 $2"
+
+        """)
+    }
+
+    /// Nombres de los chats recientes de la sesión de WhatsApp (de WAHA, por el lector).
+    static var listChatsCommand: String {
+        "python3 \"$HOME/\(OfficeFetchScript.installedRelativePath)\" list-chats 300"
+    }
+
+    func read() async throws -> Snapshot {
+        let output = try await transport.runWorkCommand(Self.readCommand)
+        guard output.exitCode == 0 else { throw OfficeSourcesError.failed(Self.firstLine(output.stderr)) }
+        return try Self.snapshot(output.stdout)
+    }
+
+    static func snapshot(_ stdout: String) throws -> Snapshot {
+        guard let newline = stdout.firstIndex(of: "\n") ?? (stdout.hasPrefix("ARGOS_OFFICE_SOURCES none") ? stdout.endIndex : nil)
+        else { throw OfficeSourcesError.failed(firstLine(stdout)) }
+        let header = stdout[..<newline].split(separator: " ")
+        guard header.first == "ARGOS_OFFICE_SOURCES" else { throw OfficeSourcesError.failed(firstLine(stdout)) }
+        if header.count == 2, header[1] == "none" { return Snapshot(sources: OfficeSources(), fingerprint: nil) }
+        guard header.count == 3, Int(header[1]) != nil, Int(header[2]) != nil else { throw OfficeSourcesError.failed(firstLine(stdout)) }
+        let body = newline < stdout.endIndex ? String(stdout[stdout.index(after: newline)...]) : ""
+        return Snapshot(sources: OfficeSources(json: body), fingerprint: "\(header[1]) \(header[2])")
+    }
+
+    /// Guarda y devuelve la huella nueva.
+    func write(_ sources: OfficeSources, expected fingerprint: String?) async throws -> String {
+        let text = try sources.encoded()
+        let line = try await transport.runWorkCommand(Self.writeCommand(expected: fingerprint), input: Data(text.utf8))
+        if line == "ARGOS_WORK_OFFICE_CONFLICT" { throw OfficeSourcesError.conflict }
+        let prefix = "ARGOS_WORK_OFFICE_SAVED "
+        guard line.hasPrefix(prefix) else {
+            throw OfficeSourcesError.failed(String(line.replacingOccurrences(of: "ARGOS_WORK_OFFICE_FAILED ", with: "").prefix(200)))
+        }
+        return String(line.dropFirst(prefix.count))
+    }
+
+    func chats() async throws -> [WhatsAppChat] {
+        let output = try await transport.runWorkCommand(Self.listChatsCommand)
+        guard output.exitCode == 0, let list = WhatsAppChat.list(output.stdout) else {
+            let message = Self.firstLine(output.stderr.isEmpty ? output.stdout : output.stderr)
+            throw OfficeSourcesError.failed(message.replacingOccurrences(of: "argos-office-fetch: ", with: ""))
+        }
+        return list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private static func firstLine(_ text: String) -> String {
+        String(text.split(separator: "\n").first.map(String.init)?.prefix(200) ?? "")
+    }
+}

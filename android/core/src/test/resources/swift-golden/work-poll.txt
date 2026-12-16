@@ -1,1 +1,1 @@
-f="$HOME/.config/argos/bin/argos-work"; if [ -f "$f" ]; then sh "$f" poll; fi
+f="$HOME/.config/argos/bin/argos-work"; if [ -f "$f" ]; then sh "$f" poll; fi; if [ -f "$HOME/.config/argos/office/bin/argos-office-fetch" ]; then echo ARGOS_OFFICE_HERE; fi

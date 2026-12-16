@@ -295,6 +295,15 @@ final class ArgosAppModel {
         })
     }
 
+    /// Hoja de fuentes de la oficina de un proyecto (por la conexión con el servidor de la oficina).
+    func officeSourcesTarget(project: Project, server: Server) -> OfficeSourcesTarget? {
+        guard let officeID = workLog.officeServerID,
+              let transport = vms[officeID]?.service as? any WorkTransport
+        else { return nil }
+        return OfficeSourcesTarget(project: WorkTask.ProjectRef(id: project.id, node: server.name, name: project.name),
+                                   transport: transport)
+    }
+
     /// Servidores abiertos que pueden hacer de central o de nodo de las tareas.
     func workHubCandidates() -> [WorkHubCandidate] {
         store.servers.compactMap { server in

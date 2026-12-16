@@ -18,6 +18,16 @@ El detalle por commit vive en el historial git (Conventional Commits):
   demás se sincronizan con él cada dos minutos por SSH, aunque no tengas ninguna app abierta.
   En el Mac, menú Visualización → Tareas (⇧⌘L) o «Tareas del proyecto» en el menú de cada
   proyecto; en iPhone/iPad, «Tareas» al principio de la lista de servidores.
+  Todas las fechas y horas de las tareas van en hora de Colombia.
+- **Mac e iPhone/iPad: Bandeja de propuestas.** Lo que la oficina saca de tus chats llega
+  a «Bandeja» en Tareas como propuesta, con la cita literal del mensaje, quién lo pidió y
+  una respuesta sugerida para copiar o compartir. Nada se convierte en tarea hasta que la
+  aceptas (tal cual o editándola); un seguimiento de una tarea se añade como comentario y
+  descartar admite un motivo.
+- **Mac e iPhone/iPad: fuentes de la oficina.** En el menú de cada proyecto, «Fuentes de la
+  oficina…» elige qué chats de WhatsApp escucha la oficina para ese proyecto (por su nombre,
+  de tu sesión de WhatsApp en el central) y cómo se describe, para que solo proponga lo
+  suyo. La oficina los lee cada 20 minutos.
 - **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
   marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
   desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con
