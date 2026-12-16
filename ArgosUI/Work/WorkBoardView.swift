@@ -2,9 +2,9 @@
 //  WorkBoardView.swift
 //  ArgosUI
 //
-//  Las tareas de Argos 3.0 (Mac e iPhone/iPad): Hoy, Pendientes (por proyecto), un
-//  proyecto y Hechas; crear, cerrar y abrir cada una. Las mismas tareas en todos los
-//  dispositivos: vienen del log de trabajo de los servidores (`WorkLogStore`).
+//  Las tareas de Argos 3.0 (Mac e iPhone/iPad): la Bandeja de propuestas, Hoy, Pendientes
+//  (por proyecto), un proyecto y Hechas; crear, cerrar y abrir cada una. Las mismas tareas
+//  en todos los dispositivos: vienen del log de trabajo de los servidores (`WorkLogStore`).
 //
 
 import SwiftUI
@@ -19,7 +19,7 @@ struct WorkBoardView: View {
     @State private var filter: WorkTaskFilter
     @State private var creating = false
     @State private var settingUpHub: [WorkHubCandidate]?
-    @State private var path: [ULID] = []
+    @State private var path = NavigationPath()
 
     init(store: WorkLogStore, projects: [WorkTask.ProjectRef], filter: WorkTaskFilter = .today,
          filterRequest: Binding<WorkTaskFilter?> = .constant(nil),
@@ -38,13 +38,18 @@ struct WorkBoardView: View {
                 .navigationDestination(for: ULID.self) { id in
                     WorkTaskDetailView(store: store, taskID: id, projects: projects)
                 }
+                .navigationDestination(for: WorkProposalRoute.self) { route in
+                    WorkProposalDetailView(store: store, proposalID: route.id, projects: projects) { taskID in
+                        openTask(taskID)
+                    }
+                }
                 .toolbar { toolbar }
                 .safeAreaInset(edge: .top, spacing: 0) { header }
         }
         .onChange(of: filterRequest, initial: true) { (_: WorkTaskFilter?, request: WorkTaskFilter?) in
             guard let request else { return }
             filter = request
-            path = []
+            path = NavigationPath()
             filterRequest = nil
         }
         .sheet(isPresented: hubSheetBinding) {
@@ -55,6 +60,12 @@ struct WorkBoardView: View {
                 store.create(form.draft(projects: projects))
             }
         }
+    }
+
+    /// Tras aceptar una propuesta: su detalle deja paso a la tarea.
+    private func openTask(_ id: ULID) {
+        if !path.isEmpty { path.removeLast() }
+        path.append(id)
     }
 
     private var hubSheetBinding: Binding<Bool> {
@@ -73,6 +84,9 @@ struct WorkBoardView: View {
     private var header: some View {
         VStack(spacing: 8) {
             WorkFilterBar(filter: $filter, projects: projects)
+            if filter != .inbox && !store.inbox.isEmpty {
+                WorkInboxBanner(count: store.inbox.count) { filter = .inbox }
+            }
             WorkSyncNotice(store: store, onSetUpHub: openHubSetup)
         }
         .padding(.horizontal)
@@ -94,7 +108,9 @@ struct WorkBoardView: View {
     @ViewBuilder
     private var list: some View {
         let tasks = WorkTaskListing.tasks(store.tasks, filter: filter)
-        if tasks.isEmpty {
+        if filter == .inbox && !store.inbox.isEmpty {
+            WorkInboxList(store: store)
+        } else if tasks.isEmpty {
             ContentUnavailableView(emptyTitle, systemImage: "checklist", description: Text(emptyMessage))
         } else if filter == .open {
             List {
@@ -123,6 +139,7 @@ struct WorkBoardView: View {
 
     private var emptyTitle: LocalizedStringKey {
         switch filter {
+        case .inbox: return "La Bandeja está vacía"
         case .today: return "Nada para hoy"
         case .open, .project: return "Sin tareas pendientes"
         case .done: return "Aún no hay tareas hechas"
@@ -131,6 +148,7 @@ struct WorkBoardView: View {
 
     private var emptyMessage: LocalizedStringKey {
         switch filter {
+        case .inbox: return "Aquí llega lo que la oficina saca de tus chats y correos. Nada se convierte en tarea hasta que lo aceptas."
         case .today: return "Aquí aparecen las tareas que vencen hoy o ya vencieron, y las que están en marcha."
         case .open, .project: return "Crea una con el botón +. Se verá en todos tus dispositivos."
         case .done: return "Las tareas que cierres quedarán aquí."
@@ -138,7 +156,22 @@ struct WorkBoardView: View {
     }
 }
 
-/// Hoy · Pendientes · Hechas, y el menú de proyectos.
+/// Aviso de propuestas por revisar, fuera de la Bandeja.
+private struct WorkInboxBanner: View {
+    let count: Int
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            Label { Text("\(count) propuestas esperan en la Bandeja") } icon: { Image(systemName: "tray.full") }
+                .font(.callout)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
+/// Bandeja · Hoy · Pendientes · Proyecto · Hechas, y el menú de proyectos.
 private struct WorkFilterBar: View {
     @Binding var filter: WorkTaskFilter
     let projects: [WorkTask.ProjectRef]
@@ -146,6 +179,7 @@ private struct WorkFilterBar: View {
     var body: some View {
         HStack {
             Picker("Vista", selection: kindBinding) {
+                Text("Bandeja").tag(4)
                 Text("Hoy").tag(0)
                 Text("Pendientes").tag(1)
                 Text("Proyecto").tag(2)
@@ -165,6 +199,7 @@ private struct WorkFilterBar: View {
                 case .open: return 1
                 case .project: return 2
                 case .done: return 3
+                case .inbox: return 4
                 }
             },
             set: { kind in
@@ -172,6 +207,7 @@ private struct WorkFilterBar: View {
                 case 0: filter = .today
                 case 1: filter = .open
                 case 2: filter = projects.first.map { .project($0.id) } ?? .open
+                case 4: filter = .inbox
                 default: filter = .done
                 }
             }

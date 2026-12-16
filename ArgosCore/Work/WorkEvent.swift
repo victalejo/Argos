@@ -20,8 +20,11 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
         case taskCreated
         case taskUpdated
         case taskComment
-        /// Tipos de versiones más nuevas (propuestas, ejecuciones, respuestas…): se conservan
-        /// para la línea de tiempo pero el plegado de esta versión los ignora.
+        case proposalCreated
+        case proposalAccepted
+        case proposalRejected
+        /// Tipos de versiones más nuevas (ejecuciones, respuestas…): se conservan para la
+        /// línea de tiempo pero el plegado de esta versión los ignora.
         case other(String)
 
         init(rawValue: String) {
@@ -29,6 +32,9 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case "task.created": self = .taskCreated
             case "task.updated": self = .taskUpdated
             case "task.comment": self = .taskComment
+            case "proposal.created": self = .proposalCreated
+            case "proposal.accepted": self = .proposalAccepted
+            case "proposal.rejected": self = .proposalRejected
             default: self = .other(rawValue)
             }
         }
@@ -38,6 +44,9 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case .taskCreated: return "task.created"
             case .taskUpdated: return "task.updated"
             case .taskComment: return "task.comment"
+            case .proposalCreated: return "proposal.created"
+            case .proposalAccepted: return "proposal.accepted"
+            case .proposalRejected: return "proposal.rejected"
             case .other(let value): return value
             }
         }

@@ -147,6 +147,21 @@ enum WorkTaskStyle {
         return String(localized: "\(day), \(time)")
     }
 
+    /// «WhatsApp · Equipo, de Lina», «Gmail», «Repetición».
+    static func sourceLabel(_ source: WorkTask.Source) -> String {
+        let kind: String
+        switch source.kind {
+        case "whatsapp": kind = "WhatsApp"
+        case "gmail": kind = "Gmail"
+        case "recurrence": kind = String(localized: "Repetición")
+        case "agent": kind = String(localized: "Agente")
+        default: kind = source.kind
+        }
+        let base = source.chat.map { "\(kind) · \($0)" } ?? kind
+        guard let from = source.from else { return base }
+        return String(localized: "\(base), de \(from)")
+    }
+
     /// «Cada día», «Cada semana: lun, jue», «Cada mes, el 15».
     static func repeatLabel(_ recurrence: WorkRecurrence) -> String {
         switch recurrence.rule {

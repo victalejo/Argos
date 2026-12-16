@@ -137,7 +137,7 @@ private struct WorkTaskSourceView: View {
     var body: some View {
         if let source = task.source, source.kind != "manual" {
             VStack(alignment: .leading, spacing: 4) {
-                LabeledContent("Origen", value: origin(source))
+                LabeledContent("Origen", value: WorkTaskStyle.sourceLabel(source))
                 if let quote = source.quote {
                     Text("«\(quote)»")
                         .font(.callout)
@@ -147,17 +147,5 @@ private struct WorkTaskSourceView: View {
                 }
             }
         }
-    }
-
-    private func origin(_ source: WorkTask.Source) -> String {
-        let kind: String
-        switch source.kind {
-        case "whatsapp": kind = "WhatsApp"
-        case "gmail": kind = "Gmail"
-        case "recurrence": kind = String(localized: "Repetición")
-        default: kind = source.kind
-        }
-        guard let from = source.from else { return kind }
-        return String(localized: "\(kind), de \(from)")
     }
 }

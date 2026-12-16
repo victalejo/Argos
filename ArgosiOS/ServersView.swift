@@ -232,7 +232,10 @@ struct ServerList: View {
         .sheet(isPresented: $showingSettings) { SettingsView() }
         .sheet(isPresented: $showingAttention) { AttentionInboxView() }
         .sheet(isPresented: $showingWork) {
-            WorkBoardView(store: hub.workLog, projects: hub.workProjects, hubCandidates: { hub.workHubCandidates() })
+            // Con propuestas por revisar se abre en la Bandeja.
+            WorkBoardView(store: hub.workLog, projects: hub.workProjects,
+                          filter: hub.workLog.inbox.isEmpty ? .today : .inbox,
+                          hubCandidates: { hub.workHubCandidates() })
         }
         .serverActions($serverAction)
         .sheet(item: $editing) { mode in
@@ -258,10 +261,15 @@ struct ServerList: View {
     /// Entrada a las tareas de Argos 3.0, con las de hoy.
     private var workSection: some View {
         let today = WorkTaskListing.tasks(hub.workLog.tasks, filter: .today).count
+        let inbox = hub.workLog.inbox.count
         return Section {
             Button { showingWork = true } label: {
                 LabeledContent {
-                    if today > 0 { Text("\(today) para hoy") }
+                    if inbox > 0 {
+                        Text("\(inbox) en la Bandeja")
+                    } else if today > 0 {
+                        Text("\(today) para hoy")
+                    }
                 } label: {
                     Label("Tareas", systemImage: "checklist")
                 }

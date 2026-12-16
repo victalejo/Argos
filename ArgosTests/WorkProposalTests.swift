@@ -1,0 +1,158 @@
+//
+//  WorkProposalTests.swift
+//  ArgosTests
+//
+//  Propuestas de la Bandeja: plegado (validando lo que escribe la oficina), agrupación de
+//  seguimientos y qué eventos escriben aceptar y descartar.
+//
+
+import Foundation
+import Testing
+@testable import Argos
+
+@Suite("Log de trabajo: propuestas y Bandeja")
+@MainActor
+struct WorkProposalTests {
+
+    private let office = WorkEvent.Actor(kind: "office", id: "recepcion-whatsapp")
+    private let mac = WorkEvent.Actor(kind: "device", id: "mac-test")
+    private let pamela = WorkTask.ProjectRef(id: UUID(), node: "vic", name: "pamela")
+
+    private func date(_ text: String) -> Date { WorkEventRules.parse(text) ?? Date() }
+
+    private func proposed(_ title: String, at time: String = "2026-12-16T15:00:00Z", kind: String = "task",
+                          followupOf: ULID? = nil, extra: [String: JSONValue] = [:]) -> WorkEvent {
+        var data: [String: JSONValue] = [
+            "title": .string(title), "kind": .string(kind), "detail": .string("Detalle de \(title)"),
+            "project": WorkTaskActions.value(pamela), "priority": .string("normal"),
+            "source": .object(["kind": .string("whatsapp"), "ref": .string("msg-\(title)"), "from": .string("Lina"),
+                               "quote": .string("¿Me ayudas con \(title)?"), "chat": .string("Equipo pamela")]),
+            "reply": .string("Recibido, lo reviso."),
+        ]
+        if let followupOf { data["followup_of"] = .string(followupOf.string) }
+        data.merge(extra) { _, new in new }
+        return WorkEvent(ts: date(time), task: ULID(date: date(time)), kind: .proposalCreated, by: office, data: data)
+    }
+
+    @Test("Una propuesta se pliega con su origen y sigue abierta hasta aceptarla o descartarla")
+    func fold() throws {
+        let event = proposed("Cambiar el logo")
+        // Ida y vuelta por el formato en disco: lo que lee otro dispositivo.
+        let line = try event.encodedLine()
+        guard case .success(let read) = WorkEvent.decode(Data(line.utf8)) else { Issue.record("no se leyó"); return }
+        let proposal = try #require(WorkProposalFold.proposals(from: [read]).first)
+        #expect(proposal.id == event.task)
+        #expect(proposal.title == "Cambiar el logo")
+        #expect(proposal.project == pamela)
+        #expect(proposal.source == WorkTask.Source(kind: "whatsapp", ref: "msg-Cambiar el logo", from: "Lina",
+                                                   quote: "¿Me ayudas con Cambiar el logo?", chat: "Equipo pamela"))
+        #expect(proposal.suggestedReply == "Recibido, lo reviso.")
+        #expect(proposal.status == .open)
+        // Una propuesta no es una tarea: el plegado de tareas la ignora.
+        #expect(WorkFold.tasks(from: [read]).isEmpty)
+
+        let id = try #require(event.task)
+        let rejected = WorkEvent(ts: date("2026-12-16T16:00:00Z"), task: id, kind: .proposalRejected, by: mac,
+                                 data: ["reason": .string("Es de otro cliente")])
+        let folded = WorkProposalFold.proposals(from: [rejected, event])
+        #expect(folded.first?.status == .rejected(at: rejected.ts, by: mac, reason: "Es de otro cliente"))
+    }
+
+    @Test("Lo no válido de la oficina se ignora sin romper la propuesta")
+    func validation() {
+        let noTitle = proposed("x", extra: ["title": .string("  ")])
+        let followupWithoutTarget = proposed("Seguimiento suelto", kind: "followup")
+        let wild = proposed("Raro", extra: ["confidence": .double(7), "priority": .string("urgentísima"),
+                                            "project": .string("pamela"), "kind": .string("orden")])
+        let folded = WorkProposalFold.proposals(from: [noTitle, followupWithoutTarget, wild])
+        #expect(folded.map(\.title).sorted() == ["Raro", "Seguimiento suelto"])
+        #expect(folded.first { $0.title == "Seguimiento suelto" }?.kind == .task)
+        let raro = folded.first { $0.title == "Raro" }
+        #expect(raro?.kind == .task)
+        #expect(raro?.confidence == nil)
+        #expect(raro?.priority == nil)
+        #expect(raro?.project == nil)
+    }
+
+    @Test("Bandeja: lo urgente primero y los seguimientos dentro de su propuesta o como comentario de su tarea")
+    func inbox() throws {
+        let base = proposed("Arreglar el pago", at: "2026-12-16T14:00:00Z")
+        let baseID = try #require(base.task)
+        let urgent = proposed("Caída en producción", at: "2026-12-16T13:00:00Z", extra: ["priority": .string("high")])
+        let followup = proposed("Añadir el recibo", at: "2026-12-16T15:00:00Z", kind: "followup", followupOf: baseID)
+        let taskEvent = try #require(WorkTaskActions.create(WorkTaskDraft(title: "Informe mensual", project: pamela), by: mac,
+                                                            now: date("2026-12-15T10:00:00Z")))
+        let taskID = try #require(taskEvent.task)
+        let onTask = proposed("¿Cómo va el informe?", at: "2026-12-16T16:00:00Z", kind: "followup", followupOf: taskID)
+
+        let all = [base, urgent, followup, taskEvent, onTask]
+        let items = WorkInbox.items(proposals: WorkProposalFold.proposals(from: all), tasks: WorkFold.tasks(from: all))
+        #expect(items.map(\.proposal.title) == ["Caída en producción", "¿Cómo va el informe?", "Arreglar el pago"])
+        #expect(items[2].followups.map(\.title) == ["Añadir el recibo"])
+        #expect(items[1].target?.id == taskID)
+    }
+
+    @Test("Aceptar crea la tarea con el id de la propuesta, su origen y los seguimientos como comentarios")
+    func accept() throws {
+        let base = proposed("Arreglar el pago", at: "2026-12-16T14:00:00Z")
+        let baseID = try #require(base.task)
+        let followup = proposed("Añadir el recibo", at: "2026-12-16T15:00:00Z", kind: "followup", followupOf: baseID)
+        let item = try #require(WorkInbox.items(proposals: WorkProposalFold.proposals(from: [base, followup]), tasks: []).first)
+
+        var edited = WorkInbox.draft(of: item.proposal)
+        edited.title = "Arreglar el pago con tarjeta"
+        let events = WorkInbox.accept(item, draft: edited, by: mac, now: date("2026-12-16T17:00:00Z"))
+        let all = [base, followup] + events
+        let task = try #require(WorkFold.tasks(from: all).first)
+        #expect(task.id == baseID)
+        #expect(task.title == "Arreglar el pago con tarjeta")
+        #expect(task.notes == "Detalle de Arreglar el pago")
+        #expect(task.project == pamela)
+        #expect(task.source?.chat == "Equipo pamela")
+        #expect(task.source?.quote == "¿Me ayudas con Arreglar el pago?")
+        #expect(task.comments.count == 1)
+        #expect(task.comments.first?.text.contains("> Lina: ¿Me ayudas con Añadir el recibo?") == true)
+        #expect(WorkProposalFold.proposals(from: all).allSatisfy { !$0.status.isOpen })
+        #expect(WorkInbox.items(proposals: WorkProposalFold.proposals(from: all), tasks: [task]).isEmpty)
+    }
+
+    @Test("Aceptar un seguimiento de una tarea solo la comenta; descartar cierra también los seguimientos")
+    func followupAndReject() throws {
+        let taskEvent = try #require(WorkTaskActions.create(WorkTaskDraft(title: "Informe mensual", project: pamela), by: mac,
+                                                            now: date("2026-12-15T10:00:00Z")))
+        let taskID = try #require(taskEvent.task)
+        let onTask = proposed("¿Cómo va el informe?", kind: "followup", followupOf: taskID)
+        var all = [taskEvent, onTask]
+        let item = try #require(WorkInbox.items(proposals: WorkProposalFold.proposals(from: all), tasks: WorkFold.tasks(from: all)).first)
+        all += WorkInbox.accept(item, by: mac, now: date("2026-12-16T17:00:00Z"))
+        let tasks = WorkFold.tasks(from: all)
+        #expect(tasks.count == 1)
+        #expect(tasks.first?.comments.count == 1)
+
+        let base = proposed("Arreglar el pago", at: "2026-12-16T14:00:00Z")
+        let baseID = try #require(base.task)
+        let followup = proposed("Añadir el recibo", at: "2026-12-16T15:00:00Z", kind: "followup", followupOf: baseID)
+        let parent = try #require(WorkInbox.items(proposals: WorkProposalFold.proposals(from: [base, followup]), tasks: []).first)
+        let rejected = WorkInbox.reject(parent, reason: "  Ya está hecho  ", by: mac, now: date("2026-12-16T17:00:00Z"))
+        #expect(rejected.count == 2)
+        let folded = WorkProposalFold.proposals(from: [base, followup] + rejected)
+        #expect(folded.allSatisfy {
+            if case .rejected(_, _, let reason) = $0.status { return reason == "Ya está hecho" }
+            return false
+        })
+        #expect(WorkFold.tasks(from: [base, followup] + rejected).isEmpty)
+    }
+
+    @Test("El almacén muestra la Bandeja y aceptar la vacía y crea la tarea")
+    func store() throws {
+        let store = WorkLogStore(actor: mac, fileURL: nil)
+        let event = proposed("Cambiar el logo")
+        store.record([event])
+        #expect(store.inbox.count == 1)
+        let item = try #require(store.inbox.first)
+        store.accept(item)
+        #expect(store.inbox.isEmpty)
+        #expect(store.task(item.id)?.title == "Cambiar el logo")
+        #expect(store.proposal(item.id)?.status.isOpen == false)
+    }
+}
