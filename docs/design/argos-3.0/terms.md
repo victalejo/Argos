@@ -107,10 +107,10 @@ tokens.
 | Regla (propuesta) | Por qué |
 |---|---|
 | Cada motor tiene un **modo de autenticación** por servidor: suscripción o API key (en la bóveda) | Elegir lo defendible en cada caso |
-| **Puestos de la oficina** (rondas 24/7): API key por defecto, configurable | En todos los proveedores la API key es lo defendible para bucles continuos |
-| **Trabajadores** (tareas puntuales): suscripción por defecto | Es el uso documentado del binario oficial con tu cuenta |
+| **Puestos de la oficina** (rondas 24/7): API key (decisión del usuario) | En todos los proveedores la API key es lo defendible para bucles continuos |
+| **Trabajadores** (código): **siempre el CLI con la suscripción del usuario** (decisión del usuario) | Es el uso documentado del binario oficial con tu cuenta |
 | Codex con suscripción: **una ejecución a la vez** por `auth.json` (el despachador las pone en cola) | Lo pide la guía de OpenAI |
-| Muse Code: **API key** sin nadie al teclado | Su documentación lo pide |
+| Muse Code: su documentación pide **API key** para scripts, lo que choca con «código siempre con suscripción». Queda como motor experimental hasta aclararlo | *«For scripts and CI, use an API key»* |
 | Hermes: **nunca** con el proveedor nativo de Claude por suscripción; con claves de API (DeepSeek, OpenRouter…) | Choca con los términos de Anthropic |
 | opencode: no ofrecer su login de Claude; con ChatGPT o claves de API, sí | Igual |
 | Argos nunca lee, copia ni reenvía tokens de los CLI | Es lo que mantiene a Argos como «interfaz sobre el binario oficial» |

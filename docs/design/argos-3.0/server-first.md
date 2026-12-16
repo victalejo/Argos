@@ -33,8 +33,9 @@ del Mac y del iPhone**.
     (BGAppRefresh), algo que no es fiable ni inmediato. Para que el iPhone avise **con la app
     cerrada** hace falta push de verdad (APNs), y eso exige un relay. El de la 2.x se retiró.
     Opciones: aceptar que en el iPhone el canal fiable sea WhatsApp y lo nativo un extra, o
-    recuperar un relay propio y mínimo solo para «hay algo nuevo», sin contenido. **Pendiente
-    de decidir.**
+    recuperar un relay propio y mínimo solo para «hay algo nuevo», sin contenido.
+    **Decidido (usuario): WhatsApp es el canal fiable; las notificaciones del iPhone son un
+    extra cuando iOS despierta la app. No se recupera el relay.**
 - Qué se avisa y cuándo lo decide una regla común a los canales: inmediato para respuestas
   por aprobar, secretos y bloqueos; el resto, en el resumen. Se agrupan los avisos para no
   inundar el chat.

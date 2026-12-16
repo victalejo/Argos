@@ -85,8 +85,9 @@ Notas que afectan al diseño:
 ## Autenticación por motor
 
 Cada motor tiene, por servidor, un **modo de autenticación**: suscripción (sesión iniciada en
-el CLI) o API key (en la bóveda). Por defecto, API key en los puestos de la oficina (rondas
-continuas) y suscripción en los trabajadores. Las reglas por proveedor y sus fuentes están
+el CLI) o API key (en la bóveda). Decisión del usuario: **API key en los puestos de la
+oficina** (rondas continuas, lo que no es código) y **suscripción en los trabajadores**
+(código, siempre con los CLI oficiales). Las reglas por proveedor y sus fuentes están
 en [terms.md](terms.md).
 
 ## Elegir motor

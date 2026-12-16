@@ -129,9 +129,17 @@ básico esté probado.
   cuenta del propio usuario. Se revisan igualmente por motor ([terms.md](terms.md)).
 - **Secretos**: las aprobaciones se piden al iPhone ([secrets.md](secrets.md)).
 
+## Decisiones del 2026-12-16 (tercera ronda)
+
+- **Avisos en el iPhone**: WhatsApp es el canal fiable y las notificaciones del iPhone son un
+  extra. **No se recupera el relay APNs.**
+- **Autenticación**: con API key en lo que no es código (los puestos de la oficina que leen
+  WhatsApp y Gmail, ordenan y responden). **Para el código, 100 % los CLI con la suscripción
+  del usuario** (trabajadores). Ver [terms.md](terms.md).
+- **Maquetas** añadidas para Pendientes, Fuentes, Crear oficina, Motores en el Doctor,
+  Proyecto → Secretos y Resumen diario.
+
 ## Preguntas abiertas
 
-1. **Push real en el iPhone con la app cerrada**: exige un relay APNs propio (se retiró en la
-   2.x). ¿Basta WhatsApp como canal fiable, o recuperamos un relay mínimo sin contenido?
-2. **Zona horaria** de las tareas programadas cuando nodos y central están en husos distintos
+1. **Zona horaria** de las tareas programadas cuando nodos y central están en husos distintos
    (propuesta: la del usuario, guardada en la tarea).
