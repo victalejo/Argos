@@ -1,0 +1,78 @@
+#!/bin/sh
+# Argos 3.0 PoC: daily summary of the office (cron, once a day). Coordinación reads the
+# day's proposals, the ones still open and the office status, and writes a Markdown summary
+# to work/summaries/<day>.md. Headless, no tools, spending cap. Nothing is sent.
+set -u
+umask 077
+OFFICE=${OFFICE:-$HOME/office}
+. "$OFFICE/office.env"
+CLAUDE=${OFFICE_CLAUDE:-$HOME/.local/bin/claude}
+SECRET=$HOME/.config/argos/bin/argos-secret
+STATE=$OFFICE/state
+PROPOSALS=$OFFICE/work/proposals
+SUMMARIES=$OFFICE/work/summaries
+day=${1:-$(date +%F)}
+mkdir -p "$STATE" "$SUMMARIES" "$OFFICE/metrics"
+
+exec 9>"$STATE/daily.lock"
+flock -n 9 || exit 0
+work=$(mktemp -d "$STATE/daily.XXXXXX") || exit 1
+trap 'rm -rf "$work"' EXIT
+
+find "$PROPOSALS" -name 'p-*.json' -mtime -30 -print0 | xargs -0 -r cat | jq -s -c . > "$work/all.json"
+start_utc=$(date -u -d "$day 00:00" +%Y-%m-%dT%H:%M:%SZ)
+end_utc=$(date -u -d "$day 00:00 + 1 day" +%Y-%m-%dT%H:%M:%SZ)
+vault=$("$SECRET" status 2>&1 | head -n 1)
+touch "$OFFICE/metrics/rounds.ndjson"
+cat /srv/argos-office-poc/fetch-status.json > "$work/fetch.json" 2>/dev/null || : > "$work/fetch.json"
+cat "$STATE/round-status.json" > "$work/round.json" 2>/dev/null || : > "$work/round.json"
+{
+  printf 'Resumen del día %s (zona %s). Escribe el resumen en Markdown.\n\n' "$day" "$(date +%Z)"
+  jq -n --slurpfile all "$work/all.json" --arg s "$start_utc" --arg e "$end_utc" \
+    --arg vault "$vault" \
+    --rawfile rounds "$OFFICE/metrics/rounds.ndjson" \
+    --rawfile fetch "$work/fetch.json" \
+    --rawfile round "$work/round.json" '
+    ($rounds | split("\n") | map(fromjson? // empty) | map(select(.at >= $s and .at < $e))) as $r
+    | {
+        nuevas: ($all[0] | map(select(.created_at >= $s and .created_at < $e))),
+        abiertas_anteriores: ($all[0] | map(select(.status == "open" and .created_at < $s))),
+        oficina: {
+          rondas: ($r | length),
+          rondas_fallidas: ($r | map(select(.ok == false)) | length),
+          mensajes_leidos: ($r | map(.messages // 0) | add // 0),
+          coste_usd: ($r | map(.cost_usd // 0) | add // 0),
+          lectura_whatsapp: ($fetch | fromjson? // "sin datos"),
+          ultima_ronda: ($round | fromjson? // "sin datos"),
+          boveda: $vault
+        }
+      }'
+} > "$work/prompt.txt" 2> "$work/prep-err.txt" || {
+  printf '# Resumen %s\n\nNo se pudo preparar el resumen: %s\n' "$day" "$(head -c 300 "$work/prep-err.txt")" \
+    > "$SUMMARIES/$day.md"
+  exit 1
+}
+
+"$SECRET" exec --env ANTHROPIC_API_KEY=ANTHROPIC_API_KEY -- \
+  "$CLAUDE" --bare -p --tools "" --strict-mcp-config --no-session-persistence \
+    --model "$OFFICE_MODEL_COORDINACION" --max-budget-usd "$OFFICE_DAILY_BUDGET_USD" \
+    --system-prompt-file "$OFFICE/prompts/coordinacion.md" \
+    --output-format json < "$work/prompt.txt" > "$work/out.json" 2> "$work/err.txt"
+rc=$?
+
+if [ "$rc" -eq 0 ] && jq -e '.is_error != true and (.result | type) == "string"' "$work/out.json" >/dev/null 2>&1; then
+  jq -r .result "$work/out.json" > "$SUMMARIES/.$day.tmp" && mv -f "$SUMMARIES/.$day.tmp" "$SUMMARIES/$day.md"
+else
+  {
+    printf '# Resumen %s\n\nCoordinación no pudo escribir el resumen' "$day"
+    if grep -q ARGOS_VAULT_LOCKED "$work/err.txt"; then printf ': la bóveda está bloqueada. Desbloquéala desde Argos.\n'
+    else printf ' (código %s): %s\n' "$rc" "$(head -c 300 "$work/err.txt" | tr '\n' ' ')"; fi
+    printf '\nDatos sin resumir:\n\n```json\n'
+    tail -n +3 "$work/prompt.txt"
+    printf '\n```\n'
+  } > "$SUMMARIES/$day.md"
+fi
+jq -c --arg day "$day" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson rc "$rc" \
+  '{day: $day, at: $at, rc: $rc, cost_usd: (.total_cost_usd // 0), usage: .usage}' \
+  "$work/out.json" >> "$OFFICE/metrics/daily.ndjson" 2>/dev/null || true
+exit 0

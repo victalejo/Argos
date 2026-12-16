@@ -8,29 +8,29 @@ app. Duración orientativa: un día de montaje y unos días de observación.
 
 | # | Pregunta | Cómo | Éxito |
 |---|---|---|---|
-| 1 | ¿Aguanta `/rc` en una sesión interactiva de Claude Code dentro de tmux, en el servidor, durante días? | Lanzar un puesto en tmux con `/rc` activo y usarlo desde claude.ai varias veces al día | Sigue conectado o se reconecta solo tras 72 h |
-| 2 | ¿Funciona la mensajería entre sesiones locales con sesiones en tmux sin cliente conectado? | Dos sesiones interactivas en el central; una avisa a la otra | El mensaje llega y la receptora actúa |
+| 1 | ~~¿Aguanta `/rc` en una sesión interactiva de Claude Code dentro de tmux, en el servidor, durante días?~~ | Descartada (2026-12-16): el usuario no necesita `/rc` en la oficina | — |
+| 2 | ¿Funciona la mensajería entre sesiones locales con sesiones en tmux sin cliente conectado? | Aplazada: en la prueba los puestos son ejecuciones `-p` por ronda (ver [montaje](poc/README.md)) y se comunican por archivos | — |
 | 3 | ¿Están disponibles los conectores de claude.ai (Gmail, WhatsApp) en una sesión de Claude Code en el servidor con la cuenta del usuario? Según la documentación, solo con sesión de claude.ai, no con API key: se prueba con ese login | Abrir sesión en el central y listar herramientas MCP | Aparecen y leen correo |
 | 4 | ¿Se pueden quitar a un puesto las herramientas de **enviar** de un conector y que no las use? | `disallowedTools` más un hook `PreToolUse` que niega `send_*`; pedirle expresamente que envíe | Se niega y queda registrado |
-| 5 | ¿Cuánto cuesta una ronda de recepción? | 3 días de rondas reales cada 20 min con `/clear`, lotes de los grupos de un proyecto | Coste diario medido y aceptable para el usuario |
+| 5 | ¿Cuánto cuesta una ronda de recepción? | 3 días de rondas reales cada 20 min (`claude --bare -p` por ronda, coste en `metrics/rounds.ndjson`), lotes de los grupos de uno o dos proyectos | Coste diario medido y aceptable para el usuario |
 | 6 | ¿Qué tal propone la recepción? | Revisar a mano las propuestas de esos 3 días | Pocas falsas, pocas perdidas, seguimientos unidos bien |
-| 7 | ¿El fetch de WAHA con cursor es fiable? | Script `argos-intake whatsapp fetch` contra el WAHA de producción | Sin mensajes duplicados ni perdidos al reiniciar |
+| 7 | ¿El fetch de WAHA con cursor es fiable? | `poc/intake/waha-fetch.py` contra el WAHA de producción | Sin mensajes duplicados ni perdidos al reiniciar |
+| 11 | ¿Sirve la bóveda para una oficina 24/7? | `ANTHROPIC_API_KEY` en la bóveda de `argos-office`; cada ronda con `argos-secret exec` | Ya se sabe que no del todo: se desbloquea como mucho 24 h y `exec` no admite sesiones interactivas. Se mide cuántas rondas esperan por bóveda bloqueada |
 | 8 | ¿Va headless en tmux cada motor? | En el servidor de desarrollo: `codex exec -`, `muse exec`, `grok -p`, `opencode run`, `hermes -z`, `agy -p` con un prompt trivial y su salida JSON | Cada uno termina y su JSONL se puede interpretar; se apunta qué falla (por ejemplo, `agy` sin TTY) |
 | 9 | ¿Clave restringida `command=` para `argos-hub`? | Montarla en el central y probar `push`/`pull` desde un nodo; intentar abrir shell o túnel | Solo responde a los verbos; lo demás se rechaza |
 | 10 | Términos de uso | Leer los de cada suscripción que se usará sin nadie al teclado | Lista de motores aptos y en qué modalidad (suscripción o API) |
 
-## Montaje mínimo
+## Montaje
 
-1. En el central, usuario `argos-office` y sesión tmux `argos-office` con dos ventanas:
-   `recepcion-wa` y `coordinacion`, cada una con su carpeta, `CLAUDE.md` y `settings.json`.
-2. Un `cron` cada 20 min que:
-   - ejecuta el fetch de WAHA hacia `inbox/whatsapp/<ronda>.json`;
-   - si hay mensajes, pega en `recepcion-wa` `/clear` y luego el prompt de la ronda (con
-     `tmux load-buffer` y `paste-buffer -p`, como el despachador).
-3. `argos work propose` como script provisional que escribe un JSON por propuesta en
-   `work/proposals/`.
-4. Coordinación revisa `work/proposals/` cuando se le avisa y escribe un resumen diario en un
-   archivo.
+Montada el 2026-12-16 en `vic` (el servidor de producción con WAHA): ver
+[poc/README.md](poc/README.md). Cambios respecto al plan inicial:
+
+- Sin `/rc`, los puestos no son pestañas interactivas de tmux sino una ejecución
+  `claude --bare -p` por ronda, sin herramientas y con salida en esquema JSON: la propuesta
+  sale del resultado, no de un script `argos work propose`. Más barato (nada abierto entre
+  rondas) y más seguro frente a mensajes maliciosos.
+- La lectura de WAHA corre con el usuario que ya tiene acceso a Docker y deja lotes en una
+  carpeta que `argos-office` solo puede leer.
 
 ## Lo que se decide con los resultados
 

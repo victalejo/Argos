@@ -1,0 +1,135 @@
+#!/bin/sh
+# Argos 3.0 PoC: one WhatsApp reception round of the office (cron, every 20 min).
+# Turns the inbox batches not yet processed into task proposals with a headless Claude
+# Code run that has no tools, no MCP, no hooks and a spending cap. Nothing is sent.
+# The API key comes from the Argos vault (argos-secret exec): with the vault locked the
+# round waits and the batches stay pending, so nothing is lost.
+set -u
+umask 077
+OFFICE=${OFFICE:-$HOME/office}
+. "$OFFICE/office.env"
+CLAUDE=${OFFICE_CLAUDE:-$HOME/.local/bin/claude}
+SECRET=$HOME/.config/argos/bin/argos-secret
+STATE=$OFFICE/state
+PROPOSALS=$OFFICE/work/proposals
+METRICS=$OFFICE/metrics/rounds.ndjson
+MAX_FAILURES=3
+mkdir -p "$STATE" "$PROPOSALS" "$OFFICE/metrics" "$OFFICE/log/rounds"
+
+exec 9>"$STATE/round.lock"
+flock -n 9 || exit 0
+
+now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+set_status() {
+  jq -n --arg at "$(now_utc)" --arg state "$1" --arg message "$2" \
+    '{at: $at, state: $state, message: $message}' > "$STATE/round-status.tmp" \
+    && mv -f "$STATE/round-status.tmp" "$STATE/round-status.json"
+}
+mark_processed() { cat "$work/batches" >> "$STATE/processed-batches"; }
+
+touch "$STATE/processed-batches" "$STATE/seen-ids"
+pending=$(ls -1 "$OFFICE_INBOX" 2>/dev/null | grep -E '^wa-[0-9]{8}T[0-9]{6}Z\.json$' | sort \
+  | grep -vxF -f "$STATE/processed-batches" || true)
+[ -n "$pending" ] || exit 0
+
+work=$(mktemp -d "$STATE/round.XXXXXX") || exit 1
+trap 'rm -rf "$work"' EXIT
+printf '%s\n' $pending > "$work/batches"
+round=r-$(date -u +%Y%m%dT%H%M%SZ)
+
+# New messages of every pending batch, without the ones a previous round already saw.
+for b in $pending; do jq -c '.messages[]?' "$OFFICE_INBOX/$b"; done > "$work/all.ndjson"
+jq -s -c --rawfile seen "$STATE/seen-ids" '
+  ($seen | split("\n") | map(select(length > 0)) | INDEX(.)) as $s
+  | unique_by(.id) | map(select((.id // "") as $i | ($s[$i] | not))) | sort_by(.ts)
+' "$work/all.ndjson" > "$work/messages.json"
+count=$(jq length "$work/messages.json")
+if [ "$count" -eq 0 ]; then
+  mark_processed
+  set_status idle "sin mensajes nuevos"
+  exit 0
+fi
+
+# Open proposals of the last 14 days, so a follow-up joins its task instead of duplicating it.
+find "$PROPOSALS" -name 'p-*.json' -mtime -14 -print0 \
+  | xargs -0 -r jq -c 'select(.status == "open") | {id, project, kind, title, requested_by, created_at}' \
+  | jq -s -c . > "$work/open.json"
+
+{
+  printf 'Ronda de recepción de WhatsApp. Ahora: %s. Devuelve las propuestas según el esquema.\n\n' \
+    "$(date '+%Y-%m-%d %H:%M %Z')"
+  jq -n --slurpfile m "$work/messages.json" --slurpfile o "$work/open.json" \
+    '{propuestas_abiertas: $o[0], mensajes: $m[0]}'
+} > "$work/prompt.txt"
+
+started=$(date +%s)
+"$SECRET" exec --env ANTHROPIC_API_KEY=ANTHROPIC_API_KEY -- \
+  "$CLAUDE" --bare -p --tools "" --strict-mcp-config --no-session-persistence \
+    --model "$OFFICE_MODEL_RECEPCION" --max-budget-usd "$OFFICE_ROUND_BUDGET_USD" \
+    --system-prompt-file "$OFFICE/prompts/recepcion-wa.md" \
+    --json-schema "$(cat "$OFFICE/schemas/recepcion.json")" \
+    --output-format json < "$work/prompt.txt" > "$work/out.json" 2> "$work/err.txt"
+rc=$?
+elapsed=$(( $(date +%s) - started ))
+cp "$work/out.json" "$OFFICE/log/rounds/$round.json" 2>/dev/null
+
+if grep -q ARGOS_VAULT_LOCKED "$work/err.txt"; then
+  set_status locked "bóveda bloqueada: desbloquéala desde Argos; $count mensajes esperan"
+  exit 0
+fi
+
+so=$(jq -c 'if (.structured_output | type) == "object" then .structured_output
+            else (.result // "" | fromjson? // empty) end' "$work/out.json" 2>/dev/null)
+if [ "$rc" -ne 0 ] || [ -z "$so" ] || ! printf '%s' "$so" | jq -e '.proposals | type == "array"' >/dev/null 2>&1; then
+  fails=$(( $(cat "$STATE/failures" 2>/dev/null || echo 0) + 1 ))
+  printf '%s\n' "$fails" > "$STATE/failures"
+  reason=$(head -c 400 "$work/err.txt" | tr '\n' ' ')
+  jq -n -c --arg round "$round" --arg at "$(now_utc)" --arg day "$(date +%F)" \
+    --argjson rc "$rc" --argjson messages "$count" --argjson fails "$fails" --arg reason "$reason" \
+    --rawfile out "$work/out.json" \
+    '{round: $round, at: $at, day: $day, ok: false, rc: $rc, messages: $messages, failures: $fails,
+      reason: $reason, cost_usd: (($out | fromjson? | .total_cost_usd?) // 0), dropped: ($fails >= 3)}' \
+    >> "$METRICS" 2>/dev/null || true
+  if [ "$fails" -ge "$MAX_FAILURES" ]; then
+    mark_processed
+    rm -f "$STATE/failures"
+    set_status error "ronda fallida $fails veces: lote descartado ($count mensajes). $reason"
+  else
+    set_status error "ronda fallida ($fails/$MAX_FAILURES): $reason"
+  fi
+  exit 1
+fi
+rm -f "$STATE/failures"
+
+# One file per proposal, with checks of what the model returned against the batch.
+printf '%s' "$so" > "$work/so.json"
+jq -c --arg round "$round" --arg at "$(now_utc)" --slurpfile m "$work/messages.json" '
+  ($m[0] | map(.id) | INDEX(.)) as $ids
+  | ($m[0] | map(.project) | unique) as $projects
+  | .proposals[]
+  | . + {round: $round, created_at: $at, source: "whatsapp", status: "open",
+         checks: {project_known: (.project as $p | $projects | index($p) != null),
+                  message_ids_known: (.message_ids | all(. as $i | $ids[$i] != null))}}
+' "$work/so.json" > "$work/proposals.ndjson"
+n=0
+while IFS= read -r p; do
+  n=$((n + 1))
+  id="p-${round#r-}-$n"
+  printf '%s\n' "$p" | jq --arg id "$id" '{id: $id} + .' > "$PROPOSALS/.$id.tmp" \
+    && mv -f "$PROPOSALS/.$id.tmp" "$PROPOSALS/$id.json"
+done < "$work/proposals.ndjson"
+
+mark_processed
+jq -r '.[].id // empty' "$work/messages.json" >> "$STATE/seen-ids"
+tail -n 20000 "$STATE/seen-ids" > "$STATE/seen-ids.tmp" && mv -f "$STATE/seen-ids.tmp" "$STATE/seen-ids"
+
+jq -c --arg round "$round" --arg at "$(now_utc)" --arg day "$(date +%F)" \
+  --arg model "$OFFICE_MODEL_RECEPCION" --argjson messages "$count" --argjson elapsed "$elapsed" \
+  --argjson batches "$(wc -l < "$work/batches")" --argjson proposals "$n" --slurpfile so "$work/so.json" '
+  {round: $round, at: $at, day: $day, ok: true, model: $model, batches: $batches,
+   messages: $messages, proposals: $proposals, cost_usd: (.total_cost_usd // 0),
+   seconds: $elapsed, turns: .num_turns, usage: .usage, note: $so[0].note}
+' "$work/out.json" >> "$METRICS"
+set_status ok "$count mensajes, $n propuestas"
+find "$OFFICE/log/rounds" -name 'r-*.json' -mtime +14 -delete 2>/dev/null
+exit 0
