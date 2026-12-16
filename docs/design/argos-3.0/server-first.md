@@ -11,41 +11,39 @@ hoy procesa la app y dónde pasa a vivir.
 | Peticiones de Claude (`argos project/task/memory/open`) | Las lee el sondeo; actúa la app al aceptar | Se convierten en **propuestas** del log. Aceptar sigue siendo una acción del usuario (firmada) |
 | Avisos «terminó / espera permiso» (`AgentNotifier`, notificaciones locales, BGAppRefresh) | App | Hacen falta avisos que salgan **del servidor**. Ver abajo |
 | Memoria del proyecto (`ProjectMemory`, copia en `memory/<clave>.txt`) | App escribe, hook lee | Igual. Se añade la memoria global (`global.txt`) |
-| Aprobaciones de la bóveda (concesiones firmadas con la clave del Mac) | Mac | Pendiente. Ver abajo |
+| Aprobaciones de la bóveda (concesiones HMAC con la clave maestra) | Cualquier app con la clave maestra (Mac o iPhone) | Igual, con aviso y aprobación desde el iPhone aunque la app esté cerrada ([secrets.md](secrets.md)) |
 | Sincronización de servidores y huellas TOFU por iCloud | Apps (variante App Store e iOS) | Igual: es configuración de las ventanas, no de la oficina |
 | Agentes persistentes (FIFO más log) | Servidor | Igual, generalizado por motor ([engines.md](engines.md)) |
 | Port forwarding | App | Igual: es interactivo por naturaleza |
 
 ## Avisos con todo apagado
 
-El relay de push se retiró en la 2.x. Las notificaciones locales del iPhone dependen de que
-iOS despierte la app, y eso no es fiable. Para avisar con las apps cerradas hacen falta
-avisos que salgan del servidor. Opciones (decisión pendiente del usuario):
+Decisión del usuario (2026-12-16): **WhatsApp a su propio número y notificaciones nativas
+del Mac y del iPhone**.
 
-1. **WhatsApp a tu propio número** (propuesta): la oficina ya tiene WAHA, así que Comunicación
-   envía «3 cosas te necesitan: …» al chat del usuario consigo mismo. No añade
-   infraestructura y es el canal que el usuario mira. Lo emite un script con un destino fijo
-   y configurado, no el agente.
-2. **ntfy propio** (o Gotify) en el central, con su app. Es un servicio más que mantener.
-3. **Recuperar push APNs** con un relay propio. Es lo que se retiró por su coste de
-   mantenimiento.
-4. **Solo al abrir la app**. No cumple «sin el PC encendido», pero vale como modo mínimo.
-
-Sea cual sea el canal, qué se avisa y con qué frecuencia lo decide una regla (resumen cada
-X horas; inmediato solo para respuestas pendientes y bloqueos), no cada puesto por su cuenta.
+- **WhatsApp a tu número** (canal garantizado): la oficina ya tiene WAHA. Un script
+  (`argos notify`), no un agente, envía al chat configurado del usuario un texto corto con
+  **enlaces `argos://`** que abren la pantalla exacta: aprobar una respuesta, una propuesta o
+  un secreto. Destino fijo, configurado desde la app y firmado como política. Nunca lleva
+  secretos ni contenido sensible del cliente más allá del título de la tarea.
+- **Notificaciones nativas**:
+  - **Mac**: la app vive en la barra de menús aunque se cierre la ventana. Mientras el Mac
+    está encendido, avisa con notificaciones locales a partir del log (sondeo o modo espera).
+  - **iPhone**: las notificaciones locales solo salen cuando iOS despierta la app
+    (BGAppRefresh), algo que no es fiable ni inmediato. Para que el iPhone avise **con la app
+    cerrada** hace falta push de verdad (APNs), y eso exige un relay. El de la 2.x se retiró.
+    Opciones: aceptar que en el iPhone el canal fiable sea WhatsApp y lo nativo un extra, o
+    recuperar un relay propio y mínimo solo para «hay algo nuevo», sin contenido. **Pendiente
+    de decidir.**
+- Qué se avisa y cuándo lo decide una regla común a los canales: inmediato para respuestas
+  por aprobar, secretos y bloqueos; el resto, en el resumen. Se agrupan los avisos para no
+  inundar el chat.
 
 ## La bóveda
 
-Hoy las concesiones de uso de un secreto se firman con claves derivadas de la clave maestra,
-que solo está en el dispositivo (HMAC). Un trabajador lanzado por la oficina a las 3:00 que
-necesite un secreto no tiene a quién pedírselo. Opciones (propuesta):
-- **Concesiones de larga duración por proyecto**, aprobadas de antemano desde la app («los
-  encargos de este proyecto pueden usar `STRIPE_TEST_KEY` durante 30 días»). Usa el
-  mecanismo actual con caducidad larga.
-- Las claves de trabajo ya caducan a las 8 h. Una tarea programada que necesite secretos debe
-  pedir **renovación anticipada**: Comunicación avisa por el canal de avisos con tiempo.
-- No se cambia la criptografía de la bóveda en la 3.0. Las firmas nuevas de tareas y
-  políticas usan claves asimétricas aparte ([security.md](security.md)).
+Ver [secrets.md](secrets.md). En resumen: la criptografía no cambia, cualquier dispositivo
+con la clave maestra (también el iPhone) aprueba, el aviso llega por WhatsApp con un enlace,
+y lo programado lleva concesiones previas.
 
 ## Las apps como ventanas
 

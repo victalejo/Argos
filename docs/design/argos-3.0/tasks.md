@@ -176,9 +176,13 @@ Cuando una tarea con `reply` pasa a `done`:
      «Enviar», «Pedir otro» y «No responder»;
    - **auto**: se envía sin preguntar. Solo con una política firmada por contacto o proyecto
      (decisión del usuario: sin trabas, pero activado por él).
-4. El envío lo hace un **script** (`argos reply send <tarea>`), no el agente directamente. El
-   script envía **solo al origen** registrado en la tarea (mismo chat de WhatsApp o mismo
-   hilo de Gmail), y registra `reply.sent`.
+4. El envío **solo va al origen** registrado en la tarea, y se registra como `reply.sent`:
+   - **WhatsApp**: lo hace un **script** (`argos reply send <tarea>`), no el agente. El script
+     toma el destino de la tarea (mismo chat), nunca de lo que diga el agente.
+   - **Gmail** (conectores, decisión del usuario): Comunicación usa la herramienta de
+     responder del conector. Un hook `PreToolUse` del puesto **solo la deja pasar** si el
+     hilo coincide con el `reply` de una tarea con `reply.approved` (o con política `auto`), y
+     una sola vez por respuesta. Cualquier otro envío, borrador o destinatario se niega.
 5. **Acuse de recibo** opcional por política («recibido, queda apuntado») al aceptar la tarea.
 
 ## Memoria global

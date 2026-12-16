@@ -57,9 +57,11 @@ Las recepciones no se quedan pensando: **trabajan por rondas**.
      desde el último cursor y escribe `office/inbox/whatsapp/<ronda>.json` con chat,
      remitente, hora, texto y un id de mensaje. Los adjuntos van como referencia, sin
      descargarse en la fase 2.
-   - **Gmail**: con conectores, la propia recepción lee con herramientas de solo lectura.
-     Con API propia, `argos-intake gmail fetch` hace lo mismo que con WhatsApp (pendiente de
-     decidir, ver README).
+   - **Gmail**: con los conectores de claude.ai (decisión del usuario), la propia recepción
+     lee con herramientas de solo lectura. El cursor (último correo visto por cuenta) lo
+     guarda el despachador en `office/inbox/gmail/cursor`, y la ronda se lo pasa en el prompt.
+     Si la [poc.md](poc.md) demuestra que no se pueden quitar las herramientas de envío,
+     hay alternativa: `argos-intake gmail fetch` con la API de Gmail, como WhatsApp.
 3. Si no hay nada nuevo, **no se despierta a nadie** y la ronda cuesta cero tokens.
 4. Si hay lote, el despachador limpia el contexto (`/clear`, como los encargos con
    `context=clear`) y pega el prompt de la ronda: «procesa `inbox/whatsapp/<ronda>.json`;

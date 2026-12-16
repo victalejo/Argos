@@ -82,6 +82,13 @@ Notas que afectan al diseño:
 - **opencode**: la documentación está partida entre V1 y V2, con esquemas de permisos
   distintos. Ofrece `opencode serve` (API HTTP), útil más adelante.
 
+## Autenticación por motor
+
+Cada motor tiene, por servidor, un **modo de autenticación**: suscripción (sesión iniciada en
+el CLI) o API key (en la bóveda). Por defecto, API key en los puestos de la oficina (rondas
+continuas) y suscripción en los trabajadores. Las reglas por proveedor y sus fuentes están
+en [terms.md](terms.md).
+
 ## Elegir motor
 
 - **Por proyecto** (usuario): qué motores están habilitados y, opcionalmente, para qué

@@ -80,6 +80,8 @@ ser **ventanas**: con todo apagado, la oficina sigue trabajando.
 | [engines.md](engines.md) | La capa de motores y el estado de cada CLI investigado |
 | [server-first.md](server-first.md) | Qué hay que reformular de la 2.x para que nada dependa de las apps |
 | [security.md](security.md) | Modelo de amenazas, firmas y políticas |
+| [secrets.md](secrets.md) | Secretos: quién usa cuáles, aprobar desde el iPhone y concesiones previas |
+| [terms.md](terms.md) | Términos de uso de cada motor para usarlo sin nadie al teclado |
 | [poc.md](poc.md) | La prueba de concepto que valida las incógnitas antes de construir |
 
 ## Decisiones del usuario (2026-12-16)
@@ -118,16 +120,18 @@ básico esté probado.
 | 5 | Más motores: Codex, opencode, Grok, Muse Code, Hermes, Antigravity | Repartir por motor y por coste |
 | 6 | Memoria global, espera instantánea, mover el central y canal de avisos | Pulido |
 
+## Decisiones del 2026-12-16 (segunda ronda)
+
+- **Avisos**: WhatsApp a su propio número y notificaciones nativas del Mac y del iPhone
+  ([server-first.md](server-first.md)).
+- **Gmail**: con los conectores de claude.ai.
+- **Términos de uso**: Argos es solo una interfaz sobre los CLI oficiales, cada uno con la
+  cuenta del propio usuario. Se revisan igualmente por motor ([terms.md](terms.md)).
+- **Secretos**: las aprobaciones se piden al iPhone ([secrets.md](secrets.md)).
+
 ## Preguntas abiertas
 
-1. **Avisos con todo apagado.** El relay de push se retiró. ¿Te avisa la oficina por WhatsApp
-   a tu propio número? ¿Por un ntfy propio? ¿O solo al abrir la app? Ver
-   [server-first.md](server-first.md).
-2. **Gmail: conectores de claude.ai o API propia.** Los conectores evitan gestionar OAuth,
-   pero hay que comprobar que funcionan en una sesión de Claude Code en el servidor y que se
-   puede quitar a cada puesto las herramientas de enviar ([poc.md](poc.md)).
-3. **Términos de uso** de cada suscripción (Claude, ChatGPT, Google, xAI…) para orquestar
-   CLIs sin nadie al teclado. Hay que revisarlos por motor antes de activarlo.
-4. **Aprobaciones de la bóveda** sin el Mac: hoy las firma el Mac ([server-first.md](server-first.md)).
-5. **Zona horaria** de las tareas programadas cuando nodos y central están en husos distintos
+1. **Push real en el iPhone con la app cerrada**: exige un relay APNs propio (se retiró en la
+   2.x). ¿Basta WhatsApp como canal fiable, o recuperamos un relay mínimo sin contenido?
+2. **Zona horaria** de las tareas programadas cuando nodos y central están en husos distintos
    (propuesta: la del usuario, guardada en la tarea).
