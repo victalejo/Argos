@@ -170,7 +170,7 @@ struct WorkSourceQuote: View {
     }
 }
 
-/// Una propuesta ya aceptada, descartada o que va dentro de otra.
+/// Una propuesta ya aceptada, descartada, resuelta por la oficina o que va dentro de otra.
 private struct WorkProposalClosedView: View {
     let store: WorkLogStore
     let proposal: WorkProposal
@@ -187,9 +187,27 @@ private struct WorkProposalClosedView: View {
                     Button("Ver la tarea") { onOpenTask(task.id) }
                 }
             }
+            if case .resolved(_, _, _, let quote) = proposal.status {
+                resolvedSection(quote: quote)
+            }
         }
         .formStyle(.grouped)
         .navigationTitle(Text(proposal.title))
+    }
+
+    private func resolvedSection(quote: String?) -> some View {
+        Section {
+            if let quote {
+                Text("«\(quote)»").font(.callout).italic().textSelection(.enabled)
+            }
+            Button { store.reopen(proposal) } label: {
+                Label("Devolver a la Bandeja", systemImage: "arrow.uturn.backward")
+            }
+        } header: {
+            Text("Lo que dijiste")
+        } footer: {
+            Text("La oficina la dio por hecha por tu mensaje. Si no es así, devuélvela a la Bandeja.")
+        }
     }
 
     private var status: String {
@@ -198,6 +216,8 @@ private struct WorkProposalClosedView: View {
         case .accepted: return String(localized: "Aceptada")
         case .rejected(_, _, let reason?): return String(localized: "Descartada: \(reason)")
         case .rejected: return String(localized: "Descartada")
+        case .resolved(_, _, let reason?, _): return String(localized: "Resuelta por la oficina: \(reason)")
+        case .resolved: return String(localized: "Resuelta por la oficina")
         }
     }
 }

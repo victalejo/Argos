@@ -32,7 +32,8 @@ enum WorkFold {
                 drafts[taskID, default: Draft()].update(event)
             case .taskComment:
                 drafts[taskID, default: Draft()].comment(event)
-            case .proposalCreated, .proposalAccepted, .proposalRejected, .proposalMerged, .officeSummary, .other:
+            case .proposalCreated, .proposalAccepted, .proposalRejected, .proposalMerged, .proposalResolved,
+                 .proposalReopened, .officeSummary, .other:
                 continue
             }
         }

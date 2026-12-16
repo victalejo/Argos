@@ -5243,16 +5243,16 @@
     },
     "Ayer, %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayer, %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yesterday, %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayer, %@"
           }
         }
       }
@@ -12337,6 +12337,22 @@
         }
       }
     },
+    "Devolver a la Bandeja" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devolver a la Bandeja"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to Inbox"
+          }
+        }
+      }
+    },
     "Diagnóstico" : {
       "localizations" : {
         "en" : {
@@ -12365,6 +12381,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diff recortado: es demasiado grande para mostrarlo entero."
+          }
+        }
+      }
+    },
+    "Dijiste en el chat que ya estaban hechas. Si no es así, devuélvelas a la Bandeja." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijiste en el chat que ya estaban hechas. Si no es así, devuélvelas a la Bandeja."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You said in the chat that these were done. If they aren't, return them to the Inbox."
           }
         }
       }
@@ -18692,16 +18724,16 @@
     },
     "Hoy, %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoy, %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Today, %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy, %@"
           }
         }
       }
@@ -20770,6 +20802,22 @@
         }
       }
     },
+    "La oficina la dio por hecha por tu mensaje. Si no es así, devuélvela a la Bandeja." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La oficina la dio por hecha por tu mensaje. Si no es así, devuélvela a la Bandeja."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office marked it done because of your message. If it isn't, return it to the Inbox."
+          }
+        }
+      }
+    },
     "La oficina los lee cada 20 minutos y deja en la Bandeja lo que parezca trabajo de este proyecto. Cada chat escucha para un solo proyecto." : {
       "localizations" : {
         "en" : {
@@ -21646,6 +21694,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo que Argos le cuenta a Claude al empezar una sesión en este servidor"
+          }
+        }
+      }
+    },
+    "Lo que dijiste" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que dijiste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What You Said"
           }
         }
       }
@@ -31298,6 +31362,54 @@
         }
       }
     },
+    "Resuelta por la oficina" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resuelta por la oficina"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolved by the office"
+          }
+        }
+      }
+    },
+    "Resuelta por la oficina: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resuelta por la oficina: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolved by the office: %@"
+          }
+        }
+      }
+    },
+    "Resueltas por la oficina" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resueltas por la oficina"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolved by the Office"
+          }
+        }
+      }
+    },
     "Resuelve los conflictos antes de hacer commit." : {
       "localizations" : {
         "en" : {
@@ -31364,32 +31476,32 @@
     },
     "Resumen del día" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resumen del día"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daily Summary"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen del día"
           }
         }
       }
     },
     "Resumen del día sin hacer" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resumen del día sin hacer"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daily Summary Not Written"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen del día sin hacer"
           }
         }
       }
@@ -35673,16 +35785,16 @@
     },
     "Unida por la oficina: %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unida por la oficina: %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Merged by the office: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unida por la oficina: %@"
           }
         }
       }
@@ -36377,32 +36489,32 @@
     },
     "Ver menos" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ver menos"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show Less"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver menos"
           }
         }
       }
     },
     "Ver todo" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ver todo"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show All"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver todo"
           }
         }
       }

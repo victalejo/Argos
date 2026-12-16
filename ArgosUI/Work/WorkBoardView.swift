@@ -108,7 +108,7 @@ struct WorkBoardView: View {
     @ViewBuilder
     private var list: some View {
         let tasks = WorkTaskListing.tasks(store.tasks, filter: filter)
-        if filter == .inbox && !store.inbox.isEmpty {
+        if filter == .inbox && !(store.inbox.isEmpty && store.resolved.isEmpty) {
             WorkInboxList(store: store)
         } else if filter == .today, let summary = WorkSummaryFold.current(store.summaries) {
             todayWithSummary(summary, tasks: tasks)

@@ -15,12 +15,12 @@ import Foundation
 enum OfficeCoordScript {
 
     /// Súbela con CADA cambio de `source` o de las instrucciones de `OfficeCoordination`.
-    static let version = "argos-office-coord 3"
+    static let version = "argos-office-coord 4"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-coord"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-coord 3
+# argos-office-coord 4
 # Argos 3.0: Coordinacion de la oficina (cron a los 0, 15, 35 y 55 minutos).
 #   argos-office-coord              duplicados si hay propuestas nuevas y, a partir de las 19:00
 #                                   (hora de Colombia, en la pasada de la hora en punto), el resumen
@@ -124,6 +124,11 @@ ask() {
             else . end
           elif $e.kind == "proposal.accepted" and .p[$e.task] != null then .p[$e.task].status = "accepted"
           elif $e.kind == "proposal.rejected" and .p[$e.task] != null then .p[$e.task].status = "rejected"
+          elif $e.kind == "proposal.resolved" and .p[$e.task].status? == "open" then
+            .p[$e.task].status = "resolved" | .p[$e.task].resolved_ts = $e.ts
+            | .p[$e.task].resolved_reason = ($d.reason | if type == "string" then . else null end)
+            | .p[$e.task].via = ($d.via | if type == "string" then . else null end)
+          elif $e.kind == "proposal.reopened" and .p[$e.task].status? == "resolved" then .p[$e.task].status = "open"
           elif $e.kind == "proposal.merged" and .p[$e.task] != null and ($d.into | type) == "string" then
             .p[$e.task].followup_of = $d.into | .p[$e.task].merged = true
           elif $e.kind == "task.created" or $e.kind == "task.updated" then
@@ -243,6 +248,9 @@ daily() {
                                                             else ($l.p[$f].title // $l.t[$f].title // "otra propuesta") end)})),
        abiertas_anteriores: ([.p[] | select(.status == "open" and .ts < $sm)] | sort_by(.ts)
                              | map({titulo: .title, tipo: .kind, proyecto: pname, desde: .ts[0:10], prioridad: .priority, vence: .due})),
+       resueltas_hoy: ([.p[] | select(.status == "resolved" and .via == null
+                                       and (.resolved_ts // "") >= $sm and (.resolved_ts // "") < $em)]
+                       | map({titulo: .title, proyecto: pname, motivo: .resolved_reason})),
        tareas_hechas_hoy: ([.t[] | select((.done_ts // "") >= $sm and (.done_ts // "") < $em and .state == "done")]
                            | map({titulo: .title, proyecto: pname})),
        tareas_vencidas_o_para_hoy: ([.t[] | select((.state == "pending" or .state == "running" or .state == "blocked")

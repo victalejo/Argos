@@ -5,7 +5,10 @@
 //  `argos-office-round`: una ronda de la Recepción de WhatsApp de la oficina (Argos 3.0,
 //  fase 2). Convierte los lotes que dejó `argos-office-fetch` en propuestas del log de
 //  trabajo (`proposal.created`, con `argos-work`), que llegan a todos los dispositivos por el
-//  central. Corre con el usuario de la oficina (sin sudo, sin docker, solo lee la bandeja).
+//  central, y da por resueltas (`proposal.resolved`) las propuestas abiertas que el dueño dice
+//  en el chat que ya están hechas: solo con SUS mensajes (`from_me`) del mismo proyecto, con
+//  confianza, y arrastrando sus seguimientos abiertos (el usuario puede devolverlas a la
+//  Bandeja). Corre con el usuario de la oficina (sin sudo, sin docker, solo lee la bandeja).
 //
 //  El modelo corre sin herramientas, sin MCP y con tope de gasto: lo peor que puede hacer un
 //  mensaje malicioso es colar una propuesta falsa, que el usuario ve antes de que nada pase.
@@ -19,15 +22,17 @@ import Foundation
 enum OfficeRoundScript {
 
     /// Súbela con CADA cambio de `source`, `OfficeScripts.receptionPrompt` o el esquema.
-    static let version = "argos-office-round 1"
+    static let version = "argos-office-round 2"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-round"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-round 1
+# argos-office-round 2
 # Argos 3.0: una ronda de la Recepcion de WhatsApp de la oficina (cron, cada 20 minutos).
 # Convierte los lotes de la bandeja aun sin procesar en propuestas del log de trabajo
-# (proposal.created, con argos-work) con una ejecucion de Claude Code sin herramientas, sin
+# (proposal.created, con argos-work) y da por resueltas las abiertas que el dueno dice en el
+# chat que ya estan hechas (proposal.resolved: solo sus mensajes, del mismo proyecto, con
+# confianza, con sus seguimientos). Una ejecucion de Claude Code sin herramientas, sin
 # MCP y con tope de gasto. No envia nada. El proyecto y la cita de cada propuesta salen del
 # lote, nunca del modelo. La clave de la API sale de la boveda de Argos (argos-secret exec):
 # con la boveda bloqueada la ronda espera y no se pierde nada.
@@ -45,6 +50,8 @@ MODEL=${OFFICE_MODEL_RECEPTION:-claude-sonnet-5-5}
 BUDGET=${OFFICE_ROUND_BUDGET_USD:-1.00}
 MAX_MESSAGES=${OFFICE_MAX_MESSAGES:-150}
 OWNER=${OFFICE_OWNER:-}
+RESOLVE_MIN=${OFFICE_RESOLVE_MIN_CONFIDENCE:-0.8}
+case $RESOLVE_MIN in ''|*[!0-9.]*) RESOLVE_MIN=0.8 ;; esac
 ACTOR=recepcion-whatsapp
 MAX_FAILURES=3
 STATE=$OFFICE/state
@@ -80,6 +87,16 @@ ulids() {
               while (bits >= 5) { bits -= 5; p = 2 ^ bits; r = r substr(a, int(buf / p) % 32 + 1, 1); buf = buf % p } }
             print t r } }'
 }
+# Hora de los eventos (UTC con milisegundos), su mes y $1 ULID de esa hora en $work/ids.
+stamp() {
+  ms=$(date +%s%3N 2>/dev/null)
+  case $ms in ''|*[!0-9]*) ms=$(perl -MTime::HiRes=time -e 'printf("%.0f", time() * 1000)' 2>/dev/null) ;; esac
+  case $ms in ''|*[!0-9]*) ms=$(( $(date +%s) * 1000 )) ;; esac
+  sec=$((ms / 1000))
+  ts=$(printf '%s.%03dZ' "$(utc_of "$sec" '%Y-%m-%dT%H:%M:%S')" $((ms % 1000)))
+  month=$(utc_of "$sec" '%Y-%m')
+  ulids "$1" "$ms" > "$work/ids"
+}
 
 touch "$STATE/processed-batches" "$STATE/seen-ids"
 pending=$(ls -1 "$INBOX" 2>/dev/null | grep -E '^wa-[0-9]{8}T[0-9]{6}Z\.json$' | sort \
@@ -111,32 +128,43 @@ if [ "$count" -gt "$MAX_MESSAGES" ]; then
 fi
 
 # Lo abierto en los proyectos del lote (propuestas y tareas, con su id), para que un
-# seguimiento se sume a lo que ya existe en vez de duplicarlo. Sale del log de este nodo.
+# seguimiento se sume a lo que ya existe en vez de duplicarlo y para resolver lo que el dueno
+# ya hizo. `familia` (todas las propuestas abiertas, con proyecto y de que son seguimiento) no
+# va al modelo: sirve para validar y arrastrar seguimientos. Sale del log de este nodo.
 { [ -d "$EVENTS" ] && find "$EVENTS" -name '*.json' -type f -exec awk 1 {} + ; } 2>/dev/null \
   | jq -R -c 'fromjson? // empty | objects' \
   | jq -s -c --slurpfile m "$work/messages.json" '
     ($m[0] | map(.project) | unique) as $projects
     | def pid: (.project | if type == "object" then .id else null end);
-      map(select((.task | type) == "string" and (.kind | type) == "string" and (.data | type) == "object"))
+      map(select((.task | type) == "string" and (.kind | type) == "string")
+          | .data = (if (.data | type) == "object" then .data else {} end))
     | sort_by(.ts, .id)
     | reduce .[] as $e ({p: {}, t: {}, c: {}};
         if $e.kind == "proposal.created" then
           if .p[$e.task] == null then
             .p[$e.task] = {id: $e.task, ts: $e.ts, title: $e.data.title, kind: ($e.data.kind // "task"),
-                           project: ($e.data | pid), from: ($e.data.source.from? // null)}
+                           project: ($e.data | pid), from: ($e.data.source.from? // null),
+                           followup_of: ($e.data.followup_of | if type == "string" then . else null end)}
           else . end
-        elif $e.kind == "proposal.accepted" or $e.kind == "proposal.rejected" then .c[$e.task] = true
+        elif $e.kind == "proposal.accepted" or $e.kind == "proposal.rejected" then .c[$e.task] = "closed"
+        elif $e.kind == "proposal.resolved" then (if .c[$e.task] == null then .c[$e.task] = "resolved" else . end)
+        elif $e.kind == "proposal.reopened" then (if .c[$e.task] == "resolved" then .c |= del(.[$e.task]) else . end)
+        elif $e.kind == "proposal.merged" and .p[$e.task] != null and ($e.data.into | type) == "string" then
+          .p[$e.task].followup_of = $e.data.into
         elif $e.kind == "task.created" or $e.kind == "task.updated" then
           .t[$e.task] = ((.t[$e.task] // {id: $e.task, ts: $e.ts, state: "pending"})
                          + ($e.data | {title, state, project: pid} | with_entries(select(.value != null))))
         else . end)
     | .c as $closed
-    | {propuestas: ([.p[] | select(($closed[.id] | not) and (.title | type) == "string" and (.project as $x | $projects | index($x)))]
-                    | sort_by(.ts) | reverse | .[:60] | map({id, titulo: .title, tipo: .kind, de: .from})),
+    | [.p[] | select(($closed[.id] | not) and (.title | type) == "string" and (.project as $x | $projects | index($x)))] as $openp
+    | {propuestas: ($openp | sort_by(.ts) | reverse | .[:60]
+                    | map({id, titulo: .title, tipo: .kind, de: .from}
+                          + (if .followup_of != null then {seguimiento_de: .followup_of} else {} end))),
        tareas: ([.t[] | select((.title | type) == "string" and (.state == "pending" or .state == "running" or .state == "blocked")
                                 and (.project as $x | $projects | index($x)))]
-                | sort_by(.ts) | reverse | .[:60] | map({id, titulo: .title, estado: .state}))}
-  ' > "$work/open.json" 2>/dev/null || printf '{"propuestas":[],"tareas":[]}\n' > "$work/open.json"
+                | sort_by(.ts) | reverse | .[:60] | map({id, titulo: .title, estado: .state})),
+       familia: ($openp | map({id, project, followup_of}))}
+  ' > "$work/open.json" 2>/dev/null || printf '{"propuestas":[],"tareas":[],"familia":[]}\n' > "$work/open.json"
 
 {
   printf 'Ronda de recepcion de WhatsApp. Ahora: %s (hora de Colombia).' "$(date '+%Y-%m-%d %H:%M')"
@@ -144,7 +172,7 @@ fi
   printf ' Devuelve las propuestas segun el esquema.\n\n'
   jq -n --slurpfile m "$work/messages.json" --slurpfile o "$work/open.json" --slurpfile p "$work/projects.json" \
     '{proyectos: ($p[0] | with_entries(.value |= {nombre: .name, descripcion: (.about // "")})),
-      abiertas: $o[0], mensajes: $m[0]}'
+      abiertas: ($o[0] | {propuestas, tareas}), mensajes: $m[0]}'
 } > "$work/prompt.txt"
 
 started=$(date +%s)
@@ -187,16 +215,51 @@ fi
 rm -f "$STATE/failures"
 printf '%s' "$so" > "$work/so.json"
 
-# Una propuesta por elemento valido: proyecto, chat y cita del primer mensaje citado.
+# Resueltas: propuestas abiertas que el dueno da por hechas. Solo valen ids de las que vio el
+# modelo, con confianza y citando un mensaje SUYO (from_me) del mismo proyecto; sus
+# seguimientos abiertos (en cadena; un ciclo no se repite) se resuelven con ellas.
+jq -c --slurpfile m "$work/messages.json" --slurpfile o "$work/open.json" --argjson min "$RESOLVE_MIN" '
+  def line($n): tostring | gsub("[[:cntrl:]]"; " ") | .[:$n];
+  def text($n): tostring | gsub("[\\x00-\\x08\\x0b-\\x1f\\x7f]"; " ") | .[:$n];
+  ($m[0] | INDEX(.id)) as $msgs
+  | ($o[0].familia // []) as $fam
+  | ($fam | INDEX(.id)) as $open
+  | (($o[0].propuestas // []) | map(.id) | INDEX(.)) as $shown
+  | [(.resolved // [])[]? | objects
+     | select((.id | type) == "string" and $shown[.id] != null and $open[.id] != null)
+     | select((.confidence | type) == "number" and .confidence >= $min and .confidence <= 1)
+     | . as $r | $open[$r.id] as $prop
+     | [($r.message_ids // [])[]? | strings | $msgs[.] // empty | select(.from_me == true and .project == $prop.project)] as $refs
+     | select(($refs | length) > 0)
+     | {id: $r.id, reason: (($r.reason // "") | line(300)), quote: (($refs[0].text // "") | text(600)),
+        ref: ($refs[0].id | line(256))}]
+  | unique_by(.id)
+  | reduce .[] as $r ([];
+      . + [$r]
+      + ({seen: {($r.id): true}, front: [$r.id], out: []}
+         | until((.front | length) == 0;
+             . as $st
+             | [$fam[] | select(.followup_of as $f | $f != null and ($st.front | index($f)) != null and ($st.seen[.id] | not)) | .id]
+             | unique as $new
+             | {seen: ($st.seen + ($new | map({key: ., value: true}) | from_entries)), front: $new, out: ($st.out + $new)})
+         | .out | map({id: ., reason: $r.reason, quote: $r.quote, ref: $r.ref, via: $r.id})))
+  | unique_by(.id)
+' "$work/so.json" > "$work/resolved.json" 2> "$work/jq-err.txt" || {
+  set_status error "no se pudieron validar las resueltas: $(head -c 300 "$work/jq-err.txt" | tr '\n' ' ')"
+  exit 1
+}
+
+# Una propuesta por elemento valido: proyecto, chat y cita del primer mensaje citado. Propuestas y
+# resueltas van en un solo append: si fallara, la ronda se repite entera sin duplicar nada.
 n=$(jq '.proposals | length' "$work/so.json")
+nres=$(jq length "$work/resolved.json")
 added=0
+resolved=0
+: > "$work/events.txt"
+if [ $((n + nres)) -gt 0 ]; then
+  stamp $((n * 2 + nres))
+fi
 if [ "$n" -gt 0 ]; then
-  ms=$(date +%s%3N 2>/dev/null)
-  case $ms in ''|*[!0-9]*) ms=$(( $(date +%s) * 1000 )) ;; esac
-  sec=$((ms / 1000))
-  ts=$(printf '%s.%03dZ' "$(utc_of "$sec" '%Y-%m-%dT%H:%M:%S')" $((ms % 1000)))
-  month=$(utc_of "$sec" '%Y-%m')
-  ulids $((n * 2)) "$ms" > "$work/ids"
   jq -r --slurpfile m "$work/messages.json" --slurpfile o "$work/open.json" --slurpfile p "$work/projects.json" \
     --rawfile ids "$work/ids" --arg ts "$ts" --arg month "$month" --arg actor "$ACTOR" --arg owner "$OWNER" '
     def line($n): tostring | gsub("[[:cntrl:]]"; " ") | .[:$n];
@@ -238,14 +301,30 @@ if [ "$n" -gt 0 ]; then
     set_status error "no se pudieron preparar las propuestas: $(head -c 300 "$work/jq-err.txt" | tr '\n' ' ')"
     exit 1
   }
-  if [ -s "$work/events.txt" ]; then
-    out=$(sh "$WORK" append < "$work/events.txt") || {
-      set_status error "no se pudieron guardar las propuestas en el log"
-      exit 1
-    }
-    added=$(printf '%s\n' "$out" | awk '/^ARGOS_WORK_APPENDED/ { print $2 }')
-    [ -f "$HOME/.config/argos/work/hub/conf" ] && ( sh "$WORK" sync > /dev/null 2>&1 & )
-  fi
+fi
+if [ "$nres" -gt 0 ]; then
+  jq -r --rawfile ids "$work/ids" --arg ts "$ts" --arg month "$month" --arg actor "$ACTOR" --argjson base $((n * 2)) '
+    ($ids | split("\n") | map(select(length > 0))) as $u
+    | to_entries[] | .key as $i | .value as $r
+    | {v: 1, id: $u[$base + $i], ts: $ts, task: $r.id, kind: "proposal.resolved", by: {kind: "office", id: $actor},
+       data: ({ref: $r.ref}
+              + (if ($r.reason | length) > 0 then {reason: $r.reason} else {} end)
+              + (if ($r.quote | length) > 0 then {quote: $r.quote} else {} end)
+              + (if $r.via != null then {via: $r.via} else {} end))}
+    | "\($month)/\(.id) \(tojson)"
+  ' "$work/resolved.json" >> "$work/events.txt" 2> "$work/jq-err.txt" || {
+    set_status error "no se pudieron preparar las resueltas: $(head -c 300 "$work/jq-err.txt" | tr '\n' ' ')"
+    exit 1
+  }
+fi
+if [ -s "$work/events.txt" ]; then
+  sh "$WORK" append < "$work/events.txt" > /dev/null || {
+    set_status error "no se pudieron guardar las propuestas en el log"
+    exit 1
+  }
+  added=$(grep -c '"kind":"proposal.created"' "$work/events.txt")
+  resolved=$(grep -c '"kind":"proposal.resolved"' "$work/events.txt")
+  [ -f "$HOME/.config/argos/work/hub/conf" ] && ( sh "$WORK" sync > /dev/null 2>&1 & )
 fi
 
 # Con atasco los lotes siguen pendientes: sus mensajes vistos se saltan en la siguiente ronda.
@@ -255,14 +334,15 @@ tail -n 20000 "$STATE/seen-ids" > "$STATE/seen-ids.tmp" && mv -f "$STATE/seen-id
 
 jq -c --arg round "$round" --arg at "$(now_utc)" --arg day "$(date +%F)" \
   --arg model "$MODEL" --argjson messages "$count" --argjson elapsed "$elapsed" \
-  --argjson batches "$(wc -l < "$work/batches")" --argjson proposals "${added:-0}" --slurpfile so "$work/so.json" '
+  --argjson batches "$(wc -l < "$work/batches")" --argjson proposals "${added:-0}" --argjson resolved "${resolved:-0}" \
+  --slurpfile so "$work/so.json" '
   {round: $round, at: $at, day: $day, ok: true, model: $model, batches: $batches,
-   messages: $messages, proposals: $proposals, cost_usd: (.total_cost_usd // 0),
+   messages: $messages, proposals: $proposals, resolved: $resolved, cost_usd: (.total_cost_usd // 0),
    seconds: $elapsed, turns: .num_turns, usage: .usage, note: $so[0].note}
 ' "$work/out.json" >> "$METRICS" 2>/dev/null
 extra=
 [ "$backlog" -gt 0 ] && extra="; quedan $backlog para la siguiente ronda"
-set_status ok "$count mensajes, ${added:-0} propuestas$extra"
+set_status ok "$count mensajes, ${added:-0} propuestas, ${resolved:-0} resueltas$extra"
 find "$OFFICE/log/rounds" -name 'r-*.json' -mtime +14 -exec rm -f {} + 2>/dev/null
 exit 0
 

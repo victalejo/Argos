@@ -5,8 +5,9 @@
 //  Una propuesta de la Bandeja (Argos 3.0, fase 2): trabajo que alguien pidió en una fuente
 //  (WhatsApp, Gmail, un agente) y que la oficina propone. No es una tarea hasta que el usuario
 //  la acepta: entonces se crea la tarea con EL MISMO id, así que tarea y propuesta quedan
-//  enlazadas sin campos extra. Sale de plegar `proposal.created/accepted/rejected`; todo lo
-//  leído del log se valida, porque lo escribe la oficina a partir de mensajes de terceros.
+//  enlazadas sin campos extra. Sale de plegar `proposal.created/accepted/rejected/merged/
+//  resolved/reopened`; todo lo leído del log se valida, porque lo escribe la oficina a partir
+//  de mensajes de terceros.
 //
 
 import Foundation
@@ -26,6 +27,8 @@ struct WorkProposal: Identifiable, Hashable, Sendable {
         case open
         case accepted(at: Date, by: WorkEvent.Actor)
         case rejected(at: Date, by: WorkEvent.Actor, reason: String?)
+        /// La oficina la dio por hecha porque el dueño lo dijo en el chat (`quote`: su mensaje).
+        case resolved(at: Date, by: WorkEvent.Actor, reason: String?, quote: String?)
 
         var isOpen: Bool { self == .open }
     }
@@ -75,6 +78,15 @@ enum WorkProposalFold {
             case .proposalRejected:
                 let reason = event.data["reason"]?.stringValue.flatMap { WorkFold.isLine($0, limit: WorkFold.reasonLimit) ? $0 : nil }
                 statuses[id] = .rejected(at: event.ts, by: event.by, reason: reason)
+            case .proposalResolved:
+                // Solo cierra lo abierto: lo que el usuario aceptó o descartó no cambia.
+                guard (statuses[id] ?? .open) == .open else { continue }
+                let reason = event.data["reason"]?.stringValue.flatMap { WorkFold.isLine($0, limit: WorkFold.reasonLimit) ? $0 : nil }
+                let quote = event.data["quote"]?.stringValue.flatMap { WorkFold.isText($0, limit: WorkFold.quoteLimit) ? $0 : nil }
+                statuses[id] = .resolved(at: event.ts, by: event.by, reason: reason, quote: quote)
+            case .proposalReopened:
+                // Deshace solo lo que resolvió la oficina.
+                if case .resolved? = statuses[id] { statuses[id] = .open }
             case .proposalMerged:
                 // La última manda. Si la meta no existe o no está abierta, la Bandeja la ignora.
                 guard let raw = event.data["into"]?.stringValue, let into = ULID(raw), into != id else { continue }

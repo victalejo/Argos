@@ -20,6 +20,8 @@ final class WorkLogStore {
     private(set) var proposals: [WorkProposal] = []
     /// La Bandeja: propuestas abiertas con sus seguimientos.
     private(set) var inbox: [WorkInboxItem] = []
+    /// Lo que la oficina dio por resuelto en la última semana (se puede devolver a la Bandeja).
+    private(set) var resolved: [WorkProposal] = []
     /// Resúmenes del día de la oficina, del más reciente al más antiguo.
     private(set) var summaries: [WorkSummary] = []
     /// Estado del log en cada servidor según el último sondeo (`nil` = sin `argos-work`).
@@ -153,6 +155,11 @@ final class WorkLogStore {
         record(WorkInbox.reject(item, reason: reason, by: actor))
     }
 
+    /// Devuelve a la Bandeja una propuesta que la oficina dio por resuelta.
+    func reopen(_ proposal: WorkProposal) {
+        record(WorkInbox.reopen(proposal, in: proposals, by: actor))
+    }
+
     /// Guarda en local, repliega y entrega en cuanto haya un servidor.
     func record(_ fresh: [WorkEvent]) {
         guard !fresh.isEmpty else { return }
@@ -221,6 +228,8 @@ final class WorkLogStore {
         if foldedProposals != proposals { proposals = foldedProposals }
         let items = WorkInbox.items(proposals: foldedProposals, tasks: folded)
         if items != inbox { inbox = items }
+        let recentlyResolved = WorkInbox.resolved(proposals: foldedProposals)
+        if recentlyResolved != resolved { resolved = recentlyResolved }
         let foldedSummaries = WorkSummaryFold.summaries(from: all)
         if foldedSummaries != summaries { summaries = foldedSummaries }
     }

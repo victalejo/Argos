@@ -3,7 +3,8 @@
 //  ArgosUI
 //
 //  La Bandeja (Mac e iPhone/iPad): las propuestas que la oficina sacó de chats y correos.
-//  Nada es una tarea hasta que el usuario la acepta (tal cual o editada) o la descarta.
+//  Nada es una tarea hasta que el usuario la acepta (tal cual o editada) o la descarta. Al
+//  final, lo que la oficina dio por resuelto esta semana, para devolverlo si se equivocó.
 //
 
 import SwiftUI
@@ -38,7 +39,53 @@ struct WorkInboxList: View {
                     Button("Descartar", systemImage: "xmark", role: .destructive) { store.reject(item) }
                 }
             }
+            if !store.resolved.isEmpty {
+                resolvedSection
+            }
         }
+    }
+
+    private var resolvedSection: some View {
+        Section {
+            ForEach(store.resolved) { (proposal: WorkProposal) in
+                NavigationLink(value: WorkProposalRoute(id: proposal.id)) {
+                    WorkResolvedRow(proposal: proposal)
+                }
+                .swipeActions(edge: .trailing) {
+                    Button("Devolver a la Bandeja", systemImage: "arrow.uturn.backward") { store.reopen(proposal) }
+                }
+                .contextMenu {
+                    Button("Devolver a la Bandeja", systemImage: "arrow.uturn.backward") { store.reopen(proposal) }
+                }
+            }
+        } header: {
+            Text("Resueltas por la oficina")
+        } footer: {
+            Text("Dijiste en el chat que ya estaban hechas. Si no es así, devuélvelas a la Bandeja.")
+        }
+    }
+}
+
+/// Una propuesta que la oficina dio por resuelta: título y por qué.
+struct WorkResolvedRow: View {
+    let proposal: WorkProposal
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "checkmark.circle")
+                .foregroundStyle(.green)
+                .frame(width: 20)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(proposal.title).lineLimit(2).foregroundStyle(.secondary)
+                if let reason = WorkProposalStyle.resolvedReason(proposal) {
+                    Text(reason)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+            }
+        }
+        .padding(.vertical, 2)
     }
 }
 
@@ -92,6 +139,13 @@ enum WorkProposalStyle {
         case .question: return String(localized: "Pregunta")
         case .followup: return String(localized: "Seguimiento")
         }
+    }
+
+    /// Por qué la oficina la dio por resuelta (con el proyecto, si lo tiene).
+    static func resolvedReason(_ proposal: WorkProposal) -> String? {
+        guard case .resolved(_, _, let reason, _) = proposal.status else { return nil }
+        let text = [proposal.project?.name, reason].compactMap { $0 }.joined(separator: " · ")
+        return text.isEmpty ? nil : text
     }
 
     static func isUrgent(_ item: WorkInboxItem) -> Bool {

@@ -243,4 +243,52 @@ struct WorkProposalTests {
         #expect(String(text.characters).hasPrefix("Resumen\n• Urgente: pagar"))
         #expect(!text.runs.contains { $0.link != nil || $0.imageURL != nil })
     }
+
+    private func resolvedEvent(_ id: ULID?, reason: String = "Dijo que ya está en producción", via: ULID? = nil,
+                               at time: String = "2026-12-16T21:00:00Z") -> WorkEvent {
+        var data: [String: JSONValue] = ["reason": .string(reason), "quote": .string("Ya está en producción"),
+                                         "ref": .string("m1")]
+        if let via { data["via"] = .string(via.string) }
+        return WorkEvent(ts: date(time), task: id, kind: .proposalResolved, by: office, data: data)
+    }
+
+    @Test("La oficina resuelve lo abierto, no lo que el usuario ya decidió, y se puede devolver a la Bandeja")
+    func resolveAndReopen() throws {
+        let logo = proposed("Cambiar el logo", at: "2026-12-16T15:00:00Z")
+        let howIsIt = proposed("¿Cómo va el logo?", at: "2026-12-16T16:00:00Z", kind: "followup", followupOf: logo.task)
+        let form = proposed("Arreglar el formulario", at: "2026-12-16T17:00:00Z")
+        let invoice = proposed("Enviar la factura", at: "2026-12-16T18:00:00Z")
+        let rejectedInvoice = WorkEvent(ts: date("2026-12-16T19:00:00Z"), task: invoice.task, kind: .proposalRejected,
+                                        by: mac, data: [:])
+        var events = [logo, howIsIt, form, invoice, rejectedInvoice,
+                      resolvedEvent(logo.task), resolvedEvent(howIsIt.task, via: logo.task),
+                      resolvedEvent(invoice.task)]
+        var proposals = WorkProposalFold.proposals(from: events)
+        let resolvedLogo = try #require(proposals.first { $0.id == logo.task })
+        #expect(resolvedLogo.status == .resolved(at: date("2026-12-16T21:00:00Z"), by: office,
+                                                 reason: "Dijo que ya está en producción", quote: "Ya está en producción"))
+        #expect(!resolvedLogo.status.isOpen)
+        // Lo descartado por el usuario sigue descartado.
+        if case .rejected? = proposals.first(where: { $0.id == invoice.task })?.status {} else { Issue.record("La factura debía seguir descartada") }
+
+        let tasks = WorkFold.tasks(from: events)
+        #expect(WorkInbox.items(proposals: proposals, tasks: tasks).map(\.id) == [form.task].compactMap { $0 })
+        // Resueltas: solo la raíz (su seguimiento vuelve con ella) y solo de la última semana.
+        let now = date("2026-12-17T12:00:00Z")
+        #expect(WorkInbox.resolved(proposals: proposals, now: now).map(\.id) == [logo.task].compactMap { $0 })
+        #expect(WorkInbox.resolved(proposals: proposals, now: date("2026-12-25T12:00:00Z")).isEmpty)
+
+        // Devolverla reabre también su seguimiento, y la Bandeja vuelve a tenerlos juntos.
+        let reopen = WorkInbox.reopen(resolvedLogo, in: proposals, by: mac, now: date("2026-12-17T12:00:00Z"))
+        #expect(Set(reopen.compactMap(\.task)) == Set([logo.task, howIsIt.task].compactMap { $0 }))
+        #expect(reopen.allSatisfy { $0.kind == .proposalReopened })
+        events += reopen
+        proposals = WorkProposalFold.proposals(from: events)
+        let inbox = WorkInbox.items(proposals: proposals, tasks: tasks)
+        #expect(inbox.first { $0.id == logo.task }?.followups.map(\.id) == [howIsIt.task].compactMap { $0 })
+        #expect(WorkInbox.resolved(proposals: proposals, now: now).isEmpty)
+        // Reabrir algo que no resolvió la oficina no escribe nada.
+        let open = try #require(proposals.first { $0.id == form.task })
+        #expect(WorkInbox.reopen(open, in: proposals, by: mac).isEmpty)
+    }
 }

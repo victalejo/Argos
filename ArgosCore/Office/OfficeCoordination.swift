@@ -77,7 +77,8 @@ Estructura:
 1. Una línea con lo esencial (cuántas propuestas nuevas, cuántas urgentes, qué vence).
 2. **Por proyecto**: lo nuevo, de más a menos urgente, cada cosa en una línea con quién la
    pidió y su estado (en la Bandeja, aceptada o descartada). Marca las urgentes.
-3. **Hecho hoy**: las tareas que se cerraron.
+3. **Hecho hoy**: las tareas que se cerraron y las propuestas que la oficina dio por resueltas
+   porque el dueño dijo en el chat que ya estaban (`resueltas_hoy`, con su motivo).
 4. **Vence o venció**: tareas con fecha de hoy o pasada, y lo bloqueado.
 5. **Esperan respuesta**: preguntas (`question`) y propuestas abiertas de días anteriores que
    llevan más de 2 días o tienen fecha cercana.

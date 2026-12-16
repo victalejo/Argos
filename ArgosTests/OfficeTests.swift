@@ -245,9 +245,9 @@ struct OfficeTests {
             try data.write(to: inbox.appendingPathComponent(name))
         }
 
-        func answer(_ proposals: [[String: Any]], note: String = "ronda de prueba") throws {
+        func answer(_ proposals: [[String: Any]], resolved: [[String: Any]] = [], note: String = "ronda de prueba") throws {
             let out: [String: Any] = ["type": "result", "total_cost_usd": 0.01, "num_turns": 1,
-                                      "structured_output": ["proposals": proposals, "note": note]]
+                                      "structured_output": ["proposals": proposals, "resolved": resolved, "note": note]]
             try JSONSerialization.data(withJSONObject: out).write(to: home.appendingPathComponent("claude-out.json"))
         }
 
@@ -417,6 +417,72 @@ struct OfficeTests {
         #expect(mine.source?.from == "Dueño")
     }
 
+    @Test("La recepción resuelve lo que el dueño dice que ya está, solo con sus mensajes",
+          .enabled(if: OfficeTests.hasJQ))
+    func roundResolves() async throws {
+        let office = try Office()
+        let reception = WorkEvent.Actor(kind: "office", id: "recepcion-whatsapp")
+        func open(_ title: String, project: WorkTask.ProjectRef, extra: [String: JSONValue] = [:]) -> WorkEvent {
+            var data: [String: JSONValue] = ["title": .string(title), "kind": .string("task"), "project": WorkTaskActions.value(project)]
+            data.merge(extra) { _, new in new }
+            return WorkEvent(task: ULID(date: Date()), kind: .proposalCreated, by: reception, data: data)
+        }
+        let logo = open("Cambiar el logo", project: pamela)
+        let howIsIt = open("¿Cómo va el logo?", project: pamela,
+                           extra: ["kind": .string("followup"), "followup_of": .string(logo.task?.string ?? "")])
+        let form = open("Arreglar el formulario", project: pamela)
+        let invoice = open("Enviar la factura", project: pamela)
+        let elsewhere = open("Logo del otro cliente", project: other)
+        let mac = WorkEvent.Actor(kind: "device", id: "mac-test")
+        let accepted = WorkEvent(task: invoice.task, kind: .proposalAccepted, by: mac, data: [:])
+        try await office.append([logo, howIsIt, form, invoice, elsewhere, accepted])
+        let id = { (event: WorkEvent) -> String in event.task?.string ?? "" }
+        try office.batch("wa-20261216T220000Z.json", projects: projects, messages: [
+            message("m1", "Ya está en producción el logo nuevo", sender: "yo", fromMe: true),
+            message("m2", "Ya quedó lo del formulario"),
+            message("m3", "Listo lo de la factura", sender: "yo", fromMe: true),
+        ])
+        func resolve(_ event: WorkEvent, _ ids: [String], confidence: Double = 0.95) -> [String: Any] {
+            ["id": id(event), "message_ids": ids, "reason": "Dijo que ya está", "confidence": confidence]
+        }
+        try office.answer([], resolved: [
+            resolve(logo, ["m1"]),
+            resolve(form, ["m2"]),                   // no lo dice el dueño
+            resolve(form, ["m1"], confidence: 0.5),  // poca confianza
+            resolve(invoice, ["m3"]),                // ya aceptada
+            resolve(elsewhere, ["m1"]),              // otro proyecto: no la vio
+            ["id": "01JFAKEFAKEFAKEFAKEFAKEFAK", "message_ids": ["m1"], "reason": "x", "confidence": 1],
+        ])
+        let result = try office.round()
+        #expect(result.exitCode == 0, "\(result.stderr)")
+        #expect(office.status?["message"] as? String == "3 mensajes, 0 propuestas, 2 resueltas")
+        // El modelo ve de qué es seguimiento cada propuesta, pero no la lista interna.
+        let prompt = office.text("claude-prompt.txt")
+        #expect(prompt.contains(#""seguimiento_de": "\#(id(logo))""#))
+        // Lo aceptado (un evento sin datos) ya no está abierto.
+        #expect(!prompt.contains("Enviar la factura"))
+        #expect(!prompt.contains("familia"))
+        #expect(!prompt.contains("Logo del otro cliente"))
+
+        let events = try await office.events()
+        let resolved = events.filter { $0.kind == .proposalResolved }
+        #expect(Set(resolved.compactMap(\.task)) == Set([logo.task, howIsIt.task].compactMap { $0 }))
+        let proposals = WorkProposalFold.proposals(from: events)
+        let status = proposals.first { $0.id == logo.task }?.status
+        #expect(status == .resolved(at: resolved[0].ts, by: reception, reason: "Dijo que ya está",
+                                    quote: "Ya está en producción el logo nuevo"))
+        let inbox = WorkInbox.items(proposals: proposals, tasks: WorkFold.tasks(from: events))
+        #expect(Set(inbox.map(\.id)) == Set([form.task, elsewhere.task].compactMap { $0 }))
+        #expect(WorkInbox.resolved(proposals: proposals).map(\.id) == [logo.task].compactMap { $0 })
+
+        // Devuelta a la Bandeja, la ronda siguiente la vuelve a ver abierta.
+        try await office.append(WorkInbox.reopen(try #require(proposals.first { $0.id == logo.task }), in: proposals, by: mac))
+        try office.batch("wa-20261216T222000Z.json", projects: projects, messages: [message("m4", "Gracias")])
+        try office.answer([])
+        try office.round()
+        #expect(office.text("claude-prompt.txt").contains(id(logo)))
+    }
+
     @Test("Con la bóveda bloqueada la ronda espera y no pierde el lote",
           .enabled(if: OfficeTests.hasJQ))
     func roundWaitsForVault() async throws {
@@ -552,5 +618,12 @@ struct OfficeTests {
         #expect(office.calls == calls)
         try office.coord("daily --force")
         #expect(office.calls == calls + 1)
+
+        // Lo que la oficina dio hoy por resuelto sale en el resumen, sin sus seguimientos.
+        try await office.append([WorkEvent(task: logo.task, kind: .proposalResolved, by: reception,
+                                           data: ["reason": .string("Dijo que ya está")])])
+        try office.coord("daily --dry-run")
+        let input = office.text("claude-prompt.txt")
+        #expect(input.contains(#""resueltas_hoy":[{"titulo":"Cambiar el logo","proyecto":"pamela","motivo":"Dijo que ya está"}]"#))
     }
 }

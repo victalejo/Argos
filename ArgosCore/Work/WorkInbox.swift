@@ -102,6 +102,44 @@ enum WorkInbox {
         return events
     }
 
+    /// Lo que la oficina dio por resuelto en los últimos `days` días, lo más reciente primero,
+    /// para revisarlo y devolverlo a la Bandeja si hace falta. Los seguimientos resueltos con
+    /// su propuesta no salen aparte: vuelven con ella.
+    static func resolved(proposals: [WorkProposal], now: Date = Date(), days: Int = 7) -> [WorkProposal] {
+        let since = now.addingTimeInterval(-Double(days) * 86_400)
+        let resolved = proposals.filter { (proposal: WorkProposal) -> Bool in
+            if case .resolved(let at, _, _, _) = proposal.status { return at >= since }
+            return false
+        }
+        let ids = Set(resolved.map(\.id))
+        return resolved
+            .filter { $0.followupOf.map { !ids.contains($0) } ?? true }
+            .sorted { resolvedAt($0) > resolvedAt($1) }
+    }
+
+    /// Devolver a la Bandeja lo que la oficina dio por resuelto, con sus seguimientos resueltos
+    /// (en cadena). Vacío si la propuesta no está resuelta.
+    static func reopen(_ proposal: WorkProposal, in proposals: [WorkProposal], by actor: WorkEvent.Actor,
+                       now: Date = Date()) -> [WorkEvent] {
+        guard case .resolved = proposal.status else { return [] }
+        var family: [ULID] = [proposal.id]
+        var front: Set<ULID> = [proposal.id]
+        while !front.isEmpty {
+            let next = proposals.filter { (candidate: WorkProposal) -> Bool in
+                guard case .resolved = candidate.status, let parent = candidate.followupOf else { return false }
+                return front.contains(parent) && !family.contains(candidate.id)
+            }.map(\.id)
+            family.append(contentsOf: next)
+            front = Set(next)
+        }
+        return family.map { WorkEvent(ts: now, task: $0, kind: .proposalReopened, by: actor, data: [:]) }
+    }
+
+    private static func resolvedAt(_ proposal: WorkProposal) -> Date {
+        if case .resolved(let at, _, _, _) = proposal.status { return at }
+        return proposal.createdAt
+    }
+
     /// Descartar la propuesta y sus seguimientos, con un motivo opcional (para afinar la
     /// recepción).
     static func reject(_ item: WorkInboxItem, reason: String? = nil, by actor: WorkEvent.Actor,

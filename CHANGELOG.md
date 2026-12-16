@@ -33,6 +33,10 @@ El detalle por commit vive en el historial git (Conventional Commits):
   qué espera respuesta, y cómo fue la oficina (si no pudo escribirlo, por ejemplo con la
   bóveda bloqueada, lo dice). Además une las propuestas que piden lo mismo: la repetida queda
   dentro de la otra en la Bandeja, con el motivo, y nada se acepta ni se descarta solo.
+- **Mac e iPhone/iPad: la oficina da por resuelto lo que ya hiciste.** Si escribes en un chat
+  que algo ya está hecho o en producción, la propuesta sale sola de la Bandeja (con sus
+  seguimientos). Solo cuentan tus mensajes. Al final de la Bandeja ves lo resuelto esta semana,
+  con lo que dijiste, y puedes devolverlo con un toque si la oficina se equivocó.
 - **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
   marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
   desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con
