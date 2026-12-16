@@ -1,0 +1,102 @@
+# Motores: varios CLI de agentes
+
+Cada proyecto elige **qué motores puede usar** y para qué (por ejemplo, «Claude principal,
+Codex para migraciones y tests»). Coordinación, o el usuario al lanzar, elige el motor de cada
+tarea dentro de esa lista.
+
+## La capa de adaptadores
+
+Hoy todo está atado a Claude Code: `PersistentAgentScript`, `ClaudeAgentCommand`, el
+`stream-json`, los hooks de Claude y `CLAUDE.md`. La 3.0 pone delante una interfaz común.
+Cada motor la implementa con un **adaptador**, en Swift (lógica pura: construye comandos e
+interpreta eventos) y en `sh` (en el servidor):
+
+| Operación | Qué resuelve |
+|---|---|
+| `detect` | ¿Está instalado? ¿Qué versión? ¿Tiene sesión iniciada? Lo usa el Doctor |
+| `launch` | Comando headless con el prompt **por stdin o archivo, nunca en argumentos**, en el worktree del encargo y con el modo de permisos traducido |
+| `resume` | Continuar una sesión para el «Pedir a X que lo arregle» y las respuestas a permisos |
+| `events` | Traducir su JSONL a `AgentStreamEvent` (texto, herramienta, permiso pedido, final con resultado y uso) |
+| `hooks` | Instalar los hooks de Stop y permiso del motor, o detectar esos estados sin hooks |
+| `permissions` | Traducir los modos de Argos (pregunta, aceptar ediciones, sin preguntar, plan) a los flags del motor, sin subir nunca el nivel |
+| `instructions` | Qué archivo de instrucciones lee (CLAUDE.md, AGENTS.md…) y cómo se le pasa la memoria |
+| `usage` | Tokens y coste del encargo, para presupuestos y la pantalla Oficina |
+
+Claude Code es el primer adaptador: es lo que ya existe, reorganizado. Los demás se añaden en
+la fase 5 sin tocar la oficina ni las tareas.
+
+### Archivo de instrucciones
+
+Casi todos leen **AGENTS.md** (Codex, Grok, opencode, Muse Code y Hermes; Muse, Hermes y
+opencode también CLAUDE.md). Argos **no escribe en el repo** del proyecto para esto. Las
+instrucciones de Argos (memoria del proyecto, memoria global, sección `## Resumen`) van en el
+prompt del encargo o en el archivo global del motor, dentro de un bloque marcado.
+
+### Hooks y estado
+
+Codex, Muse Code y Grok tienen hooks parecidos a los de Claude (Stop, y PermissionRequest o
+PermissionDenied). Hermes tiene los suyos con otros nombres. Con hooks, el despachador recibe
+«terminó» y «espera permiso» como hoy. Sin hooks, el estado se deduce del JSONL: evento final
+o proceso terminado. Los permisos en un motor sin hooks solo funcionan en modo «sin
+preguntar» o «solo lectura»; la app lo indica.
+
+## Estado de cada CLI (investigado el 2026-12-16)
+
+Fuente: documentación oficial de cada proyecto, consultada el 2026-12-16. Lo marcado **(sin
+verificar)** no se pudo confirmar en una fuente oficial y debe probarse antes de construir el
+adaptador ([poc.md](poc.md)).
+
+| Motor | Binario | Headless | Salida | Reanudar | Permisos | Hooks | Instrucciones | Autenticación en servidor |
+|---|---|---|---|---|---|---|---|---|
+| **Claude Code** | `claude` | `claude -p`, stdin | `--output-format stream-json` | `--resume`, `--continue` | `--permission-mode` | Sí (Stop, Notification…) | CLAUDE.md | Suscripción (token) o `ANTHROPIC_API_KEY` |
+| **Codex** (OpenAI) | `codex` | `codex exec`, `codex exec -` lee stdin | `--json` (JSONL), `-o` último mensaje, `--output-schema` | `codex exec resume --last` / `<id>` | `--sandbox read-only\|workspace-write\|danger-full-access` | Sí: PermissionRequest, Stop, SessionStart… | AGENTS.md | `CODEX_API_KEY` o `codex login --device-auth` (ChatGPT) |
+| **Antigravity CLI** (Google, sustituye a Gemini CLI) | `agy` | `agy -p` | `--output-format json\|stream-json` | `-c`, `--conversation <id>` | `--mode`, `permissions.allow` | Sí (nombres sin verificar) | (sin verificar) | `agy login --no-browser`; `GEMINI_API_KEY` con proveedor gemini |
+| **opencode** | `opencode` | `opencode run` (stdin sin verificar) | `--format json` (NDJSON) | `--continue`, `--session <id>` | config `permission` allow/ask/deny | Plugins (eventos sin verificar) | AGENTS.md (CLAUDE.md de reserva) | Variables por proveedor; `opencode auth login` |
+| **Grok Build** (xAI) | `grok` | `grok -p` (stdin sin verificar) | `--output-format json\|streaming-json` | `-r <id>`, `-c` | `--always-approve`, `--allow/--deny` | Sí: Stop, PermissionDenied, Notification… | AGENTS.md | `XAI_API_KEY` o `grok login --device-auth` |
+| **Muse Code** (Meta) | `muse` | `muse exec`, `--prompt-file` | `--json` (JSONL), códigos de salida | `muse exec --session-id <uuid>` | `--approval-mode on-request\|untrusted\|never`, sandbox | Sí: PermissionRequest, Stop, StopFailure… | AGENTS.md > CLAUDE.md | `META_API_KEY` o `muse auth set` |
+| **Hermes Agent** (Nous Research) | `hermes` | `hermes -z`, `--query-file -` (stdin) | `--format stream-json` | `-r <id\|latest>`, `-c` | `--yolo`; `-w` worktree propio | Sí (gateway y plugins, nombres propios) | .hermes.md > AGENTS.md > CLAUDE.md | Muchas claves de proveedor (OpenRouter, Anthropic, OpenAI, DeepSeek, xAI…) |
+| **DeepSeek** | — | **No hay CLI oficial** | — | — | — | — | — | — |
+
+Notas que afectan al diseño:
+- **Gemini CLI fue sustituido** por Antigravity CLI (`agy`) el 18-jun-2026, según Google.
+  Gemini CLI sigue funcionando solo con claves de pago o licencias de empresa.
+  - El modo headless de `agy` **exige haber iniciado sesión antes de forma interactiva**.
+  - Hay incidencias abiertas de cuelgues o salida perdida **sin TTY**. Dentro de tmux hay
+    TTY, pero hay que probarlo.
+  - Es de código cerrado, y en un foro oficial está abierta la duda de si la cuenta personal
+    permite orquestarlo. Hay que revisar los términos antes de activarlo.
+- **DeepSeek** no tiene CLI propio. Se usa como **modelo** dentro de otro motor: Hermes
+  (`DEEPSEEK_API_KEY`), opencode, o Claude Code contra su endpoint compatible con Anthropic.
+  La guía oficial de DeepSeek para esto devolvió 404 al consultarla, así que las variables
+  exactas están sin verificar. En la interfaz aparece como «DeepSeek (vía Hermes u
+  opencode)».
+- **Codex**: `--full-auto` ya no existe. Necesita un repo git o `--skip-git-repo-check`. La
+  configuración del proyecto solo carga si es de confianza (`--trust`).
+- **Muse Code**: sin nadie al teclado hay que usar `never` o `--disable-approval`; no está
+  documentado qué hace `on-request` en headless. Su mensajería entre sesiones solo conecta
+  sesiones **interactivas**.
+- **Grok**: su control remoto no funciona con `grok -p`. En scripts conviene
+  `--no-auto-update`.
+- **Hermes** es un agente general (no solo de código), con pasarela de mensajería propia. Con
+  modelos de Claude solo funciona en plan Max con créditos extra.
+- **opencode**: la documentación está partida entre V1 y V2, con esquemas de permisos
+  distintos. Ofrece `opencode serve` (API HTTP), útil más adelante.
+
+## Elegir motor
+
+- **Por proyecto** (usuario): qué motores están habilitados y, opcionalmente, para qué
+  («principal», «migraciones», «tests», «revisión»).
+- **Por tarea**: la elige el usuario al aceptar o lanzar, o Coordinación según esos papeles.
+- **Revisión cruzada** (propuesta): el revisor antes del push de la 2.x puede usar otro
+  motor distinto del que hizo el cambio, por ejemplo Codex revisando lo de Claude. Es útil
+  justo porque fallan de formas distintas.
+- **Presupuesto y cuotas**: cada motor tiene su propio límite. Si uno llega a su tope,
+  Coordinación puede proponer otro motor habilitado; la tarea no se queda parada.
+
+## Instalación y sesión
+
+El Doctor, por servidor, muestra qué motores están instalados, con qué versión y si tienen
+sesión iniciada. Desde ahí se puede instalar (comando oficial de cada uno) e iniciar sesión
+con flujo de dispositivo (`--device-auth` o `--no-browser`) desde la terminal de Argos. Las
+claves de API van en la **bóveda** y se inyectan con `argos-secret exec --env`, nunca en
+archivos de configuración.
