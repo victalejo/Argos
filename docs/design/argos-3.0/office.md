@@ -41,6 +41,23 @@ Por qué cuatro puestos y no uno (propuesta):
   `.claude/settings.json` (permisos: `allowedTools`, `disallowedTools`, `permissions.deny` y
   hooks) y una configuración de MCP restringida (`--strict-mcp-config` con solo lo que
   necesita).
+- **Cuenta por puesto** (comprobado en la documentación de Claude Code el 2026-12-16):
+  Remote Control y los conectores de claude.ai **solo funcionan con la sesión de claude.ai**
+  (*«API keys are not supported»*; los conectores *«are fetched only when your active
+  authentication method is a claude.ai subscription login»*). Ni `ANTHROPIC_API_KEY` ni
+  `claude setup-token` sirven para eso. Por tanto, cada puesto tiene su propio
+  `CLAUDE_CONFIG_DIR`:
+  - **Recepción · WhatsApp**: API key (no necesita `/rc` ni conectores).
+  - **Recepción · Gmail**: sesión de claude.ai (necesita los conectores).
+  - **Coordinación**: sesión de claude.ai (para hablar con ella por `/rc`).
+  - **Comunicación**: sesión de claude.ai si responde por Gmail; si solo usa WhatsApp, API key.
+- **Mensajes entre puestos**: la mensajería entre sesiones locales (`ListAgents` /
+  `SendMessage`) funciona con cualquier forma de autenticación, desde Claude Code v2.1.224.
+  En sesiones sin nadie conectado hay que poner `crossSessionInbound: "accept"`; si no, el
+  mensaje queda retenido.
+- **Conectores que un puesto no debe tener**: `--strict-mcp-config` no está documentado como
+  excluyente de los conectores de claude.ai. Se usan `disableClaudeAiConnectors: true`, o
+  reglas `deny` sobre `mcp__claude_ai_<servidor>__<herramienta>` y el hook `PreToolUse`.
 - **Motor de los puestos**: Claude Code por defecto. La capa de motores permite usar otro
   para un puesto si soporta interactivo, hooks y permisos equivalentes. Por la
   [investigación](engines.md), Codex y Muse Code son los candidatos más cercanos.

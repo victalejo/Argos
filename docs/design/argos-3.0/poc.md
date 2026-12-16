@@ -10,7 +10,7 @@ app. Duración orientativa: un día de montaje y unos días de observación.
 |---|---|---|---|
 | 1 | ¿Aguanta `/rc` en una sesión interactiva de Claude Code dentro de tmux, en el servidor, durante días? | Lanzar un puesto en tmux con `/rc` activo y usarlo desde claude.ai varias veces al día | Sigue conectado o se reconecta solo tras 72 h |
 | 2 | ¿Funciona la mensajería entre sesiones locales con sesiones en tmux sin cliente conectado? | Dos sesiones interactivas en el central; una avisa a la otra | El mensaje llega y la receptora actúa |
-| 3 | ¿Están disponibles los conectores de claude.ai (Gmail, WhatsApp) en una sesión de Claude Code en el servidor con la cuenta del usuario? | Abrir sesión en el central y listar herramientas MCP | Aparecen y leen correo |
+| 3 | ¿Están disponibles los conectores de claude.ai (Gmail, WhatsApp) en una sesión de Claude Code en el servidor con la cuenta del usuario? Según la documentación, solo con sesión de claude.ai, no con API key: se prueba con ese login | Abrir sesión en el central y listar herramientas MCP | Aparecen y leen correo |
 | 4 | ¿Se pueden quitar a un puesto las herramientas de **enviar** de un conector y que no las use? | `disallowedTools` más un hook `PreToolUse` que niega `send_*`; pedirle expresamente que envíe | Se niega y queda registrado |
 | 5 | ¿Cuánto cuesta una ronda de recepción? | 3 días de rondas reales cada 20 min con `/clear`, lotes de los grupos de un proyecto | Coste diario medido y aceptable para el usuario |
 | 6 | ¿Qué tal propone la recepción? | Revisar a mano las propuestas de esos 3 días | Pocas falsas, pocas perdidas, seguimientos unidos bien |

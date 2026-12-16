@@ -107,7 +107,7 @@ tokens.
 | Regla (propuesta) | Por qué |
 |---|---|
 | Cada motor tiene un **modo de autenticación** por servidor: suscripción o API key (en la bóveda) | Elegir lo defendible en cada caso |
-| **Puestos de la oficina** (rondas 24/7): API key (decisión del usuario) | En todos los proveedores la API key es lo defendible para bucles continuos |
+| **Puestos de la oficina** (rondas 24/7): API key (decisión del usuario), **salvo los que necesitan `/rc` o conectores** (Coordinación, Recepción · Gmail), que van con la sesión de claude.ai porque Claude Code no admite esas funciones con API key | En todos los proveedores la API key es lo defendible para bucles continuos |
 | **Trabajadores** (código): **siempre el CLI con la suscripción del usuario** (decisión del usuario) | Es el uso documentado del binario oficial con tu cuenta |
 | Codex con suscripción: **una ejecución a la vez** por `auth.json` (el despachador las pone en cola) | Lo pide la guía de OpenAI |
 | Muse Code: su documentación pide **API key** para scripts, lo que choca con «código siempre con suscripción». Queda como motor experimental hasta aclararlo | *«For scripts and CI, use an API key»* |
