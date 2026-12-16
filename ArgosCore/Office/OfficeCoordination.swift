@@ -82,8 +82,9 @@ Estructura:
 4. **Vence o venció**: tareas con fecha de hoy o pasada, y lo bloqueado.
 5. **Esperan respuesta**: preguntas (`question`) y propuestas abiertas de días anteriores que
    llevan más de 2 días o tienen fecha cercana.
-6. **La oficina**: rondas, coste del día en USD y cualquier fallo (WhatsApp caído, bóveda
-   bloqueada, rondas fallidas) con qué hacer.
+6. **La oficina**: rondas, coste del día en USD (el de la clave de la API; el de la lectura de
+   Gmail va aparte porque sale de la suscripción) y cualquier fallo (WhatsApp caído, Gmail sin
+   sesión o sin límite, bóveda bloqueada, rondas fallidas) con qué hacer.
 
 Un seguimiento (`seguimiento_de` lleva el título de aquello que sigue) no es trabajo nuevo:
 va en la misma línea que lo que sigue, como «(insistió X)», o en «Esperan respuesta».

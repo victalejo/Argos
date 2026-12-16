@@ -2,8 +2,9 @@
 //  OfficeSources.swift
 //  ArgosCore
 //
-//  Fuentes de la oficina (Argos 3.0, fase 2): qué chats de WhatsApp escucha cada proyecto y
-//  cómo se describe cada proyecto para la Recepción. Viven en el central, en
+//  Fuentes de la oficina (Argos 3.0, fase 2): qué chats de WhatsApp escucha cada proyecto, qué
+//  correos de Gmail son suyos (remitentes o dominios y etiquetas) y cómo se describe cada
+//  proyecto para la Recepción. Viven en el central, en
 //  `~/.config/argos/office/sources.json` del usuario del servidor, que lee
 //  `argos-office-fetch`. Lo escriben el Mac y el iPhone/iPad: se conserva lo que no se
 //  entiende (claves, chats y proyectos de versiones más nuevas) y solo se reemplaza el
@@ -24,6 +25,16 @@ struct OfficeSources: Equatable, Sendable {
         var name: String
         var node: String
         var about: String
+        var mail = Mail()
+    }
+
+    /// Correos de Gmail del proyecto: de o para estos remitentes, o con estas etiquetas.
+    struct Mail: Hashable, Sendable {
+        /// Direcciones (`persona@cliente.com`) o dominios (`@cliente.com`), en minúsculas.
+        var senders: [String] = []
+        var labels: [String] = []
+
+        var isEmpty: Bool { senders.isEmpty && labels.isEmpty }
     }
 
     static let relativePath = "\(OfficeReception.directory)/sources.json"
@@ -59,9 +70,20 @@ struct OfficeSources: Equatable, Sendable {
         if case .object(let list)? = object["projects"] {
             for (key, value) in list {
                 guard let id = UUID(uuidString: key), let name = value["name"]?.stringValue, !name.isEmpty else { continue }
-                projects[id] = Project(name: name, node: value["node"]?.stringValue ?? "", about: value["about"]?.stringValue ?? "")
+                projects[id] = Project(name: name, node: value["node"]?.stringValue ?? "", about: value["about"]?.stringValue ?? "",
+                                       mail: Self.mail(value["mail"]))
             }
         }
+    }
+
+    /// Lo leído pasa por las mismas reglas que lo escrito (también va a una búsqueda de Gmail).
+    private static func mail(_ value: JSONValue?) -> Mail {
+        func list(_ key: String) -> [String] {
+            guard case .array(let items)? = value?[key] else { return [] }
+            return items.compactMap(\.stringValue)
+        }
+        return Mail(senders: OfficeMailRules.senders(list("senders").joined(separator: "\n")).valid,
+                    labels: OfficeMailRules.labels(list("labels").joined(separator: "\n")).valid)
     }
 
     private static func chat(_ value: JSONValue) -> Chat? {
@@ -80,17 +102,18 @@ struct OfficeSources: Equatable, Sendable {
         chats.first { $0.id == chatID }?.project
     }
 
-    /// Fija la descripción y los chats de un proyecto. Un chat que escuchaba para otro
-    /// proyecto pasa a este. Un proyecto sin chats ni descripción deja de aparecer.
-    mutating func set(project: WorkTask.ProjectRef, about: String, chats selected: [WhatsAppChat]) {
+    /// Fija la descripción, los chats y el correo de un proyecto. Un chat que escuchaba para
+    /// otro proyecto pasa a este. Un proyecto sin chats, correo ni descripción deja de aparecer.
+    mutating func set(project: WorkTask.ProjectRef, about: String, chats selected: [WhatsAppChat], mail: Mail = Mail()) {
         let ids = Set(selected.map(\.id))
         chats.removeAll { $0.project == project.id || ids.contains($0.id) }
         chats += selected.map { Chat(id: $0.id, name: String($0.name.prefix(Self.nameLimit)), project: project.id) }
         let about = String(about.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.aboutLimit))
-        if selected.isEmpty && about.isEmpty {
+        if selected.isEmpty && about.isEmpty && mail.isEmpty {
             projects[project.id] = nil
         } else {
-            projects[project.id] = Project(name: String(project.name.prefix(Self.nameLimit)), node: project.node, about: about)
+            projects[project.id] = Project(name: String(project.name.prefix(Self.nameLimit)), node: project.node, about: about,
+                                           mail: mail)
         }
     }
 
@@ -122,12 +145,66 @@ struct OfficeSources: Equatable, Sendable {
             entry["name"] = .string(project.name)
             entry["node"] = .string(project.node)
             entry["about"] = .string(project.about)
+            if project.mail.isEmpty {
+                entry["mail"] = nil
+            } else {
+                var mail: [String: JSONValue] = { if case .object(let value)? = entry["mail"] { return value }; return [:] }()
+                mail["senders"] = .array(project.mail.senders.map(JSONValue.string))
+                mail["labels"] = .array(project.mail.labels.map(JSONValue.string))
+                entry["mail"] = .object(mail)
+            }
             list[id.uuidString] = .object(entry)
         }
         object["projects"] = .object(list)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return String(decoding: try encoder.encode(JSONValue.object(object)), as: UTF8.self) + "\n"
+    }
+}
+
+/// Reglas del correo de un proyecto. Lo que se escribe aquí acaba dentro de una búsqueda de
+/// Gmail, así que solo pasan direcciones, dominios y nombres de etiqueta limpios.
+enum OfficeMailRules {
+
+    static let sendersLimit = 50
+    static let labelsLimit = 20
+    static let labelLength = 100
+
+    /// Direcciones o dominios separados por comas, espacios o líneas. Un dominio suelto
+    /// (`cliente.com`) se guarda como `@cliente.com`; lo que no es válido va en `invalid`.
+    static func senders(_ text: String) -> (valid: [String], invalid: [String]) {
+        let separators = CharacterSet(charactersIn: ",;").union(.whitespacesAndNewlines)
+        var valid: [String] = []
+        var invalid: [String] = []
+        for piece in text.components(separatedBy: separators) where !piece.isEmpty {
+            let token = piece.trimmingCharacters(in: CharacterSet(charactersIn: "<>\"'")).lowercased()
+            guard let sender = sender(token) else { invalid.append(String(piece.prefix(80))); continue }
+            if !valid.contains(sender) { valid.append(sender) }
+        }
+        return (Array(valid.prefix(sendersLimit)), invalid)
+    }
+
+    /// Etiquetas separadas por comas o líneas (pueden tener espacios y `/`).
+    static func labels(_ text: String) -> (valid: [String], invalid: [String]) {
+        var valid: [String] = []
+        var invalid: [String] = []
+        for piece in text.components(separatedBy: CharacterSet(charactersIn: ",\n")) {
+            let label = piece.trimmingCharacters(in: .whitespaces)
+            guard !label.isEmpty else { continue }
+            let clean = label.count <= labelLength
+                && !label.unicodeScalars.contains { $0.value < 0x20 || $0.value == 0x7f || $0 == "\"" || $0 == "\\" }
+            guard clean else { invalid.append(String(label.prefix(80))); continue }
+            if !valid.contains(label) { valid.append(label) }
+        }
+        return (Array(valid.prefix(labelsLimit)), invalid)
+    }
+
+    private static func sender(_ token: String) -> String? {
+        let domain = #"[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}"#
+        if token.range(of: "^[a-z0-9._%+-]+@\(domain)$", options: .regularExpression) != nil { return token }
+        if token.range(of: "^@\(domain)$", options: .regularExpression) != nil { return token }
+        if token.range(of: "^\(domain)$", options: .regularExpression) != nil { return "@" + token }
+        return nil
     }
 }
 
@@ -215,6 +292,7 @@ struct OfficeSourcesClient: Sendable {
         mv -f -- "$t" "$f" || fail move
         set -- $(cksum < "$f")
         echo "ARGOS_WORK_OFFICE_SAVED $1 $2"
+        python3 "$HOME/\(OfficeFetchScript.installedRelativePath)" export-mail > /dev/null 2>&1 || true
 
         """)
     }

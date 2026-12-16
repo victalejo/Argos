@@ -3,8 +3,9 @@
 //  ArgosUI
 //
 //  «Fuentes de la oficina» de un proyecto (Mac e iPhone/iPad): qué es el proyecto, para que
-//  la Recepción solo proponga lo suyo, y qué chats de WhatsApp escucha. Los chats se eligen
-//  de la sesión de WhatsApp del central por su nombre; nunca se muestran mensajes aquí.
+//  la Recepción solo proponga lo suyo, qué chats de WhatsApp escucha y qué correos de Gmail
+//  son suyos. Los chats se eligen de la sesión de WhatsApp del central por su nombre; nunca se
+//  muestran mensajes aquí.
 //
 
 import SwiftUI
@@ -51,6 +52,7 @@ struct OfficeSourcesView: View {
         Form {
             OfficeAboutSection(model: model)
             OfficeChatsSection(model: model)
+            OfficeMailSection(model: model)
             if let error = model.saveError {
                 Section { Text(error).foregroundStyle(.red) }
             }
@@ -131,6 +133,39 @@ private struct OfficeChatsSection: View {
             Text("Chats de WhatsApp")
         } footer: {
             Text("La oficina los lee cada 20 minutos y deja en la Bandeja lo que parezca trabajo de este proyecto. Cada chat escucha para un solo proyecto.")
+        }
+    }
+}
+
+/// Correos de Gmail del proyecto: remitentes o dominios y etiquetas.
+private struct OfficeMailSection: View {
+    @Bindable var model: OfficeSourcesModel
+
+    var body: some View {
+        Section {
+            TextField("persona@cliente.com, @cliente.com", text: $model.sendersText, axis: .vertical)
+                .lineLimit(1...4)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                .keyboardType(.emailAddress)
+                #endif
+            TextField("Etiquetas de Gmail (opcional)", text: $model.labelsText, axis: .vertical)
+                .lineLimit(1...3)
+                .autocorrectionDisabled()
+        } header: {
+            Text("Correo")
+        } footer: {
+            footer
+        }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if model.invalidMail.isEmpty {
+            Text("La oficina lee tus buzones de Gmail cada 20 minutos y toma los correos de o para estos remitentes, o con estas etiquetas. Separa con comas.")
+        } else {
+            Text("No se guardará: \(model.invalidMail.joined(separator: ", "))").foregroundStyle(.orange)
         }
     }
 }

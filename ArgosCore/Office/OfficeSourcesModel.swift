@@ -2,9 +2,10 @@
 //  OfficeSourcesModel.swift
 //  ArgosCore
 //
-//  Editar las fuentes de la oficina de UN proyecto: su descripción para la Recepción y los
-//  chats de WhatsApp que escucha. Lee del central, deja elegir entre los chats de la sesión
-//  (solo nombres) y guarda sin pisar lo que otro dispositivo cambió entretanto.
+//  Editar las fuentes de la oficina de UN proyecto: su descripción para la Recepción, los
+//  chats de WhatsApp que escucha y qué correos de Gmail son suyos. Lee del central, deja
+//  elegir entre los chats de la sesión (solo nombres) y guarda sin pisar lo que otro
+//  dispositivo cambió entretanto.
 //
 
 import Foundation
@@ -31,6 +32,10 @@ final class OfficeSourcesModel {
     private(set) var phase = Phase.loading
     private(set) var chatsPhase = ChatsPhase.idle
     var about = ""
+    /// Remitentes o dominios de correo, tal como se escriben (se normalizan al guardar).
+    var sendersText = ""
+    /// Etiquetas de Gmail, separadas por comas o líneas.
+    var labelsText = ""
     /// Chats elegidos para este proyecto, en el orden en que se eligieron.
     private(set) var selected: [WhatsAppChat] = []
     private(set) var saving = false
@@ -38,6 +43,7 @@ final class OfficeSourcesModel {
     private var snapshot: OfficeSourcesClient.Snapshot?
     private var savedAbout = ""
     private var savedIDs: [String] = []
+    private var savedMail = OfficeSources.Mail()
 
     init(project: WorkTask.ProjectRef, transport: any WorkTransport) {
         self.project = project
@@ -46,6 +52,17 @@ final class OfficeSourcesModel {
 
     var hasChanges: Bool {
         about.trimmingCharacters(in: .whitespacesAndNewlines) != savedAbout || selected.map(\.id) != savedIDs
+            || mail != savedMail
+    }
+
+    /// El correo tal como se guardaría.
+    var mail: OfficeSources.Mail {
+        OfficeSources.Mail(senders: OfficeMailRules.senders(sendersText).valid, labels: OfficeMailRules.labels(labelsText).valid)
+    }
+
+    /// Lo escrito que no es una dirección, un dominio o una etiqueta válida (no se guarda).
+    var invalidMail: [String] {
+        OfficeMailRules.senders(sendersText).invalid + OfficeMailRules.labels(labelsText).invalid
     }
 
     var aboutIsTooLong: Bool { about.count > OfficeSources.aboutLimit }
@@ -59,6 +76,9 @@ final class OfficeSourcesModel {
             selected = mine.map { WhatsAppChat(id: $0.id, name: $0.name, isGroup: $0.id.hasSuffix("@g.us")) }
             about = snapshot.sources.projects[project.id]?.about ?? ""
             savedAbout = about
+            savedMail = snapshot.sources.projects[project.id]?.mail ?? OfficeSources.Mail()
+            sendersText = savedMail.senders.joined(separator: ", ")
+            labelsText = savedMail.labels.joined(separator: ", ")
             savedIDs = selected.map(\.id)
             phase = .ready
         } catch {
@@ -105,12 +125,14 @@ final class OfficeSourcesModel {
         saveError = nil
         defer { saving = false }
         var sources = snapshot.sources
-        sources.set(project: project, about: about, chats: selected)
+        let mail = self.mail
+        sources.set(project: project, about: about, chats: selected, mail: mail)
         do {
             let fingerprint = try await client.write(sources, expected: snapshot.fingerprint)
             self.snapshot = OfficeSourcesClient.Snapshot(sources: sources, fingerprint: fingerprint)
             savedAbout = about.trimmingCharacters(in: .whitespacesAndNewlines)
             savedIDs = selected.map(\.id)
+            savedMail = mail
             return true
         } catch {
             saveError = error.userMessage

@@ -10625,6 +10625,22 @@
         }
       }
     },
+    "Correo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correo"
+          }
+        }
+      }
+    },
     "Cortar" : {
       "localizations" : {
         "en" : {
@@ -12339,16 +12355,16 @@
     },
     "Devolver a la Bandeja" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Devolver a la Bandeja"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Return to Inbox"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devolver a la Bandeja"
           }
         }
       }
@@ -12387,16 +12403,16 @@
     },
     "Dijiste en el chat que ya estaban hechas. Si no es así, devuélvelas a la Bandeja." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dijiste en el chat que ya estaban hechas. Si no es así, devuélvelas a la Bandeja."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You said in the chat that these were done. If they aren't, return them to the Inbox."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijiste en el chat que ya estaban hechas. Si no es así, devuélvelas a la Bandeja."
           }
         }
       }
@@ -17281,6 +17297,22 @@
         }
       }
     },
+    "Etiquetas de Gmail (opcional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail labels (optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etiquetas de Gmail (opcional)"
+          }
+        }
+      }
+    },
     "Existente" : {
       "localizations" : {
         "en" : {
@@ -20804,16 +20836,32 @@
     },
     "La oficina la dio por hecha por tu mensaje. Si no es así, devuélvela a la Bandeja." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office marked it done because of your message. If it isn't, return it to the Inbox."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "La oficina la dio por hecha por tu mensaje. Si no es así, devuélvela a la Bandeja."
           }
-        },
+        }
+      }
+    },
+    "La oficina lee tus buzones de Gmail cada 20 minutos y toma los correos de o para estos remitentes, o con estas etiquetas. Separa con comas." : {
+      "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The office marked it done because of your message. If it isn't, return it to the Inbox."
+            "value" : "The office reads your Gmail inboxes every 20 minutes and picks up email from or to these senders, or with these labels. Separate them with commas."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La oficina lee tus buzones de Gmail cada 20 minutos y toma los correos de o para estos remitentes, o con estas etiquetas. Separa con comas."
           }
         }
       }
@@ -21700,16 +21748,16 @@
     },
     "Lo que dijiste" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo que dijiste"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "What You Said"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que dijiste"
           }
         }
       }
@@ -23886,6 +23934,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se encontró ~/.ssh/config"
+          }
+        }
+      }
+    },
+    "No se guardará: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Won't be saved: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se guardará: %@"
           }
         }
       }
@@ -31364,48 +31428,48 @@
     },
     "Resuelta por la oficina" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resuelta por la oficina"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resolved by the office"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resuelta por la oficina"
           }
         }
       }
     },
     "Resuelta por la oficina: %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resuelta por la oficina: %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resolved by the office: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resuelta por la oficina: %@"
           }
         }
       }
     },
     "Resueltas por la oficina" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resueltas por la oficina"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resolved by the Office"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resueltas por la oficina"
           }
         }
       }
@@ -38907,6 +38971,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "permitir que un agente use %@"
+          }
+        }
+      }
+    },
+    "persona@cliente.com, @cliente.com" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "person@client.com, @client.com"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "persona@cliente.com, @cliente.com"
           }
         }
       }

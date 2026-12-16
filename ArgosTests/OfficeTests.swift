@@ -65,6 +65,65 @@ struct OfficeTests {
         #expect(sources.chats(for: pamela.id).isEmpty)
     }
 
+    @Test("El correo de un proyecto solo guarda direcciones, dominios y etiquetas limpias")
+    func mailRules() throws {
+        let senders = OfficeMailRules.senders("Lina <Lina@Clinica.com>, @clinica.com\nproveedor.co; mal@  a@b \"x\"@y.com lina@clinica.com")
+        #expect(senders.valid == ["lina@clinica.com", "@clinica.com", "@proveedor.co"])
+        #expect(senders.invalid == ["Lina", "mal@", "a@b", "\"x\"@y.com"])
+        let many = (1...60).map { "p\($0)@cliente.com" }.joined(separator: ",")
+        #expect(OfficeMailRules.senders(many).valid.count == OfficeMailRules.sendersLimit)
+
+        let long = String(repeating: "x", count: 101)
+        let labels = OfficeMailRules.labels("Clientes/Pamela, Facturas 2026\n  ,Mal\"a, Facturas 2026,\(long)")
+        #expect(labels.valid == ["Clientes/Pamela", "Facturas 2026"])
+        #expect(labels.invalid == ["Mal\"a", String(long.prefix(80))])
+
+        // Lo leído pasa por las mismas reglas y se conserva lo desconocido del correo.
+        var sources = OfficeSources(json: """
+        {"v": 1, "projects": {"\(other.id.uuidString)": {"name": "otro", "node": "vic", "about": "",
+          "mail": {"senders": ["A@B.com", "malo", 3], "labels": ["X", "Mal\\"a"], "keep": 1}}}}
+        """)
+        #expect(sources.projects[other.id]?.mail == OfficeSources.Mail(senders: ["a@b.com"], labels: ["X"]))
+        // Solo con correo, el proyecto existe; sin nada, desaparece.
+        sources.set(project: pamela, about: "", chats: [], mail: OfficeSources.Mail(senders: ["@clinica.com"]))
+        #expect(sources.projects[pamela.id]?.mail.senders == ["@clinica.com"])
+        sources.set(project: other, about: "", chats: [], mail: OfficeSources.Mail(senders: ["a@b.com"], labels: ["Y"]))
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(try sources.encoded().utf8)) as? [String: Any])
+        let projects = try #require(object["projects"] as? [String: Any])
+        let mail = try #require((projects[other.id.uuidString] as? [String: Any])?["mail"] as? [String: Any])
+        #expect(mail["keep"] as? Int == 1)
+        #expect(mail["labels"] as? [String] == ["Y"])
+        #expect(OfficeSources(json: try sources.encoded()).projects[pamela.id]?.mail == OfficeSources.Mail(senders: ["@clinica.com"]))
+        sources.set(project: pamela, about: "", chats: [], mail: OfficeSources.Mail())
+        #expect(sources.projects[pamela.id] == nil)
+    }
+
+    @MainActor
+    @Test("La hoja de fuentes edita el correo y avisa de lo que no guardará")
+    func sourcesModelMail() async throws {
+        let home = try LocalShell.makeTemporaryDirectory()
+        defer { LocalShell.remove(home) }
+        let transport = LocalWorkTransport(home: home)
+        let model = OfficeSourcesModel(project: pamela, transport: transport)
+        await model.load()
+        #expect(model.phase == .ready)
+        #expect(!model.hasChanges)
+
+        model.sendersText = "@clinica.com, Lina@Clinica.com, nada"
+        model.labelsText = "Clientes/Pamela"
+        #expect(model.hasChanges)
+        #expect(model.invalidMail == ["nada"])
+        #expect(await model.save())
+        #expect(!model.hasChanges)
+
+        let reread = OfficeSourcesModel(project: pamela, transport: transport)
+        await reread.load()
+        #expect(reread.sendersText == "@clinica.com, lina@clinica.com")
+        #expect(reread.labelsText == "Clientes/Pamela")
+        #expect(reread.about.isEmpty)
+        #expect(reread.mail == OfficeSources.Mail(senders: ["@clinica.com", "lina@clinica.com"], labels: ["Clientes/Pamela"]))
+    }
+
     @Test("La lista de chats de WAHA se limpia: sin repetidos, sin controles y con nombre")
     func chatList() throws {
         let output = #"""
@@ -130,7 +189,8 @@ struct OfficeTests {
         defer { LocalShell.remove(home) }
         let crontab = try Self.fakeCrontab(in: home)
         for _ in 0..<2 {
-            for command in [OfficeReception.fetchInstallCommand, OfficeReception.roundInstallCommand, OfficeCoordination.installCommand] {
+            for command in [OfficeReception.fetchInstallCommand, OfficeReception.roundInstallCommand, OfficeCoordination.installCommand,
+                            OfficeMail.installCommand] {
                 let result = try LocalShell.run("ARGOS_OFFICE_CRONTAB=\(ShellQuoting.singleQuoted(crontab.path)) \(command)", home: home)
                 #expect(result.exitCode == 0, "\(result.stderr)")
                 #expect(result.stdout.contains("ARGOS_OFFICE_INSTALLED"))
@@ -140,16 +200,22 @@ struct OfficeTests {
         #expect(table.components(separatedBy: "# argos-office-fetch").count == 2)
         #expect(table.components(separatedBy: "# argos-office-round").count == 2)
         #expect(table.components(separatedBy: "# argos-office-coord").count == 2)
+        #expect(table.components(separatedBy: "# argos-office-gmail").count == 2)
         #expect(table.contains("other job"))
         for (path, mode) in [(OfficeFetchScript.installedRelativePath, 0o700), (OfficeRoundScript.installedRelativePath, 0o700),
                              ("\(OfficeReception.directory)/prompts/reception.md", 0o600),
-                             ("\(OfficeReception.directory)/schemas/reception.json", 0o600)] {
+                             ("\(OfficeReception.directory)/schemas/reception.json", 0o600),
+                             (OfficeMailScript.installedRelativePath, 0o700),
+                             ("\(OfficeReception.directory)/prompts/gmail.md", 0o600)] {
             let attributes = try FileManager.default.attributesOfItem(atPath: home.appendingPathComponent(path).path)
             #expect(attributes[.posixPermissions] as? Int == mode, "\(path)")
         }
         let prompt = try String(contentsOf: home.appendingPathComponent("\(OfficeReception.directory)/prompts/reception.md"), encoding: .utf8)
         #expect(prompt == OfficeReception.prompt)
         #expect((try? JSONSerialization.jsonObject(with: Data(OfficeReception.schema.utf8))) != nil)
+        for schema in [OfficeMail.schema, OfficeMail.accountsSchema, OfficeCoordination.dedupeSchema] {
+            #expect((try? JSONSerialization.jsonObject(with: Data(schema.utf8))) != nil)
+        }
     }
 
     // MARK: - Lector de WAHA
@@ -175,7 +241,9 @@ struct OfficeTests {
         #expect(idleStatus["chats"] as? Int == 0)
 
         var sources = OfficeSources()
-        sources.set(project: pamela, about: "Clínica", chats: [WhatsAppChat(id: "1@g.us", name: "Grupo", isGroup: true)])
+        sources.set(project: pamela, about: "Clínica", chats: [WhatsAppChat(id: "1@g.us", name: "Grupo", isGroup: true)],
+                    mail: OfficeSources.Mail(senders: ["@clinica.com"], labels: ["Clientes/Pamela"]))
+        sources.set(project: other, about: "Solo WhatsApp", chats: [WhatsAppChat(id: "2@g.us", name: "Otro", isGroup: true)])
         let file = home.appendingPathComponent(OfficeSources.relativePath)
         try sources.encoded().write(to: file, atomically: true, encoding: .utf8)
         // Sin docker en el PATH de los tests: falla, lo dice y no escribe ningún lote.
@@ -183,9 +251,26 @@ struct OfficeTests {
         #expect(failed.exitCode == 1)
         let failedStatus = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: status)) as? [String: Any])
         #expect(failedStatus["ok"] as? Bool == false)
-        #expect(failedStatus["chats"] as? Int == 1)
+        #expect(failedStatus["chats"] as? Int == 2)
         #expect((try? FileManager.default.contentsOfDirectory(atPath: inbox.path))?.contains { $0.hasPrefix("wa-") } != true)
         #expect(try LocalShell.run("\(run) nada", home: home).exitCode == 64)
+
+        // El correo de cada proyecto queda para la oficina aunque WAHA falle (sin los chats).
+        let mailSources = home.appendingPathComponent("shared/mail-sources.json")
+        let exported = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: mailSources)) as? [String: Any])
+        let exportedProjects = try #require(exported["projects"] as? [String: [String: Any]])
+        #expect(Array(exportedProjects.keys) == [pamela.id.uuidString])
+        let entry = try #require(exportedProjects[pamela.id.uuidString])
+        #expect(entry["about"] as? String == "Clínica")
+        #expect((entry["mail"] as? [String: Any])?["senders"] as? [String] == ["@clinica.com"])
+        #expect((entry["mail"] as? [String: Any])?["labels"] as? [String] == ["Clientes/Pamela"])
+        #expect(try FileManager.default.attributesOfItem(atPath: mailSources.path)[.posixPermissions] as? Int == 0o640)
+
+        sources.set(project: pamela, about: "Clínica", chats: [WhatsAppChat(id: "1@g.us", name: "Grupo", isGroup: true)])
+        try sources.encoded().write(to: file, atomically: true, encoding: .utf8)
+        #expect(try LocalShell.run("\(run) export-mail", home: home).exitCode == 0)
+        let emptied = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: mailSources)) as? [String: Any])
+        #expect((emptied["projects"] as? [String: Any])?.isEmpty == true)
     }
 
     // MARK: - Ronda de la Recepción
@@ -204,13 +289,14 @@ struct OfficeTests {
             let work = try LocalShell.run(WorkScript.installCommand, home: home)
             #expect(work.exitCode == 0, "\(work.stderr)")
             let crontab = try OfficeTests.fakeCrontab(in: home)
-            for command in [OfficeReception.roundInstallCommand, OfficeCoordination.installCommand] {
+            for command in [OfficeReception.roundInstallCommand, OfficeCoordination.installCommand, OfficeMail.installCommand] {
                 let installed = try LocalShell.run("ARGOS_OFFICE_CRONTAB=\(ShellQuoting.singleQuoted(crontab.path)) \(command)", home: home)
                 #expect(installed.exitCode == 0, "\(installed.stderr)")
             }
             let claude = home.appendingPathComponent("fake-claude")
             try """
             #!/bin/sh
+            [ "$1" = mcp ] && { cat "$HOME/mcp-list.txt" 2>/dev/null; exit 0; }
             printf '%s\\n' "$@" > "$HOME/claude-args.txt"
             cat > "$HOME/claude-prompt.txt"
             echo x >> "$HOME/claude-calls"
@@ -239,6 +325,34 @@ struct OfficeTests {
         }
 
         deinit { LocalShell.remove(home) }
+
+        /// La bandeja propia de la oficina (lotes de Gmail).
+        var mailbox: URL { home.appendingPathComponent("\(OfficeReception.directory)/inbox") }
+
+        func mailBatch(_ name: String, projects: [String: Any], messages: [[String: Any]]) throws {
+            try FileManager.default.createDirectory(at: mailbox, withIntermediateDirectories: true)
+            let data = try JSONSerialization.data(withJSONObject: ["source": "gmail", "projects": projects, "messages": messages])
+            try data.write(to: mailbox.appendingPathComponent(name))
+        }
+
+        func answer(structured: [String: Any]) throws {
+            let out: [String: Any] = ["type": "result", "total_cost_usd": 0.05, "num_turns": 3, "structured_output": structured]
+            try JSONSerialization.data(withJSONObject: out).write(to: home.appendingPathComponent("claude-out.json"))
+        }
+
+        @discardableResult
+        func gmail(_ arguments: String = "") throws -> LocalShell.Result {
+            try LocalShell.run("sh \"$HOME/\(OfficeMailScript.installedRelativePath)\" \(arguments)", home: home)
+        }
+
+        var gmailStatus: [String: Any]? {
+            let url = home.appendingPathComponent("\(OfficeReception.directory)/state/gmail-status.json")
+            return (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        }
+
+        var args: [String] {
+            text("claude-args.txt").split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        }
 
         func batch(_ name: String, projects: [String: Any], messages: [[String: Any]]) throws {
             let data = try JSONSerialization.data(withJSONObject: ["source": "whatsapp", "projects": projects, "messages": messages])
@@ -481,6 +595,199 @@ struct OfficeTests {
         try office.answer([])
         try office.round()
         #expect(office.text("claude-prompt.txt").contains(id(logo)))
+    }
+
+    // MARK: - Lectura de Gmail
+
+    @Test("La lectura de Gmail solo lee, valida lo que copia el modelo y no repite correos",
+          .enabled(if: OfficeTests.hasJQ))
+    func gmailReads() async throws {
+        let office = try Office()
+        // Sin correo en las fuentes no llama a Claude.
+        #expect(try office.gmail().exitCode == 0)
+        #expect(office.calls == 0)
+        #expect(office.gmailStatus?["state"] as? String == "idle")
+
+        let sources: [String: Any] = ["v": 1, "projects": [
+            pamela.id.uuidString: ["name": "pamela", "node": "dev-pro", "about": "Clínica dental",
+                                   "mail": ["senders": ["@clinica.com", "Lina@Clinica.com", "x) OR in:anywhere"],
+                                            "labels": ["Clientes/Pamela"]]],
+            other.id.uuidString: ["name": "otro", "node": "vic", "about": "", "mail": ["senders": [], "labels": []]],
+        ]]
+        try JSONSerialization.data(withJSONObject: sources).write(to: office.home.appendingPathComponent("mail-sources.json"))
+        let servers = ["claude.ai Gmail", "claude.ai Gmail a1b2c3d4", "claude.ai WhatsApp", "claude.ai Google Drive e5f6a7b8"]
+        try JSONSerialization.data(withJSONObject: ["claudeAiMcpEverConnected": servers])
+            .write(to: office.home.appendingPathComponent(".claude.json"))
+        try """
+        Checking MCP server health...
+
+        claude.ai Gmail: https://gmail.example/mcp (HTTP) - ✓ Connected
+        plugin:small-business:shopify: https://shop.example/mcp (HTTP) - ✓ Connected
+        claude.ai Slack: https://slack.example/mcp (HTTP) - ! Needs authentication
+
+        """.write(to: office.home.appendingPathComponent("mcp-list.txt"), atomically: true, encoding: .utf8)
+
+        // Dirección de cada buzón: solo prefijos de Gmail que existen y direcciones válidas.
+        try office.answer(structured: ["accounts": [
+            ["prefix": "mcp__claude_ai_Gmail", "address": "Owner@Example.com"],
+            ["prefix": "mcp__claude_ai_Gmail_a1b2c3d4", "address": "otra@example.com"],
+            ["prefix": "mcp__claude_ai_WhatsApp", "address": "x@example.com"],
+            ["prefix": "mcp__claude_ai_Gmail_deadbeef", "address": "y@example.com"],
+            ["prefix": "mcp__claude_ai_Gmail", "address": "no es correo"],
+        ]])
+        let accounts = try office.gmail("accounts")
+        #expect(accounts.exitCode == 0, "\(accounts.stderr)")
+        let known = try #require(try JSONSerialization.jsonObject(with: Data(accounts.stdout.utf8)) as? [String: String])
+        #expect(known == ["mcp__claude_ai_Gmail": "owner@example.com", "mcp__claude_ai_Gmail_a1b2c3d4": "otra@example.com"])
+        #expect(office.calls == 1)
+
+        let now = Date()
+        func date(_ offset: TimeInterval) -> String {
+            ISO8601DateFormatter().string(from: now.addingTimeInterval(offset))
+        }
+        func mail(_ id: String, account: String = "mcp__claude_ai_Gmail", project: String? = nil, from: String,
+                  text: String = "¿Pueden cambiar el logo?", at offset: TimeInterval = -120) -> [String: Any] {
+            ["account": account, "project": project ?? pamela.id.uuidString.lowercased(), "message_id": id, "thread_id": "thr000001",
+             "date": date(offset), "from": from, "subject": "Cambio de logo", "text": text]
+        }
+        try office.answer(structured: ["note": "prueba", "messages": [
+            mail("msg000001", from: "Lina Pérez <lina@clinica.com>"),
+            mail("msg000002", account: "mcp__claude_ai_Gmail_a1b2c3d4", from: "\"Dueño\" <OWNER@example.com>", text: "Ya quedó el logo"),
+            mail("msg000003", from: "Falso <owner@example.com.evil.com>"),
+            mail("msg000004", account: "mcp__claude_ai_WhatsApp", from: "a@b.com"),
+            mail("msg000005", project: other.id.uuidString.replacingOccurrences(of: "0", with: "1"), from: "a@b.com"),
+            mail("x", from: "a@b.com"),
+            mail("msg000006", from: "a@b.com", at: -3 * 86_400),
+            mail("msg000007", from: "a@b.com", text: " \n "),
+            mail("msg000001", from: "Lina Pérez <lina@clinica.com>"),
+        ]])
+        // La prueba en seco solo cuenta: ni lote, ni vistos, ni cursor.
+        let dry = try office.gmail("dry-run")
+        #expect(dry.exitCode == 0, "\(dry.stderr)")
+        #expect(dry.stdout == "ARGOS_OFFICE_GMAIL_DRY 3 6\n\(pamela.id.uuidString) 3\n")
+        #expect((try? FileManager.default.contentsOfDirectory(atPath: office.mailbox.path))?.contains { $0.hasPrefix("gm-") } != true)
+        #expect(office.calls == 2)
+
+        let run = try office.gmail()
+        #expect(run.exitCode == 0, "\(run.stderr)")
+        #expect(office.calls == 3)
+
+        // Solo lectura: lista permitida de búsqueda y lectura, el resto denegado, con la suscripción.
+        let args = office.args
+        #expect(!args.contains("--bare"))
+        #expect(args.firstIndex(of: "--permission-mode").map { args[$0 + 1] } == "dontAsk")
+        #expect(args.firstIndex(of: "--tools").map { args[$0 + 1] } == "")
+        #expect(args.firstIndex(of: "--model").map { args[$0 + 1] } == "claude-sonnet-5-5")
+        for tool in ["mcp__claude_ai_Gmail__search_threads", "mcp__claude_ai_Gmail__get_thread",
+                     "mcp__claude_ai_Gmail_a1b2c3d4__search_threads", "mcp__claude_ai_Gmail_a1b2c3d4__get_thread",
+                     "mcp__claude_ai_WhatsApp", "mcp__claude_ai_Google_Drive_e5f6a7b8", "mcp__plugin_small-business_shopify",
+                     "mcp__claude_ai_Slack", "mcp__claude_ai_Gmail__send_message", "mcp__claude_ai_Gmail_a1b2c3d4__trash_thread"] {
+            #expect(args.contains(tool), "\(tool)")
+        }
+        #expect(!args.contains("mcp__claude_ai_Gmail"))
+        #expect(!args.contains("mcp__claude_ai_Gmail__get_message"))
+        let allowed = try #require(args.firstIndex(of: "--allowedTools"))
+        let denied = try #require(args.firstIndex(of: "--disallowedTools"))
+        #expect(args[(allowed + 1)..<denied].allSatisfy { $0.hasSuffix("__search_threads") || $0.hasSuffix("__get_thread") })
+
+        // La búsqueda la arma el script con lo validado; lo raro de las fuentes no entra.
+        let prompt = office.text("claude-prompt.txt")
+        #expect(prompt.contains("from:(@clinica.com OR lina@clinica.com) OR to:(@clinica.com OR lina@clinica.com)"))
+        #expect(prompt.contains("label:clientes-pamela"))
+        #expect(!prompt.contains("anywhere"))
+        #expect(!prompt.contains("otro"))
+
+        let batches = try FileManager.default.contentsOfDirectory(atPath: office.mailbox.path).filter { $0.hasPrefix("gm-") }
+        #expect(batches.count == 1)
+        let batchURL = office.mailbox.appendingPathComponent(try #require(batches.first))
+        let batch = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: batchURL)) as? [String: Any])
+        #expect(batch["source"] as? String == "gmail")
+        let batchProjects = try #require(batch["projects"] as? [String: [String: Any]])
+        #expect(batchProjects[pamela.id.uuidString]?["about"] as? String == "Clínica dental")
+        #expect(batchProjects[pamela.id.uuidString]?["mail"] == nil)
+        let messages = try #require(batch["messages"] as? [[String: Any]])
+        #expect(messages.compactMap { $0["id"] as? String }.sorted() == ["gm:msg000001", "gm:msg000002", "gm:msg000003"])
+        let lina = try #require(messages.first { $0["id"] as? String == "gm:msg000001" })
+        #expect(lina["from_me"] as? Bool == false)
+        #expect(lina["sender"] as? String == "Lina Pérez")
+        #expect(lina["chat"] as? String == "Cambio de logo")
+        #expect(lina["chat_id"] as? String == "gm:thr000001")
+        #expect(lina["project"] as? String == pamela.id.uuidString)
+        #expect(lina["account"] as? String == "owner@example.com")
+        let mine = try #require(messages.first { $0["id"] as? String == "gm:msg000002" })
+        #expect(mine["from_me"] as? Bool == true)
+        #expect(mine["sender"] as? String == "yo")
+        #expect(messages.first { $0["id"] as? String == "gm:msg000003" }?["from_me"] as? Bool == false)
+        let status = try #require(office.gmailStatus?["message"] as? String)
+        #expect(status.hasPrefix("3 correos nuevos de 2 buzones"))
+        #expect(status.hasSuffix("6 descartados"))
+
+        // Antes de tiempo no vuelve a leer; cuando toca, lo ya visto no forma otro lote.
+        try office.gmail()
+        #expect(office.calls == 3)
+        try office.setting("OFFICE_GMAIL_EVERY_MINUTES=0")
+        #expect(try office.gmail().exitCode == 0)
+        #expect(office.calls == 4)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: office.mailbox.path).filter { $0.hasPrefix("gm-") }.count == 1)
+        #expect(office.text("claude-prompt.txt").contains("after:"))
+
+        // Una respuesta rota o una sesión caducada quedan dichas, sin lote.
+        try "no es json".write(to: office.home.appendingPathComponent("claude-out.json"), atomically: true, encoding: .utf8)
+        #expect(try office.gmail().exitCode == 1)
+        #expect(office.gmailStatus?["state"] as? String == "error")
+        try "Invalid API key · Please run /login".write(to: office.home.appendingPathComponent("claude-out.json"),
+                                                         atomically: true, encoding: .utf8)
+        #expect(try office.gmail().exitCode == 1)
+        #expect(office.gmailStatus?["state"] as? String == "login")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: office.mailbox.path).filter { $0.hasPrefix("gm-") }.count == 1)
+    }
+
+    @Test("La ronda lee también los lotes de Gmail y firma cada propuesta con su canal",
+          .enabled(if: OfficeTests.hasJQ))
+    func roundReadsMail() async throws {
+        let office = try Office()
+        let reception = WorkEvent.Actor(kind: "office", id: "recepcion-whatsapp")
+        let open = WorkEvent(task: ULID(date: Date()), kind: .proposalCreated, by: reception,
+                             data: ["title": .string("Cambiar el logo"), "kind": .string("task"),
+                                    "project": WorkTaskActions.value(pamela)])
+        try await office.append([open])
+        let openID = try #require(open.task)
+        try office.batch("wa-20261216T230000Z.json", projects: projects, messages: [message("m1", "¿Y la factura?")])
+        func mail(_ id: String, _ text: String, fromMe: Bool) -> [String: Any] {
+            ["id": id, "ts": 1_765_900_100, "chat_id": "gm:thr000001", "chat": "Cambio de logo", "project": pamela.id.uuidString,
+             "from_me": fromMe, "sender": fromMe ? "yo" : "Lina Pérez", "text": text, "account": "owner@example.com"]
+        }
+        try office.mailBatch("gm-20261216T230100Z.json", projects: projects, messages: [
+            mail("gm:msg000001", "Necesitamos el menú en inglés", fromMe: false),
+            mail("gm:msg000002", "El logo ya está publicado", fromMe: true),
+        ])
+        try office.answer([
+            proposal("Traducir el menú", ids: ["gm:msg000001"], requestedBy: "Lina Pérez"),
+            proposal("Enviar la factura", ids: ["m1"]),
+        ], resolved: [["id": openID.string, "message_ids": ["gm:msg000002"], "reason": "Lo dijo por correo", "confidence": 0.9]])
+        let result = try office.round()
+        #expect(result.exitCode == 0, "\(result.stderr)")
+        #expect(office.status?["message"] as? String == "3 mensajes, 2 propuestas, 1 resueltas")
+        let prompt = office.text("claude-prompt.txt")
+        #expect(prompt.contains(#""source": "gmail""#))
+        #expect(prompt.contains(#""source": "whatsapp""#))
+
+        let events = try await office.events()
+        let proposals = WorkProposalFold.proposals(from: events)
+        let menu = try #require(proposals.first { $0.title == "Traducir el menú" })
+        #expect(menu.source == WorkTask.Source(kind: "gmail", ref: "gm:msg000001", from: "Lina Pérez",
+                                                quote: "Necesitamos el menú en inglés", chat: "Cambio de logo"))
+        #expect(menu.createdBy == WorkEvent.Actor(kind: "office", id: "recepcion-gmail"))
+        let invoice = try #require(proposals.first { $0.title == "Enviar la factura" })
+        #expect(invoice.source?.kind == "whatsapp")
+        #expect(invoice.createdBy == reception)
+        let resolved = try #require(events.first { $0.kind == .proposalResolved })
+        #expect(resolved.task == openID)
+        #expect(resolved.by == WorkEvent.Actor(kind: "office", id: "recepcion-gmail"))
+
+        // Los dos lotes quedan hechos: otra ronda no llama a Claude.
+        try office.round()
+        #expect(office.calls == 1)
     }
 
     @Test("Con la bóveda bloqueada la ronda espera y no pierde el lote",

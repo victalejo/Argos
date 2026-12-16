@@ -37,6 +37,12 @@ El detalle por commit vive en el historial git (Conventional Commits):
   que algo ya está hecho o en producción, la propuesta sale sola de la Bandeja (con sus
   seguimientos). Solo cuentan tus mensajes. Al final de la Bandeja ves lo resuelto esta semana,
   con lo que dijiste, y puedes devolverlo con un toque si la oficina se equivocó.
+- **Mac e iPhone/iPad: la oficina lee tu Gmail.** En «Fuentes de la oficina…» cada proyecto
+  puede tener remitentes o dominios (`persona@cliente.com`, `@cliente.com`) y etiquetas de
+  Gmail. Cada 20 minutos la oficina busca en tus buzones los correos de o para ellos, o con
+  esas etiquetas, y los trata como los chats: propone lo que sea trabajo del proyecto y da por
+  resuelto lo que tú respondas que ya está. Solo lee: no responde, no etiqueta ni archiva.
+  Usa la sesión de claude.ai del usuario de la oficina en el central (sus conectores de Gmail).
 - **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
   marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
   desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con

@@ -16,4 +16,5 @@ set -- $(cksum < "$f" 2>/dev/null); [ "$1 $2" = '\''1234 56'\'' ] || conflict
 mv -f -- "$t" "$f" || fail move
 set -- $(cksum < "$f")
 echo "ARGOS_WORK_OFFICE_SAVED $1 $2"
+python3 "$HOME/.config/argos/office/bin/argos-office-fetch" export-mail > /dev/null 2>&1 || true
 '

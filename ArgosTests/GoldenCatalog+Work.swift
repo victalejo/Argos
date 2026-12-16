@@ -27,6 +27,11 @@ extension GoldenCatalog {
             "office-coord-dedupe-prompt": OfficeCoordination.dedupePrompt,
             "office-coord-dedupe-schema": OfficeCoordination.dedupeSchema,
             "office-coord-daily-prompt": OfficeCoordination.dailyPrompt,
+            "office-mail-script": OfficeMailScript.source,
+            "office-mail-prompt": OfficeMail.prompt,
+            "office-mail-schema": OfficeMail.schema,
+            "office-mail-accounts-prompt": OfficeMail.accountsPrompt,
+            "office-mail-accounts-schema": OfficeMail.accountsSchema,
         ]
     }
 }

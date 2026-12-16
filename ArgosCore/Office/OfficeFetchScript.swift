@@ -16,7 +16,7 @@ import Foundation
 enum OfficeFetchScript {
 
     /// Súbela con CADA cambio de `source`: la instalación no reescribe la misma versión.
-    static let version = "argos-office-fetch 1"
+    static let version = "argos-office-fetch 2"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-fetch"
 
     static let source: String = #"""
@@ -31,15 +31,22 @@ or stores it.
   argos-office-fetch fetch            one round (cron, every 20 minutes)
   argos-office-fetch sessions         WAHA sessions and their state (JSON)
   argos-office-fetch list-chats [N]   id, kind and name of the N most recent chats (JSON, no content)
+  argos-office-fetch export-mail      only refresh the mail sources for the office (see below)
 
 Config: ~/.config/argos/office/sources.json, written by the Argos apps:
   {"v": 1,
    "whatsapp": {"session": "default", "chats": [{"id": "...@g.us", "name": "...", "project": "<uuid>"}]},
-   "projects": {"<uuid>": {"name": "...", "node": "...", "about": "..."}}}
+   "projects": {"<uuid>": {"name": "...", "node": "...", "about": "...",
+                            "mail": {"senders": ["a@b.com", "@b.com"], "labels": ["..."]}}}}
 
 Writes one batch per round with the new messages to $ARGOS_OFFICE_INBOX/wa-<UTC>.json
 (readable by the office group) and only then advances the per-chat cursor, so a crash can
 repeat a batch but never lose one (the office dedupes by message id).
+
+Every run (and export-mail) also copies the mail settings of each project to
+$(dirname ARGOS_OFFICE_INBOX)/mail-sources.json for argos-office-gmail, which runs as the
+office user and cannot read this HOME. Senders and labels are re-validated here and there:
+they end up inside a Gmail search.
 """
 
 import fcntl
@@ -54,13 +61,14 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-VERSION = "argos-office-fetch 1"
+VERSION = "argos-office-fetch 2"
 BASE = os.path.expanduser("~/.config/argos/office")
 SOURCES = os.path.join(BASE, "sources.json")
 STATE_DIR = os.path.join(BASE, "state")
 CURSOR = os.path.join(STATE_DIR, "whatsapp-cursor.json")
 INBOX = os.environ.get("ARGOS_OFFICE_INBOX", "/srv/argos-office/inbox")
 STATUS = os.path.join(os.path.dirname(INBOX), "whatsapp-status.json")
+MAIL_SOURCES = os.path.join(os.path.dirname(INBOX), "mail-sources.json")
 CONTAINER = os.environ.get("ARGOS_OFFICE_WAHA_CONTAINER", "waha")
 PAGE = 100
 MAX_PAGES = 20
@@ -70,6 +78,8 @@ BACKFILL_HOURS = 24
 KEEP_DAYS = 7
 BATCH = re.compile(r"^wa-[0-9]{8}T[0-9]{6}Z\.json$")
 UUID = re.compile(r"^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$")
+SENDER = re.compile(r"^([a-z0-9._%+-]+)?@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$")
+LABEL_BAD = re.compile(r'[\x00-\x1f\x7f"\\]')
 
 
 def utcnow():
@@ -119,6 +129,7 @@ def load_sources():
                 "name": short(value.get("name"), 120),
                 "node": short(value.get("node"), 64),
                 "about": short(value.get("about"), ABOUT_LIMIT),
+                "mail": mail_of(value.get("mail")),
             }
     chats = []
     for chat in wa.get("chats") or []:
@@ -129,6 +140,35 @@ def load_sources():
             chats.append({"id": chat["id"], "name": short(chat.get("name"), 120), "project": project})
     session = wa.get("session") if isinstance(wa.get("session"), str) and wa.get("session") else "default"
     return session, chats, projects
+
+
+def mail_of(value):
+    """Senders and labels of a project, with the same rules as the apps."""
+    value = value if isinstance(value, dict) else {}
+    senders, labels = [], []
+    for s in value.get("senders") or []:
+        s = s.strip().lower() if isinstance(s, str) else ""
+        if SENDER.match(s) and s not in senders:
+            senders.append(s)
+    for label in value.get("labels") or []:
+        label = label.strip() if isinstance(label, str) else ""
+        if label and len(label) <= 100 and not LABEL_BAD.search(label) and label not in labels:
+            labels.append(label)
+    return {"senders": senders[:50], "labels": labels[:20]}
+
+
+def export_mail(projects):
+    """Projects with mail settings, for the office (group-readable, without the chats)."""
+    out = {p: {"name": v["name"], "node": v["node"], "about": v["about"], "mail": v["mail"]}
+           for p, v in projects.items() if v["mail"]["senders"] or v["mail"]["labels"]}
+    try:
+        write_atomic(MAIL_SOURCES, {"v": 1, "at": utcnow().isoformat(), "projects": out}, 0o640)
+    except OSError as e:
+        print(f"mail-sources: {type(e).__name__}: {e}", file=sys.stderr)
+
+
+def batch_projects(projects, used):
+    return {p: {k: projects[p][k] for k in ("name", "node", "about")} for p in used}
 
 
 def waha_endpoint():
@@ -241,6 +281,7 @@ def cmd_fetch():
     except BlockingIOError:
         return 0
     session, chats, projects = load_sources()
+    export_mail(projects)
     since = int(time.time() - BACKFILL_HOURS * 3600)
     cursor = read_json(CURSOR, {})
     status = {"at": utcnow().isoformat(), "version": VERSION, "ok": True, "chats": len(chats),
@@ -274,7 +315,7 @@ def cmd_fetch():
         name = "wa-" + utcnow().strftime("%Y%m%dT%H%M%SZ") + ".json"
         write_atomic(os.path.join(INBOX, name), {
             "source": "whatsapp", "session": session, "fetched_at": utcnow().isoformat(),
-            "projects": {p: projects[p] for p in used}, "messages": messages}, 0o640)
+            "projects": batch_projects(projects, used), "messages": messages}, 0o640)
         status["batch"] = name
     write_atomic(CURSOR, new_cursor, 0o600)
     status["messages"] = len(messages)
@@ -318,6 +359,9 @@ def main(argv):
             return cmd_sessions()
         if len(argv) >= 2 and argv[1] == "list-chats":
             return cmd_list_chats(max(1, min(int(argv[2]) if len(argv) > 2 else 200, 1000)))
+        if len(argv) >= 2 and argv[1] == "export-mail":
+            export_mail(load_sources()[2])
+            return 0
         if len(argv) >= 2 and argv[1] == "version":
             print(VERSION)
             return 0
