@@ -56,6 +56,15 @@ struct WorkLogTests {
         #expect(ULID() != ULID())
     }
 
+    @Test("Los ULID de un mismo milisegundo crecen en el orden en que se piden")
+    func ulidMonotonic() {
+        let now = date("2026-12-16T18:00:00.123Z")
+        let ids = (0..<500).map { _ in ULID.monotonic(date: now) }
+        #expect(zip(ids, ids.dropFirst()).allSatisfy { $0 < $1 })
+        #expect(ids.allSatisfy { ULID($0.string) == $0 })
+        #expect(abs(ids[0].date.timeIntervalSince(now)) < 0.001 || ids[0].date > now)
+    }
+
     @Test("Rechaza ULID mal formados", arguments: [
         "", "01JF000000000000000000000", "01JF00000000000000000000001", "01jf0000000000000000000001",
         "01JF000000000000000000000I", "81JF0000000000000000000001", "01JF00000000000000000000/1",

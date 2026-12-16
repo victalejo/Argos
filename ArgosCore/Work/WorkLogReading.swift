@@ -14,6 +14,8 @@ struct WorkLogPage: Equatable, Sendable {
     var events: [WorkEvent]
     /// Último seq leído: la siguiente página empieza aquí.
     var cursor: Int
+    /// Identidad del log del servidor (cambia si se rehace).
+    var epoch: String
     /// Líneas que no eran un evento válido de esta versión.
     var rejected: Int
     /// El cursor pedido no existe en ese servidor (log rehecho): hay que volver a leer desde 0.
@@ -24,6 +26,8 @@ struct WorkLogPage: Equatable, Sendable {
 struct WorkLogStatus: Equatable, Sendable {
     /// Último seq del servidor: si es mayor que el cursor de la app, hay eventos nuevos.
     var seq: Int
+    /// Identidad del log del servidor: si cambia, el cursor de la app ya no vale.
+    var epoch: String
     /// Eventos escritos aquí que aún no llegaron al central.
     var pending: Int
     var hubConfigured: Bool
@@ -37,7 +41,7 @@ enum WorkLogReading {
     static func page(_ output: String) -> WorkLogPage? {
         var events: [WorkEvent] = []
         var rejected = 0
-        var cursor: Int?
+        var cursor: (Int, String)?
         for line in output.split(separator: "\n", omittingEmptySubsequences: true) {
             if line.hasPrefix("E ") {
                 let parts = line.split(separator: " ", maxSplits: 3, omittingEmptySubsequences: false)
@@ -45,17 +49,19 @@ enum WorkLogReading {
                       case .success(let event) = WorkEvent.decode(Data(parts[3].utf8), path: String(parts[2]))
                 else { rejected += 1; continue }
                 events.append(event)
-            } else if let value = number(after: "ARGOS_WORK_CURSOR ", in: line) {
-                cursor = value
+            } else if line.hasPrefix("ARGOS_WORK_CURSOR ") {
+                let fields = line.dropFirst("ARGOS_WORK_CURSOR ".count).split(separator: " ")
+                guard fields.count == 2, let value = Int(fields[0]), value >= 0, isEpoch(fields[1]) else { continue }
+                cursor = (value, String(fields[1]))
             } else if let total = number(after: "ARGOS_WORK_RESET ", in: line) {
-                return WorkLogPage(events: [], cursor: total, rejected: 0, reset: true)
+                return WorkLogPage(events: [], cursor: total, epoch: "", rejected: 0, reset: true)
             }
         }
         guard let cursor else { return nil }
-        return WorkLogPage(events: events, cursor: cursor, rejected: rejected, reset: false)
+        return WorkLogPage(events: events, cursor: cursor.0, epoch: cursor.1, rejected: rejected, reset: false)
     }
 
-    /// `ARGOS_WORK_STATUS <seq> <pendientes> <central 0|1> <epoch>` y, si lo hay,
+    /// `ARGOS_WORK_STATUS <seq> <pendientes> <central 0|1> <último sync> <época>` y, si lo hay,
     /// `ARGOS_WORK_SYNC_ERROR <texto>`. `nil` sin la línea de estado (script sin instalar).
     static func status(_ lines: [String]) -> WorkLogStatus? {
         var status: WorkLogStatus?
@@ -63,11 +69,11 @@ enum WorkLogReading {
         for line in lines {
             if line.hasPrefix("ARGOS_WORK_STATUS ") {
                 let fields = line.dropFirst("ARGOS_WORK_STATUS ".count).split(separator: " ")
-                guard fields.count == 4, let seq = Int(fields[0]), let pending = Int(fields[1]),
-                      let hub = Int(fields[2]), let epoch = Int(fields[3]), seq >= 0, pending >= 0
+                guard fields.count == 5, let seq = Int(fields[0]), let pending = Int(fields[1]),
+                      let hub = Int(fields[2]), let synced = Int(fields[3]), seq >= 0, pending >= 0, isEpoch(fields[4])
                 else { continue }
-                status = WorkLogStatus(seq: seq, pending: pending, hubConfigured: hub == 1,
-                                       lastSync: epoch > 0 ? Date(timeIntervalSince1970: TimeInterval(epoch)) : nil)
+                status = WorkLogStatus(seq: seq, epoch: String(fields[4]), pending: pending, hubConfigured: hub == 1,
+                                       lastSync: synced > 0 ? Date(timeIntervalSince1970: TimeInterval(synced)) : nil)
             } else if line.hasPrefix("ARGOS_WORK_SYNC_ERROR ") {
                 let text = String(line.dropFirst("ARGOS_WORK_SYNC_ERROR ".count).prefix(300))
                 error = text.unicodeScalars.contains { $0.value < 0x20 || $0.value == 0x7f } ? nil : text
@@ -75,6 +81,10 @@ enum WorkLogReading {
         }
         status?.syncError = error
         return status
+    }
+
+    private static func isEpoch(_ text: Substring) -> Bool {
+        (1...64).contains(text.count) && text.allSatisfy { ("0"..."9").contains($0) || ("a"..."f").contains($0) }
     }
 
     private static func number(after prefix: String, in line: Substring) -> Int? {

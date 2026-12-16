@@ -32,6 +32,16 @@ struct WorkScriptTests {
 
             """.write(to: hubExec, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hubExec.path)
+            try """
+            #!/bin/sh
+            case "$1" in
+              -l) [ -f "$HOME/crontab" ] || { echo "no crontab for test" >&2; exit 1; }; cat "$HOME/crontab" ;;
+              -) cat > "$HOME/crontab" ;;
+              *) exit 2 ;;
+            esac
+
+            """.write(to: fakeCrontab, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fakeCrontab.path)
             for node in ["a", "b", "hub"] {
                 try FileManager.default.createDirectory(at: home(node), withIntermediateDirectories: true)
             }
@@ -40,6 +50,13 @@ struct WorkScriptTests {
         deinit { LocalShell.remove(root) }
 
         func home(_ node: String) -> URL { root.appendingPathComponent(node, isDirectory: true) }
+
+        /// `crontab` de mentira: guarda la tabla de cada nodo en `$HOME/crontab` (nunca toca la real).
+        var fakeCrontab: URL { root.appendingPathComponent("fake-crontab") }
+
+        func crontab(_ node: String) -> String? {
+            try? String(contentsOf: home(node).appendingPathComponent("crontab"), encoding: .utf8)
+        }
 
         /// Instala el script y apunta el nodo al central de pruebas.
         func install(_ node: String) throws {
@@ -54,7 +71,8 @@ struct WorkScriptTests {
 
         @discardableResult
         func run(_ node: String, _ command: String, stdin: String? = nil) throws -> LocalShell.Result {
-            var full = "ARGOS_WORK_HUB_EXEC=\(ShellQuoting.singleQuoted(hubExec.path)) ARGOS_TEST_NODE=\(node) \(command)"
+            var full = "ARGOS_WORK_HUB_EXEC=\(ShellQuoting.singleQuoted(hubExec.path)) ARGOS_TEST_NODE=\(node) "
+                + "ARGOS_WORK_CRONTAB=\(ShellQuoting.singleQuoted(fakeCrontab.path)) \(command)"
             if let stdin {
                 let input = root.appendingPathComponent("stdin-\(UUID().uuidString)")
                 try stdin.write(to: input, atomically: true, encoding: .utf8)
@@ -112,7 +130,9 @@ struct WorkScriptTests {
         #expect(rest.events == [second])
         let future = try #require(WorkLogReading.page(try lab.run("a", WorkScript.listCommand(cursor: 9)).stdout))
         #expect(future.reset)
-        #expect(try lab.status("a") == WorkLogStatus(seq: 2, pending: 2, hubConfigured: true, lastSync: nil))
+        let status = try #require(try lab.status("a"))
+        #expect(status.seq == 2 && status.pending == 2 && status.hubConfigured && status.lastSync == nil)
+        #expect(status.epoch == all.epoch)
     }
 
     @Test("Dos nodos convergen a través del central sin duplicar nada")
@@ -187,8 +207,9 @@ struct WorkScriptTests {
         #expect(try LocalShell.run(WorkScript.installCommand, home: lab.home("a")).exitCode == 0)
         #expect(try lab.run("a", WorkScript.syncCommand).stdout == "ARGOS_WORK_NO_HUB\n")
         let poll = try LocalShell.run(WorkScript.pollCommand, home: lab.home("a")).stdout
-        #expect(WorkLogReading.status(poll.split(separator: "\n").map(String.init))
-                == WorkLogStatus(seq: 0, pending: 0, hubConfigured: false, lastSync: nil))
+        let status = try #require(WorkLogReading.status(poll.split(separator: "\n").map(String.init)))
+        #expect(status.seq == 0 && status.pending == 0 && !status.hubConfigured && status.lastSync == nil)
+        #expect(!status.epoch.isEmpty)
     }
 
     @Test("hub-set valida lo que guarda y fija la host key del central")
@@ -196,8 +217,14 @@ struct WorkScriptTests {
         let lab = try Lab()
         try lab.install("a")
         let key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+        try "0 3 * * * backup\n".write(to: lab.home("a").appendingPathComponent("crontab"), atomically: true, encoding: .utf8)
         let ok = try lab.run("a", WorkScript.hubSetCommand(host: "178.0.0.1", port: 2222, user: "argos-hub"), stdin: key + "\n")
         #expect(ok.stdout == "ARGOS_WORK_HUB_SET\n")
+        // Programa el sync una sola vez y conserva lo que había en el crontab.
+        let again = try lab.run("a", WorkScript.hubSetCommand(host: "178.0.0.1", port: 2222, user: "argos-hub"), stdin: key + "\n")
+        #expect(again.stdout == "ARGOS_WORK_HUB_SET\n")
+        let cron = try #require(lab.crontab("a"))
+        #expect(cron == "0 3 * * * backup\n*/2 * * * * sh \"$HOME/.config/argos/bin/argos-work\" sync > /dev/null 2>&1 # argos-work-sync\n")
         let knownHosts = try String(contentsOf: lab.home("a").appendingPathComponent(".config/argos/work/hub/known_hosts"), encoding: .utf8)
         #expect(knownHosts == "[178.0.0.1]:2222 \(key)\n")
         for (host, user, input) in [("-oProxyCommand=x", "u", key), ("h", "u;id", key), ("h", "u", "ssh-ed25519 AAAA extra"),
@@ -246,15 +273,18 @@ struct WorkScriptTests {
     func reading() {
         let good = event("Bien")
         let line = (try? good.encodedLine()) ?? ""
-        let output = "E 1 \(good.relativePath) \(line)\nE 2 2026-01/\(good.id.string) \(line)\nE x y\nbasura\nARGOS_WORK_CURSOR 2\n"
+        let output = "E 1 \(good.relativePath) \(line)\nE 2 2026-01/\(good.id.string) \(line)\nE x y\nbasura\nARGOS_WORK_CURSOR 2 0a1b\n"
         let page = WorkLogReading.page(output)
         #expect(page?.events == [good])
         #expect(page?.rejected == 2)
         #expect(page?.cursor == 2)
+        #expect(page?.epoch == "0a1b")
+        #expect(WorkLogReading.page("ARGOS_WORK_CURSOR 2\n") == nil)
         #expect(WorkLogReading.page("E 1 a b\n") == nil)
-        let status = WorkLogReading.status(["ARGOS_WORK_STATUS 4 1 1 1797446216", "ARGOS_WORK_SYNC_ERROR el central no responde"])
+        let status = WorkLogReading.status(["ARGOS_WORK_STATUS 4 1 1 1797446216 9f", "ARGOS_WORK_SYNC_ERROR el central no responde"])
         #expect(status?.seq == 4)
         #expect(status?.syncError == "el central no responde")
-        #expect(WorkLogReading.status(["ARGOS_WORK_STATUS -1 0 0 0"]) == nil)
+        #expect(WorkLogReading.status(["ARGOS_WORK_STATUS -1 0 0 0 9f"]) == nil)
+        #expect(WorkLogReading.status(["ARGOS_WORK_STATUS 1 0 0 0 ZZ"]) == nil)
     }
 }

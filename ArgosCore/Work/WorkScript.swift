@@ -65,12 +65,14 @@ enum WorkScript {
 # Log de trabajo de Argos 3.0 en este servidor. Lo instala y reescribe Argos: no lo edites.
 # Evento = una linea "<aaaa-mm>/<ulid> <json>"; un archivo por evento, nunca se reescribe.
 #   argos-work append               eventos por stdin; los nuevos quedan tambien por subir
-#   argos-work list <cursor> [max]  "E <seq> <ruta> <json>" por evento y ARGOS_WORK_CURSOR <seq>
+#   argos-work list <cursor> [max]  "E <seq> <ruta> <json>" por evento y ARGOS_WORK_CURSOR <seq> <epoca>
 #   argos-work sync                 sube lo pendiente al central y baja lo nuevo
-#   argos-work status               ARGOS_WORK_STATUS <eventos> <por-subir> <central 0|1> <ultimo-sync>
+#   argos-work status               ARGOS_WORK_STATUS <eventos> <por-subir> <central 0|1> <ultimo-sync> <epoca>
+# La epoca identifica este log: si se borra y se rehace, cambia y la app lo relee entero.
 #   argos-work poll                 status y, si toca, sync en segundo plano
 #   argos-work hub-key              crea la clave de este nodo si falta e imprime la publica
 #   argos-work hub-set HOST PUERTO USUARIO   (stdin: "tipo clave" de la host key del central)
+#     y programa "sync" cada 2 minutos en el crontab (linea "# argos-work-sync"; el resto no se toca)
 set -u
 set -f
 umask 077
@@ -104,6 +106,10 @@ fail() { code=$1; shift; printf 'argos-work: %s\n' "$*" >&2; exit "$code"; }
 mkdir -p "$EV" "$OUT" "$HB" || fail 1 'no se pudo crear la carpeta del log'
 [ -f "$W/v" ] || printf '1\n' > "$W/v"
 [ -f "$W/index" ] || : > "$W/index"
+if [ ! -s "$W/epoch" ]; then
+  { date +%s; od -An -N8 -tx1 /dev/urandom 2>/dev/null; } | tr -cd '0-9a-f' | head -c 32 > "$W/epoch"
+fi
+epoch_here=$(tr -cd '0-9a-f' < "$W/epoch")
 
 # Cerrojo entre procesos con mkdir (atomico). Uno de hace mas de 10 minutos se da por muerto.
 # take <carpeta> <intentos>: 1 si sigue ocupado tras los intentos.
@@ -186,7 +192,7 @@ cmd_list() {
   lock_log
   total=$(last_seq)
   if [ "$cur" -gt "$total" ]; then printf 'ARGOS_WORK_RESET %s\n' "$total"; return 0; fi
-  awk -F '\t' -v c="$cur" -v m="$max" -v ev="$EV" '
+  awk -F '\t' -v c="$cur" -v m="$max" -v ev="$EV" -v ep="$epoch_here" '
     $1 + 0 > c + 0 {
       f = ev "/" $2 ".json"
       if ((getline line < f) > 0) print "E " $1 " " $2 " " line
@@ -194,7 +200,7 @@ cmd_list() {
       last = $1
       if (++n >= m) exit
     }
-    END { print "ARGOS_WORK_CURSOR " (last == "" ? c : last) }' "$W/index"
+    END { print "ARGOS_WORK_CURSOR " (last == "" ? c : last) " " ep }' "$W/index"
 }
 
 # Configuracion del central: solo valores con caracteres seguros (el archivo no se ejecuta).
@@ -316,7 +322,7 @@ cmd_status() {
   read_conf && hubset=1
   done_at=$(cat "$HB/last-sync" 2>/dev/null)
   case $done_at in ''|*[!0-9]*) done_at=0 ;; esac
-  printf 'ARGOS_WORK_STATUS %s %s %s %s\n' "$(last_seq)" "$(ls -1 "$OUT" 2>/dev/null | wc -l | tr -d ' ')" "$hubset" "$done_at"
+  printf 'ARGOS_WORK_STATUS %s %s %s %s %s\n' "$(last_seq)" "$(ls -1 "$OUT" 2>/dev/null | wc -l | tr -d ' ')" "$hubset" "$done_at" "$epoch_here"
   if [ -s "$HB/last-error" ]; then printf 'ARGOS_WORK_SYNC_ERROR %s\n' "$(cat "$HB/last-error")"; fi
 }
 
@@ -343,6 +349,27 @@ cmd_hub_key() {
   cat "$k.pub"
 }
 
+# Sync periodico con cron para que el log baje aunque no haya ninguna app abierta. Solo
+# escribe si "crontab -l" funciona o dice que no hay crontab, y conserva las demas lineas.
+schedule_sync() {
+  ct=${ARGOS_WORK_CRONTAB:-}
+  if [ -z "$ct" ]; then
+    [ -z "${ARGOS_WORK_HUB_EXEC:-}" ] || return 0
+    command -v crontab > /dev/null 2>&1 || return 1
+    ct=crontab
+  fi
+  cur=$("$ct" -l 2> "$HB/cron.err")
+  if [ $? -ne 0 ]; then
+    grep -qi 'no crontab' "$HB/cron.err" || return 1
+    cur=
+  fi
+  rm -f "$HB/cron.err"
+  case $cur in *'# argos-work-sync'*) return 0 ;; esac
+  { [ -n "$cur" ] && printf '%s\n' "$cur"
+    printf '%s\n' '*/2 * * * * sh "$HOME/.config/argos/bin/argos-work" sync > /dev/null 2>&1 # argos-work-sync'
+  } | "$ct" - 2> /dev/null
+}
+
 cmd_hub_set() {
   [ $# -eq 3 ] || fail 64 'uso: hub-set HOST PUERTO USUARIO'
   case $1 in ''|-*|*[!A-Za-z0-9.:_-]*) fail 64 'host no valido' ;; esac
@@ -357,7 +384,7 @@ cmd_hub_set() {
     && printf 'host=%s\nport=%s\nuser=%s\n' "$1" "$2" "$3" > "$HB/conf.tmp" && mv -f "$HB/conf.tmp" "$HB/conf" \
     || fail 1 'no se pudo guardar la configuracion del central'
   rm -f "$HB/cursor" "$HB/last-sync" "$HB/last-attempt" "$HB/last-error"
-  echo ARGOS_WORK_HUB_SET
+  if schedule_sync; then echo ARGOS_WORK_HUB_SET; else echo 'ARGOS_WORK_HUB_SET nocron'; fi
 }
 
 verb=${1:-}

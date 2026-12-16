@@ -62,6 +62,8 @@ final class ServerHub {
     @ObservationIgnored private(set) var cloudSync: CloudServerSync?
     /// Bandeja «Te necesita» (se alimenta del sondeo de Claude y del de agentes).
     let attention = AttentionCenter()
+    /// Tareas de Argos 3.0: unión del log de trabajo de todos los servidores.
+    let workLog = WorkLogStore(actor: WorkDevice.actor(platform: "ios"))
 
     init(store: ServerStore = ServerStore(), syncWithICloud: Bool = true) {
         self.store = store
@@ -150,6 +152,25 @@ final class ServerHub {
         ImportedKeyStore.remove(for: server.id)
         DetailModePreferences.forget(serverID: server.id)
         attention.forget(serverID: server.id)
+        workLog.forget(serverID: server.id)
+    }
+
+    /// Proyectos de los servidores ya abiertos, para las tareas.
+    var workProjects: [WorkTask.ProjectRef] {
+        WorkTaskListing.projectRefs(store.servers.compactMap { server in
+            viewModels[server.id].map { (node: server.name, projects: $0.projects) }
+        })
+    }
+
+    /// Servidores ya abiertos que pueden hacer de central o de nodo de las tareas.
+    func workHubCandidates() -> [WorkHubCandidate] {
+        store.servers.compactMap { server in
+            guard let transport = viewModels[server.id]?.service as? any WorkTransport else { return nil }
+            return WorkHubCandidate(
+                id: server.id, name: server.name, host: server.host, port: server.port,
+                fingerprint: TOFUHostKeyValidator.trustedFingerprint(host: server.host, port: server.port), transport: transport
+            )
+        }
     }
 
     // MARK: - Sesiones
@@ -158,6 +179,12 @@ final class ServerHub {
         if let existing = viewModels[server.id] { return existing }
         let viewModel = SessionsViewModel(service: server.makeService())
         viewModels[server.id] = viewModel
+        let serverID = server.id
+        let client = (viewModel.service as? any WorkTransport).map(WorkLogClient.init(transport:))
+        viewModel.onWorkStatus = { [weak self] status in
+            guard let self else { return }
+            Task { await self.workLog.absorb(status: status, serverID: serverID, client: client) }
+        }
         return viewModel
     }
 

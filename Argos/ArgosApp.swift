@@ -63,6 +63,9 @@ struct ArgosApp: App {
             // por defecto (⌘N es "Nuevo proyecto").
             TabCommands()
 
+            // Menú Visualización → «Tareas» (⇧⌘L): la ventana de tareas de Argos 3.0.
+            WorkCommands()
+
             // Menú «Terminal»: buscar en el historial (⌘F, ⌘G, ⇧⌘G), copiar la salida del
             // último comando (⌥⌘C) y las marcas de prompt del servidor.
             TerminalFindCommands()
@@ -145,6 +148,15 @@ struct ArgosApp: App {
             AttentionMenuBarLabel(model: appDelegate.model)
         }
         .menuBarExtraStyle(.menu)
+
+        // Tareas de Argos 3.0: las mismas en todos los dispositivos (log de trabajo).
+        Window("Tareas", id: WorkCommands.windowID) {
+            WorkBoardView(store: appDelegate.model.workLog, projects: appDelegate.model.workProjects,
+                          hubCandidates: { appDelegate.model.workHubCandidates() })
+                .preferredColorScheme(colorScheme)
+                .tint(ArgosTheme.controlAccent)
+        }
+        .defaultSize(width: 760, height: 780)
 
         // Vista previa integrada de un puerto reenviado (una ventana por puerto).
         WindowGroup("Vista previa", id: PortPreviewWindow.id, for: PortPreviewTarget.self) { $target in

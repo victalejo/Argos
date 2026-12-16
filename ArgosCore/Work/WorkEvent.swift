@@ -59,9 +59,10 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
     /// Firma del dispositivo (fase 3); se conserva tal cual.
     let sig: String?
 
-    init(id: ULID = ULID(), ts: Date = Date(), task: ULID?, kind: Kind, by: Actor,
+    /// Sin `id`, uno creciente con la hora del evento (`ULID.monotonic`).
+    init(id: ULID? = nil, ts: Date = Date(), task: ULID?, kind: Kind, by: Actor,
          data: [String: JSONValue] = [:], sig: String? = nil) {
-        self.id = id
+        self.id = id ?? ULID.monotonic(date: ts)
         // La hora se guarda con milisegundos: se normaliza ya para que el evento recién creado
         // sea idéntico al que leerán los demás dispositivos (y el plegado ordene igual).
         self.ts = WorkEventRules.date(milliseconds: WorkEventRules.milliseconds(ts))

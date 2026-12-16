@@ -33,6 +33,8 @@
 //      <id>\t<secreto>\t<acción>\t<epoch>\t<carpeta>     (ver VaultApprovalRequest)
 //      @@argos-poll:requests
 //      <hora del servidor> y `tipo\tid\tcreada\tcampos…`  (ver ArgosRequest)
+//      @@argos-poll:work
+//      ARGOS_WORK_STATUS … (vacía si no está `argos-work`)  (ver WorkLogStatus)
 //      @@argos-poll:end
 //
 //  Una sección cuenta solo si llega completa (le sigue otro marcador): si el plazo remoto
@@ -55,6 +57,8 @@ enum WorkspacePollSection: String, CaseIterable, Sendable, Hashable {
     case vault
     /// Peticiones de Claude a Argos (`argos …`).
     case requests
+    /// Estado del log de trabajo de Argos 3.0 (`argos-work poll`).
+    case work
 }
 
 /// Lista de sesiones leída en el sondeo.
@@ -85,6 +89,10 @@ struct WorkspacePollOutput: Equatable, Sendable {
     var vaultRequests: [VaultApprovalRequest]?
     /// Peticiones de Claude a Argos (`nil` = no se leyó).
     var argosRequests: [ArgosRequest]?
+    /// Estado del log de trabajo; `nil` también sin `argos-work` instalado.
+    var workStatus: WorkLogStatus?
+    /// La sección `work` llegó completa (con o sin script): distingue «no está» de «no se leyó».
+    var workChecked = false
 
     init(
         claude: ClaudeActivitySnapshot? = nil,
@@ -146,6 +154,8 @@ enum WorkspacePollCommand {
             return VaultCommands.pollCommand
         case .requests:
             return ArgosToolFiles.listRequestsCommand
+        case .work:
+            return "{ \(WorkScript.pollCommand); }"
         }
     }
 
@@ -186,6 +196,10 @@ enum WorkspacePollCommand {
         }
         if requested.contains(.requests), let lines = sections[.requests] {
             result.argosRequests = ArgosRequestRules.parse(lines: lines)
+        }
+        if requested.contains(.work), let lines = sections[.work] {
+            result.workStatus = WorkLogReading.status(lines)
+            result.workChecked = true
         }
         return result
     }

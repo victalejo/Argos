@@ -7,6 +7,17 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ## [Unreleased]
 
 ### Añadido
+- **Mac e iPhone/iPad: Tareas (primer paso de Argos 3.0).** Una lista de tareas propia,
+  ligada a tus proyectos y la misma en todos tus dispositivos: Hoy (lo que vence o ya
+  venció y lo que está en marcha), Pendientes por proyecto, cada proyecto y Hechas. Cada
+  tarea tiene notas, prioridad, fecha límite con o sin hora, repetición (cada día, ciertos
+  días de la semana o un día del mes: al cerrarla se crea la siguiente), estados (en
+  marcha, bloqueada con motivo, hecha, descartada) y comentarios. Se guardan en los
+  servidores, no en el dispositivo: lo que cambias sin conexión se entrega en cuanto un
+  servidor responde. Con «Configurar central…» un servidor guarda la copia de todas y los
+  demás se sincronizan con él cada dos minutos por SSH, aunque no tengas ninguna app abierta.
+  En el Mac, menú Visualización → Tareas (⇧⌘L); en iPhone/iPad, «Tareas» al principio de
+  la lista de servidores.
 - **iPhone/iPad: bandeja «Te necesita».** Como en el Mac, una lista con lo que te espera
   en los servidores conectados: Claude pidiendo permiso o preguntando, agentes del servidor
   que piden permiso o terminaron, CI fallidos y encargos en pausa por presupuesto. Aparece
