@@ -99,21 +99,23 @@ struct WorkReplyTests {
         #expect(good.updatedAt == at(10))
     }
 
-    @Test("La Bandeja muestra solo las respuestas pendientes de tareas de WhatsApp hechas, la más nueva primero")
+    @Test("La Bandeja muestra solo las respuestas pendientes de tareas de WhatsApp o de correo hechas, la más nueva primero")
     func items() throws {
         let (a, eventsA) = try doneTask("Cambiar el logo")
         let (b, eventsB) = try doneTask("Subir la tarifa")
-        let (c, eventsC) = try doneTask("Del correo", source: "gmail")
+        let (c, eventsC) = try doneTask("De otro canal", source: "telegram")
         let (d, eventsD) = try doneTask("Ya enviada")
+        let (e, eventsE) = try doneTask("Del correo", source: "gmail")
         let reopened = WorkEvent(ts: at(30), task: b, kind: .taskUpdated, by: mac, data: ["state": .string("pending")])
-        let events = eventsA + eventsB + eventsC + eventsD
-            + [drafted(a, "Uno", 20), drafted(b, "Dos", 21), drafted(c, "Tres", 22), drafted(d, "Cuatro", 23), sent(d, "Cuatro", 24)]
-        #expect(WorkReplies.items(tasks: fold(events)).map(\.id) == [b, a])
-        #expect(WorkReplies.items(tasks: fold(events + [reopened])).map(\.id) == [a])
+        let events = eventsA + eventsB + eventsC + eventsD + eventsE
+            + [drafted(a, "Uno", 20), drafted(b, "Dos", 21), drafted(c, "Tres", 22), drafted(d, "Cuatro", 23), sent(d, "Cuatro", 24),
+               drafted(e, "Cinco", 19)]
+        #expect(WorkReplies.items(tasks: fold(events)).map(\.id) == [b, a, e])
+        #expect(WorkReplies.items(tasks: fold(events + [reopened])).map(\.id) == [a, e])
 
         let request = WorkEvent(ts: at(40), task: d, kind: .replyRequested, by: mac)
         let items = WorkReplies.items(tasks: fold(events + [request]))
-        #expect(items.map(\.id) == [d, b, a])
+        #expect(items.map(\.id) == [d, b, a, e])
         #expect(items.first?.reply.status == .requested(hint: nil))
     }
 
@@ -162,8 +164,10 @@ struct WorkReplyTests {
         let elsewhere = "ARGOS_WORK_REPLY_SENT 2020-01/\(event.id.string) \(try event.encodedLine())"
         #expect(throws: OfficeReplyError.self) { try OfficeReplyClient.result(elsewhere, task: task) }
 
-        for (code, error) in [("not-done", OfficeReplyError.notDone), ("unknown-task", .notDone), ("not-whatsapp", .notWhatsApp),
-                              ("chat-not-listened", .chatNotListened), ("already-sent", .alreadySent), ("dismissed", .dismissed),
+        for (code, error) in [("not-done", OfficeReplyError.notDone), ("unknown-task", .notDone), ("not-whatsapp", .noChannel),
+                              ("no-channel", .noChannel), ("chat-not-listened", .chatNotListened),
+                              ("mail-not-listened", .mailNotListened), ("no-mailbox", .noMailbox), ("already-queued", .alreadyQueued),
+                              ("already-sent", .alreadySent), ("dismissed", .dismissed),
                               ("stale-draft", .staleDraft), ("unknown-draft", .staleDraft), ("bad-text", .badText)] {
             #expect(throws: error) { try OfficeReplyClient.result("ARGOS_WORK_REPLY_REFUSED \(code)", task: task) }
         }
@@ -171,8 +175,8 @@ struct WorkReplyTests {
             try OfficeReplyClient.result("ARGOS_WORK_REPLY_FAILED HTTP 500", task: task)
         }
         #expect(throws: OfficeReplyError.failed("ARGOS_WORK_OTHER")) { try OfficeReplyClient.result("ARGOS_WORK_OTHER", task: task) }
-        for error in [OfficeReplyError.notDone, .notWhatsApp, .chatNotListened, .alreadySent, .dismissed, .staleDraft, .badText,
-                      .failed("x")] {
+        for error in [OfficeReplyError.notDone, .noChannel, .chatNotListened, .mailNotListened, .noMailbox, .alreadyQueued,
+                      .alreadySent, .dismissed, .staleDraft, .badText, .failed("x")] {
             #expect(error.errorDescription?.isEmpty == false)
         }
     }
@@ -236,5 +240,86 @@ private actor FakeReplyServer: WorkTransport {
     func runWorkCommand(_ command: String, input: Data) async throws -> String {
         inputs.append(input)
         return answer(command)
+    }
+}
+
+// MARK: - Correo (fase 4c)
+
+extension WorkReplyTests {
+
+    private func mailTask() throws -> (ULID, [WorkEvent]) {
+        let source = WorkTask.Source(kind: "gmail", ref: "gm:18c1aaaabbbbcccc", from: "Ana <ana@cliente.com>", quote: "¿Y la cotización?",
+                                     chat: "Cotización", chatID: "gm:18c1aaaa00000000", account: "owner@example.com")
+        let created = try #require(WorkTaskActions.create(WorkTaskDraft(title: "Cotización", project: project, source: source),
+                                                          by: mac, now: at(0)))
+        let id = try #require(created.task)
+        return (id, [created, WorkEvent(ts: at(10), task: id, kind: .taskUpdated, by: mac, data: ["state": .string("done")])])
+    }
+
+    private func queued(_ task: ULID, _ text: String, _ minute: Double) -> WorkEvent {
+        WorkEvent(ts: at(minute), task: task, kind: .replyQueued, by: sender,
+                  data: ["channel": .string("gmail"), "text": .string(text), "order": .string(ULID().string)])
+    }
+
+    private func failed(_ task: ULID, _ reason: String, _ minute: Double) -> WorkEvent {
+        WorkEvent(ts: at(minute), task: task, kind: .replyFailed, by: WorkEvent.Actor(kind: "script", id: "argos-office-gmail"),
+                  data: ["channel": .string("gmail"), "reason": .string(reason)])
+    }
+
+    @Test("Una respuesta por correo pasa por la cola: en cola no espera al usuario, salir la cierra y un fallo la reabre")
+    func mailQueue() throws {
+        for raw in ["reply.queued", "reply.failed"] {
+            #expect(WorkEvent.Kind(rawValue: raw).rawValue == raw)
+            if case .other = WorkEvent.Kind(rawValue: raw) { Issue.record("\(raw) no es un tipo conocido") }
+        }
+        let (id, base) = try mailTask()
+        let task = try #require(fold(base).first)
+        #expect(WorkReplies.canReply(task) && task.source?.account == "owner@example.com")
+        let draft = drafted(id, "Hola Ana, ya está.", 11)
+        let queue = queued(id, "Hola Ana, ya está.", 12)
+
+        var reply = try #require(fold(base + [draft, queue]).first?.reply)
+        #expect(reply.status == .queued(at: at(12), text: "Hola Ana, ya está.") && reply.draft?.id == draft.id)
+        #expect(!reply.status.isPending && !reply.status.canSend)
+        #expect(WorkReplies.items(tasks: fold(base + [draft, queue])).isEmpty)
+
+        // Un fallo reabre con el mismo borrador: sale en la Bandeja y se puede reintentar.
+        reply = try #require(fold(base + [draft, queue, failed(id, "expired", 13)]).first?.reply)
+        #expect(reply.status == .failed(at: at(13), reason: "expired") && reply.draft?.id == draft.id)
+        #expect(reply.status.isPending && reply.status.canSend)
+        #expect(WorkReplies.items(tasks: fold(base + [draft, queue, failed(id, "expired", 13)])).map(\.id) == [id])
+        let odd = fold(base + [draft, queue, failed(id, String(repeating: "x", count: 80), 13)]).first?.reply
+        #expect(odd?.status == .failed(at: at(13), reason: "error"))
+
+        // Un fallo sin cola, o después de salir, no cambia nada.
+        #expect(fold(base + [draft, failed(id, "error", 13)]).first?.reply?.status == .drafted)
+        let out = sent(id, "Hola Ana, ya está.", 14)
+        #expect(fold(base + [draft, queue, out, failed(id, "unknown", 15)]).first?.reply?.status == .sent(at: at(14), text: "Hola Ana, ya está."))
+
+        // Reintentar vuelve a la cola y sale; o se decide no responder.
+        let again = queued(id, "Hola Ana, ya está.", 16)
+        reply = try #require(fold(base + [draft, queue, failed(id, "error", 13), again, sent(id, "Hola Ana, ya está.", 17)]).first?.reply)
+        #expect(reply.status == .sent(at: at(17), text: "Hola Ana, ya está."))
+        let dismissal = WorkEvent(ts: at(14), task: id, kind: .replyDismissed, by: mac)
+        #expect(fold(base + [draft, queue, failed(id, "error", 13), dismissal]).first?.reply?.status == .dismissed(at: at(14)))
+    }
+
+    @Test("El buzón del correo viaja con la tarea y uno que no vale invalida el origen")
+    func mailSource() throws {
+        let source = WorkTask.Source(kind: "gmail", ref: "gm:1", chatID: "gm:2", account: "owner@example.com")
+        #expect(WorkFold.source(WorkTaskActions.value(source)) == source)
+        let bad = WorkTask.Source(kind: "gmail", account: String(repeating: "a", count: 300))
+        #expect(WorkFold.source(WorkTaskActions.value(bad)) == nil)
+        #expect(!WorkReplies.canReply(WorkFold.tasks(from: try doneTask(source: "telegram").1).first!))
+    }
+
+    @Test("El cliente lee la respuesta encolada del central")
+    func queuedResult() throws {
+        let (task, _) = try mailTask()
+        let event = queued(task, "Hola", 2)
+        let line = "ARGOS_WORK_REPLY_QUEUED \(WorkEventRules.month(of: event.id))/\(event.id.string) \(try event.encodedLine())"
+        #expect(try OfficeReplyClient.result(line, task: task) == event)
+        let mislabeled = "ARGOS_WORK_REPLY_SENT \(WorkEventRules.month(of: event.id))/\(event.id.string) \(try event.encodedLine())"
+        #expect(throws: OfficeReplyError.self) { try OfficeReplyClient.result(mislabeled, task: task) }
     }
 }

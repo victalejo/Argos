@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# argos-office-fetch 4
+# argos-office-fetch 5
 """Argos office: WhatsApp intake from WAHA and task replies (Argos 3.0).
 
 Runs as the server user that can reach the WAHA container (docker group), never as the
@@ -10,8 +10,9 @@ or stores it.
   argos-office-fetch sessions         WAHA sessions and their state (JSON)
   argos-office-fetch list-chats [N]   id, kind and name of the N most recent chats (JSON, no content)
   argos-office-fetch export-mail      only refresh the mail sources for the office (see below)
-  argos-office-fetch reply <task>     send the reply of a done task (stdin: {"draft", "text",
-                                      "device"}); prints one ARGOS_WORK_REPLY_* line
+  argos-office-fetch reply <task>     send the reply of a done task, or queue it for the office
+                                      if it came by mail (stdin: {"draft", "text", "device"});
+                                      prints one ARGOS_WORK_REPLY_* line
   argos-office-fetch auto             what the trust.reply policies send without asking (cron,
                                       every 5 minutes); prints ARGOS_OFFICE_AUTO <policies>
                                       <acks> <replies> <failed>
@@ -21,6 +22,14 @@ from, read from this user's copy of the work log, never from the app or the draf
 if that chat is still one the task's project listens to. The draft must be the current one
 of its reply cycle (same rules as the apps), each draft is sent at most once (a marker in
 state/replies/), and the sent text is recorded as reply.sent with argos-work.
+
+Mail replies (tasks whose source is gmail): this user has no mailbox, so after the same checks
+(and that the task's project still reads mail) the reply goes as an order to
+$(dirname ARGOS_OFFICE_INBOX)/outbox/<order>.json: the mailbox it came to, the message it
+answers, the thread and the text. Only this user can write there and the office group can
+read it; the office sends each order once, only to the sender of that message and with the
+owner's Gmail signature, and records reply.sent (or reply.failed). The order is recorded
+here as reply.queued. Orders older than 3 days are removed.
 
 Policies (trust.reply, policy.set events signed by a device of the owner): only those whose
 signature verifies with a key in ~/.config/argos/work/keys/ of THIS user (each device puts
@@ -65,7 +74,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-VERSION = "argos-office-fetch 4"
+VERSION = "argos-office-fetch 5"
 BASE = os.path.expanduser("~/.config/argos/office")
 SOURCES = os.path.join(BASE, "sources.json")
 STATE_DIR = os.path.join(BASE, "state")
@@ -73,6 +82,7 @@ CURSOR = os.path.join(STATE_DIR, "whatsapp-cursor.json")
 INBOX = os.environ.get("ARGOS_OFFICE_INBOX", "/srv/argos-office/inbox")
 STATUS = os.path.join(os.path.dirname(INBOX), "whatsapp-status.json")
 MAIL_SOURCES = os.path.join(os.path.dirname(INBOX), "mail-sources.json")
+OUTBOX = os.path.join(os.path.dirname(INBOX), "outbox")
 CONTAINER = os.environ.get("ARGOS_OFFICE_WAHA_CONTAINER", "waha")
 WAHA_PORT = os.environ.get("ARGOS_OFFICE_WAHA_PORT", "3000")
 WORK = os.path.expanduser("~/.config/argos/bin/argos-work")
@@ -99,10 +109,14 @@ TEXT_LIMIT = 4000
 ABOUT_LIMIT = 2000
 BACKFILL_HOURS = 24
 KEEP_DAYS = 7
+OUTBOX_KEEP_DAYS = 3
 BATCH = re.compile(r"^wa-[0-9]{8}T[0-9]{6}Z\.json$")
 UUID = re.compile(r"^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$")
 SENDER = re.compile(r"^([a-z0-9._%+-]+)?@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$")
 LABEL_BAD = re.compile(r'[\x00-\x1f\x7f"\\]')
+GMAIL_ID = re.compile(r"^[A-Za-z0-9_-]{6,128}$")
+ADDRESS = re.compile(r"^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$")
+ORDER = re.compile(r"^[0-9A-HJKMNP-TV-Z]{26}\.json$")
 
 
 def utcnow():
@@ -286,17 +300,19 @@ def fetch_chat(base, key, session, chat, cur, since):
 
 
 def prune_inbox():
-    """Batches older than KEEP_DAYS go away (the proposals stay in the work log)."""
-    limit = time.time() - KEEP_DAYS * 86400
-    try:
-        names = os.listdir(INBOX)
-    except FileNotFoundError:
-        return
-    for name in names:
-        path = os.path.join(INBOX, name)
-        if BATCH.match(name) and os.path.getmtime(path) < limit:
+    """Batches older than KEEP_DAYS go away (the proposals stay in the work log), and mail
+    orders older than OUTBOX_KEEP_DAYS (the office no longer sends them)."""
+    for folder, pattern, days in ((INBOX, BATCH, KEEP_DAYS), (OUTBOX, ORDER, OUTBOX_KEEP_DAYS)):
+        limit = time.time() - days * 86400
+        try:
+            names = os.listdir(folder)
+        except FileNotFoundError:
+            continue
+        for name in names:
+            path = os.path.join(folder, name)
             try:
-                os.unlink(path)
+                if pattern.match(name) and os.path.getmtime(path) < limit:
+                    os.unlink(path)
             except OSError:
                 pass
 
@@ -438,7 +454,8 @@ def task_events(task):
 
 def fold_task(events):
     """State, project, source and reply cycle of a task, with the rules of the apps."""
-    task = {"created": False, "created_ms": None, "acked": False, "state": "pending", "project": None, "source": None}
+    task = {"created": False, "created_ms": None, "acked": False, "state": "pending", "project": None, "source": None,
+            "proposal_account": None}
     reply = {"status": None, "draft": None, "draft_ms": None, "texts": {}}
     for e in events:
         d = e.get("data") if isinstance(e.get("data"), dict) else {}
@@ -464,19 +481,30 @@ def fold_task(events):
         elif k == "reply.requested":
             reply["status"] = "requested"
         elif k == "reply.drafted":
-            if is_text(d.get("text"), REPLY_LIMIT) and reply["status"] in (None, "requested", "drafted"):
+            if is_text(d.get("text"), REPLY_LIMIT) and reply["status"] in (None, "requested", "drafted", "failed"):
                 reply["status"] = "drafted"
                 reply["draft"] = e["id"]
                 reply["draft_ms"] = ts_ms(e["ts"])
                 reply["texts"][e["id"]] = d["text"]
         elif k == "reply.dismissed":
-            if reply["status"] in (None, "requested", "drafted"):
+            if reply["status"] in (None, "requested", "drafted", "failed"):
                 reply["status"] = "dismissed"
+        elif k == "reply.queued":
+            if is_text(d.get("text"), REPLY_LIMIT):
+                reply["status"] = "queued"
+        elif k == "reply.failed":
+            if reply["status"] == "queued":
+                reply["status"] = "failed"
         elif k == "reply.sent":
             if is_text(d.get("text"), REPLY_LIMIT):
                 reply["status"] = "sent"
         elif k == "reply.acked":
             task["acked"] = True
+        elif k == "proposal.created":
+            # Same id as the task: the mailbox of a task accepted by an app that drops it.
+            s = d.get("source") if isinstance(d.get("source"), dict) else {}
+            if isinstance(s.get("account"), str):
+                task["proposal_account"] = s["account"]
     return task, reply
 
 
@@ -554,15 +582,19 @@ def cmd_reply(task):
         raise Refused("not-done")
     if r["status"] == "sent":
         raise Refused("already-sent")
+    if r["status"] == "queued":
+        raise Refused("already-queued")
     if r["status"] == "dismissed":
         raise Refused("dismissed")
     if draft not in r["texts"]:
         raise Refused("unknown-draft")
-    if r["draft"] != draft or r["status"] != "drafted":
+    if r["draft"] != draft or r["status"] not in ("drafted", "failed"):
         raise Refused("stale-draft")
     source = t["source"] or {}
+    if source.get("kind") == "gmail":
+        return queue_mail(task, t, draft, text, text != r["texts"][draft].strip(), device, source)
     if source.get("kind") != "whatsapp":
-        raise Refused("not-whatsapp")
+        raise Refused("no-channel")
     chat = chat_of(source)
     session, chats, _ = load_sources()
     if not chat or not any(c["id"] == chat and c["project"] == t["project"] for c in chats):
@@ -583,6 +615,37 @@ def cmd_reply(task):
     line, _ = record(task, "reply.sent", data)
     sync_quietly(False)
     print("ARGOS_WORK_REPLY_SENT " + line)
+    return 0
+
+
+def queue_mail(task, t, draft, text, edited, device, source):
+    """Leaves the reply to a mail as an order for the office (see Mail replies) and records
+    reply.queued. Everything in the order comes from the log and the sources, not the app."""
+    _, _, projects = load_sources()
+    mail = (projects.get(t["project"] or "") or {}).get("mail") or {}
+    if not (mail.get("senders") or mail.get("labels")):
+        raise Refused("mail-not-listened")
+    ref, thread = source.get("ref"), source.get("chat_id")
+    message = ref[3:] if isinstance(ref, str) and ref.startswith("gm:") else ""
+    thread = thread[3:] if isinstance(thread, str) and thread.startswith("gm:") else ""
+    account = source.get("account") if isinstance(source.get("account"), str) else t["proposal_account"]
+    account = account.strip().lower() if isinstance(account, str) else ""
+    if not GMAIL_ID.match(message) or not ADDRESS.match(account):
+        raise Refused("no-mailbox")
+    order = new_ulid(int(time.time() * 1000))
+    os.makedirs(OUTBOX, mode=0o750, exist_ok=True)
+    write_atomic(os.path.join(OUTBOX, order + ".json"), {
+        "v": 1, "order": order, "task": task, "draft": draft, "project": t["project"], "account": account,
+        "message": message, "thread": thread if GMAIL_ID.match(thread) else "", "text": text,
+        "at": utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")}, 0o640)
+    prune_inbox()
+    data = {"channel": "gmail", "draft": draft, "text": text, "edited": edited, "order": order}
+    if device and len(device) <= 128 and all(32 < ord(c) < 127 for c in device):
+        data["device"] = device
+    # Already queued: if the log cannot take it now, the app records the same event.
+    line, _ = record(task, "reply.queued", data)
+    sync_quietly(False)
+    print("ARGOS_WORK_REPLY_QUEUED " + line)
     return 0
 
 

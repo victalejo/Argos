@@ -9,7 +9,14 @@
 //  no hacen falta). La búsqueda la arma el script con los remitentes y etiquetas de cada
 //  proyecto (`mail-sources.json`, que deja el lector de WhatsApp); el modelo solo copia los
 //  mensajes, que se validan aquí y quedan en un lote `gm-<UTC>.json` de la bandeja de la
-//  oficina con el mismo formato que los de WhatsApp. No envía nada.
+//  oficina con el mismo formato que los de WhatsApp.
+//
+//  Desde la fase 4 también envía las respuestas a correos que el dueño aprobó (`send`, por
+//  cron): las órdenes las deja el central en `outbox/` (solo él puede escribir ahí; ver
+//  `OfficeFetchScript`), y cada una sale con una ejecución de Claude que solo puede llamar a la
+//  herramienta de responder del buzón donde llegó el correo. Un hook `PreToolUse` (`hook`)
+//  deja pasar UNA llamada y solo con el mensaje, el texto exacto, sin más destinatarios y con
+//  la firma; lo que pasó se lee de la salida `stream-json`, no de lo que diga el modelo.
 //
 //  Límite conocido: «es mío» (`from_me`) sale del remitente que copia el modelo; un correo
 //  malicioso podría hacerle inventar uno. Lo peor es una propuesta falsa o una resuelta de más,
@@ -21,23 +28,47 @@ import Foundation
 enum OfficeMailScript {
 
     /// Súbela con CADA cambio de `source` o de las instrucciones de `OfficeMail`.
-    static let version = "argos-office-gmail 1"
+    static let version = "argos-office-gmail 2"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-gmail"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-gmail 1
+# argos-office-gmail 2
 # Argos 3.0: lectura de Gmail de la oficina (cron a los 1, 21 y 41 minutos, antes de cada ronda).
 #   argos-office-gmail            una pasada (si toca: OFFICE_GMAIL_EVERY_MINUTES)
 #   argos-office-gmail accounts   vuelve a averiguar la direccion de cada buzon
 #   argos-office-gmail dry-run    busca ya y solo dice cuantos correos tomaria (no escribe nada)
+#   argos-office-gmail send       envia las respuestas en cola (cron cada 2 minutos; ver abajo)
 # Claude Code con la sesion de claude.ai de la oficina: solo busca y lee hilos (lista permitida y
 # --permission-mode dontAsk), sin herramientas propias y sin el resto de conectores. La busqueda
 # sale de mail-sources.json (lo deja el lector de WhatsApp); lo que devuelve el modelo se valida
-# aqui y queda en un lote gm-<UTC>.json para la ronda de la Recepcion. No envia nada.
+# aqui y queda en un lote gm-<UTC>.json para la ronda de la Recepcion.
+# Envio: cada orden de $(dirname ARGOS_OFFICE_INBOX)/outbox/ (la deja el central, que es el unico que
+# puede escribir ahi) sale una vez, en el hilo, solo al remitente y con la firma de Gmail: Claude solo
+# puede llamar a la herramienta de responder de ese buzon, y el hook de abajo solo deja pasar una
+# llamada con los argumentos exactos de la orden. Lo que salio se lee de la salida stream-json y se
+# apunta en el log (reply.sent, o reply.failed tras 3 intentos, a las 24 horas o si no se sabe si salio).
 set -u
 umask 077
 export TZ=America/Bogota
+
+# Hook PreToolUse del envio (lo llama Claude Code con la llamada en stdin): sale con 0 solo para UNA
+# llamada a la herramienta de la orden con su mensaje, su texto, la firma y sin otros destinatarios.
+if [ "${1:-}" = hook ]; then
+  order=${2:-}; tool=${3:-}; once=${4:-}
+  if [ -f "$order" ] && [ -n "$tool" ] && [ -n "$once" ] && jq -e --slurpfile o "$order" --arg tool "$tool" '
+       def trim: gsub("^[[:space:]]+|[[:space:]]+$"; "");
+       $o[0] as $o | (.tool_input // null) as $i
+       | .tool_name == $tool and ($i | type) == "object"
+         and ([$i | keys[] | select(IN("messageId", "body", "includeSignature", "replyAll") | not)] | length) == 0
+         and $i.messageId == $o.message and ($i.body | type) == "string" and ($i.body | trim) == ($o.text | trim)
+         and $i.includeSignature == true and ($i.replyAll // false) == false
+     ' > /dev/null 2>&1 && mkdir "$once" 2>/dev/null; then
+    exit 0
+  fi
+  echo 'argos-office-gmail: solo se permite una respuesta, al remitente, con el texto exacto y la firma' >&2
+  exit 2
+fi
 OFFICE=${ARGOS_OFFICE_HOME:-$HOME/.config/argos/office}
 [ -f "$OFFICE/office.env" ] && . "$OFFICE/office.env"
 INBOX=${ARGOS_OFFICE_INBOX:-/srv/argos-office/inbox}
@@ -51,6 +82,15 @@ MAX_THREADS=${OFFICE_GMAIL_MAX_THREADS:-20}
 BACKFILL_HOURS=${OFFICE_GMAIL_BACKFILL_HOURS:-24}
 STATE=$OFFICE/state
 METRICS=$OFFICE/metrics/gmail.ndjson
+OUTBOX=${ARGOS_OFFICE_OUTBOX:-$(dirname "$INBOX")/outbox}
+WORK=$HOME/.config/argos/bin/argos-work
+SEND_MODEL=${OFFICE_MODEL_GMAIL_SEND:-$MODEL}
+SEND_BUDGET=${OFFICE_GMAIL_SEND_BUDGET_USD:-1.00}
+SEND_HOURS=24
+SEND_TRIES=3
+SEND_MAX=5
+SENT=$STATE/mail-out
+READS="get_message get_thread search_threads"
 WRITES="apply_sensitive_message_label apply_sensitive_thread_label create_draft create_label delete_draft
 delete_label download_gmail_attachment forward get_draft label_message label_thread list_drafts list_labels
 mark_message_spam mark_thread_spam reply send_message trash_message trash_thread unlabel_message
@@ -61,10 +101,15 @@ for v in "$EVERY" "$MAX_THREADS" "$BACKFILL_HOURS"; do
 done
 mkdir -p "$STATE" "$MAILBOX" "$OFFICE/metrics" "$OFFICE/log/gmail" || exit 1
 
-find "$STATE" -maxdepth 1 -name gmail.lock -type d -mmin +60 -exec rmdir {} \; 2>/dev/null
-mkdir "$STATE/gmail.lock" 2>/dev/null || exit 0
+# La lectura y el envio van por separado: una lectura larga no retrasa una respuesta.
+MODE=read
+[ "${1:-}" = send ] && MODE=send
+LOCK=gmail
+[ "$MODE" = send ] && LOCK=gmail-send
+find "$STATE" -maxdepth 1 -name "$LOCK.lock" -type d -mmin +60 -exec rmdir {} \; 2>/dev/null
+mkdir "$STATE/$LOCK.lock" 2>/dev/null || exit 0
 work=
-cleanup() { [ -n "$work" ] && rm -rf "$work"; rmdir "$STATE/gmail.lock" 2>/dev/null; }
+cleanup() { [ -n "$work" ] && rm -rf "$work"; rmdir "$STATE/$LOCK.lock" 2>/dev/null; }
 trap cleanup EXIT
 trap 'exit 1' INT TERM HUP
 work=$(mktemp -d "$STATE/gmail.XXXXXX") || exit 1
@@ -73,8 +118,8 @@ now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 limited() { if command -v timeout > /dev/null 2>&1; then timeout "$@"; else shift; "$@"; fi; }
 set_status() {
   jq -n --arg at "$(now_utc)" --arg state "$1" --arg message "$2" \
-    '{at: $at, state: $state, message: $message}' > "$STATE/gmail-status.tmp" \
-    && mv -f "$STATE/gmail-status.tmp" "$STATE/gmail-status.json"
+    '{at: $at, state: $state, message: $message}' > "$STATE/$LOCK-status.tmp" \
+    && mv -f "$STATE/$LOCK-status.tmp" "$STATE/$LOCK-status.json"
 }
 metric() {
   jq -n -c --arg at "$(now_utc)" --arg kind "$1" --argjson ok "$2" --argjson messages "$3" --rawfile out "$4" \
@@ -93,18 +138,22 @@ failed() {
 }
 
 # Servidores MCP que ve la sesion: los conectores de claude.ai y los de plugins.
-{ jq -r '.claudeAiMcpEverConnected[]? | strings' "$HOME/.claude.json" 2>/dev/null
-  limited 120 "$CLAUDE" mcp list 2>/dev/null | awk '/ - / { i = index($0, ": "); if (i > 1) print substr($0, 1, i - 1) }'
-} | sort -u > "$work/servers"
 # Prefijo de herramientas de un servidor (claude.ai Gmail a1b2c3d4 -> mcp__claude_ai_Gmail_a1b2c3d4).
 to_prefix() { awk 'NF { s = $0; gsub(/[^A-Za-z0-9_-]/, "_", s); print "mcp__" s }'; }
-grep -E '^claude\.ai Gmail( [0-9a-f]+)?$' "$work/servers" | to_prefix > "$work/gmail" || true
-if [ -n "${OFFICE_GMAIL_SERVERS:-}" ]; then
-  printf '%s\n' $OFFICE_GMAIL_SERVERS | grep -xF -f "$work/gmail" > "$work/g.tmp"; mv -f "$work/g.tmp" "$work/gmail"
-fi
-grep -vE '^claude\.ai Gmail( [0-9a-f]+)?$' "$work/servers" | to_prefix > "$work/deny" || true
-grep -E '^claude\.ai Gmail( [0-9a-f]+)?$' "$work/servers" | to_prefix | grep -vxF -f "$work/gmail" >> "$work/deny" || true
-for p in $(cat "$work/gmail"); do for w in $WRITES; do echo "${p}__$w"; done; done >> "$work/deny"
+discover() {
+  { jq -r '.claudeAiMcpEverConnected[]? | strings' "$HOME/.claude.json" 2>/dev/null
+    limited 120 "$CLAUDE" mcp list 2>/dev/null | awk '/ - / { i = index($0, ": "); if (i > 1) print substr($0, 1, i - 1) }'
+  } | sort -u > "$work/servers"
+  to_prefix < "$work/servers" > "$work/prefixes"
+  grep -E '^claude\.ai Gmail( [0-9a-f]+)?$' "$work/servers" | to_prefix > "$work/gmail" || true
+  if [ -n "${OFFICE_GMAIL_SERVERS:-}" ]; then
+    printf '%s\n' $OFFICE_GMAIL_SERVERS | grep -xF -f "$work/gmail" > "$work/g.tmp"; mv -f "$work/g.tmp" "$work/gmail"
+  fi
+  grep -vE '^claude\.ai Gmail( [0-9a-f]+)?$' "$work/servers" | to_prefix > "$work/deny" || true
+  grep -E '^claude\.ai Gmail( [0-9a-f]+)?$' "$work/servers" | to_prefix | grep -vxF -f "$work/gmail" >> "$work/deny" || true
+  for p in $(cat "$work/gmail"); do for w in $WRITES; do echo "${p}__$w"; done; done >> "$work/deny"
+}
+[ "$MODE" = send ] || discover
 
 # Direccion de cada buzon: OFFICE_GMAIL_ACCOUNTS ("prefijo=direccion ...") o, si no, se le pregunta
 # a Claude (la ve en las instrucciones de cada conector) y queda en cache una semana.
@@ -142,6 +191,188 @@ EOF
        | {key: .prefix, value: (.address | ascii_downcase)}]
     | from_entries' "$work/accounts.json" > "$work/acc.tmp" 2>/dev/null && mv -f "$work/acc.tmp" "$STATE/gmail-accounts.json"
 }
+
+# --- Envio de las respuestas en cola (argos-office-gmail send) ---
+
+ulids() {
+  od -An -v -tu1 -N $(($1 * 10)) /dev/urandom | awk -v n="$1" -v ms="$2" '
+    BEGIN { a = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; t = ""; x = ms
+            for (i = 0; i < 10; i++) { t = substr(a, x % 32 + 1, 1) t; x = int(x / 32) } }
+    { for (i = 1; i <= NF; i++) b[k++] = $i }
+    END { for (j = 0; j < n; j++) { r = ""; buf = 0; bits = 0
+            for (i = 0; i < 10; i++) { buf = buf * 256 + b[j * 10 + i]; bits += 8
+              while (bits >= 5) { bits -= 5; p = 2 ^ bits; r = r substr(a, int(buf / p) % 32 + 1, 1); buf = buf % p } }
+            print t r } }'
+}
+utc_of() { date -u -d "@$1" "+$2" 2>/dev/null || date -u -r "$1" "+$2"; }
+# Apunta un evento de una respuesta ($1 tipo, $2 tarea, $3 datos JSON). Va primero a mail-unrecorded:
+# lo que el log no tome se reintenta en la pasada siguiente (argos-work no repite un id).
+record() {
+  ms=$(date +%s%3N 2>/dev/null)
+  case $ms in ''|*[!0-9]*) ms=$(perl -MTime::HiRes=time -e 'printf("%.0f", time() * 1000)' 2>/dev/null) ;; esac
+  case $ms in ''|*[!0-9]*) ms=$(( $(date +%s) * 1000 )) ;; esac
+  sec=$((ms / 1000))
+  jq -n -r -c --arg id "$(ulids 1 "$ms")" --arg month "$(utc_of "$sec" '%Y-%m')" \
+    --arg ts "$(printf '%s.%03dZ' "$(utc_of "$sec" '%Y-%m-%dT%H:%M:%S')" $((ms % 1000)))" \
+    --arg kind "$1" --arg task "$2" --argjson data "$3" \
+    '{v: 1, id: $id, ts: $ts, task: $task, kind: $kind, by: {kind: "script", id: "argos-office-gmail"}, data: $data}
+     | "\($month)/\(.id) \(tojson)"' >> "$STATE/mail-unrecorded"
+}
+flush() {
+  [ -s "$STATE/mail-unrecorded" ] || return 0
+  out=$(sh "$WORK" append < "$STATE/mail-unrecorded" 2>/dev/null) || return 0
+  if printf '%s\n' "$out" | grep -qE '^ARGOS_WORK_APPENDED [0-9]+ [0-9]+ 0$'; then
+    : > "$STATE/mail-unrecorded"
+    [ -f "$HOME/.config/argos/work/hub/conf" ] && ( sh "$WORK" sync > /dev/null 2>&1 & )
+  fi
+  return 0
+}
+# Por que no salio: sesion caducada, limite de uso u otra cosa.
+reason_of() {
+  { cat "$work/send-err.txt"; jq -r '(.result // "" | tostring), (.subtype // "" | tostring)' "$work/send-result.json"; } \
+    2>/dev/null > "$work/send-why.txt"
+  if grep -qiE 'login|authenticat|oauth|401|credential' "$work/send-why.txt"; then echo login
+  elif grep -qiE 'usage limit|rate limit|429' "$work/send-why.txt"; then echo limit
+  else echo error; fi
+}
+
+# Una orden ($work/order.json) por el buzon $1: deja en $work/sent.json lo que paso (sent, unknown o
+# unsent), leido de las llamadas y respuestas de la salida stream-json.
+send_one() {
+  tool="$1__reply"
+  self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
+  rm -rf "$work/once"
+  jq -n --arg self "$self" --arg order "$work/order.json" --arg tool "$tool" --arg once "$work/once" '
+    {hooks: {PreToolUse: [{matcher: "*", hooks: [{type: "command", timeout: 30,
+       command: ("sh " + ([$self, "hook", $order, $tool, $once] | map(@sh) | join(" ")) + " || exit 2")}]}]}}
+  ' > "$work/send-settings.json"
+  # Fuera los demas servidores y buzones enteros y, de este, todo menos responder.
+  { grep -vxF "$1" "$work/prefixes"; for w in $WRITES $READS; do [ "$w" = reply ] || echo "$1__$w"; done; } > "$work/send-deny"
+  { printf 'Herramienta: %s\n\nArgumentos (JSON):\n' "$tool"
+    jq -c '{messageId: .message, body: .text, includeSignature: true}' "$work/order.json"; } > "$work/send-prompt.txt"
+  ENABLE_TOOL_SEARCH=false limited 300 "$CLAUDE" -p --model "$SEND_MODEL" --tools "" \
+    --no-session-persistence --permission-mode dontAsk --max-budget-usd "$SEND_BUDGET" \
+    --system-prompt-file "$OFFICE/prompts/gmail-send.md" --settings "$work/send-settings.json" \
+    --output-format stream-json --verbose --allowedTools "$tool" --disallowedTools $(cat "$work/send-deny") \
+    < "$work/send-prompt.txt" > "$work/send-out.ndjson" 2> "$work/send-err.txt"
+  cp "$work/send-out.ndjson" "$OFFICE/log/gmail/s-$(date -u +%Y%m%dT%H%M%SZ).ndjson" 2>/dev/null
+  jq -R -c 'fromjson? // empty | objects' "$work/send-out.ndjson" > "$work/send-lines.ndjson" 2>/dev/null
+  jq -c 'select(.type == "result")' "$work/send-lines.ndjson" 2>/dev/null | tail -n 1 > "$work/send-result.json"
+  hooked=0; [ -d "$work/once" ] && hooked=1
+  jq -s -c --arg tool "$tool" --arg hooked "$hooked" '
+    def body: if type == "string" then . elif type == "array" then map(.text? | strings) | join("") else "" end;
+    def gid: strings | select(test("^[A-Za-z0-9_-]{6,128}$"));
+    [.[] | select(.type == "assistant") | .message.content[]? | objects
+     | select(.type == "tool_use" and .name == $tool) | .id] as $uses
+    | [.[] | select(.type == "user") | .message.content[]? | objects
+       | select(.type == "tool_result" and (.tool_use_id as $u | $uses | index($u)) != null)] as $results
+    | ($results | map(select(.is_error != true))) as $ok
+    | if ($ok | length) > 0 then
+        ($ok[0].content | body | fromjson? // {}) as $j
+        | {state: "sent", hooked: ($hooked == "1"),
+           message: ((if ($j | type) == "object" then $j.id else null end | gid) // ""),
+           thread: ((if ($j | type) == "object" then $j.threadId else null end | gid) // "")}
+      elif $hooked == "1" and ($uses | length) > ($results | length) then {state: "unknown"}
+      else {state: "unsent"} end
+  ' "$work/send-lines.ndjson" > "$work/sent.json" 2>/dev/null || echo '{"state":"unsent"}' > "$work/sent.json"
+  metric send "$(jq '.state == "sent"' "$work/sent.json")" 0 "$work/send-result.json"
+}
+
+send_all() {
+  mkdir -p "$SENT" || exit 1
+  flush
+  # Ordenes por enviar: nombre valido y sin marca, o con la de una pasada que se corto a medias.
+  ls -1 "$OUTBOX" 2>/dev/null | grep -E '^[0-9A-HJKMNP-TV-Z]{26}\.json$' | sort > "$work/orders" || true
+  : > "$work/todo"
+  while IFS= read -r f <&3; do
+    m="$SENT/${f%.json}"
+    if [ ! -e "$m" ] || [ "$(head -n 1 "$m")" = sending ]; then printf '%s\n' "$f" >> "$work/todo"; fi
+  done 3< "$work/orders"
+  find "$SENT" -type f -mtime +30 -exec rm -f {} + 2>/dev/null
+  [ -s "$work/todo" ] || exit 0
+  [ -s "$STATE/mail-out-tries.json" ] || echo '{}' > "$STATE/mail-out-tries.json"
+  discover
+  ready=1
+  if [ ! -s "$work/gmail" ]; then
+    set_status error "la sesion de la oficina no tiene conectores de Gmail (haz /login y conectalos en claude.ai)"; ready=
+  elif ! accounts; then
+    ready=
+  fi
+  now=$(date +%s); done_n=0; failed_n=0; tried=0; refreshed=; warn=
+  while IFS= read -r f <&3; do
+    name=${f%.json}; m="$SENT/$name"
+    jq -c --arg name "$name" --arg re "$EMAIL_RE" '
+      def ulid: strings | select(test("^[0-9A-HJKMNP-TV-Z]{26}$"));
+      def gid: strings | select(test("^[A-Za-z0-9_-]{6,128}$"));
+      select(type == "object" and .v == 1 and .order == $name)
+      | {order, task: (.task | ulid), draft: (.draft | ulid),
+         account: (.account | strings | ascii_downcase | select(test($re))), message: (.message | gid),
+         thread: ((.thread | gid) // ""),
+         text: (.text | strings | select((gsub("[[:space:]]"; "") | length) > 0 and length <= 4000)),
+         at: (.at | strings | select(test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) | fromdateiso8601)}
+    ' "$OUTBOX/$f" > "$work/order.json" 2>/dev/null
+    if [ ! -s "$work/order.json" ]; then printf 'invalid\n' > "$m"; continue; fi
+    task=$(jq -r .task "$work/order.json")
+    base=$(jq -c '{channel: "gmail", draft, order}' "$work/order.json")
+    if [ -e "$m" ]; then
+      # Una pasada anterior se corto con la llamada en marcha: no se sabe si salio.
+      printf 'unknown\n' > "$m"
+      record reply.failed "$task" "$(printf '%s' "$base" | jq -c '. + {reason: "unknown"}')"
+      failed_n=$((failed_n + 1)); continue
+    fi
+    if [ $((now - $(jq -r .at "$work/order.json"))) -gt $((SEND_HOURS * 3600)) ]; then
+      printf 'expired\n' > "$m"
+      record reply.failed "$task" "$(printf '%s' "$base" | jq -c '. + {reason: "expired"}')"
+      failed_n=$((failed_n + 1)); continue
+    fi
+    [ -n "$ready" ] && [ "$tried" -lt "$SEND_MAX" ] || continue
+    tried=$((tried + 1))
+    account=$(jq -r .account "$work/order.json")
+    prefix=$(jq -r --arg a "$account" 'to_entries | map(select(.value == $a)) | .[0].key // empty' "$STATE/gmail-accounts.json")
+    if [ -z "$prefix" ] && [ -z "$refreshed" ]; then
+      refreshed=1
+      accounts --refresh
+      prefix=$(jq -r --arg a "$account" 'to_entries | map(select(.value == $a)) | .[0].key // empty' "$STATE/gmail-accounts.json")
+    fi
+    if [ -z "$prefix" ]; then
+      why=mailbox
+    else
+      ( set -C; printf 'sending\n' > "$m" ) 2>/dev/null || continue
+      send_one "$prefix"
+      why=$(jq -r .state "$work/sent.json")
+    fi
+    case $why in
+      sent)
+        printf 'sent %s\n' "$(jq -r .message "$work/sent.json")" > "$m"
+        record reply.sent "$task" "$(jq -c --slurpfile s "$work/sent.json" '
+          {channel: "gmail", draft, order, text} + ($s[0] | with_entries(select(.key | IN("message", "thread")) | select(.value != "")))
+        ' "$work/order.json")"
+        [ "$(jq -r .hooked "$work/sent.json")" = true ] || warn="salio una respuesta sin pasar por el hook (orden $name)"
+        done_n=$((done_n + 1)) ;;
+      unknown)
+        printf 'unknown\n' > "$m"
+        record reply.failed "$task" "$(printf '%s' "$base" | jq -c '. + {reason: "unknown"}')"
+        failed_n=$((failed_n + 1)) ;;
+      *)
+        [ "$why" = unsent ] && why=$(reason_of)
+        rm -f "$m"
+        n=$(jq -r --arg o "$name" '(.[$o] // 0) + 1' "$STATE/mail-out-tries.json")
+        jq --arg o "$name" --argjson n "$n" '.[$o] = $n | to_entries | .[-200:] | from_entries' \
+          "$STATE/mail-out-tries.json" > "$work/tries.json" && mv -f "$work/tries.json" "$STATE/mail-out-tries.json"
+        if [ "$n" -ge "$SEND_TRIES" ]; then
+          printf 'failed %s\n' "$why" > "$m"
+          record reply.failed "$task" "$(printf '%s' "$base" | jq -c --arg r "$why" '. + {reason: $r}')"
+          failed_n=$((failed_n + 1))
+        fi ;;
+    esac
+  done 3< "$work/todo"
+  flush
+  if [ -n "$warn" ]; then set_status error "$warn"
+  elif [ -n "$ready" ]; then set_status ok "$done_n respuestas enviadas, $failed_n fallidas"; fi
+  echo "ARGOS_OFFICE_GMAIL_SENT $done_n $failed_n"
+  exit 0
+}
+[ "$MODE" = send ] && send_all
 
 DRY=
 [ "${1:-}" = dry-run ] && DRY=1

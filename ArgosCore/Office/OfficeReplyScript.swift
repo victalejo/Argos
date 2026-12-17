@@ -15,19 +15,19 @@ import Foundation
 enum OfficeReplyScript {
 
     /// Súbela con CADA cambio de `source` o de las instrucciones de `OfficeCommunication`.
-    static let version = "argos-office-reply 1"
+    static let version = "argos-office-reply 2"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-reply"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-reply 1
+# argos-office-reply 2
 # Argos 3.0: Comunicacion de la oficina (cron cada 5 minutos, a los 2, 7, 12... de cada hora).
-#   argos-office-reply             borradores de respuesta de las tareas de WhatsApp hechas
+#   argos-office-reply             borradores de respuesta de las tareas de WhatsApp y de correo hechas
 #   argos-office-reply --dry-run   muestra lo que se le pasaria a Claude, sin llamarlo
 # Un borrador (reply.drafted) por tarea y por ciclo: el de una tarea que se hizo desde que se instalo
 # este puesto (state/reply-since; nada de lo anterior) y el de cada vez que el dueno pide otro
-# (reply.requested, con su indicacion). Nunca envia nada: envia el central cuando el dueno lo
-# aprueba. Cada respuesta de Claude queda en log/reply/ (14 dias); un fallo se reintenta en la
+# (reply.requested, con su indicacion). Nunca envia nada: lo envia el central (o, si es un correo,
+# la oficina desde la cola que deja el central) cuando el dueno lo aprueba. Cada respuesta de Claude queda en log/reply/ (14 dias); un fallo se reintenta en la
 # pasada siguiente y, a la tercera, esa tarea se deja (el dueno puede pedirla otra vez).
 set -u
 umask 077
@@ -96,11 +96,12 @@ recent="$(utc_of $(( $(date +%s) - 7 * 86400 )) '%Y-%m-%dT%H:%M:%S').000Z"
 [ -s "$STATE/reply-attempts.json" ] || echo '{}' > "$STATE/reply-attempts.json"
 
 # El log plegado: tareas, comentarios del dueno, resumenes de agentes y ciclos de respuesta
-# (mismas reglas que la app: pedir abre un ciclo, enviar o no responder lo cierran).
+# (mismas reglas que la app: pedir abre un ciclo, enviar, encolar o no responder lo cierran y un
+# fallo al enviar lo reabre).
 { [ -d "$EVENTS" ] && find "$EVENTS" -name '*.json' -type f -exec awk 1 {} + ; } 2>/dev/null \
   | jq -R -c 'fromjson? // empty | objects' \
   | jq -s -c '
-    def pending: (. // "requested") | IN("requested", "drafted");
+    def pending: (. // "requested") | IN("requested", "drafted", "failed");
     map(select((.kind | type) == "string" and (.ts | type) == "string" and (.task | type) == "string"
                and (.id | type) == "string"))
     | sort_by(.ts, .id)
@@ -126,38 +127,49 @@ recent="$(utc_of $(( $(date +%s) - 7 * 86400 )) '%Y-%m-%dT%H:%M:%S').000Z"
             .r[$e.task] = ((.r[$e.task] // {cycle: "first"}) + {status: "drafted", draft: $d.text})
           elif $e.kind == "reply.dismissed" and (.r[$e.task].status | pending) then
             .r[$e.task] = ((.r[$e.task] // {cycle: "first"}) + {status: "dismissed"})
+          elif $e.kind == "reply.queued" and ($d.text | type) == "string" then
+            .r[$e.task] = ((.r[$e.task] // {cycle: "first"}) + {status: "queued"})
+          elif $e.kind == "reply.failed" and .r[$e.task].status? == "queued" then
+            .r[$e.task] += {status: "failed"}
           elif $e.kind == "reply.sent" and ($d.text | type) == "string" then
             .r[$e.task] = ((.r[$e.task] // {cycle: "first"}) + {status: "sent"})
             | .s += [{task: $e.task, ts: $e.ts, text: $d.text}]
           else . end)
   ' > "$work/log.json" || { echo 'argos-office-reply: no se pudo leer el log' >&2; exit 1; }
 
-# Lo que espera borrador: hecho, de WhatsApp y sin respuesta desde que se instalo el puesto (de la
-# ultima semana), o con una peticion abierta; menos lo que ya fallo MAX_ATTEMPTS veces en su ciclo.
+# Lo que espera borrador: hecho, de WhatsApp o de correo y sin respuesta desde que se instalo el puesto
+# (de la ultima semana), o con una peticion abierta; menos lo que ya fallo MAX_ATTEMPTS veces en su
+# ciclo. Los ejemplos del tono del dueno son del mismo canal: un correo no se escribe como un chat.
 jq -c --arg since "$since" --arg recent "$recent" --arg owner "$OWNER" --argjson max "$MAX_PER_PASS" \
   --argjson tries "$MAX_ATTEMPTS" --slurpfile attempts "$STATE/reply-attempts.json" '
   def chatof: (.chat_id? // null) as $c
     | if ($c | type) == "string" and $c != "" then $c
       else ((.ref? // "") | if type == "string" then split("_") else [] end
             | if length >= 3 and (.[0] | IN("true", "false")) then .[1] else "" end) end;
+  def channel: if .source.kind? == "gmail" then "correo" else "whatsapp" end;
   . as $l
   | ($l.s | map(. as $x | ($l.t[$x.task] // {}) as $xt
-                | $x + {chat: (($xt.source // {}) | chatof), project: ($xt.project.id? // null)})) as $sent
-  | [.t[] | select(.created and .state == "done" and .source.kind? == "whatsapp" and (.title | type) == "string")
+                | $x + {chat: (($xt.source // {}) | chatof), project: ($xt.project.id? // null),
+                        canal: ($xt | channel)})) as $sent
+  | [.t[] | select(.created and .state == "done" and (.source.kind? | IN("whatsapp", "gmail")) and (.title | type) == "string")
      | . as $t | ($l.r[$t.id] // null) as $r
      | select(($r == null and (.done_ts // "") >= $since and (.done_ts // "") >= $recent)
               or ($r != null and $r.status == "requested"))
      | ($t.id + ":" + ($r.cycle? // "first")) as $key
      | select(($attempts[0][$key] // 0) < $tries)
      | ($t.source | chatof) as $chat
-     | {tarea: $t.id, clave: $key, ts: ($t.done_ts // ""), titulo: $t.title, detalle: ($t.notes | .[:1500]),
-        proyecto: ($t.project.name? // null), de: ($t.source.from? // null), chat: ($t.source.chat? // null),
-        es_grupo: ($chat | endswith("@g.us")), cita: ($t.source.quote? // null),
+     | ($t | channel) as $canal
+     | {tarea: $t.id, clave: $key, ts: ($t.done_ts // ""), canal: $canal, titulo: $t.title, detalle: ($t.notes | .[:1500]),
+        proyecto: ($t.project.name? // null), de: ($t.source.from? // null)}
+       + (if $canal == "correo" then {asunto: ($t.source.chat? // null)}
+          else {chat: ($t.source.chat? // null), es_grupo: ($chat | endswith("@g.us"))} end)
+       + {cita: ($t.source.quote? // null),
         resumen: (($l.y[$t.id].done? // $l.y[$t.id].last? // null) | if type == "string" then .[:3000] else null end),
         notas_del_dueno: (($l.c[$t.id] // []) | .[-2:] | join("\n\n") | .[:1000] | if . == "" then null else . end),
         indicacion: ($r.hint? // null), borrador_anterior: (if $r != null then $r.draft else null end),
         ejemplos: ((($sent | map(select(.chat == $chat and $chat != "")) | sort_by(.ts) | .[-5:])
-                    + ($sent | map(select(.chat != $chat and .project != null and .project == $t.project.id?)) | sort_by(.ts) | .[-3:]))
+                    + ($sent | map(select(.chat != $chat and .canal == $canal and .project != null and .project == $t.project.id?))
+                       | sort_by(.ts) | .[-3:]))
                    | map(.text | .[:600]))}]
   | sort_by(.ts) | .[:$max]
   | {dueno: (if $owner == "" then null else $owner end), tareas: .}
@@ -202,7 +214,7 @@ jq -r --slurpfile input "$work/input.json" --rawfile ids "$work/ids" --arg ts "$
   | ($q.texto | clean) as $text
   | select(($text | length) > 0 and ($text | length) <= $limit)
   | {v: 1, id: $u[$i], ts: $ts, task: $q.tarea, kind: "reply.drafted", by: {kind: "office", id: "comunicacion"},
-     data: ({channel: "whatsapp", text: $text}
+     data: ({channel: (if $in[$q.tarea].canal == "correo" then "gmail" else "whatsapp" end), text: $text}
             + (if ($in[$q.tarea].indicacion | type) == "string" then {hint: $in[$q.tarea].indicacion} else {} end))}
   | "\($month)/\(.id) \(tojson)"
 ' "$work/so.json" > "$work/events.txt" 2> "$work/jq.err" || : > "$work/events.txt"

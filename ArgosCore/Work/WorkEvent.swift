@@ -51,6 +51,10 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
         case replySent
         /// El central: acuse de recibo enviado al chat de origen por una política `trust.reply`.
         case replyAcked
+        /// El central: la respuesta por correo quedó en la cola de la oficina, que la envía.
+        case replyQueued
+        /// La oficina: la respuesta en cola no se pudo enviar (o no se sabe si salió).
+        case replyFailed
         /// Tipos de versiones más nuevas: se conservan para la línea de tiempo pero el plegado
         /// de esta versión los ignora.
         case other(String)
@@ -77,6 +81,8 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case "reply.dismissed": self = .replyDismissed
             case "reply.sent": self = .replySent
             case "reply.acked": self = .replyAcked
+            case "reply.queued": self = .replyQueued
+            case "reply.failed": self = .replyFailed
             default: self = .other(rawValue)
             }
         }
@@ -103,6 +109,8 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case .replyDismissed: return "reply.dismissed"
             case .replySent: return "reply.sent"
             case .replyAcked: return "reply.acked"
+            case .replyQueued: return "reply.queued"
+            case .replyFailed: return "reply.failed"
             case .other(let value): return value
             }
         }
