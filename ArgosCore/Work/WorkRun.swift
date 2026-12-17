@@ -6,7 +6,9 @@
 //  servidor del proyecto, en su worktree y rama propios. La tarea es QUÉ hay que hacer; cada
 //  ejecución es UNA vez que un agente lo intentó. La pide un dispositivo (`run.requested`,
 //  al encolar el encargo) y la cuenta el nodo del proyecto (`run.started`, `run.finished`
-//  con el resumen y el veredicto del agente). Lógica pura.
+//  con el resumen y el veredicto del agente). Una ejecución programada la pide una orden
+//  firmada (`launch` = `auto` o `at:<hora>`) y la lanza el nodo; si no puede (firma, plantilla,
+//  caducada), la da por `rejected`. Lógica pura.
 //
 
 import Foundation
@@ -19,9 +21,17 @@ struct WorkRun: Identifiable, Hashable, Sendable {
         static func < (lhs: Phase, rhs: Phase) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
-    /// Cómo acabó el encargo (los estados finales del despachador).
+    /// Cómo acabó el encargo (los estados finales del despachador) o, `rejected`, por qué el
+    /// nodo no lanzó una orden firmada (`reason`).
     enum Outcome: String, Sendable {
-        case done, failed, paused, cancelled
+        case done, failed, paused, cancelled, rejected
+    }
+
+    /// Quién lanza: el dispositivo al pedirla (`now`) o el nodo, con una orden firmada.
+    enum Launch: Hashable, Sendable {
+        case now
+        case auto
+        case at(Date)
     }
 
     /// Lo que dijo el agente de su trabajo en la sección `## Estado`.
@@ -38,6 +48,7 @@ struct WorkRun: Identifiable, Hashable, Sendable {
     /// Se pidió subir a main tras el revisor automático.
     var push: Bool
     var engine: String
+    var launch: Launch = .now
     var requestedAt: Date
     var requestedBy: WorkEvent.Actor?
     var phase: Phase
@@ -80,6 +91,12 @@ enum WorkRunFold {
             run.requestedBy = event.by
             if case .bool(let push)? = data["push"] { run.push = push }
             if let engine = data["engine"]?.stringValue, WorkFold.isLine(engine, limit: 32) { run.engine = engine }
+            if let text = data["launch"]?.stringValue, event.sig != nil, let when = WorkLaunchOrder.When(text: text) {
+                switch when {
+                case .auto: run.launch = .auto
+                case .at(let date): run.launch = .at(date)
+                }
+            }
         case .runStarted:
             run.phase = .running
             run.startedAt = event.ts
@@ -103,7 +120,8 @@ enum WorkRunFold {
             return
         }
         // Se guarda aunque aún falten datos: el nodo no escribe `node` y su evento puede
-        // ordenarse antes que la petición del dispositivo. Solo se muestra con encargo.
+        // ordenarse antes que la petición del dispositivo. Solo se muestra con encargo o si la
+        // lanza el nodo.
         runs[id] = run
     }
 
@@ -112,9 +130,10 @@ enum WorkRunFold {
                 requestedBy: nil, phase: .requested)
     }
 
-    /// Las que tienen encargo, de la más antigua a la más reciente.
+    /// Las que tienen encargo, las lanza el nodo o el nodo rechazó, de la más antigua a la más
+    /// reciente.
     static func ordered(_ runs: [ULID: WorkRun]) -> [WorkRun] {
-        runs.values.filter { !$0.encargo.isEmpty }.sorted { lhs, rhs in
+        runs.values.filter { !$0.encargo.isEmpty || $0.launch != .now || $0.outcome == .rejected }.sorted { lhs, rhs in
             lhs.requestedAt != rhs.requestedAt ? lhs.requestedAt < rhs.requestedAt : lhs.id < rhs.id
         }
     }

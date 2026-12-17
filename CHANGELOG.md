@@ -55,6 +55,14 @@ El detalle por commit vive en el historial git (Conventional Commits):
   revisor la frena, queda en el nuevo estado «Por revisar». Si la cambias a mano mientras
   tanto, Argos no la toca. Con la oficina, lo que el agente dice en su resumen que queda
   pendiente llega a la Bandeja como propuesta, con la frase de la que sale.
+- **Mac e iPhone/iPad: lanzar una tarea a una hora.** En «Lanzar con agente», «A una hora»
+  (hora de Colombia, hasta 14 días) deja que el servidor del proyecto la lance solo, aunque
+  tengas la app cerrada. Este dispositivo firma la orden con una clave que nunca sale de él
+  (Secure Enclave) y el servidor solo acepta firmas de los dispositivos registrados en él: ni
+  el central puede inventarse una. Si algo no cuadra (firma, orden caducada, plantilla del
+  proyecto), no la lanza: la tarea queda bloqueada con el motivo. Las programadas se pueden
+  cancelar hasta que empiecen, y «Dispositivos que pueden lanzar…» quita la clave de un
+  dispositivo perdido o vendido.
 - **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
   marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
   desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con

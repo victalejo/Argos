@@ -23,7 +23,7 @@ struct WorkTaskRow: View {
                     .lineLimit(2)
                 details
                 if let reason = task.blockedReason {
-                    Label(reason, systemImage: "hand.raised.fill")
+                    Label(WorkRunStyle.blockedReason(reason), systemImage: "hand.raised.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
                         .lineLimit(2)

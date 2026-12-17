@@ -7,6 +7,10 @@
 //  falta firma), y lo registra en el log de trabajo. El proyecto se vuelve a leer del
 //  servidor justo antes, para lanzar en su carpeta de ahora.
 //
+//  «A una hora»: el nodo la lanzará aunque la app esté cerrada. Por la misma conexión se deja
+//  en el nodo la plantilla del proyecto y la clave pública de este dispositivo, y en el log
+//  una orden firmada con el texto del encargo (`WorkLaunchOrder`).
+//
 
 import Foundation
 import Observation
@@ -17,7 +21,17 @@ struct WorkTaskLaunchTarget: Identifiable {
     let serverID: UUID
     let node: String
     let service: any SSHServicing
+    /// Para la plantilla y la clave (por defecto, la misma conexión).
+    let transport: (any WorkTransport)?
     var id: ULID { task.id }
+
+    init(task: WorkTask, serverID: UUID, node: String, service: any SSHServicing, transport: (any WorkTransport)? = nil) {
+        self.task = task
+        self.serverID = serverID
+        self.node = node
+        self.service = service
+        self.transport = transport ?? service as? any WorkTransport
+    }
 }
 
 @MainActor
@@ -29,10 +43,13 @@ final class WorkTaskLaunchModel {
     private(set) var launching = false
     private(set) var error: String?
     @ObservationIgnored private let store: WorkLogStore
+    @ObservationIgnored private let signer: @MainActor () throws -> any WorkSigner
 
-    init(target: WorkTaskLaunchTarget, store: WorkLogStore) {
+    init(target: WorkTaskLaunchTarget, store: WorkLogStore,
+         signer: @escaping @MainActor () throws -> any WorkSigner = { try WorkDeviceKey.signer() }) {
         self.target = target
         self.store = store
+        self.signer = signer
     }
 
     var task: WorkTask { target.task }
@@ -55,6 +72,10 @@ final class WorkTaskLaunchModel {
             }
             var options = options
             options.permissionMode = AgentPermissionPreferences.effectiveMode(serverID: target.serverID, workingDirectory: project.path)
+            if let date = options.startAt {
+                try await schedule(project: project, options: options, at: date)
+                return true
+            }
             let run = ULID()
             let request = try WorkTaskLaunch.request(for: task, project: project, run: run, options: options)
             try await target.service.enqueueTask(request, projectPath: project.path)
@@ -68,6 +89,25 @@ final class WorkTaskLaunchModel {
         }
     }
 
+    /// Deja plantilla y clave en el nodo y anota la orden firmada. El nodo la lanzará a esa hora.
+    private func schedule(project: Project, options: WorkTaskLaunch.Options, at date: Date, now: Date = Date()) async throws {
+        guard date > now.addingTimeInterval(30) else { throw WorkTaskLaunchError.pastTime }
+        guard date <= now.addingTimeInterval(WorkLaunchOrder.maxAhead) else { throw WorkTaskLaunchError.tooFar }
+        guard let transport = target.transport else { throw WorkTaskLaunchError.noTransport(target.node) }
+        try await target.service.ensureTaskDispatcher()
+        guard let claudePath = try await target.service.locateClaude() else { throw PersistentAgentError.claudeMissing }
+        let files = try WorkLaunchTemplate.make(project: project, claudePath: claudePath,
+                                                permissionMode: options.permissionMode, modelChoice: options.modelChoice)
+        let signer = try signer()
+        let script = WorkLaunchTemplate.installScript(files: files, projectID: project.id, signer: signer,
+                                                      device: store.actor.id, deviceName: WorkDeviceKey.displayName)
+        let line = try await transport.runWorkCommand("\(WorkScript.installCommand) && sh -s", input: Data(script.utf8))
+        guard line == "ARGOS_WORK_LAUNCH_READY \(files.variant)" else { throw WorkTaskLaunchError.template(target.node) }
+        let order = try WorkTaskLaunch.order(for: task, project: project, node: target.node, run: ULID(), variant: files.variant,
+                                             at: date, options: options, device: store.actor.id, keyID: signer.keyID)
+        store.record(try WorkLaunchSigning.events(order: order, signer: signer, by: store.actor))
+    }
+
     /// El servidor del proyecto cuenta en el log cómo acabó el encargo (`argos-work runs`):
     /// se instala o actualiza ahí aunque los eventos se entreguen por otro servidor. Si falla,
     /// el encargo sigue en marcha y se instalará con la próxima entrega a ese servidor.
@@ -77,6 +117,26 @@ final class WorkTaskLaunchModel {
             _ = try await transport.runWorkCommand(WorkScript.installCommand)
         } catch {
             Log.store.error("No se pudo instalar argos-work en el servidor del proyecto: \(error.userMessage, privacy: .public)")
+        }
+    }
+}
+
+enum WorkTaskLaunchError: LocalizedError, Equatable {
+    case pastTime
+    case tooFar
+    case noTransport(String)
+    case template(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .pastTime:
+            return String(localized: "Elige una hora a partir de dentro de un minuto.")
+        case .tooFar:
+            return String(localized: "Solo se puede programar hasta dentro de 14 días.")
+        case .noTransport(let node):
+            return String(localized: "No se puede programar en \(node) desde este dispositivo.")
+        case .template(let node):
+            return String(localized: "No se pudo preparar \(node) para lanzarla a esa hora.")
         }
     }
 }

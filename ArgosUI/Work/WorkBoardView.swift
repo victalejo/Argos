@@ -21,6 +21,7 @@ struct WorkBoardView: View {
     @State private var filter: WorkTaskFilter
     @State private var creating = false
     @State private var settingUpHub: [WorkHubCandidate]?
+    @State private var trustedDevices: [WorkHubCandidate]?
     @State private var path = NavigationPath()
 
     init(store: WorkLogStore, projects: [WorkTask.ProjectRef], filter: WorkTaskFilter = .today,
@@ -62,6 +63,9 @@ struct WorkBoardView: View {
         .sheet(isPresented: hubSheetBinding) {
             WorkHubSetupView(candidates: settingUpHub ?? [])
         }
+        .sheet(isPresented: trustedSheetBinding) {
+            WorkTrustedDevicesView(candidates: trustedDevices ?? [])
+        }
         .sheet(isPresented: $creating) {
             WorkTaskEditor(form: WorkTaskForm(projectID: filterProjectID), isNew: true, projects: projects) { form in
                 store.create(form.draft(projects: projects))
@@ -77,6 +81,10 @@ struct WorkBoardView: View {
 
     private var hubSheetBinding: Binding<Bool> {
         Binding<Bool>(get: { settingUpHub != nil }, set: { if !$0 { settingUpHub = nil } })
+    }
+
+    private var trustedSheetBinding: Binding<Bool> {
+        Binding<Bool>(get: { trustedDevices != nil }, set: { if !$0 { trustedDevices = nil } })
     }
 
     private func openHubSetup() {
@@ -109,6 +117,9 @@ struct WorkBoardView: View {
         }
         ToolbarItem(placement: .secondaryAction) {
             Button("Configurar central…", action: openHubSetup)
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button("Dispositivos que pueden lanzar…") { trustedDevices = hubCandidates() }
         }
     }
 

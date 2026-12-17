@@ -123,6 +123,9 @@ struct WorkScriptTests {
         try "#!/bin/sh\n# argos-work 1\n".write(to: path, atomically: true, encoding: .utf8)
         #expect(try LocalShell.run(WorkScript.installCommand, home: lab.home("a")).exitCode == 0)
         #expect(try String(contentsOf: path, encoding: .utf8).contains(WorkScript.version))
+        // El de la 2 tampoco la pisa.
+        let check2 = try LocalShell.run("grep -qs 'argos-work 2' \"$HOME/\(WorkScript.installedRelativePath)\"", home: lab.home("a"))
+        #expect(check2.exitCode == 0)
     }
 
     @Test("Guarda los eventos válidos una vez y los lista desde un cursor")

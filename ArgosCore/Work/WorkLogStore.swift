@@ -165,6 +165,11 @@ final class WorkLogStore {
         record(WorkTaskLaunch.events(task: task, run: run, node: node, request: request, by: actor))
     }
 
+    /// Anula una ejecución programada que el nodo aún no lanzó.
+    func cancelScheduled(_ run: WorkRun, of task: WorkTask) {
+        record([WorkLaunchSigning.cancel(run: run.id, of: task, by: actor)])
+    }
+
     /// Guarda en local, repliega y entrega en cuanto haya un servidor.
     func record(_ fresh: [WorkEvent]) {
         guard !fresh.isEmpty else { return }

@@ -105,6 +105,25 @@ enum KeychainStore {
         deleteSecret(service: pushService, account: "registration")
     }
 
+    // MARK: - Clave de firma de este dispositivo (Argos 3.0)
+
+    private static let workKeyService = "com.iaportafolio.argos.work-device-key"
+
+    enum WorkKeyKind: String {
+        /// Representación opaca de la clave del Secure Enclave (solo sirve en este dispositivo).
+        case enclave
+        /// Clave de software, donde no hay Secure Enclave.
+        case software
+    }
+
+    static func setWorkDeviceKey(_ key: Data, kind: WorkKeyKind) throws {
+        try setSecret(key.base64EncodedString(), service: workKeyService, account: kind.rawValue)
+    }
+
+    static func workDeviceKey(kind: WorkKeyKind) -> Data? {
+        secret(service: workKeyService, account: kind.rawValue).flatMap { Data(base64Encoded: $0) }
+    }
+
     // MARK: - Núcleo genérico (service + account)
 
     private static func setSecret(_ value: String?, service: String, account: String) throws {
@@ -154,6 +173,8 @@ enum KeychainStore {
             return kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         }
         #endif
+        // La clave de firma nunca sale de este dispositivo, ni en una copia de seguridad.
+        if service == workKeyService { return kSecAttrAccessibleWhenUnlockedThisDeviceOnly }
         return kSecAttrAccessibleWhenUnlocked
     }
 

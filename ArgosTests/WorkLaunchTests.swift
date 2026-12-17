@@ -1,0 +1,397 @@
+//
+//  WorkLaunchTests.swift
+//  ArgosTests
+//
+//  Lanzar una tarea a una hora (Argos 3.0, fase 3): la clave del dispositivo, la plantilla del
+//  proyecto en el nodo, la orden firmada y `argos-work launch` con el `sh`, el `python3` y el
+//  `openssl` del Mac, en un HOME temporal con un despachador de mentira.
+//
+
+import Foundation
+import Testing
+@testable import Argos
+
+@Suite("Lanzar a una hora: firmas y nodo", .serialized)
+struct WorkLaunchTests {
+
+    private static let device = WorkEvent.Actor(kind: "device", id: "mac-test")
+    private static let project = Project(id: UUID(uuidString: "B79DF7D0-DF6C-41B6-8C74-B06ED45CA2F0")!, name: "web",
+                                         path: "/srv/web", createdAt: Date(timeIntervalSince1970: 1_762_509_600))
+    private static let prompt = "Tarea: Arreglar el login\n\nQue acepte mayúsculas.\n---\nInstrucciones de Argos"
+
+    /// Un nodo con `argos-work`, la plantilla del proyecto, la clave de un dispositivo y un
+    /// despachador que solo mueve lo de `incoming/` a la carpeta del encargo.
+    private final class Node {
+        let home: URL
+        let signer = WorkSoftwareSigner.generate()
+        let task = ULID()
+        let files: WorkLaunchTemplate.Files
+
+        init(push: Bool = true) throws {
+            home = try LocalShell.makeTemporaryDirectory()
+            let tasks = home.appendingPathComponent(".config/argos/tasks", isDirectory: true)
+            try FileManager.default.createDirectory(at: tasks, withIntermediateDirectories: true)
+            try """
+            #!/bin/sh
+            [ "$1" = enqueue ] || exit 0
+            base="$HOME/.config/argos/tasks"
+            echo "$2 $3" >> "$base/enqueued"
+            t="$base/$2/000001-$3"
+            mkdir -p "$t"
+            for f in prompt meta launch.sh send.sh; do mv -f "$base/incoming/$3.$f" "$t/$f"; done
+
+            """.write(to: tasks.appendingPathComponent("dispatch.sh"), atomically: true, encoding: .utf8)
+            files = try WorkLaunchTemplate.make(project: WorkLaunchTests.project, claudePath: "/usr/local/bin/claude",
+                                                permissionMode: .bypassPermissions, modelChoice: .default)
+            try install(signer: signer)
+            let created = WorkEvent(ts: Date().addingTimeInterval(-3600), task: task, kind: .taskCreated, by: WorkLaunchTests.device,
+                                    data: ["title": .string("Arreglar el login"), "state": .string("pending")])
+            try append([created])
+        }
+
+        deinit { LocalShell.remove(home) }
+
+        func install(signer: any WorkSigner) throws {
+            let script = WorkLaunchTemplate.installScript(files: files, projectID: WorkLaunchTests.project.id, signer: signer,
+                                                          device: "mac-test", deviceName: "Mac de pruebas")
+            let result = try sh("\(WorkScript.installCommand) && sh -s", stdin: script)
+            #expect(result.stdout.contains("ARGOS_WORK_LAUNCH_READY \(files.variant)"), "\(result.stderr)")
+        }
+
+        func order(_ when: WorkLaunchOrder.When, push: Bool = false, variant: String? = nil,
+                   expires: Date? = nil, project: UUID = WorkLaunchTests.project.id) -> WorkLaunchOrder {
+            let base: Date
+            switch when {
+            case .auto: base = Date()
+            case .at(let date): base = date
+            }
+            return WorkLaunchOrder(task: task, run: ULID(), project: project, node: "dev", variant: variant ?? files.variant,
+                                   when: when, push: push, title: "Arreglar el login", prompt: WorkLaunchTests.prompt,
+                                   expires: expires ?? base.addingTimeInterval(WorkLaunchOrder.validity),
+                                   device: "mac-test", keyID: signer.keyID)
+        }
+
+        func signed(_ order: WorkLaunchOrder, by key: (any WorkSigner)? = nil) throws -> [WorkEvent] {
+            try WorkLaunchSigning.events(order: order, signer: key ?? signer, by: WorkLaunchTests.device)
+        }
+
+        func append(_ events: [WorkEvent]) throws {
+            let lines = try events.map(WorkScript.appendLine).joined(separator: "\n") + "\n"
+            let result = try sh(WorkScript.appendCommand, stdin: lines)
+            #expect(result.stdout.hasPrefix("ARGOS_WORK_APPENDED \(events.count) 0 0"), "\(result.stdout) \(result.stderr)")
+        }
+
+        func launch() throws {
+            let result = try sh("sh \"$HOME/\(WorkScript.installedRelativePath)\" launch")
+            #expect(result.exitCode == 0, "\(result.stderr)")
+            let error = home.appendingPathComponent(".config/argos/work/launch/last-error")
+            #expect(!FileManager.default.fileExists(atPath: error.path), "\((try? String(contentsOf: error, encoding: .utf8)) ?? "")")
+        }
+
+        @discardableResult
+        func sh(_ command: String, stdin: String? = nil) throws -> LocalShell.Result {
+            var full = command
+            if let stdin {
+                let input = home.appendingPathComponent("stdin-\(UUID().uuidString)")
+                try stdin.write(to: input, atomically: true, encoding: .utf8)
+                full = "{ \(command); } < \(ShellQuoting.singleQuoted(input.path))"
+            }
+            return try LocalShell.run(full, home: home)
+        }
+
+        var enqueued: [String] {
+            text(".config/argos/tasks/enqueued").split(separator: "\n").map(String.init)
+        }
+
+        func text(_ path: String) -> String {
+            (try? String(contentsOf: home.appendingPathComponent(path), encoding: .utf8)) ?? ""
+        }
+
+        /// Carpeta del encargo que creó el nodo (la única).
+        func encargo() throws -> (dir: String, id: String) {
+            let line = try #require(enqueued.first)
+            let parts = line.split(separator: " ").map(String.init)
+            return (".config/argos/tasks/\(parts[0])/000001-\(parts[1])", parts[1])
+        }
+
+        func events() throws -> [WorkEvent] {
+            let output = try sh(WorkScript.listCommand(cursor: 0)).stdout
+            return try #require(WorkLogReading.page(output)).events
+        }
+
+        func folded() throws -> WorkTask {
+            try #require(WorkFold.tasks(from: try events()).first { $0.id == task })
+        }
+
+        func workerEvents() throws -> [WorkEvent] {
+            try events().filter { $0.by.kind == "worker" }.sorted(by: WorkEvent.precedes)
+        }
+    }
+
+    // MARK: - Clave y orden
+
+    @Test("La firma del dispositivo la verifica openssl y la orden lleva lo firmado tal cual")
+    func signatureAndOrder() throws {
+        let signer = WorkSoftwareSigner.generate()
+        #expect(signer.keyID.range(of: WorkSigning.keyIDPattern, options: .regularExpression) != nil)
+        let home = try LocalShell.makeTemporaryDirectory()
+        defer { LocalShell.remove(home) }
+        let order = WorkLaunchOrder(task: ULID(), run: ULID(), project: Self.project.id, node: "dev", variant: "0123456789ab",
+                                    when: .at(Date(timeIntervalSince1970: 1_800_000_000)), push: true, title: "Título",
+                                    prompt: "Haz «esto»/eso", expires: Date(timeIntervalSince1970: 1_800_086_400),
+                                    device: "mac-test", keyID: signer.keyID)
+        let events = try WorkLaunchSigning.events(order: order, signer: signer, by: Self.device)
+        let requested = try #require(events.first)
+        #expect(requested.kind == .runRequested)
+        #expect(events[1].data == ["assignee": .string("agent")])
+        let sig = try #require(requested.sig)
+        let parts = sig.split(separator: ":").map(String.init)
+        #expect(parts.count == 3 && parts[0] == "p256" && parts[1] == signer.keyID)
+        let payload = try #require(requested.data["order"]?.stringValue.flatMap { Data(base64Encoded: $0) })
+        #expect(payload == (try order.payload()))
+        let object = try #require(try JSONSerialization.jsonObject(with: payload) as? [String: Any])
+        #expect(object["launch"] as? String == "at:2027-01-15T08:00:00Z")
+        #expect(object["prompt"] as? String == "Haz «esto»/eso")
+
+        try signer.publicKeyPEM.write(to: home.appendingPathComponent("k.pem"), atomically: true, encoding: .utf8)
+        try payload.write(to: home.appendingPathComponent("p"))
+        try Data(base64Encoded: parts[2])!.write(to: home.appendingPathComponent("s"))
+        let ok = try LocalShell.run("openssl dgst -sha256 -verify \"$HOME/k.pem\" -signature \"$HOME/s\" \"$HOME/p\"", home: home)
+        #expect(ok.exitCode == 0 && ok.stdout.contains("Verified OK"), "\(ok.stdout) \(ok.stderr)")
+        try Data("otra cosa".utf8).write(to: home.appendingPathComponent("p"))
+        let bad = try LocalShell.run("openssl dgst -sha256 -verify \"$HOME/k.pem\" -signature \"$HOME/s\" \"$HOME/p\"", home: home)
+        #expect(bad.exitCode != 0)
+
+        // Plegada: programada para esa hora, visible sin encargo y cancelable.
+        let created = WorkEvent(ts: Date(timeIntervalSince1970: 1_799_990_000), task: order.task, kind: .taskCreated, by: Self.device,
+                                data: ["title": .string("Título"), "state": .string("pending")])
+        let task = try #require(WorkFold.tasks(from: [created] + events).first)
+        let run = try #require(task.runs.first)
+        #expect(run.launch == .at(Date(timeIntervalSince1970: 1_800_000_000)))
+        #expect(task.state == .pending && task.assignee == .agent)
+        #expect(WorkRunStyle.isScheduled(run))
+        let cancelled = try #require(WorkFold.tasks(from: [created] + events + [WorkLaunchSigning.cancel(run: run.id, of: task, by: Self.device)]).first)
+        #expect(cancelled.runs.first?.outcome == .cancelled)
+        #expect(cancelled.runs.first.map(WorkRunStyle.isScheduled) == false)
+    }
+
+    @Test("Sin firma, `launch` no cuenta como programada")
+    func unsignedLaunchIsIgnoredByTheApp() throws {
+        let task = ULID()
+        let requested = WorkEvent(ts: Date(), task: task, kind: .runRequested, by: Self.device,
+                                  data: ["run": .string(ULID().string), "launch": .string("auto"), "order": .string("e30=")])
+        let created = WorkEvent(ts: Date().addingTimeInterval(-10), task: task, kind: .taskCreated, by: Self.device,
+                                data: ["title": .string("x"), "state": .string("pending")])
+        #expect(WorkFold.tasks(from: [created, requested]).first?.runs.isEmpty == true)
+    }
+
+    // MARK: - Plantilla
+
+    @Test("La plantilla y la clave quedan en el nodo, privadas, y reinstalarla no cambia nada")
+    func templateInstall() throws {
+        let node = try Node()
+        let files = node.files
+        #expect(files.launch.contains("\"$ARGOS_META_B64\"") && files.launch.contains(ClaudeScheduleScripts.sentinelAgentID))
+        #expect(files.launch.contains("-encargo-@@RUN@@") && files.launch.contains("argos/encargo-@@RUN@@"))
+        #expect(files.send.contains(WorkLaunchTemplate.lineB64Placeholder))
+        #expect(files.meta.contains("@@NOW@@") && files.meta.contains("@@TITLE@@"))
+        for line in ["title=@@TITLE@@", "review_push=1", "work_task=@@TASK@@", "work_run=@@WRUN@@", "ref=@@TASK@@",
+                     "claude=/usr/local/bin/claude", "target=agent"] {
+            #expect(files.task.split(separator: "\n").contains(Substring(line)), "\(line)")
+        }
+        #expect(files.variant == WorkLaunchTemplate.variant(launch: files.launch, meta: files.meta, send: files.send, task: files.task))
+
+        let dir = ".config/argos/work/launch/\(Self.project.id.uuidString.lowercased())/\(files.variant)"
+        #expect(node.text("\(dir)/launch.tpl") == files.launch)
+        #expect(node.text("\(dir)/task.tpl") == files.task)
+        #expect(node.text("\(dir)/config").contains("key=-srv-web"))
+        let mode = try FileManager.default.attributesOfItem(atPath: node.home.appendingPathComponent("\(dir)/send.tpl").path)[.posixPermissions] as? Int
+        #expect(mode == 0o600)
+        let keys = ".config/argos/work/keys/\(node.signer.keyID)"
+        #expect(node.text("\(keys).pem") == node.signer.publicKeyPEM)
+        #expect(node.text("\(keys).info").contains("name=Mac de pruebas"))
+        try node.install(signer: node.signer)
+
+        // Otro modelo es otra variante.
+        let other = ClaudeTaskModelChoice(model: ClaudeTaskModel.allCases.first, effort: nil)
+        let second = try WorkLaunchTemplate.make(project: Self.project, claudePath: "/usr/local/bin/claude",
+                                                 permissionMode: .bypassPermissions, modelChoice: other)
+        #expect(second.variant != files.variant)
+    }
+
+    // MARK: - El nodo
+
+    @Test("El nodo lanza una orden firmada a su hora con la plantilla del proyecto, una sola vez")
+    func nodeLaunches() throws {
+        let node = try Node()
+        let order = node.order(.at(Date().addingTimeInterval(-60)), push: false)
+        try node.append(try node.signed(order))
+        try node.launch()
+        #expect(node.enqueued.count == 1)
+        let (dir, encargo) = try node.encargo()
+        #expect(node.enqueued.first?.hasPrefix("-srv-web ") == true)
+
+        let launch = node.text("\(dir)/launch.sh")
+        #expect(!launch.contains(ClaudeScheduleScripts.sentinelAgentID) && !launch.contains("@@"))
+        #expect(launch.contains("-encargo-\(encargo)"))
+        let metaB64 = try #require(launch.split(separator: "\n").first.flatMap { line -> String? in
+            guard line.hasPrefix("ARGOS_META_B64='") else { return nil }
+            return String(line.dropFirst(16).dropLast())
+        })
+        let meta = try JSONDecoder.projects.decode(PersistentAgentMeta.self, from: try #require(Data(base64Encoded: metaB64)))
+        #expect(meta.title == "Arreglar el login")
+        #expect(meta.workingDirectory == "/srv/web-encargo-\(encargo)")
+        #expect(meta.permissionMode == "bypassPermissions")
+        #expect(abs(meta.createdAt.timeIntervalSinceNow) < 120)
+
+        let send = node.text("\(dir)/send.sh")
+        let lineB64 = try #require(send.components(separatedBy: "printf '%s' '").dropFirst().first?.components(separatedBy: "'").first)
+        let line = try #require(Data(base64Encoded: lineB64))
+        let sent = try JSONSerialization.jsonObject(with: line) as? NSDictionary
+        let expected = try JSONSerialization.jsonObject(with: Data(AgentProtocol.encodeUserMessage(text: Self.prompt).utf8)) as? NSDictionary
+        #expect(sent == expected)
+        #expect(!send.contains("@@") && !send.contains(ClaudeScheduleScripts.sentinelAgentID))
+
+        let metaLines = node.text("\(dir)/meta").split(separator: "\n").map(String.init)
+        #expect(metaLines.contains("title=Arreglar el login"))
+        #expect(metaLines.contains("work_task=\(node.task.string)") && metaLines.contains("work_run=\(order.run.string)"))
+        #expect(metaLines.contains("ref=\(node.task.string)") && metaLines.contains("dir=/srv/web-encargo-\(encargo)"))
+        #expect(!metaLines.contains("review_push=1"))
+        #expect(node.text("\(dir)/prompt") == Self.prompt)
+
+        #expect(try node.folded().state == .running)
+        #expect(try node.workerEvents().map(\.kind) == [.taskUpdated])
+
+        // Otra pasada (o el estado perdido) no la vuelve a lanzar.
+        try node.launch()
+        try FileManager.default.removeItem(at: node.home.appendingPathComponent(".config/argos/work/launch/state.json"))
+        try node.launch()
+        #expect(node.enqueued.count == 1)
+    }
+
+    @Test("Con push, el encargo pasa por el revisor antes de subir")
+    func nodeLaunchesWithPush() throws {
+        let node = try Node()
+        try node.append(try node.signed(node.order(.auto, push: true)))
+        try node.launch()
+        let (dir, _) = try node.encargo()
+        #expect(node.text("\(dir)/meta").split(separator: "\n").contains("review_push=1"))
+    }
+
+    @Test("Una orden para más tarde espera; una cancelada o de otro proyecto no se lanza")
+    func nodeWaits() throws {
+        let node = try Node()
+        let later = node.order(.at(Date().addingTimeInterval(3600)))
+        try node.append(try node.signed(later))
+        try node.launch()
+        #expect(try node.enqueued.isEmpty && node.workerEvents().isEmpty)
+        #expect(node.text(".config/argos/work/launch/state.json").contains(later.run.string))
+
+        let cancelled = node.order(.at(Date().addingTimeInterval(-30)))
+        try node.append(try node.signed(cancelled))
+        try node.append([WorkEvent(ts: Date(), task: node.task, kind: .runFinished, by: Self.device,
+                                   data: ["run": .string(cancelled.run.string), "state": .string("cancelled")])])
+        let elsewhere = node.order(.auto, project: UUID())
+        try node.append(try node.signed(elsewhere))
+        try node.launch()
+        #expect(try node.enqueued.isEmpty && node.workerEvents().isEmpty)
+    }
+
+    @Test("Sin firma válida, de un dispositivo desconocido, caducada o con otra plantilla: no la lanza y lo dice")
+    func nodeRejects() throws {
+        let past = Date().addingTimeInterval(-60)
+        let cases: [(String, (Node) throws -> [WorkEvent])] = [
+            ("unknown-key", { node in try node.signed(node.order(.at(past)), by: WorkSoftwareSigner.generate()) }),
+            ("unsigned", { node in
+                var events = try node.signed(node.order(.at(past)))
+                var other = node.order(.at(past))
+                other.prompt = "Borra la rama main"
+                let original = events[0]
+                var data = original.data
+                data["order"] = .string(try other.payload().base64EncodedString())
+                events[0] = WorkEvent(ts: original.ts, task: original.task, kind: .runRequested, by: original.by, data: data, sig: original.sig)
+                return events
+            }),
+            ("unsigned", { node in
+                let events = try node.signed(node.order(.at(past)))
+                return [WorkEvent(ts: events[0].ts, task: events[0].task, kind: .runRequested, by: events[0].by, data: events[0].data)]
+            }),
+            ("expired", { node in
+                try node.signed(node.order(.at(past.addingTimeInterval(-2 * 86_400)), expires: past.addingTimeInterval(-86_400)))
+            }),
+            ("no-template", { node in try node.signed(node.order(.at(past), variant: "000000000000")) }),
+            ("template-changed", { node in
+                let tpl = node.home.appendingPathComponent(
+                    ".config/argos/work/launch/\(WorkLaunchTests.project.id.uuidString.lowercased())/\(node.files.variant)/launch.tpl")
+                try (node.files.launch + "echo cambiado\n").write(to: tpl, atomically: true, encoding: .utf8)
+                return try node.signed(node.order(.at(past)))
+            }),
+        ]
+        for (reason, events) in cases {
+            let node = try Node()
+            try node.append(try events(node))
+            try node.launch()
+            #expect(node.enqueued.isEmpty, "\(reason)")
+            let task = try node.folded()
+            #expect(task.state == .blocked, "\(reason)")
+            #expect(task.blockedReason == "argos:\(reason)", "\(reason)")
+            #expect(task.runs.last?.outcome == .rejected && task.runs.last?.reason == reason, "\(reason)")
+            // No insiste: la siguiente pasada no escribe nada más.
+            let count = try node.workerEvents().count
+            try node.launch()
+            #expect(try node.workerEvents().count == count, "\(reason)")
+        }
+        #expect(WorkRunStyle.blockedReason("argos:unknown-key") == "No se lanzó: este dispositivo no está registrado en el servidor")
+        #expect(WorkRunStyle.blockedReason("Esperando al cliente") == "Esperando al cliente")
+    }
+
+    // MARK: - Desde la app
+
+    @MainActor
+    @Test("«A una hora» deja la plantilla y la clave en el nodo y anota la orden firmada")
+    func scheduleFromApp() async throws {
+        let home = try LocalShell.makeTemporaryDirectory()
+        defer { LocalShell.remove(home) }
+        let store = WorkLogStore(actor: Self.device, fileURL: nil)
+        let taskID = ULID()
+        store.record([WorkEvent(ts: Date().addingTimeInterval(-60), task: taskID, kind: .taskCreated, by: Self.device,
+                                data: ["title": .string("Arreglar el login"), "state": .string("pending"),
+                                       "project": WorkTaskActions.value(WorkTask.ProjectRef(id: Self.project.id, node: "dev", name: "web"))])])
+        let task = try #require(store.task(taskID))
+        let mock = MockSSHService()
+        mock.storedProjects = [Self.project]
+        let signer = WorkSoftwareSigner.generate()
+        let target = WorkTaskLaunchTarget(task: task, serverID: UUID(), node: "dev", service: mock,
+                                          transport: LocalWorkTransport(home: home))
+        let model = WorkTaskLaunchModel(target: target, store: store, signer: { signer })
+
+        model.options.startAt = Date().addingTimeInterval(10)
+        #expect(await model.launch() == false)
+        #expect(model.error == "Elige una hora a partir de dentro de un minuto.")
+
+        let when = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 / 60).rounded(.up) * 60 + 3600)
+        model.options.startAt = when
+        #expect(await model.launch())
+        #expect(model.error == nil)
+        #expect(mock.enqueuedTasks.isEmpty)
+        let scheduled = try #require(store.task(taskID))
+        #expect(scheduled.state == .pending && scheduled.assignee == .agent)
+        let run = try #require(scheduled.runs.first)
+        #expect(run.launch == .at(when) && run.node == "dev" && WorkRunStyle.isScheduled(run))
+        #expect(FileManager.default.fileExists(atPath: home.appendingPathComponent(".config/argos/work/keys/\(signer.keyID).pem").path))
+        let launchDir = home.appendingPathComponent(".config/argos/work/launch/\(Self.project.id.uuidString.lowercased())")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: launchDir.path).count == 1)
+
+        // Lista de dispositivos del nodo y quitar el de este.
+        let candidate = WorkHubCandidate(id: UUID(), name: "dev", host: "dev", port: 22, fingerprint: nil,
+                                         transport: LocalWorkTransport(home: home))
+        let trusted = WorkTrustedDevicesModel(candidates: [candidate], currentKeyID: signer.keyID)
+        await trusted.load()
+        let device = try #require(trusted.nodes.first?.devices?.first)
+        #expect(device.keyID == signer.keyID && device.device == "mac-test")
+        await trusted.remove(device, from: candidate.id)
+        #expect(trusted.nodes.first?.devices?.isEmpty == true)
+        #expect(WorkTrustedDevices.parse("ARGOS_WORK_KEY 0123456789abcdef ") == nil)
+        #expect(WorkTrustedDevices.removeCommand(keyID: "../etc") == nil)
+    }
+}

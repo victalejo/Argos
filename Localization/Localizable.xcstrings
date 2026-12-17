@@ -6585,6 +6585,22 @@
         }
       }
     },
+    "Cada dispositivo firma lo que programa y el servidor solo lo lanza si tiene su clave. La clave se registra al programar una tarea desde ese dispositivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each device signs what it schedules, and the server only launches it if it has that device's key. The key is registered when you schedule a task from that device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada dispositivo firma lo que programa y el servidor solo lo lanza si tiene su clave. La clave se registra al programar una tarea desde ese dispositivo."
+          }
+        }
+      }
+    },
     "Cada día" : {
       "localizations" : {
         "en" : {
@@ -7013,6 +7029,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar envío"
+          }
+        }
+      }
+    },
+    "Cancelar la ejecución programada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel the scheduled run"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar la ejecución programada"
           }
         }
       }
@@ -11121,6 +11153,22 @@
         }
       }
     },
+    "Cuándo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuándo"
+          }
+        }
+      }
+    },
     "Cámara no disponible" : {
       "localizations" : {
         "en" : {
@@ -12589,6 +12637,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dispositivos autorizados…"
+          }
+        }
+      }
+    },
+    "Dispositivos que pueden lanzar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devices that can launch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivos que pueden lanzar"
+          }
+        }
+      }
+    },
+    "Dispositivos que pueden lanzar…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devices That Can Launch…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivos que pueden lanzar…"
           }
         }
       }
@@ -14305,6 +14385,22 @@
         }
       }
     },
+    "El servidor dejará de lanzar lo que programe ese dispositivo, incluidas las órdenes que ya estén en cola." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server will stop launching what that device schedules, including orders already queued."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor dejará de lanzar lo que programe ese dispositivo, incluidas las órdenes que ya estén en cola."
+          }
+        }
+      }
+    },
     "El servidor indica que este agente usa este modo. %@ Si no lo elegiste tú, borra la conversación y crea otra." : {
       "localizations" : {
         "en" : {
@@ -14349,6 +14445,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El servidor indica que este agente usa este modo. %@ Si no lo elegiste tú, no lo reanudes: abre otra conversación."
+          }
+        }
+      }
+    },
+    "El servidor la lanzará a esa hora aunque la app esté cerrada. Este dispositivo firma la orden y el servidor solo acepta firmas de los dispositivos registrados en él." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server will launch it at that time even if the app is closed. This device signs the order, and the server only accepts signatures from devices registered on it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor la lanzará a esa hora aunque la app esté cerrada. Este dispositivo firma la orden y el servidor solo acepta firmas de los dispositivos registrados en él."
           }
         }
       }
@@ -15261,6 +15373,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elige una carpeta o escribe una ruta completa que empiece por /."
+          }
+        }
+      }
+    },
+    "Elige una hora a partir de dentro de un minuto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a time at least a minute from now."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una hora a partir de dentro de un minuto."
           }
         }
       }
@@ -17025,6 +17153,38 @@
         }
       }
     },
+    "Esperando a %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando a %@"
+          }
+        }
+      }
+    },
+    "Esperando al servidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando al servidor"
+          }
+        }
+      }
+    },
     "Esta conversación aún no tiene mensajes: abre una conversación nueva en el servidor." : {
       "localizations" : {
         "en" : {
@@ -18782,6 +18942,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hora"
+          }
+        }
+      }
+    },
+    "Hora (Colombia)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time (Colombia)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora (Colombia)"
           }
         }
       }
@@ -23458,6 +23634,22 @@
         }
       }
     },
+    "Ningún dispositivo registrado." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No devices registered."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún dispositivo registrado."
+          }
+        }
+      }
+    },
     "Ningún proceso de Claude en marcha." : {
       "localizations" : {
         "en" : {
@@ -24158,6 +24350,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se importó «%@»: %@"
+          }
+        }
+      }
+    },
+    "No se lanzó: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not launched: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se lanzó: %@"
           }
         }
       }
@@ -26114,6 +26322,22 @@
         }
       }
     },
+    "No se pudo leer la lista de este servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read this server's list."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer la lista de este servidor."
+          }
+        }
+      }
+    },
     "No se pudo leer ~/%@." : {
       "localizations" : {
         "en" : {
@@ -26242,6 +26466,22 @@
         }
       }
     },
+    "No se pudo preparar %@ para lanzarla a esa hora." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't prepare %@ to launch it at that time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo preparar %@ para lanzarla a esa hora."
+          }
+        }
+      }
+    },
     "No se pudo preparar el agente" : {
       "localizations" : {
         "en" : {
@@ -26274,6 +26514,22 @@
         }
       }
     },
+    "No se pudo preparar la clave de este dispositivo: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't prepare this device's key: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo preparar la clave de este dispositivo: %@"
+          }
+        }
+      }
+    },
     "No se pudo programar en su crontab: sincroniza solo mientras alguna app de Argos está abierta." : {
       "localizations" : {
         "en" : {
@@ -26302,6 +26558,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo quitar"
+          }
+        }
+      }
+    },
+    "No se pudo quitar ese dispositivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't remove that device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo quitar ese dispositivo."
           }
         }
       }
@@ -26526,6 +26798,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se puede previsualizar. Usa «Compartir» para abrirlo con otra app."
+          }
+        }
+      }
+    },
+    "No se puede programar en %@ desde este dispositivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't schedule on %@ from this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede programar en %@ desde este dispositivo."
           }
         }
       }
@@ -29758,6 +30046,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Procesos de Claude huérfanos"
+          }
+        }
+      }
+    },
+    "Programada para el %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled for %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programada para el %@"
+          }
+        }
+      }
+    },
+    "Programada para el %@ en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled for %1$@ on %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programada para el %1$@ en %2$@"
+          }
+        }
+      }
+    },
+    "Programar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programar"
           }
         }
       }
@@ -34307,6 +34643,22 @@
         }
       }
     },
+    "Solo se puede programar hasta dentro de 14 días." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can only schedule up to 14 days ahead."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se puede programar hasta dentro de 14 días."
+          }
+        }
+      }
+    },
     "Solo se quita de Argos. Los archivos del servidor no se tocan y, si su sesión está corriendo, sigue viva como sesión suelta." : {
       "localizations" : {
         "en" : {
@@ -38367,6 +38719,22 @@
         }
       }
     },
+    "el servidor no pudo crear el encargo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the server couldn't create the job"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el servidor no pudo crear el encargo"
+          }
+        }
+      }
+    },
     "en curso" : {
       "localizations" : {
         "en" : {
@@ -38559,6 +38927,38 @@
         }
       }
     },
+    "este dispositivo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "este dispositivo"
+          }
+        }
+      }
+    },
+    "este dispositivo no está registrado en el servidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this device isn't registered on the server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "este dispositivo no está registrado en el servidor"
+          }
+        }
+      }
+    },
     "este iPhone aún no tiene la clave de «%@». Recíbela desde el Mac." : {
       "localizations" : {
         "en" : {
@@ -38619,6 +39019,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "expandido"
+          }
+        }
+      }
+    },
+    "falta la plantilla del proyecto en el servidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the project's template is missing on the server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "falta la plantilla del proyecto en el servidor"
           }
         }
       }
@@ -39039,6 +39455,70 @@
         }
       }
     },
+    "la firma no es válida" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the signature isn't valid"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la firma no es válida"
+          }
+        }
+      }
+    },
+    "la orden caducó" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the order expired"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la orden caducó"
+          }
+        }
+      }
+    },
+    "la orden no es válida" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the order isn't valid"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la orden no es válida"
+          }
+        }
+      }
+    },
+    "la plantilla del proyecto cambió" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the project's template changed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la plantilla del proyecto cambió"
+          }
+        }
+      }
+    },
     "lanzar %@" : {
       "localizations" : {
         "en" : {
@@ -39163,6 +39643,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "modificado en el Mac, borrado en el servidor"
+          }
+        }
+      }
+    },
+    "motivo desconocido" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unknown reason"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "motivo desconocido"
           }
         }
       }
@@ -41051,6 +41547,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Quitar el worktree de %@?"
+          }
+        }
+      }
+    },
+    "¿Quitar este dispositivo?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this device?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quitar este dispositivo?"
           }
         }
       }

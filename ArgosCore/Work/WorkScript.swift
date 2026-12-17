@@ -15,7 +15,7 @@ import Foundation
 enum WorkScript {
 
     /// Súbela con CADA cambio de `source`: `installCommand` no reinstala la misma versión.
-    static let version = "argos-work 2"
+    static let version = "argos-work 3"
     /// Ruta del script en el servidor, relativa a `$HOME`.
     static let installedRelativePath = ".config/argos/bin/argos-work"
     private static let path = "$HOME/\(installedRelativePath)"
@@ -64,9 +64,10 @@ enum WorkScript {
 
     static let source = #"""
 #!/bin/sh
-# argos-work 2
+# argos-work 3
 # Log de trabajo de Argos 3.0 en este servidor. Lo instala y reescribe Argos: no lo edites.
-# Incluye todo lo de argos-work 1: una app que instala esa version la da por instalada y no la pisa.
+# Incluye todo lo de argos-work 1 y argos-work 2: una app que instala una de esas versiones la da
+# por instalada y no la pisa.
 # Evento = una linea "<aaaa-mm>/<ulid> <json>"; un archivo por evento, nunca se reescribe.
 #   argos-work append               eventos por stdin; los nuevos quedan tambien por subir
 #   argos-work list <cursor> [max]  "E <seq> <ruta> <json>" por evento y ARGOS_WORK_CURSOR <seq> <epoca>
@@ -80,6 +81,12 @@ enum WorkScript {
 #   argos-work runs                 cuenta en el log lo que hicieron los encargos lanzados desde una
 #     tarea (meta work_task/work_run): run.started, run.finished y el estado de la tarea. Lo llaman
 #     sync y, sin central, poll (como mucho una vez por minuto). Necesita python3; sin el, nada.
+#   argos-work launch               lanza las ordenes firmadas (run.requested con "order" y "sig") de
+#     los proyectos con plantilla aqui (work/launch/<proyecto>/<variante>/, la deja la app): verifica
+#     la firma con openssl contra las claves de work/keys/ (las deja cada dispositivo por SSH, nunca
+#     el central), que no caduco y que la plantilla es la firmada, y crea el encargo con el
+#     despachador. Si no cuadra, run.finished "rejected" y la tarea bloqueada con el motivo. Lo
+#     llaman sync (tras bajar lo nuevo) y, sin central, poll. Necesita python3 y openssl.
 set -u
 set -f
 umask 077
@@ -98,6 +105,7 @@ tmp=
 held_log=
 held_sync=
 held_runs=
+held_launch=
 TASKS=$HOME/.config/argos/tasks
 
 cleanup() {
@@ -105,6 +113,7 @@ cleanup() {
   [ -n "$held_log" ] && rmdir "$W/lock" 2>/dev/null
   [ -n "$held_sync" ] && rmdir "$W/sync-lock" 2>/dev/null
   [ -n "$held_runs" ] && rmdir "$W/runs-lock" 2>/dev/null
+  [ -n "$held_launch" ] && rmdir "$W/launch-lock" 2>/dev/null
   return 0
 }
 trap cleanup EXIT
@@ -325,6 +334,12 @@ cmd_sync() {
   fi
   rm -f "$HB/last-error"
   date +%s > "$HB/last-sync"
+  # Ordenes recien bajadas: se lanzan ya y lo que escriban sube en esta misma pasada.
+  if [ -d "$W/launch" ]; then
+    sh "$0" launch > /dev/null 2>&1 || true
+    push_outbox
+    total=$((total + pushed))
+  fi
   printf 'ARGOS_WORK_SYNCED %s %s %s\n' "$total" "$got" "$cur"
 }
 
@@ -342,7 +357,9 @@ cmd_status() {
 cmd_poll() {
   cmd_status
   if [ "$hubset" != 1 ]; then
-    runs_due && nohup sh "$0" runs < /dev/null > /dev/null 2>&1 &
+    if runs_due || launch_due; then
+      nohup sh -c 'sh "$1" runs; sh "$1" launch' argos-work "$0" < /dev/null > /dev/null 2>&1 &
+    fi
     return 0
   fi
   la=$(cat "$HB/last-attempt" 2>/dev/null)
@@ -407,6 +424,14 @@ runs_due() {
   ra=$(cat "$W/runs/last-attempt" 2>/dev/null)
   case $ra in ''|*[!0-9]*) ra=0 ;; esac
   [ $(( $(date +%s) - ra )) -ge 60 ]
+}
+
+# Sin central, el sondeo mira las ordenes como mucho cada 30 s (si hay alguna plantilla).
+launch_due() {
+  [ -d "$W/launch" ] || return 1
+  la=$(cat "$W/launch/last-attempt" 2>/dev/null)
+  case $la in ''|*[!0-9]*) la=0 ;; esac
+  [ $(( $(date +%s) - la )) -ge 30 ]
 }
 
 # Ejecuciones de tareas (Argos 3.0, fase 3). El despachador de encargos de la 2.x no se toca
@@ -694,6 +719,308 @@ ARGOS_WORK_RUNS
   rm -f "$W/runs/last-error"
 }
 
+# Ordenes firmadas (Argos 3.0, fase 3): ver la cabecera. Recorre el indice desde su cursor
+# (launch/state.json) y guarda las ordenes aun por lanzar; una marca por orden lanzada
+# (launch/launched/<run>) evita lanzarla dos veces aunque se pierda el estado.
+cmd_launch() {
+  [ $# -eq 0 ] || fail 64 'launch no lleva argumentos'
+  [ -d "$W/launch" ] || return 0
+  take "$W/launch-lock" 1 || return 0
+  held_launch=1
+  date +%s > "$W/launch/last-attempt"
+  command -v python3 > /dev/null 2>&1 || { echo 'falta python3' > "$W/launch/last-error"; return 0; }
+  command -v openssl > /dev/null 2>&1 || { echo 'falta openssl' > "$W/launch/last-error"; return 0; }
+  newtmp
+  to=
+  command -v timeout > /dev/null 2>&1 && to='timeout 180'
+  if ! $to python3 -I - "$W" "$TASKS" "$epoch_here" > "$tmp" 2> "$W/launch/last-error" <<'ARGOS_WORK_LAUNCH'
+import base64, calendar, glob, hashlib, json, os, re, subprocess, sys, tempfile, time, uuid
+
+W, T, EPOCH = sys.argv[1], sys.argv[2], sys.argv[3]
+L = os.path.join(W, 'launch')
+NOW = time.time()
+SENTINEL = '\#(ClaudeScheduleScripts.sentinelAgentID)'
+ULID = re.compile(r'^[0-9A-HJKMNP-TV-Z]{26}$')
+UUIDRE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+KEY = re.compile(r'^[0-9a-f]{16}$')
+VARIANT = re.compile(r'^[0-9a-f]{12}$')
+PROJ = re.compile(r'^[A-Za-z0-9_-]{1,128}$')
+SIG = re.compile(r'^p256:([0-9a-f]{16}):([A-Za-z0-9+/=]{16,400})$')
+B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+MAX_PROMPT = 12 * 1024
+TEMPLATES = ('launch.tpl', 'meta.tpl', 'send.tpl', 'task.tpl')
+
+
+def load(path, limit=70000):
+    try:
+        with open(path, 'rb') as f:
+            return json.loads(f.read(limit).decode('utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
+def iso(text):
+    try:
+        return calendar.timegm(time.strptime(text, '%Y-%m-%dT%H:%M:%SZ'))
+    except (TypeError, ValueError):
+        return None
+
+
+def ts_key(ts):
+    ts = str(ts)
+    return ts[:-1] + '.000Z' if re.match(r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$', ts) else ts
+
+
+def ulid(ms):
+    t, x = '', ms
+    for _ in range(10):
+        t, x = B32[x % 32] + t, x // 32
+    r, s = int.from_bytes(os.urandom(10), 'big'), ''
+    for _ in range(16):
+        s, r = B32[r % 32] + s, r // 32
+    return t + s
+
+
+state = load(os.path.join(L, 'state.json')) or {}
+if not isinstance(state, dict) or state.get('epoch') != EPOCH:
+    state = {}
+cursor = state.get('cursor') if isinstance(state.get('cursor'), int) else 0
+pending = state.get('pending') if isinstance(state.get('pending'), dict) else {}
+closed = state.get('closed') if isinstance(state.get('closed'), list) else []
+tasks = state.get('tasks') if isinstance(state.get('tasks'), dict) else {}
+closed_set = set(closed)
+
+# Lo nuevo del indice ("seq<TAB>ruta<TAB>origen<TAB>hora"), en orden de llegada.
+try:
+    with open(os.path.join(W, 'index'), 'rb') as f:
+        index = f.read().decode('utf-8', 'replace').split('\n')
+except OSError:
+    index = []
+for line in index:
+    parts = line.split('\t')
+    if len(parts) < 2 or not parts[0].isdigit():
+        continue
+    seq, path = int(parts[0]), parts[1]
+    if seq <= cursor:
+        continue
+    if not re.match(r'^\d{4}-\d\d/[0-9A-HJKMNP-TV-Z]{26}$', path):
+        cursor = seq
+        continue
+    ev = load(os.path.join(W, 'events', path + '.json'))
+    cursor = seq
+    if not isinstance(ev, dict) or not isinstance(ev.get('task'), str):
+        continue
+    kind, task = ev.get('kind'), ev['task']
+    data = ev.get('data') if isinstance(ev.get('data'), dict) else {}
+    run = data.get('run') if isinstance(data.get('run'), str) else ''
+    if kind in ('task.created', 'task.updated') and isinstance(data.get('state'), str):
+        key = [ts_key(ev.get('ts', '')), str(ev.get('id', ''))]
+        old = tasks.get(task)
+        if not isinstance(old, list) or len(old) != 3 or key > old[:2]:
+            tasks[task] = key + [data['state']]
+    elif kind in ('run.started', 'run.finished') and ULID.match(run):
+        if run not in closed_set:
+            closed_set.add(run)
+            closed.append(run)
+        pending.pop(run, None)
+    elif kind == 'run.requested' and ULID.match(run) and isinstance(data.get('order'), str):
+        if run not in closed_set:
+            pending[run] = path
+
+clock = [int(NOW * 1000)]
+lines = []
+
+
+def emit(task, kind, data):
+    clock[0] += 1
+    ms = clock[0]
+    sec = ms // 1000
+    ts = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime(sec)) + '.%03dZ' % (ms % 1000)
+    eid = ulid(ms)
+    ev = {'v': 1, 'id': eid, 'ts': ts, 'task': task, 'kind': kind,
+          'by': {'kind': 'worker', 'id': 'argos-work'}, 'data': data}
+    lines.append(time.strftime('%Y-%m', time.gmtime(sec)) + '/' + eid + ' '
+                 + json.dumps(ev, ensure_ascii=False, separators=(',', ':')))
+
+
+def task_state(task):
+    entry = tasks.get(task)
+    return entry[2] if isinstance(entry, list) and len(entry) == 3 else None
+
+
+def reject(task, run, reason):
+    emit(task, 'run.finished', {'run': run, 'state': 'rejected', 'reason': reason})
+    if task_state(task) not in ('done', 'dropped', 'running'):
+        emit(task, 'task.updated', {'state': 'blocked', 'blocked_reason': 'argos:' + reason})
+
+
+def verified(payload, key, signature):
+    pem = os.path.join(W, 'keys', key + '.pem')
+    with tempfile.TemporaryDirectory(dir=L) as d:
+        with open(os.path.join(d, 'p'), 'wb') as f:
+            f.write(payload)
+        with open(os.path.join(d, 's'), 'wb') as f:
+            f.write(signature)
+        try:
+            r = subprocess.run(['openssl', 'dgst', '-sha256', '-verify', pem, '-signature', os.path.join(d, 's'),
+                                os.path.join(d, 'p')], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return False
+    return r.returncode == 0 and b'Verified OK' in r.stdout
+
+
+def clean_line(text, limit):
+    text = ''.join(c if ord(c) >= 32 and ord(c) != 127 else ' ' for c in text)
+    return ' '.join(text.split())[:limit]
+
+
+def spawn(vdir, tpl, key, task, run, order):
+    enc = os.urandom(6).hex()
+    aid = str(uuid.uuid4())
+    now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(NOW))
+    title = clean_line(order['title'], 200) or 'Tarea'
+
+    def sub(text):
+        return (text.replace('@@RUN@@', enc).replace('@@NOW@@', now).replace(SENTINEL, aid)
+                .replace('@@TASK@@', task).replace('@@WRUN@@', run))
+
+    meta = json.loads(sub(tpl['meta.tpl']))
+    if not isinstance(meta, dict):
+        raise ValueError('meta.tpl')
+    meta['title'] = title
+    meta_b64 = base64.b64encode(json.dumps(meta, ensure_ascii=False, separators=(',', ':')).encode()).decode()
+    launch = "ARGOS_META_B64='%s'\n" % meta_b64 + sub(tpl['launch.tpl'])
+    line = json.dumps({'type': 'user', 'message': {'role': 'user', 'content': order['prompt']}},
+                      ensure_ascii=False, separators=(',', ':'))
+    send = sub(tpl['send.tpl']).replace('@@LINE_B64@@', base64.b64encode((line + '\n').encode()).decode())
+    out = []
+    for l in sub(tpl['task.tpl']).split('\n'):
+        if l == 'title=@@TITLE@@':
+            l = 'title=' + title
+        elif l == 'review_push=1' and order['push'] is not True:
+            continue
+        out.append(l)
+    inc = os.path.join(T, 'incoming')
+    os.makedirs(inc, exist_ok=True)
+    for name, content in (('launch.sh', launch), ('send.sh', send), ('prompt', order['prompt']), ('meta', '\n'.join(out))):
+        with open(os.path.join(inc, enc + '.' + name), 'w', encoding='utf-8') as f:
+            f.write(content)
+    subprocess.run(['sh', os.path.join(T, 'dispatch.sh'), 'enqueue', key, enc], stdin=subprocess.DEVNULL,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+    return bool(glob.glob(os.path.join(T, key, '[0-9]*-' + enc)))
+
+
+os.makedirs(os.path.join(L, 'launched'), exist_ok=True)
+for run in sorted(pending):
+    path = pending[run]
+    ev = load(os.path.join(W, 'events', str(path) + '.json'))
+    if not isinstance(ev, dict) or not isinstance(ev.get('task'), str) or run in closed_set:
+        pending.pop(run)
+        continue
+    task = ev['task']
+    if task_state(task) in ('done', 'dropped') or os.path.exists(os.path.join(L, 'launched', run)):
+        pending.pop(run)
+        continue
+    data = ev.get('data') if isinstance(ev.get('data'), dict) else {}
+    try:
+        raw = base64.b64decode(data.get('order', ''), validate=True)
+        order = json.loads(raw.decode('utf-8')) if len(raw) <= 49152 else None
+    except (ValueError, UnicodeDecodeError):
+        order = None
+    project = order.get('project') if isinstance(order, dict) else None
+    if not isinstance(project, str) or not UUIDRE.match(project) or not os.path.isdir(os.path.join(L, project)):
+        pending.pop(run)
+        continue
+    # De un proyecto de este nodo: desde aqui, o se lanza o se dice por que no.
+    m = SIG.match(ev.get('sig') if isinstance(ev.get('sig'), str) else '')
+    if not m:
+        reject(task, run, 'unsigned')
+        pending.pop(run)
+        continue
+    key = m.group(1)
+    if not os.path.isfile(os.path.join(W, 'keys', key + '.pem')):
+        reject(task, run, 'unknown-key')
+        pending.pop(run)
+        continue
+    try:
+        signature = base64.b64decode(m.group(2), validate=True)
+    except ValueError:
+        signature = b''
+    if not signature or not verified(raw, key, signature):
+        reject(task, run, 'unsigned')
+        pending.pop(run)
+        continue
+    launch = order.get('launch') if isinstance(order.get('launch'), str) else ''
+    at = iso(launch[3:]) if launch.startswith('at:') else (NOW if launch == 'auto' else None)
+    expires = iso(order.get('expires'))
+    prompt = order.get('prompt')
+    if (order.get('v') != 1 or order.get('type') != 'run' or order.get('task') != task or order.get('run') != run
+            or order.get('key') != key or at is None or expires is None or not isinstance(order.get('push'), bool)
+            or not isinstance(order.get('title'), str) or not isinstance(prompt, str) or not prompt.strip()
+            or len(prompt.encode('utf-8')) > MAX_PROMPT or not VARIANT.match(str(order.get('variant', '')))):
+        reject(task, run, 'bad-order')
+        pending.pop(run)
+        continue
+    if expires <= NOW:
+        reject(task, run, 'expired')
+        pending.pop(run)
+        continue
+    if at > NOW:
+        continue
+    vdir = os.path.join(L, project, order['variant'])
+    tpl = {}
+    for name in TEMPLATES:
+        try:
+            with open(os.path.join(vdir, name), 'rb') as f:
+                tpl[name] = f.read().decode('utf-8')
+        except (OSError, UnicodeDecodeError):
+            pass
+    conf = {}
+    try:
+        with open(os.path.join(vdir, 'config'), encoding='utf-8') as f:
+            for l in f:
+                k, sep, v = l.strip().partition('=')
+                if sep and k not in conf:
+                    conf[k] = v
+    except (OSError, UnicodeDecodeError):
+        pass
+    if len(tpl) != len(TEMPLATES) or not PROJ.match(conf.get('key', '')):
+        reject(task, run, 'no-template')
+        pending.pop(run)
+        continue
+    digest = hashlib.sha256(b'\0'.join(tpl[n].encode('utf-8') for n in TEMPLATES)).hexdigest()[:12]
+    if digest != order['variant']:
+        reject(task, run, 'template-changed')
+        pending.pop(run)
+        continue
+    with open(os.path.join(L, 'launched', run), 'w') as f:
+        f.write(str(int(NOW)))
+    try:
+        ok = spawn(vdir, tpl, conf['key'], task, run, order)
+    except (OSError, ValueError, subprocess.SubprocessError) as err:
+        sys.stderr.write('%s: %s\n' % (run, err))
+        ok = False
+    if not ok:
+        reject(task, run, 'launch-failed')
+    elif task_state(task) not in ('running', 'done', 'dropped'):
+        emit(task, 'task.updated', {'state': 'running'})
+    pending.pop(run)
+
+with open(os.path.join(L, 'state.json.new'), 'w') as f:
+    json.dump({'epoch': EPOCH, 'cursor': cursor, 'pending': pending, 'closed': closed[-5000:], 'tasks': tasks}, f)
+sys.stdout.write(''.join(line + '\n' for line in lines))
+ARGOS_WORK_LAUNCH
+  then
+    rm -f "$W/launch/state.json.new"
+    return 0
+  fi
+  if [ -s "$tmp" ]; then
+    sh "$0" append < "$tmp" | grep -q '^ARGOS_WORK_APPENDED ' || return 0
+  fi
+  mv -f "$W/launch/state.json.new" "$W/launch/state.json"
+  rm -f "$W/launch/last-error"
+}
+
 verb=${1:-}
 [ $# -gt 0 ] && shift
 case $verb in
@@ -705,7 +1032,8 @@ case $verb in
   hub-key) cmd_hub_key "$@" ;;
   hub-set) cmd_hub_set "$@" ;;
   runs) cmd_runs "$@" ;;
-  *) fail 64 'uso: argos-work append|list|sync|status|poll|hub-key|hub-set|runs' ;;
+  launch) cmd_launch "$@" ;;
+  *) fail 64 'uso: argos-work append|list|sync|status|poll|hub-key|hub-set|runs|launch' ;;
 esac
 
 """#

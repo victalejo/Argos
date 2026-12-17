@@ -17,6 +17,8 @@ enum WorkTaskLaunch {
         var push = true
         var modelChoice = ClaudeTaskModelChoice.default
         var permissionMode: ClaudeAgentCommand.PermissionMode = AgentPermissionPreferences.fallback
+        /// `nil`: ahora, desde este dispositivo. Con hora: la lanza el nodo con una orden firmada.
+        var startAt: Date?
     }
 
     static let summaryHeading = "## Resumen"
@@ -59,7 +61,7 @@ enum WorkTaskLaunch {
     static func request(for task: WorkTask, project: Project, run: ULID, options: Options) throws -> ClaudeTaskRequest {
         var request = ClaudeTaskRequest(prompt: prompt(for: task), session: project.sessionName, window: 0)
         request.target = ClaudeTaskRequest.agentTarget(projectPath: project.path, taskID: request.taskID)
-        request.customTitle = task.title.count > 72 ? String(task.title.prefix(71)) + "…" : task.title
+        request.customTitle = agentTitle(task)
         request.permissionMode = options.permissionMode
         request.modelChoice = options.modelChoice
         request.commit = true
@@ -69,6 +71,21 @@ enum WorkTaskLaunch {
         request.extraMeta = ["work_task": task.id.string, "work_run": run.string]
         guard request.prompt.utf8.count <= ClaudeTaskAgentScripts.maxPromptBytes else { throw ClaudeTaskAgentError.promptTooLong }
         return request
+    }
+
+    /// Título del agente (el de la tarea, recortado como los encargos).
+    static func agentTitle(_ task: WorkTask) -> String {
+        task.title.count > 72 ? String(task.title.prefix(71)) + "…" : task.title
+    }
+
+    /// Orden para que el nodo la lance a esa hora con la plantilla `variant` del proyecto.
+    static func order(for task: WorkTask, project: Project, node: String, run: ULID, variant: String, at date: Date,
+                      options: Options, device: String, keyID: String) throws -> WorkLaunchOrder {
+        let prompt = prompt(for: task)
+        guard prompt.utf8.count <= ClaudeTaskAgentScripts.maxPromptBytes else { throw ClaudeTaskAgentError.promptTooLong }
+        return WorkLaunchOrder(task: task.id, run: run, project: project.id, node: node, variant: variant, when: .at(date),
+                               push: options.push, title: agentTitle(task), prompt: prompt,
+                               expires: date.addingTimeInterval(WorkLaunchOrder.validity), device: device, keyID: keyID)
     }
 
     /// `run.requested` con los datos del encargo y la tarea «en marcha», hecha por un agente.

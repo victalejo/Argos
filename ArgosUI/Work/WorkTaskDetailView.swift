@@ -39,7 +39,7 @@ struct WorkTaskDetailView: View {
             summary(task)
             WorkTaskStateSection(task: task, onState: { setState($0, of: task) }, onBlock: { blocking = true })
             launchSection(task)
-            WorkTaskRunsSection(runs: task.runs)
+            WorkTaskRunsSection(runs: task.runs, onCancel: { (run: WorkRun) in store.cancelScheduled(run, of: task) })
             comments(task)
         }
         .formStyle(.grouped)
@@ -91,7 +91,7 @@ struct WorkTaskDetailView: View {
         Section {
             LabeledContent("Estado", value: WorkTaskStyle.stateName(task.state))
             if let reason = task.blockedReason {
-                LabeledContent("Bloqueada por", value: reason)
+                LabeledContent("Bloqueada por", value: WorkRunStyle.blockedReason(reason))
             }
             if let project = task.project {
                 LabeledContent("Proyecto", value: project.name)
