@@ -374,9 +374,15 @@ extension OfficeTests {
         let (otherOpen, otherOpenEvents) = try whatsAppTask("Otra cosa", project: other, chat: "2@g.us", doneMinutesAgo: nil)
         let (otherDone, otherDoneEvents) = try whatsAppTask("Otra hecha", project: other, chat: "2@g.us")
         let otherDraft = draft(otherDone, "Hecho")
-        try await central.append([try signed(trusted, signer, at: before), try signed(foreign, stranger, at: before), tampered]
-                                 + openEvents + doneEvents + staleEvents + otherOpenEvents + otherDoneEvents
-                                 + [fresh, old, otherDraft])
+        let policies: [WorkEvent] = [try signed(trusted, signer, at: before), try signed(foreign, stranger, at: before), tampered]
+        var all: [WorkEvent] = policies
+        all += openEvents
+        all += doneEvents
+        all += staleEvents
+        all += otherOpenEvents
+        all += otherDoneEvents
+        all += [fresh, old, otherDraft]
+        try await central.append(all)
 
         #expect(try await autoRun(central) == "ARGOS_OFFICE_AUTO 1 1 1 0")
         let requests = central.requests.compactMap { $0["body"] as? [String: String] }
