@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pendientes"],
+  "properties": {
+    "pendientes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["run", "titulo", "detalle", "cita", "prioridad"],
+        "properties": {
+          "run": {"type": "string"},
+          "titulo": {"type": "string"},
+          "detalle": {"type": "string"},
+          "cita": {"type": "string"},
+          "prioridad": {"type": "string", "enum": ["low", "normal", "high"]}
+        }
+      }
+    }
+  }
+}

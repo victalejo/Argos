@@ -15,19 +15,23 @@ import Foundation
 enum OfficeCoordScript {
 
     /// Súbela con CADA cambio de `source` o de las instrucciones de `OfficeCoordination`.
-    static let version = "argos-office-coord 6"
+    static let version = "argos-office-coord 7"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-coord"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-coord 6
+# argos-office-coord 7
 # Argos 3.0: Coordinacion de la oficina (cron a los 0, 15, 35 y 55 minutos).
-#   argos-office-coord              duplicados si hay propuestas nuevas y, a partir de las 19:00
+#   argos-office-coord              pendientes de las ejecuciones de agentes que terminaron,
+#                                   duplicados si hay propuestas nuevas y, a partir de las 19:00
 #                                   (hora de Colombia, en la pasada de la hora en punto), el resumen
+#   argos-office-coord followups    solo los pendientes de las ejecuciones
 #   argos-office-coord dedupe       solo duplicados
 #   argos-office-coord daily [--force]   solo el resumen de hoy
 #   argos-office-coord daily --dry-run   escribe el resumen en pantalla, sin guardarlo en el log
 # Cada respuesta de Claude queda en log/coord/ (14 dias) para poder revisar lo que decidio.
+# Pendientes: lo que el resumen de un agente dice que queda por hacer pasa a la Bandeja como
+# propuesta (proyecto y origen salen del log, nunca del modelo; una vez por ejecucion).
 # Duplicados: proposal.merged (la sobrante queda dentro de la otra en la Bandeja; nada se acepta
 # ni se descarta solo). Resumen: office.summary (se ve en Hoy); si Claude no puede escribirlo
 # (boveda bloqueada, fallo), el resumen lo dice. Claude va sin herramientas, sin MCP y con tope.
@@ -111,10 +115,11 @@ ask() {
 { [ -d "$EVENTS" ] && find "$EVENTS" -name '*.json' -type f -exec awk 1 {} + ; } 2>/dev/null \
   | jq -R -c 'fromjson? // empty | objects' \
   | jq -s -c '
-    def pref: if type == "object" and (.id | type) == "string" and (.name | type) == "string" then {id, name} else null end;
+    def pref: if type == "object" and (.id | type) == "string" and (.name | type) == "string"
+              then {id, name} + (if (.node | type) == "string" then {node} else {} end) else null end;
     map(select((.kind | type) == "string" and (.ts | type) == "string" and ((.task | type) == "string" or .kind == "office.summary")))
     | sort_by(.ts, .id)
-    | reduce .[] as $e ({p: {}, t: {}, s: {}};
+    | reduce .[] as $e ({p: {}, t: {}, s: {}, r: {}};
         (if ($e.data | type) == "object" then $e.data else {} end) as $d
         | if $e.kind == "proposal.created" then
             if .p[$e.task] == null and ($d.title | type) == "string" then
@@ -139,8 +144,85 @@ ask() {
               + (if $d.state == "done" then {done_ts: $e.ts} else {} end))
           elif $e.kind == "office.summary" and ($d.day | type) == "string" then
             .s[$d.day] = {ts: $e.ts, ok: ($d.ok != false)}
+          elif $e.kind == "run.finished" and ($d.run | type) == "string" and ($d.summary | type) == "string" then
+            .r[$d.run] = {run: $d.run, task: $e.task, ts: $e.ts, summary: $d.summary,
+                          state: ($d.state | if type == "string" then . else null end),
+                          verdict: ($d.verdict | if type == "string" then . else null end)}
           else . end)
   ' > "$work/log.json" || { echo 'argos-office-coord: no se pudo leer el log' >&2; exit 1; }
+
+# --- Pendientes de las ejecuciones -------------------------------------------------------
+# Una vez por ejecucion (state/coord-runs-seen), las de los ultimos 7 dias, hasta 10 por pasada.
+# Con la boveda bloqueada o un fallo no se marca nada: se reintenta en la siguiente pasada.
+followups() {
+  touch "$STATE/coord-runs-seen"
+  since=$(utc_of $(( $(date +%s) - 7 * 86400 )) '%Y-%m-%dT%H:%M:%S')
+  jq -c --rawfile seen "$STATE/coord-runs-seen" --arg since "$since" '
+    . as $l
+    | ($seen | split("\n") | map(select(length > 0))) as $done
+    | ([.t[] | select(.state == "pending" or .state == "running" or .state == "blocked" or .state == "review")]
+       + [.p[] | select(.status == "open")]) as $open
+    | [.r[] | select(.ts >= $since and (.run as $x | $done | index($x) | not))
+       | . as $r | ($l.t[$r.task] // null) as $t
+       | select($t != null and $t.project != null and ($t.project.node | type) == "string")
+       | {run: $r.run, tarea: $t.title, proyecto: $t.project.name, estado: $r.state, veredicto: $r.verdict,
+          resumen: ($r.summary | .[:6000]),
+          abiertas: ($open | map(select(.project.id? == $t.project.id and .id != $r.task)) | sort_by(.ts) | .[-60:] | map(.title))}]
+    | sort_by(.run) | .[:10]
+  ' "$work/log.json" > "$work/followups-input.json" 2> "$work/followups-jq.err" || return 1
+  [ "$(jq length "$work/followups-input.json")" -gt 0 ] || return 0
+  { printf 'Ejecuciones de agentes que acaban de terminar. Devuelve sus pendientes segun el esquema.\n\n'
+    cat "$work/followups-input.json"; } > "$work/followups-prompt.txt"
+  ask "$OFFICE/prompts/coord-followups.md" "$work/followups-prompt.txt" "$work/followups-out.json" "$OFFICE/schemas/coord-followups.json"
+  rc=$?
+  cp "$work/followups-out.json" "$OFFICE/log/coord/followups-$(date -u +%Y%m%dT%H%M%SZ).json" 2>/dev/null
+  if grep -q ARGOS_VAULT_LOCKED "$work/followups-out.json.err" 2>/dev/null; then return 0; fi
+  so=$(jq -c 'if (.structured_output | type) == "object" then .structured_output
+              else (.result // "" | fromjson? // empty) end' "$work/followups-out.json" 2>/dev/null)
+  if [ "$rc" -ne 0 ] || [ -z "$so" ] || ! printf '%s' "$so" | jq -e '.pendientes | type == "array"' > /dev/null 2>&1; then
+    metric followups false "$(head -c 300 "$work/followups-out.json.err" | tr '\n' ' ')" "$work/followups-out.json"
+    return 1
+  fi
+  printf '%s' "$so" > "$work/followups-so.json"
+  n=$(jq '[.pendientes[]?] | length' "$work/followups-so.json")
+  added=0
+  if [ "$n" -gt 0 ]; then
+    stamp $((2 * n))
+    jq -r --slurpfile log "$work/log.json" --slurpfile input "$work/followups-input.json" --rawfile ids "$work/ids" \
+      --arg ts "$ts" --arg month "$month" '
+      def line($n): tostring | gsub("[[:cntrl:]]"; " ") | gsub("^[[:space:]]+|[[:space:]]+$"; "") | .[:$n];
+      def text($n): tostring | gsub("[\\x00-\\x08\\x0b-\\x1f\\x7f]"; " ") | gsub("^[[:space:]]+|[[:space:]]+$"; "") | .[:$n];
+      def blank: gsub("[[:space:]]"; "") | length == 0;
+      $log[0] as $l
+      | ($input[0] | map({key: .run, value: .}) | from_entries) as $in
+      | ($ids | split("\n") | map(select(length > 0))) as $u
+      | [.pendientes[] | select((.run | type) == "string" and $in[.run] != null)]
+      | group_by(.run) | map(.[:5]) | add // []
+      | to_entries[]
+      | .key as $i | .value as $q
+      | $in[$q.run] as $r | $l.r[$q.run] as $run | $l.t[$run.task] as $t
+      | (($q.titulo // "") | line(200)) as $title
+      | select($title | blank | not)
+      | (($q.cita // "") | text(600)) as $quote
+      | {v: 1, id: $u[2 * $i], ts: $ts, task: $u[2 * $i + 1], kind: "proposal.created",
+         by: {kind: "office", id: "coordinacion"},
+         data: ({kind: "task", title: $title,
+                 project: {id: $t.project.id, name: ($t.project.name | line(120)), node: ($t.project.node | line(64))},
+                 source: ({kind: "agent", ref: ($run.task + "/" + $run.run), from: "Claude", chat: ($t.title | line(120))}
+                          + (if ($quote | blank | not) and ($run.summary | contains($quote)) then {quote: $quote} else {} end)),
+                 priority: (if ($q.prioridad | IN("low", "normal", "high")) then $q.prioridad else "normal" end)}
+                + (if (($q.detalle // "") | text(4000) | blank | not) then {detail: ($q.detalle | text(4000))} else {} end))}
+      | "\($month)/\(.id) \(tojson)"
+    ' "$work/followups-so.json" > "$work/followups-events.txt" 2> "$work/followups-jq.err" || return 1
+    if [ -s "$work/followups-events.txt" ]; then
+      added=$(append "$work/followups-events.txt") || return 1
+    fi
+  fi
+  jq -r '.[].run' "$work/followups-input.json" >> "$STATE/coord-runs-seen"
+  tail -n 5000 "$STATE/coord-runs-seen" > "$STATE/coord-runs-seen.tmp" && mv -f "$STATE/coord-runs-seen.tmp" "$STATE/coord-runs-seen"
+  metric followups true "${added:-0} pendientes" "$work/followups-out.json"
+  return 0
+}
 
 # --- Duplicados ---------------------------------------------------------------------------
 dedupe() {
@@ -324,12 +406,14 @@ daily() {
 
 case ${1:-run} in
   run)
+    followups
     dedupe
     if [ "$(date +%M)" -lt 15 ]; then daily; fi
     exit 0 ;;
+  followups) followups ;;
   dedupe) dedupe ;;
   daily) shift; daily "${1:-}" ;;
-  *) echo 'uso: argos-office-coord [run|dedupe|daily [--force|--dry-run]]' >&2; exit 64 ;;
+  *) echo 'uso: argos-office-coord [run|followups|dedupe|daily [--force|--dry-run]]' >&2; exit 64 ;;
 esac
 
 """#
