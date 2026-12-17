@@ -160,6 +160,8 @@ extension OfficeTests {
         #expect(order["text"] as? String == "Hola Ana,\n\nya te envié la cotización.")
         let mode = try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int
         #expect(mode == 0o640)
+        let folder = try FileManager.default.attributesOfItem(atPath: outbox(office).path)[.posixPermissions] as? Int
+        #expect(folder.map { $0 & 0o777 } == 0o750)
         #expect(central.requests.isEmpty)
         let reply = try #require(WorkFold.tasks(from: try await central.events()).first { $0.id == task }?.reply)
         #expect(reply.status == .queued(at: queued.ts, text: "Hola Ana,\n\nya te envié la cotización.") && !reply.status.isPending)

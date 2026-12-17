@@ -659,7 +659,13 @@ def queue_mail(task, t, draft, text, edited, device, source):
     if not GMAIL_ID.match(message) or not ADDRESS.match(account):
         raise Refused("no-mailbox")
     order = new_ulid(int(time.time() * 1000))
-    os.makedirs(OUTBOX, mode=0o750, exist_ok=True)
+    # Group-readable for the office. The folder inherits the group and setgid of its parent;
+    # a chmod here would drop setgid (this user is not in the office group), so set the umask.
+    old_umask = os.umask(0o027)
+    try:
+        os.makedirs(OUTBOX, mode=0o750, exist_ok=True)
+    finally:
+        os.umask(old_umask)
     write_atomic(os.path.join(OUTBOX, order + ".json"), {
         "v": 1, "order": order, "task": task, "draft": draft, "project": t["project"], "account": account,
         "message": message, "thread": thread if GMAIL_ID.match(thread) else "", "text": text,
