@@ -44,7 +44,12 @@ val argosVersionCode: Int = providers.gradleProperty("ARGOS_VERSION_CODE").get()
 
 android {
     namespace = "com.iaportafolio.argos"
-    compileSdk = 37
+    // 37.1: compose-bom 2026.11.01 (foundation 1.13) exige compilar contra la API 37.1.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         // Mismo identificador que en Apple: una sola identidad de producto.
