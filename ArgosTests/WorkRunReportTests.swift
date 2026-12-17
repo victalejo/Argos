@@ -33,9 +33,10 @@ struct WorkRunReportTests {
         var folder: URL { home.appendingPathComponent(".config/argos/tasks/-srv-web/001-\(encargo)", isDirectory: true) }
 
         /// La tarea tal como la dejó el dispositivo al lanzarla (creada y en marcha).
-        func launched(state: String = "running", at seconds: TimeInterval = 0) throws {
+        func launched(state: String = "running", at seconds: TimeInterval = 0, extra: [String: JSONValue] = [:]) throws {
+            let data: [String: JSONValue] = ["title": .string("Arreglar el login"), "state": .string("pending")]
             let created = WorkEvent(ts: Date(timeIntervalSince1970: 1_765_900_000), task: task, kind: .taskCreated, by: device,
-                                    data: ["title": .string("Arreglar el login"), "state": .string("pending")])
+                                    data: data.merging(extra) { _, new in new })
             let running = WorkEvent(ts: Date(timeIntervalSince1970: 1_765_900_010 + seconds), task: task, kind: .taskUpdated,
                                     by: device, data: ["state": .string(state)])
             let lines = try [created, running].map(WorkScript.appendLine).joined(separator: "\n") + "\n"
@@ -279,5 +280,43 @@ struct WorkRunReportTests {
         try ("work_task=../../x\n" + text).write(to: meta, atomically: true, encoding: .utf8)
         try node.runs()
         #expect(try node.kinds().isEmpty)
+    }
+
+    @Test("Si da por hecha una recurrente, crea la siguiente repetición como la app; con dudas, no")
+    func recurringCreatesNext() throws {
+        let project = WorkTask.ProjectRef(id: UUID(uuidString: "B79DF7D0-DF6C-41B6-8C74-B06ED45CA2F0")!, node: "dev", name: "web")
+        let recurrence = try #require(WorkRecurrence(rule: "weekly:mon,thu", time: "09:30", zone: "America/Bogota"))
+        let extra: [String: JSONValue] = [
+            "notes": .string("  Revisar los pedidos.  "), "priority": .string("high"),
+            "project": .object(["id": .string(project.id.uuidString.lowercased()), "node": .string("dev"), "name": .string("web")]),
+            "recurrence": .object(["rule": .string("weekly:thu,mon"), "time": .string("09:30"), "tz": .string("America/Bogota")]),
+            "due": .object(["day": .string("2025-12-15"), "time": .string("09:30"), "tz": .string("America/Bogota")]),
+        ]
+        for verdict in [Self.complete, "## Resumen\nCasi.\n\n## Estado\ndudas\nNo pude probarlo."] {
+            let node = try Node()
+            try node.launched(extra: extra)
+            try node.encargo(state: "done")
+            try node.agentSays(verdict)
+            let before = Date()
+            try node.runs()
+            try node.runs()
+            let events = try node.events()
+            let repetitions = WorkFold.tasks(from: events).filter { $0.source?.kind == "recurrence" }
+            guard verdict == Self.complete else {
+                #expect(try node.folded().state == .review && repetitions.isEmpty)
+                continue
+            }
+            #expect(try node.folded().state == .done)
+            let next = try #require(repetitions.first)
+            #expect(repetitions.count == 1)
+            #expect(next.source?.ref == node.task.string && next.createdBy.kind == "worker" && next.state == .pending)
+            #expect(next.title == "Arreglar el login" && next.notes == "Revisar los pedidos." && next.priority == .high)
+            #expect(next.project == project && next.recurrence == recurrence && next.assignee == .me)
+            let day = WorkCalendar.day(of: try #require(recurrence.next(after: before)), in: recurrence.zone)
+            #expect(next.due == WorkTask.Due(day: day, time: "09:30", zone: "America/Bogota"))
+            let raw = try #require(events.first { $0.task == next.id && $0.kind == .taskCreated })
+            #expect(raw.data["recurrence"]?["rule"]?.stringValue == "weekly:mon,thu")
+            #expect(raw.data["project"]?["id"]?.stringValue == project.id.uuidString)
+        }
     }
 }

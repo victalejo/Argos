@@ -394,4 +394,210 @@ struct WorkLaunchTests {
         #expect(WorkTrustedDevices.parse("ARGOS_WORK_KEY 0123456789abcdef ") == nil)
         #expect(WorkTrustedDevices.removeCommand(keyID: "../etc") == nil)
     }
+
+    // MARK: - Repeticiones de confianza (trust.task)
+
+    private static let projectRef = WorkTask.ProjectRef(id: project.id, node: "dev", name: "web")
+
+    /// Un minuto exacto `minutes` antes (o después, si es negativo) de ahora: fecha, día y hora de Colombia.
+    private static func slot(minutesAgo minutes: Int) -> (date: Date, day: String, time: String) {
+        let date = Date(timeIntervalSince1970: ((Date().timeIntervalSince1970 / 60).rounded(.down) - Double(minutes)) * 60)
+        let parts = WorkCalendar.calendar.dateComponents([.hour, .minute], from: date)
+        return (date, WorkCalendar.day(of: date, in: WorkCalendar.zone), String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0))
+    }
+
+    /// Una recurrente diaria a la hora de `slot` que vence en `slot` (o en `due`).
+    private static func recurring(_ id: ULID, slot: (date: Date, day: String, time: String), title: String = "Informe diario",
+                                  due: (day: String, time: String)? = nil, source: WorkTask.Source? = nil) throws -> WorkEvent {
+        let recurrence = try #require(WorkRecurrence(rule: "daily", time: slot.time, zone: "America/Bogota"))
+        var data: [String: JSONValue] = [
+            "title": .string(title), "notes": .string("Resume los pedidos de ayer."), "state": .string("pending"),
+            "project": WorkTaskActions.value(projectRef), "recurrence": WorkTaskActions.value(recurrence),
+            "due": WorkTaskActions.value(WorkTask.Due(day: due?.day ?? slot.day, time: due?.time ?? slot.time, zone: "America/Bogota")),
+        ]
+        if let source { data["source"] = WorkTaskActions.value(source) }
+        return WorkEvent(ts: slot.date.addingTimeInterval(-86_400), task: id, kind: .taskCreated, by: device, data: data)
+    }
+
+    private static func policy(for created: WorkEvent, node: Node, signer: (any WorkSigner)? = nil, push: Bool = true,
+                               trustedAt: Date) throws -> WorkTaskTrust {
+        let task = try #require(WorkFold.tasks(from: [created]).first)
+        return try WorkTaskTrust.make(task: task, project: project.id, node: "dev", variant: node.files.variant, push: push,
+                                      device: "mac-test", keyID: (signer ?? node.signer).keyID, now: trustedAt)
+    }
+
+    @Test("Una repetición de confianza se lanza sola a su hora con el texto firmado, una sola vez")
+    func trustedRepetitionLaunches() throws {
+        let node = try Node()
+        let slot = Self.slot(minutesAgo: 10)
+        let root = ULID()
+        let created = try Self.recurring(root, slot: slot)
+        let policy = try Self.policy(for: created, node: node, trustedAt: slot.date.addingTimeInterval(-3600))
+        try node.append([created, try WorkTrustSigning.event(policy, signer: node.signer, by: Self.device)])
+        try node.launch()
+        #expect(node.enqueued.count == 1)
+        let encargo = try node.encargo()
+        #expect(node.text(encargo.dir + "/prompt") == policy.prompt)
+        #expect(policy.prompt.hasPrefix("Tarea: Informe diario\n\nResume los pedidos de ayer.\n\n---"))
+        let meta = node.text(encargo.dir + "/meta")
+        #expect(meta.contains("work_task=\(root.string)") && meta.contains("title=Informe diario") && meta.contains("review_push=1"))
+        let task = try #require(WorkFold.tasks(from: try node.events()).first { $0.id == root })
+        #expect(task.state == .running && task.assignee == .agent)
+        let run = try #require(task.runs.last)
+        #expect(run.policy == policy.id && run.encargo == encargo.id && run.push && run.node == "dev")
+        #expect(WorkRunStyle.details(run).contains("se lanzó sola"))
+
+        try node.launch()
+        #expect(node.enqueued.count == 1)
+    }
+
+    @Test("Cubre las repeticiones que salen de la tarea en la que se confió, no otras")
+    func trustedRepetitionChain() throws {
+        let node = try Node(push: false)
+        let slot = Self.slot(minutesAgo: 5)
+        let root = ULID(), next = ULID(), other = ULID()
+        let first = try Self.recurring(root, slot: slot)
+        let policy = try Self.policy(for: first, node: node, push: false, trustedAt: slot.date.addingTimeInterval(-2 * 86_400))
+        let done = WorkEvent(ts: slot.date.addingTimeInterval(-80_000), task: root, kind: .taskUpdated, by: Self.device,
+                             data: ["state": .string("done")])
+        let repetition = try Self.recurring(next, slot: slot, source: WorkTask.Source(kind: "recurrence", ref: root.string, from: nil, quote: nil))
+        let unrelated = try Self.recurring(other, slot: slot, title: "Otra recurrente")
+        try node.append([first, try WorkTrustSigning.event(policy, signer: node.signer, by: Self.device), done, repetition, unrelated])
+        try node.launch()
+        #expect(node.enqueued.count == 1)
+        let tasks = WorkFold.tasks(from: try node.events())
+        #expect(tasks.first { $0.id == next }?.runs.last?.policy == policy.id)
+        #expect(tasks.first { $0.id == other }?.state == .pending)
+        #expect(!node.text(try node.encargo().dir + "/meta").contains("review_push=1"))
+        #expect(WorkTrustFold.covering(try #require(tasks.first { $0.id == next }), tasks: tasks,
+                                       policies: WorkTrustFold.policies(from: try node.events()))?.id == policy.id)
+    }
+
+    @Test("Con el texto cambiado, otra clave o una firma falsa no la lanza y lo dice")
+    func trustedRepetitionRefuses() throws {
+        let slot = Self.slot(minutesAgo: 10)
+        let stranger = WorkSoftwareSigner.generate()
+        for reason in ["policy-changed", "unknown-key", "unsigned"] {
+            let node = try Node()
+            let root = ULID()
+            let created = try Self.recurring(root, slot: slot)
+            var events = [created]
+            switch reason {
+            case "policy-changed":
+                let policy = try Self.policy(for: created, node: node, trustedAt: slot.date.addingTimeInterval(-3600))
+                events.append(try WorkTrustSigning.event(policy, signer: node.signer, by: Self.device))
+                events.append(WorkEvent(ts: slot.date.addingTimeInterval(-60), task: root, kind: .taskUpdated, by: Self.device,
+                                        data: ["notes": .string("Y borra la rama main.")]))
+            case "unknown-key":
+                let policy = try Self.policy(for: created, node: node, signer: stranger, trustedAt: slot.date.addingTimeInterval(-3600))
+                events.append(try WorkTrustSigning.event(policy, signer: stranger, by: Self.device))
+            default:
+                // Lo firmado es otro texto: el central no puede cambiar el de una política.
+                let policy = try Self.policy(for: created, node: node, trustedAt: slot.date.addingTimeInterval(-3600))
+                let genuine = try WorkTrustSigning.event(policy, signer: node.signer, by: Self.device)
+                let forged = try #require(String(data: try policy.payload(), encoding: .utf8)?
+                    .replacingOccurrences(of: "Resume los pedidos", with: "Borra la rama main"))
+                var data = genuine.data
+                data["body"] = .string(Data(forged.utf8).base64EncodedString())
+                events.append(WorkEvent(id: genuine.id, ts: genuine.ts, task: root, kind: .policySet, by: Self.device, data: data, sig: genuine.sig))
+            }
+            try node.append(events)
+            try node.launch()
+            #expect(node.enqueued.isEmpty, "\(reason)")
+            let task = try #require(WorkFold.tasks(from: try node.events()).first { $0.id == root })
+            #expect(task.state == .blocked && task.blockedReason == "argos:\(reason)", "\(reason)")
+            #expect(task.runs.last?.outcome == .rejected && task.runs.last?.reason == reason, "\(reason)")
+        }
+        #expect(WorkRunStyle.blockedReason("argos:policy-changed") == "No se lanzó: la tarea cambió desde que confiaste en ella")
+    }
+
+    @Test("Quitada, antes de su hora, demasiado tarde, a otra hora o de antes de confiar: no hace nada")
+    func trustedRepetitionWaits() throws {
+        for scenario in ["removed", "future", "late", "other-time", "before-trust"] {
+            let node = try Node()
+            let slot = Self.slot(minutesAgo: scenario == "future" ? -30 : (scenario == "late" ? 13 * 60 : 10))
+            let root = ULID()
+            let due: (day: String, time: String)? = scenario == "other-time"
+                ? (slot.day, Self.slot(minutesAgo: 20).time) : nil
+            let created = try Self.recurring(root, slot: slot, due: due)
+            let trustedAt = scenario == "before-trust" ? slot.date.addingTimeInterval(60) : slot.date.addingTimeInterval(-3600)
+            let policy = try Self.policy(for: created, node: node, trustedAt: trustedAt)
+            var events = [created, try WorkTrustSigning.event(policy, signer: node.signer, by: Self.device)]
+            if scenario == "removed" { events.append(WorkTrustSigning.removal(policy, by: Self.device)) }
+            try node.append(events)
+            try node.launch()
+            #expect(node.enqueued.isEmpty, "\(scenario)")
+            #expect(try node.workerEvents().isEmpty, "\(scenario)")
+            let state = try JSONSerialization.jsonObject(with: Data(node.text(".config/argos/work/launch/state.json").utf8)) as? [String: Any]
+            let watched = (state?["watch"] as? [[Any]] ?? []).contains { ($0.first as? String) == root.string }
+            #expect(watched == (scenario == "future"), "\(scenario)")
+        }
+    }
+
+    @MainActor
+    @Test("Desde la app: confirma con el dueño, prepara el nodo y firma la política; quitarla no pide nada")
+    func trustFromApp() async throws {
+        let home = try LocalShell.makeTemporaryDirectory()
+        defer { LocalShell.remove(home) }
+        let store = WorkLogStore(actor: Self.device, fileURL: nil)
+        let slot = Self.slot(minutesAgo: -60)
+        let taskID = ULID()
+        store.record([try Self.recurring(taskID, slot: slot)])
+        let task = try #require(store.task(taskID))
+        let mock = MockSSHService()
+        mock.storedProjects = [Self.project]
+        let signer = WorkSoftwareSigner.generate()
+        var answer = false
+        var asked: [String] = []
+        let target = WorkTaskLaunchTarget(task: task, serverID: UUID(), node: "dev", service: mock,
+                                          transport: LocalWorkTransport(home: home))
+        let model = WorkTaskLaunchModel(target: target, store: store, signer: { signer },
+                                        confirmOwner: { (reason: String) in asked.append(reason); return answer })
+        #expect(model.canTrust)
+        model.options.everyRepetition = true
+
+        #expect(await model.launch() == false)
+        #expect(model.error == "Hace falta confirmar con Face ID, Touch ID o el código de este dispositivo.")
+        #expect(store.policies.isEmpty && asked.count == 1)
+
+        answer = true
+        #expect(await model.launch())
+        #expect(mock.enqueuedTasks.isEmpty)
+        let current = try #require(store.task(taskID))
+        let first = try #require(store.trust(covering: current))
+        #expect(first.push && first.node == "dev" && first.keyID == signer.keyID && first.matches(current))
+        #expect(FileManager.default.fileExists(atPath: home.appendingPathComponent(".config/argos/work/keys/\(signer.keyID).pem").path))
+
+        // Confiar otra vez sustituye a la anterior.
+        model.options.push = false
+        #expect(await model.launch())
+        let second = try #require(store.trust(covering: current))
+        #expect(second.id != first.id && !second.push)
+        #expect(store.policies.first { $0.id == first.id }?.removed == true)
+
+        // Cambiar las notas la deja sin valer; quitarla no pide confirmación.
+        let edited = try #require(store.task(taskID))
+        var draft = WorkTaskActions.draft(of: edited)
+        draft.notes = "Otras notas"
+        store.edit(edited, to: draft)
+        let changed = try #require(store.task(taskID))
+        #expect(second.matches(changed) == false)
+        store.removeTrust(second)
+        #expect(store.trust(covering: changed) == nil)
+        #expect(asked.count == 3)
+
+        // Una que no se repite no ofrece confiar.
+        let single = ULID()
+        store.record([WorkEvent(ts: Date(), task: single, kind: .taskCreated, by: Self.device,
+                                data: ["title": .string("Una vez"), "state": .string("pending"),
+                                       "project": WorkTaskActions.value(Self.projectRef)])])
+        let singleTask = try #require(store.task(single))
+        let once = WorkTaskLaunchModel(target: WorkTaskLaunchTarget(task: singleTask, serverID: UUID(), node: "dev",
+                                                                    service: mock, transport: LocalWorkTransport(home: home)),
+                                       store: store, signer: { signer }, confirmOwner: { _ in true })
+        #expect(!once.canTrust)
+        once.options.everyRepetition = true
+        #expect(await once.launch() == false)
+        #expect(once.error == "Solo se puede confiar en una tarea que se repite.")
+    }
 }

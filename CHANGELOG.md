@@ -63,6 +63,15 @@ El detalle por commit vive en el historial git (Conventional Commits):
   proyecto), no la lanza: la tarea queda bloqueada con el motivo. Las programadas se pueden
   cancelar hasta que empiecen, y «Dispositivos que pueden lanzar…» quita la clave de un
   dispositivo perdido o vendido.
+- **Mac e iPhone/iPad: tareas que se repiten y se lanzan solas.** En una tarea recurrente,
+  «Lanzar con agente» → «Cada repetición» (tras confirmar con Face ID, Touch ID o el código)
+  hace que el servidor del proyecto lance cada repetición a su hora, aunque tengas la app
+  cerrada. Lanza siempre el título y las notas que firmaste: si los cambias, deja de lanzarla
+  y te lo dice hasta que vuelvas a confiar. «Dejar de lanzarla sola» lo quita en cualquier
+  momento.
+- **Tareas: la siguiente repetición también cuando la cierra un agente.** Si un agente
+  termina y comprueba una tarea recurrente, el servidor crea la siguiente repetición, como
+  cuando la cierras tú.
 - **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
   marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
   desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con

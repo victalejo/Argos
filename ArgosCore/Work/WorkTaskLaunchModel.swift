@@ -11,8 +11,12 @@
 //  en el nodo la plantilla del proyecto y la clave pública de este dispositivo, y en el log
 //  una orden firmada con el texto del encargo (`WorkLaunchOrder`).
 //
+//  «En cada repetición» (solo recurrentes): igual, pero lo firmado es una política
+//  (`WorkTaskTrust`) y antes se confirma con Face ID, Touch ID o el código del dispositivo.
+//
 
 import Foundation
+import LocalAuthentication
 import Observation
 
 /// Lo que hace falta para lanzar una tarea: su servidor (por el nodo del proyecto) y su conexión.
@@ -44,15 +48,21 @@ final class WorkTaskLaunchModel {
     private(set) var error: String?
     @ObservationIgnored private let store: WorkLogStore
     @ObservationIgnored private let signer: @MainActor () throws -> any WorkSigner
+    @ObservationIgnored private let confirmOwner: @MainActor (String) async -> Bool
 
     init(target: WorkTaskLaunchTarget, store: WorkLogStore,
-         signer: @escaping @MainActor () throws -> any WorkSigner = { try WorkDeviceKey.signer() }) {
+         signer: @escaping @MainActor () throws -> any WorkSigner = { try WorkDeviceKey.signer() },
+         confirmOwner: @escaping @MainActor (String) async -> Bool = { await WorkOwnerCheck.confirm(reason: $0) }) {
         self.target = target
         self.store = store
         self.signer = signer
+        self.confirmOwner = confirmOwner
     }
 
     var task: WorkTask { target.task }
+
+    /// Se puede confiar en ella para que se lance sola: se repite y tiene proyecto.
+    var canTrust: Bool { task.recurrence != nil && task.project != nil }
 
     /// Encola el encargo y lo anota. `true` si quedó en la cola del servidor.
     func launch() async -> Bool {
@@ -72,6 +82,10 @@ final class WorkTaskLaunchModel {
             }
             var options = options
             options.permissionMode = AgentPermissionPreferences.effectiveMode(serverID: target.serverID, workingDirectory: project.path)
+            if options.everyRepetition {
+                try await trust(project: project, options: options)
+                return true
+            }
             if let date = options.startAt {
                 try await schedule(project: project, options: options, at: date)
                 return true
@@ -93,6 +107,29 @@ final class WorkTaskLaunchModel {
     private func schedule(project: Project, options: WorkTaskLaunch.Options, at date: Date, now: Date = Date()) async throws {
         guard date > now.addingTimeInterval(30) else { throw WorkTaskLaunchError.pastTime }
         guard date <= now.addingTimeInterval(WorkLaunchOrder.maxAhead) else { throw WorkTaskLaunchError.tooFar }
+        let (variant, signer) = try await prepareNode(project: project, options: options)
+        let order = try WorkTaskLaunch.order(for: task, project: project, node: target.node, run: ULID(), variant: variant,
+                                             at: date, options: options, device: store.actor.id, keyID: signer.keyID)
+        store.record(try WorkLaunchSigning.events(order: order, signer: signer, by: store.actor))
+    }
+
+    /// Confirma con el dueño, deja plantilla y clave en el nodo y anota la política firmada (y
+    /// quita la que cubría la tarea hasta ahora). El nodo lanzará cada repetición a su hora.
+    private func trust(project: Project, options: WorkTaskLaunch.Options, now: Date = Date()) async throws {
+        guard task.recurrence != nil else { throw WorkTaskTrustError.notRecurring }
+        let reason = String(localized: "Confiar en «\(task.title)» para que se lance sola en cada repetición")
+        guard await confirmOwner(reason) else { throw WorkTaskTrustError.unconfirmed }
+        let (variant, signer) = try await prepareNode(project: project, options: options)
+        let policy = try WorkTaskTrust.make(task: task, project: project.id, node: target.node, variant: variant,
+                                            push: options.push, device: store.actor.id, keyID: signer.keyID, now: now)
+        var events: [WorkEvent] = []
+        if let previous = store.trust(covering: task) { events.append(WorkTrustSigning.removal(previous, by: store.actor, now: now)) }
+        events.append(try WorkTrustSigning.event(policy, signer: signer, by: store.actor, now: now))
+        store.record(events)
+    }
+
+    /// Plantilla del proyecto y clave de este dispositivo en el nodo (y `argos-work` al día).
+    private func prepareNode(project: Project, options: WorkTaskLaunch.Options) async throws -> (String, any WorkSigner) {
         guard let transport = target.transport else { throw WorkTaskLaunchError.noTransport(target.node) }
         try await target.service.ensureTaskDispatcher()
         guard let claudePath = try await target.service.locateClaude() else { throw PersistentAgentError.claudeMissing }
@@ -103,9 +140,7 @@ final class WorkTaskLaunchModel {
                                                       device: store.actor.id, deviceName: WorkDeviceKey.displayName)
         let line = try await transport.runWorkCommand("\(WorkScript.installCommand) && sh -s", input: Data(script.utf8))
         guard line == "ARGOS_WORK_LAUNCH_READY \(files.variant)" else { throw WorkTaskLaunchError.template(target.node) }
-        let order = try WorkTaskLaunch.order(for: task, project: project, node: target.node, run: ULID(), variant: files.variant,
-                                             at: date, options: options, device: store.actor.id, keyID: signer.keyID)
-        store.record(try WorkLaunchSigning.events(order: order, signer: signer, by: store.actor))
+        return (files.variant, signer)
     }
 
     /// El servidor del proyecto cuenta en el log cómo acabó el encargo (`argos-work runs`):
@@ -137,6 +172,26 @@ enum WorkTaskLaunchError: LocalizedError, Equatable {
             return String(localized: "No se puede programar en \(node) desde este dispositivo.")
         case .template(let node):
             return String(localized: "No se pudo preparar \(node) para lanzarla a esa hora.")
+        }
+    }
+}
+
+/// Confirmación del dueño antes de firmar una política: Face ID, Touch ID o el código (o la
+/// contraseña) del dispositivo. Sin ningún método configurado no hay con qué confirmar: no se firma.
+enum WorkOwnerCheck {
+    @MainActor
+    static func confirm(reason: String) async -> Bool {
+        let context = LAContext()
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+            Log.store.notice("Tareas: el dispositivo no tiene con qué confirmar al usuario; no se firma la política.")
+            return false
+        }
+        do {
+            return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+        } catch {
+            Log.store.notice("Tareas: confirmación cancelada o fallida: \(error.localizedDescription, privacy: .public)")
+            return false
         }
     }
 }

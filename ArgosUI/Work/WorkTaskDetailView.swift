@@ -39,6 +39,9 @@ struct WorkTaskDetailView: View {
             summary(task)
             WorkTaskStateSection(task: task, onState: { setState($0, of: task) }, onBlock: { blocking = true })
             launchSection(task)
+            if let policy = store.trust(covering: task) {
+                WorkTaskTrustSection(task: task, policy: policy, onRemove: { (policy: WorkTaskTrust) in store.removeTrust(policy) })
+            }
             WorkTaskRunsSection(runs: task.runs, onCancel: { (run: WorkRun) in store.cancelScheduled(run, of: task) })
             comments(task)
         }

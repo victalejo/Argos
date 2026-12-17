@@ -15,7 +15,7 @@ import Foundation
 enum WorkScript {
 
     /// Súbela con CADA cambio de `source`: `installCommand` no reinstala la misma versión.
-    static let version = "argos-work 3"
+    static let version = "argos-work 4"
     /// Ruta del script en el servidor, relativa a `$HOME`.
     static let installedRelativePath = ".config/argos/bin/argos-work"
     private static let path = "$HOME/\(installedRelativePath)"
@@ -64,10 +64,10 @@ enum WorkScript {
 
     static let source = #"""
 #!/bin/sh
-# argos-work 3
+# argos-work 4
 # Log de trabajo de Argos 3.0 en este servidor. Lo instala y reescribe Argos: no lo edites.
-# Incluye todo lo de argos-work 1 y argos-work 2: una app que instala una de esas versiones la da
-# por instalada y no la pisa.
+# Incluye todo lo de argos-work 1, argos-work 2 y argos-work 3: una app que instala una de esas
+# versiones la da por instalada y no la pisa.
 # Evento = una linea "<aaaa-mm>/<ulid> <json>"; un archivo por evento, nunca se reescribe.
 #   argos-work append               eventos por stdin; los nuevos quedan tambien por subir
 #   argos-work list <cursor> [max]  "E <seq> <ruta> <json>" por evento y ARGOS_WORK_CURSOR <seq> <epoca>
@@ -79,14 +79,17 @@ enum WorkScript {
 #   argos-work hub-set HOST PUERTO USUARIO   (stdin: "tipo clave" de la host key del central)
 #     y programa "sync" cada 2 minutos en el crontab (linea "# argos-work-sync"; el resto no se toca)
 #   argos-work runs                 cuenta en el log lo que hicieron los encargos lanzados desde una
-#     tarea (meta work_task/work_run): run.started, run.finished y el estado de la tarea. Lo llaman
-#     sync y, sin central, poll (como mucho una vez por minuto). Necesita python3; sin el, nada.
+#     tarea (meta work_task/work_run): run.started, run.finished y el estado de la tarea; si la da
+#     por hecha y es recurrente, crea la siguiente repeticion. Lo llaman sync y, sin central, poll
+#     (como mucho una vez por minuto). Necesita python3; sin el, nada.
 #   argos-work launch               lanza las ordenes firmadas (run.requested con "order" y "sig") de
 #     los proyectos con plantilla aqui (work/launch/<proyecto>/<variante>/, la deja la app): verifica
 #     la firma con openssl contra las claves de work/keys/ (las deja cada dispositivo por SSH, nunca
 #     el central), que no caduco y que la plantilla es la firmada, y crea el encargo con el
-#     despachador. Si no cuadra, run.finished "rejected" y la tarea bloqueada con el motivo. Lo
-#     llaman sync (tras bajar lo nuevo) y, sin central, poll. Necesita python3 y openssl.
+#     despachador. Si no cuadra, run.finished "rejected" y la tarea bloqueada con el motivo. Lanza
+#     tambien, a su hora, las repeticiones de las tareas de confianza (policy.set "trust.task",
+#     firmada igual; policy.removed la quita): siempre el texto firmado. Lo llaman sync (tras bajar
+#     lo nuevo) y, sin central, poll. Necesita python3 y openssl.
 set -u
 set -f
 umask 077
@@ -440,7 +443,8 @@ launch_due() {
 # ultima vez (runs/state.json). Un encargo "done" aun puede estar haciendo commit, pasando el
 # revisor o subiendo: se espera a que acabe (con plazo). La tarea pasa a hecha solo si el agente
 # dice que esta completa y, si se pidio subir, se subio (o no habia nada que subir); si no, a
-# "review". Una tarea que el usuario cambio a mano (hecha, descartada...) no se toca.
+# "review". Una tarea que el usuario cambio a mano (hecha, descartada...) no se toca. Al darla
+# por hecha, si es recurrente, se crea la siguiente repeticion (como hace la app).
 cmd_runs() {
   [ $# -eq 0 ] || fail 64 'runs no lleva argumentos'
   [ -d "$TASKS" ] || return 0
@@ -453,7 +457,7 @@ cmd_runs() {
   to=
   command -v timeout > /dev/null 2>&1 && to='timeout 120'
   if ! $to python3 -I - "$TASKS" "$W" "$HOME" > "$tmp" 2> "$W/runs/last-error" <<'ARGOS_WORK_RUNS'
-import glob, json, os, re, subprocess, sys, time
+import glob, hashlib, json, os, re, subprocess, sys, time
 
 T, W, HOME = sys.argv[1], sys.argv[2], sys.argv[3]
 NOW = time.time()
@@ -465,6 +469,9 @@ GRACE_COMMIT = int(os.environ.get('ARGOS_WORK_RUNS_GRACE', '90'))
 GRACE_PUSH = int(os.environ.get('ARGOS_WORK_RUNS_PUSH_GRACE', '1800'))
 SUMMARY_MAX = 6000
 TAIL = 4 * 1024 * 1024
+
+\#(WorkScriptPython.recurrence)
+\#(WorkScriptPython.fold)
 
 
 def read(d, name, limit=256):
@@ -566,41 +573,20 @@ def ulid(ms):
     return t + s
 
 
-def ts_key(ts):
-    ts = str(ts)
-    return ts[:-1] + '.000Z' if re.match(r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$', ts) else ts
+# Tareas del log local plegadas (estado y lo que copia la siguiente repeticion); se lee una vez.
+_folded = None
 
 
-# Estado actual de las tareas en el log local (ultimo `state` por (ts, id)); se lee una vez.
-_states = None
+def folded():
+    global _folded
+    if _folded is None:
+        _folded = fold_tasks(W)
+    return _folded
 
 
 def task_state(task):
-    global _states
-    if _states is None:
-        _states, best = {}, {}
-        for path in glob.glob(os.path.join(W, 'events', '*', '*.json')):
-            try:
-                with open(path, 'rb') as f:
-                    raw = f.read(70000).decode('utf-8', 'replace')
-            except OSError:
-                continue
-            if '"state"' not in raw:
-                continue
-            try:
-                ev = json.loads(raw)
-            except ValueError:
-                continue
-            if not isinstance(ev, dict) or ev.get('kind') not in ('task.created', 'task.updated'):
-                continue
-            data = ev.get('data') if isinstance(ev.get('data'), dict) else {}
-            st, tid = data.get('state'), ev.get('task')
-            if not isinstance(st, str) or not isinstance(tid, str):
-                continue
-            key = (ts_key(ev.get('ts', '')), str(ev.get('id', '')))
-            if tid not in best or key > best[tid]:
-                best[tid], _states[tid] = key, st
-    return _states.get(task)
+    t = folded().get(task)
+    return t['state'] if t else None
 
 
 state_path = os.path.join(W, 'runs', 'state.json')
@@ -632,6 +618,31 @@ def set_task(task, target, allowed):
     current = task_state(task)
     if (current is None or current in allowed) and current != target:
         emit(task, 'task.updated', {'state': target})
+        return True
+    return False
+
+
+# Al dar por hecha una recurrente, la siguiente repeticion (como WorkTaskActions.setState).
+def repeat(task):
+    t = folded().get(task)
+    if not t or not t['created'] or not t['title'] or t['recurrence'] is None:
+        return
+    nxt = next_after(t['recurrence'], NOW)
+    if nxt is None:
+        return
+    rv = recurrence_value(t['recurrence'])
+    data = {'title': t['title'].strip(), 'state': 'pending', 'assignee': t['assignee']}
+    notes = t['notes'].strip()
+    if notes:
+        data['notes'] = notes[:20000]
+    if t['project']:
+        data['project'] = t['project']
+    if t['priority']:
+        data['priority'] = t['priority']
+    data['due'] = {'day': nxt[0], 'tz': rv['tz'], 'time': rv['time']}
+    data['recurrence'] = rv
+    data['source'] = {'kind': 'recurrence', 'ref': task}
+    emit(ulid(clock[0] + 1), 'task.created', data)
 
 
 for meta_path in sorted(glob.glob(os.path.join(T, '*', '[0-9]*-*', 'meta'))):
@@ -699,7 +710,8 @@ for meta_path in sorted(glob.glob(os.path.join(T, '*', '[0-9]*-*', 'meta'))):
         target = 'pending'
     else:
         target = 'review'
-    set_task(task, target, ('running', 'review'))
+    if set_task(task, target, ('running', 'review')) and target == 'done':
+        repeat(task)
     updated[run] = sig
 
 fresh = {k: v for k, v in reported.items() if k in alive}
@@ -749,6 +761,11 @@ SIG = re.compile(r'^p256:([0-9a-f]{16}):([A-Za-z0-9+/=]{16,400})$')
 B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 MAX_PROMPT = 12 * 1024
 TEMPLATES = ('launch.tpl', 'meta.tpl', 'send.tpl', 'task.tpl')
+HEX64 = re.compile(r'^[0-9a-f]{64}$')
+LATE = 12 * 3600
+
+\#(WorkScriptPython.recurrence)
+\#(WorkScriptPython.fold)
 
 
 def load(path, limit=70000):
@@ -766,11 +783,6 @@ def iso(text):
         return None
 
 
-def ts_key(ts):
-    ts = str(ts)
-    return ts[:-1] + '.000Z' if re.match(r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$', ts) else ts
-
-
 def ulid(ms):
     t, x = '', ms
     for _ in range(10):
@@ -782,13 +794,18 @@ def ulid(ms):
 
 
 state = load(os.path.join(L, 'state.json')) or {}
-if not isinstance(state, dict) or state.get('epoch') != EPOCH:
+# Sin `policies`: estado de argos-work 3 sin politicas; se relee el indice entero.
+if not isinstance(state, dict) or state.get('epoch') != EPOCH or not isinstance(state.get('policies'), dict):
     state = {}
 cursor = state.get('cursor') if isinstance(state.get('cursor'), int) else 0
 pending = state.get('pending') if isinstance(state.get('pending'), dict) else {}
 closed = state.get('closed') if isinstance(state.get('closed'), list) else []
 tasks = state.get('tasks') if isinstance(state.get('tasks'), dict) else {}
-closed_set = set(closed)
+policies = state.get('policies') if isinstance(state.get('policies'), dict) else {}
+removed = state.get('removed') if isinstance(state.get('removed'), list) else []
+watch = state.get('watch') if isinstance(state.get('watch'), list) else []
+folded_at = state.get('folded') if isinstance(state.get('folded'), int) else -1
+closed_set, removed_set = set(closed), set(removed)
 
 # Lo nuevo del indice ("seq<TAB>ruta<TAB>origen<TAB>hora"), en orden de llegada.
 try:
@@ -826,6 +843,12 @@ for line in index:
     elif kind == 'run.requested' and ULID.match(run) and isinstance(data.get('order'), str):
         if run not in closed_set:
             pending[run] = path
+    elif kind == 'policy.set' and ULID.match(str(data.get('policy', ''))) and isinstance(data.get('body'), str):
+        policies[data['policy']] = path
+    elif kind == 'policy.removed' and ULID.match(str(data.get('policy', ''))):
+        if data['policy'] not in removed_set:
+            removed_set.add(data['policy'])
+            removed.append(data['policy'])
 
 clock = [int(NOW * 1000)]
 lines = []
@@ -907,7 +930,34 @@ def spawn(vdir, tpl, key, task, run, order):
             f.write(content)
     subprocess.run(['sh', os.path.join(T, 'dispatch.sh'), 'enqueue', key, enc], stdin=subprocess.DEVNULL,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
-    return bool(glob.glob(os.path.join(T, key, '[0-9]*-' + enc)))
+    return enc if glob.glob(os.path.join(T, key, '[0-9]*-' + enc)) else None
+
+
+# Plantillas de una variante del proyecto: (carpeta, plantillas, config) o el motivo del rechazo.
+def template(project, variant):
+    vdir = os.path.join(L, project, variant)
+    tpl = {}
+    for name in TEMPLATES:
+        try:
+            with open(os.path.join(vdir, name), 'rb') as f:
+                tpl[name] = f.read().decode('utf-8')
+        except (OSError, UnicodeDecodeError):
+            pass
+    conf = {}
+    try:
+        with open(os.path.join(vdir, 'config'), encoding='utf-8') as f:
+            for l in f:
+                k, sep, v = l.strip().partition('=')
+                if sep and k not in conf:
+                    conf[k] = v
+    except (OSError, UnicodeDecodeError):
+        pass
+    if len(tpl) != len(TEMPLATES) or not PROJ.match(conf.get('key', '')):
+        return 'no-template'
+    digest = hashlib.sha256(b'\0'.join(tpl[n].encode('utf-8') for n in TEMPLATES)).hexdigest()[:12]
+    if digest != variant:
+        return 'template-changed'
+    return vdir, tpl, conf
 
 
 os.makedirs(os.path.join(L, 'launched'), exist_ok=True)
@@ -967,32 +1017,12 @@ for run in sorted(pending):
         continue
     if at > NOW:
         continue
-    vdir = os.path.join(L, project, order['variant'])
-    tpl = {}
-    for name in TEMPLATES:
-        try:
-            with open(os.path.join(vdir, name), 'rb') as f:
-                tpl[name] = f.read().decode('utf-8')
-        except (OSError, UnicodeDecodeError):
-            pass
-    conf = {}
-    try:
-        with open(os.path.join(vdir, 'config'), encoding='utf-8') as f:
-            for l in f:
-                k, sep, v = l.strip().partition('=')
-                if sep and k not in conf:
-                    conf[k] = v
-    except (OSError, UnicodeDecodeError):
-        pass
-    if len(tpl) != len(TEMPLATES) or not PROJ.match(conf.get('key', '')):
-        reject(task, run, 'no-template')
+    found = template(project, order['variant'])
+    if isinstance(found, str):
+        reject(task, run, found)
         pending.pop(run)
         continue
-    digest = hashlib.sha256(b'\0'.join(tpl[n].encode('utf-8') for n in TEMPLATES)).hexdigest()[:12]
-    if digest != order['variant']:
-        reject(task, run, 'template-changed')
-        pending.pop(run)
-        continue
+    vdir, tpl, conf = found
     with open(os.path.join(L, 'launched', run), 'w') as f:
         f.write(str(int(NOW)))
     try:
@@ -1006,8 +1036,129 @@ for run in sorted(pending):
         emit(task, 'task.updated', {'state': 'running'})
     pending.pop(run)
 
+# Repeticiones de confianza (`trust.task`): la politica firmada nombra la tarea de la que sale
+# la serie y el texto exacto del encargo. Cada repeticion pendiente que salga de esa tarea (por
+# `source` recurrence) se lanza a su hora, una vez por politica y dia, con ese texto. Si el
+# titulo o las notas ya no son los firmados, no se lanza: queda bloqueada con el motivo.
+trust = {}
+for pid in list(policies):
+    if pid in removed_set:
+        policies.pop(pid)
+        continue
+    ev = load(os.path.join(W, 'events', str(policies[pid]) + '.json'))
+    data = ev.get('data') if isinstance(ev, dict) and isinstance(ev.get('data'), dict) else {}
+    try:
+        raw = base64.b64decode(data.get('body', ''), validate=True)
+        body = json.loads(raw.decode('utf-8')) if len(raw) <= 49152 else None
+    except (ValueError, UnicodeDecodeError):
+        body = None
+    if (not isinstance(body, dict) or body.get('type') != 'trust.task' or not UUIDRE.match(str(body.get('project', '')))
+            or not ULID.match(str(body.get('task', ''))) or not os.path.isdir(os.path.join(L, body['project']))):
+        continue
+    rec = parse_recurrence({'rule': body.get('rule'), 'time': body.get('time'), 'tz': body.get('tz')})
+    created = iso(body.get('created'))
+    prompt = body.get('prompt')
+    bad = (body.get('v') != 1 or body.get('policy') != pid or rec is None or created is None
+           or not isinstance(body.get('push'), bool) or not isinstance(body.get('title'), str)
+           or not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode('utf-8')) > MAX_PROMPT
+           or not VARIANT.match(str(body.get('variant', ''))) or not HEX64.match(str(body.get('content', '')))
+           or not KEY.match(str(body.get('key', ''))) or not is_line(body.get('node'), 64))
+    trust[pid] = {'ev': ev, 'raw': raw, 'body': body, 'rec': rec, 'created': created or 0, 'bad': bad}
+    if not bad and os.path.isdir(os.path.join(L, body['project'], body['variant'])):
+        # Que la limpieza de plantillas viejas no se lleve la de una politica activa.
+        os.utime(os.path.join(L, body['project'], body['variant']))
+
+
+def covering(tid, full, roots):
+    seen, cur = set(), tid
+    while isinstance(cur, str) and cur not in seen and len(seen) < 400:
+        seen.add(cur)
+        if cur in roots:
+            return max(roots[cur], key=lambda pid: (trust[pid]['created'], pid))
+        src = (full.get(cur) or {}).get('source')
+        cur = src.get('ref') if isinstance(src, dict) and src.get('kind') == 'recurrence' else None
+    return None
+
+
+def policy_problem(pid):
+    p = trust[pid]
+    if p['bad']:
+        return 'bad-order'
+    m = SIG.match(p['ev'].get('sig') if isinstance(p['ev'].get('sig'), str) else '')
+    if not m or m.group(1) != p['body']['key']:
+        return 'unsigned'
+    if not os.path.isfile(os.path.join(W, 'keys', m.group(1) + '.pem')):
+        return 'unknown-key'
+    try:
+        signature = base64.b64decode(m.group(2), validate=True)
+    except ValueError:
+        signature = b''
+    if not signature or not verified(p['raw'], m.group(1), signature):
+        return 'unsigned'
+    return None
+
+
+def fire(tid, pid, day, full):
+    p, body = trust[pid], trust[pid]['body']
+    with open(os.path.join(L, 'launched', 'p-%s-%s' % (pid, day)), 'w') as f:
+        f.write(str(int(NOW)))
+    run = ulid(clock[0] + 1)
+    asked = {'run': run, 'node': body.get('node') if is_line(body.get('node'), 64) else 'argos-work',
+             'push': body.get('push') is True, 'engine': 'claude', 'launch': 'auto', 'policy': pid}
+    t = full.get(tid) or {}
+    problem = policy_problem(pid)
+    if problem is None and (content_of(t) != body['content'] or not t.get('project')
+                            or t['project']['id'].lower() != body['project']):
+        problem = 'policy-changed'
+    found = template(body['project'], body['variant']) if problem is None else problem
+    enc = None
+    if not isinstance(found, str):
+        vdir, tpl, conf = found
+        try:
+            enc = spawn(vdir, tpl, conf['key'], tid, run, body)
+        except (OSError, ValueError, subprocess.SubprocessError) as err:
+            sys.stderr.write('%s: %s\n' % (run, err))
+        found = None if enc else 'launch-failed'
+    if found:
+        emit(tid, 'run.requested', asked)
+        reject(tid, run, found)
+        return
+    emit(tid, 'run.requested', dict(asked, encargo=enc))
+    emit(tid, 'task.updated', {'state': 'running', 'assignee': 'agent'})
+
+
+if not trust:
+    watch = []
+elif cursor != folded_at or any(isinstance(w, list) and len(w) == 4 and w[2] <= NOW for w in watch):
+    full = fold_tasks(W)
+    roots = {}
+    for pid in trust:
+        roots.setdefault(trust[pid]['body']['task'], []).append(pid)
+    watch = []
+    for tid in sorted(full):
+        t = full[tid]
+        if not t['created'] or t['state'] != 'pending' or not t['due'] or not t['due'].get('time'):
+            continue
+        pid = covering(tid, full, roots)
+        if pid is None:
+            continue
+        slot, rec = slot_epoch(t['due']), trust[pid]['rec']
+        if slot is None or slot < trust[pid]['created'] or slot + LATE < NOW:
+            continue
+        if rec is not None and (t['due']['tz'] != rec[4] or parse_clock(t['due']['time']) != (rec[2], rec[3])
+                                or not day_matches(rec, _date.fromisoformat(t['due']['day']))):
+            continue
+        if os.path.exists(os.path.join(L, 'launched', 'p-%s-%s' % (pid, t['due']['day']))):
+            continue
+        watch.append([tid, pid, slot, t['due']['day']])
+    folded_at = cursor
+    for w in [w for w in watch if w[2] <= NOW]:
+        fire(w[0], w[1], w[3], full)
+    watch = [w for w in watch if w[2] > NOW]
+
 with open(os.path.join(L, 'state.json.new'), 'w') as f:
-    json.dump({'epoch': EPOCH, 'cursor': cursor, 'pending': pending, 'closed': closed[-5000:], 'tasks': tasks}, f)
+    json.dump({'epoch': EPOCH, 'cursor': cursor, 'pending': pending, 'closed': closed[-5000:], 'tasks': tasks,
+               'policies': policies, 'removed': removed[-2000:], 'watch': watch, 'folded': folded_at}, f)
 sys.stdout.write(''.join(line + '\n' for line in lines))
 ARGOS_WORK_LAUNCH
   then

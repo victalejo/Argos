@@ -4,7 +4,8 @@
 //
 //  Lanzar una tarea con un agente y ver sus ejecuciones (Mac e iPhone/iPad). El agente trabaja
 //  en el servidor del proyecto, en su propia rama, aunque cierres la app. «A una hora» la lanza
-//  el propio servidor con una orden firmada por este dispositivo.
+//  el propio servidor con una orden firmada por este dispositivo; «Cada repetición» (tareas que
+//  se repiten) deja firmada una política para que el servidor lance sola cada repetición.
 //
 
 import SwiftUI
@@ -54,11 +55,16 @@ struct WorkTaskLaunchSheet: View {
         .formStyle(.grouped)
     }
 
+    private enum When: Hashable {
+        case now, at, repeating
+    }
+
     private var whenSection: some View {
         Section {
-            Picker("Cuándo", selection: scheduledBinding) {
-                Text("Ahora").tag(false)
-                Text("A una hora").tag(true)
+            Picker("Cuándo", selection: whenBinding) {
+                Text("Ahora").tag(When.now)
+                Text("A una hora").tag(When.at)
+                if model.canTrust { Text("Cada repetición").tag(When.repeating) }
             }
             .pickerStyle(.segmented)
             if model.options.startAt != nil {
@@ -66,17 +72,32 @@ struct WorkTaskLaunchSheet: View {
                     .environment(\.timeZone, WorkCalendar.zone)
             }
         } footer: {
-            if model.options.startAt != nil {
-                Text("El servidor la lanzará a esa hora aunque la app esté cerrada. Este dispositivo firma la orden y el servidor solo acepta firmas de los dispositivos registrados en él.")
-            }
+            whenFooter
         }
     }
 
-    private var scheduledBinding: Binding<Bool> {
-        Binding<Bool>(
-            get: { model.options.startAt != nil },
-            set: { (scheduled: Bool) in model.options.startAt = scheduled ? Self.defaultStart() : nil }
+    @ViewBuilder
+    private var whenFooter: some View {
+        if model.options.everyRepetition {
+            Text("Cada repetición se lanzará sola a su hora en \(model.target.node), aunque la app esté cerrada y sin que la revises antes, con el título y las notas de ahora. Si los cambias, dejará de lanzarse hasta que vuelvas a confiar en ella. Para firmarlo tendrás que confirmar que eres tú.")
+        } else if model.options.startAt != nil {
+            Text("El servidor la lanzará a esa hora aunque la app esté cerrada. Este dispositivo firma la orden y el servidor solo acepta firmas de los dispositivos registrados en él.")
+        }
+    }
+
+    private var whenBinding: Binding<When> {
+        Binding<When>(
+            get: { model.options.everyRepetition ? .repeating : (model.options.startAt != nil ? .at : .now) },
+            set: { (when: When) in
+                model.options.everyRepetition = when == .repeating
+                model.options.startAt = when == .at ? (model.options.startAt ?? Self.defaultStart()) : nil
+            }
         )
+    }
+
+    private var confirmTitle: LocalizedStringKey {
+        if model.options.everyRepetition { return "Confiar" }
+        return model.options.startAt == nil ? "Lanzar" : "Programar"
     }
 
     private var startBinding: Binding<Date> {
@@ -105,11 +126,48 @@ struct WorkTaskLaunchSheet: View {
             if model.launching {
                 ProgressView()
             } else {
-                Button(model.options.startAt == nil ? "Lanzar" : "Programar") {
+                Button(confirmTitle) {
                     Task { if await model.launch() { dismiss() } }
                 }
             }
         }
+    }
+}
+
+/// La tarea (o la serie de la que sale) se lanza sola en cada repetición: dónde, si sigue
+/// valiendo y cómo dejar de hacerlo.
+struct WorkTaskTrustSection: View {
+    let task: WorkTask
+    let policy: WorkTaskTrust
+    let onRemove: (WorkTaskTrust) -> Void
+    @State private var confirming = false
+
+    var body: some View {
+        Section {
+            Label(matches ? "Se lanza sola en cada repetición" : "Ya no se lanza sola",
+                  systemImage: matches ? "repeat.circle" : "exclamationmark.triangle")
+                .foregroundStyle(matches ? Color.primary : Color.orange)
+            Button("Dejar de lanzarla sola", role: .destructive) { confirming = true }
+        } footer: {
+            Text(footer)
+        }
+        .confirmationDialog("¿Dejar de lanzarla sola?", isPresented: $confirming, titleVisibility: .visible) {
+            Button("Dejar de lanzarla sola", role: .destructive) { onRemove(policy) }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Las próximas repeticiones esperarán a que las lances tú.")
+        }
+    }
+
+    private var matches: Bool { policy.matches(task) }
+
+    private var footer: String {
+        guard matches else {
+            return String(localized: "Cambiaste el título, las notas o el proyecto desde que confiaste en ella: no se lanzará sola hasta que vuelvas a confiar (Lanzar con agente → Cada repetición).")
+        }
+        return policy.push
+            ? String(localized: "En \(policy.node), a la hora de cada repetición. Sube a main si el revisor lo aprueba.")
+            : String(localized: "En \(policy.node), a la hora de cada repetición. No sube a main.")
     }
 }
 
@@ -188,6 +246,7 @@ enum WorkRunStyle {
         case "no-template"?: return String(localized: "falta la plantilla del proyecto en el servidor")
         case "template-changed"?: return String(localized: "la plantilla del proyecto cambió")
         case "launch-failed"?: return String(localized: "el servidor no pudo crear el encargo")
+        case "policy-changed"?: return String(localized: "la tarea cambió desde que confiaste en ella")
         default: return code ?? String(localized: "motivo desconocido")
         }
     }
@@ -241,6 +300,7 @@ enum WorkRunStyle {
     /// «16 dic, 18:20 · rama argos/encargo-… · subida a main».
     static func details(_ run: WorkRun) -> String {
         var parts = [run.requestedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: WorkCalendar.zone))]
+        if run.policy != nil { parts.append(String(localized: "se lanzó sola")) }
         if let branch = run.branch { parts.append(String(localized: "rama \(branch)")) }
         if run.pushed {
             parts.append(String(localized: "subida a main"))

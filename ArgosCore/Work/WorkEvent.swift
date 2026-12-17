@@ -37,6 +37,10 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
         case runStarted
         /// El nodo del proyecto: el encargo terminó (estado, resumen y veredicto del agente).
         case runFinished
+        /// Un dispositivo firma una política (`trust.task`: la tarea se lanza sola).
+        case policySet
+        /// Alguien quita una política (sin firma: quitarla solo deja de ampliar permisos).
+        case policyRemoved
         /// Tipos de versiones más nuevas (respuestas, políticas…): se conservan para la
         /// línea de tiempo pero el plegado de esta versión los ignora.
         case other(String)
@@ -56,6 +60,8 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case "run.requested": self = .runRequested
             case "run.started": self = .runStarted
             case "run.finished": self = .runFinished
+            case "policy.set": self = .policySet
+            case "policy.removed": self = .policyRemoved
             default: self = .other(rawValue)
             }
         }
@@ -75,6 +81,8 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case .runRequested: return "run.requested"
             case .runStarted: return "run.started"
             case .runFinished: return "run.finished"
+            case .policySet: return "policy.set"
+            case .policyRemoved: return "policy.removed"
             case .other(let value): return value
             }
         }

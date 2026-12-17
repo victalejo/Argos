@@ -24,6 +24,8 @@ final class WorkLogStore {
     private(set) var resolved: [WorkProposal] = []
     /// Resúmenes del día de la oficina, del más reciente al más antiguo.
     private(set) var summaries: [WorkSummary] = []
+    /// Políticas firmadas (`trust.task`), también las quitadas.
+    private(set) var policies: [WorkTaskTrust] = []
     /// Estado del log en cada servidor según el último sondeo (`nil` = sin `argos-work`).
     private(set) var statuses: [UUID: WorkLogStatus] = [:]
     /// Eventos escritos en este dispositivo que ningún servidor ha confirmado aún.
@@ -170,6 +172,16 @@ final class WorkLogStore {
         record([WorkLaunchSigning.cancel(run: run.id, of: task, by: actor)])
     }
 
+    /// La política que hace que esta tarea (o la serie de la que sale) se lance sola.
+    func trust(covering task: WorkTask) -> WorkTaskTrust? {
+        WorkTrustFold.covering(task, tasks: tasks, policies: policies)
+    }
+
+    /// Deja de lanzarla sola (no hace falta firma).
+    func removeTrust(_ policy: WorkTaskTrust) {
+        record([WorkTrustSigning.removal(policy, by: actor)])
+    }
+
     /// Guarda en local, repliega y entrega en cuanto haya un servidor.
     func record(_ fresh: [WorkEvent]) {
         guard !fresh.isEmpty else { return }
@@ -242,6 +254,8 @@ final class WorkLogStore {
         if recentlyResolved != resolved { resolved = recentlyResolved }
         let foldedSummaries = WorkSummaryFold.summaries(from: all)
         if foldedSummaries != summaries { summaries = foldedSummaries }
+        let foldedPolicies = WorkTrustFold.policies(from: all)
+        if foldedPolicies != policies { policies = foldedPolicies }
     }
 
     // MARK: - Copia en el dispositivo

@@ -35,7 +35,7 @@ enum WorkFold {
             case .runRequested, .runStarted, .runFinished:
                 drafts[taskID, default: Draft()].run(event)
             case .proposalCreated, .proposalAccepted, .proposalRejected, .proposalMerged, .proposalResolved,
-                 .proposalReopened, .officeSummary, .other:
+                 .proposalReopened, .officeSummary, .policySet, .policyRemoved, .other:
                 continue
             }
         }

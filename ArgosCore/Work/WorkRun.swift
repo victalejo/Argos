@@ -49,6 +49,8 @@ struct WorkRun: Identifiable, Hashable, Sendable {
     var push: Bool
     var engine: String
     var launch: Launch = .now
+    /// La lanzó el nodo por una política (`trust.task`): una repetición de confianza.
+    var policy: ULID?
     var requestedAt: Date
     var requestedBy: WorkEvent.Actor?
     var phase: Phase
@@ -91,6 +93,7 @@ enum WorkRunFold {
             run.requestedBy = event.by
             if case .bool(let push)? = data["push"] { run.push = push }
             if let engine = data["engine"]?.stringValue, WorkFold.isLine(engine, limit: 32) { run.engine = engine }
+            if let text = data["policy"]?.stringValue, let policy = ULID(text) { run.policy = policy }
             if let text = data["launch"]?.stringValue, event.sig != nil, let when = WorkLaunchOrder.When(text: text) {
                 switch when {
                 case .auto: run.launch = .auto

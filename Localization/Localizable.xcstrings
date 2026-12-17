@@ -6729,6 +6729,38 @@
         }
       }
     },
+    "Cada repetición" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every Repetition"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada repetición"
+          }
+        }
+      }
+    },
+    "Cada repetición se lanzará sola a su hora en %@, aunque la app esté cerrada y sin que la revises antes, con el título y las notas de ahora. Si los cambias, dejará de lanzarse hasta que vuelvas a confiar en ella. Para firmarlo tendrás que confirmar que eres tú." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each repetition will launch on its own at its time on %@, even if the app is closed and without you reviewing it first, using the current title and notes. If you change them, it will stop launching until you trust it again. To sign this you'll need to confirm it's you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada repetición se lanzará sola a su hora en %@, aunque la app esté cerrada y sin que la revises antes, con el título y las notas de ahora. Si los cambias, dejará de lanzarse hasta que vuelvas a confiar en ella. Para firmarlo tendrás que confirmar que eres tú."
+          }
+        }
+      }
+    },
     "Cada semana" : {
       "localizations" : {
         "en" : {
@@ -6901,6 +6933,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambiar…"
+          }
+        }
+      }
+    },
+    "Cambiaste el título, las notas o el proyecto desde que confiaste en ella: no se lanzará sola hasta que vuelvas a confiar (Lanzar con agente → Cada repetición)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You changed the title, notes or project since you trusted it: it won't launch on its own until you trust it again (Launch with Agent → Every Repetition)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiaste el título, las notas o el proyecto desde que confiaste en ella: no se lanzará sola hasta que vuelvas a confiar (Lanzar con agente → Cada repetición)."
           }
         }
       }
@@ -9825,6 +9873,22 @@
         }
       }
     },
+    "Confiar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confiar"
+          }
+        }
+      }
+    },
     "Confiar en la nueva huella" : {
       "localizations" : {
         "en" : {
@@ -9837,6 +9901,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confiar en la nueva huella"
+          }
+        }
+      }
+    },
+    "Confiar en «%@» para que se lance sola en cada repetición" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust “%@” to launch on its own on every repetition"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confiar en «%@» para que se lance sola en cada repetición"
           }
         }
       }
@@ -11421,6 +11501,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deja los archivos como estaban justo antes de este mensaje (pide confirmación)"
+          }
+        }
+      }
+    },
+    "Dejar de lanzarla sola" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Launching It on Its Own"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de lanzarla sola"
           }
         }
       }
@@ -15585,6 +15681,38 @@
         }
       }
     },
+    "En %@, a la hora de cada repetición. No sube a main." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %@, at the time of each repetition. Doesn't push to main."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@, a la hora de cada repetición. No sube a main."
+          }
+        }
+      }
+    },
+    "En %@, a la hora de cada repetición. Sube a main si el revisor lo aprueba." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %@, at the time of each repetition. Pushes to main if the reviewer approves."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@, a la hora de cada repetición. Sube a main si el revisor lo aprueba."
+          }
+        }
+      }
+    },
     "En Bash, Claude escribe {{secret:NOMBRE}} y Argos lo inyecta al ejecutar; la salida vuelve con el valor tachado. Los Claude ya abiertos lo verán al reiniciarlos." : {
       "localizations" : {
         "en" : {
@@ -18626,6 +18754,22 @@
         }
       }
     },
+    "Hace falta confirmar con Face ID, Touch ID o el código de este dispositivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need to confirm with Face ID, Touch ID or this device's passcode."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace falta confirmar con Face ID, Touch ID o el código de este dispositivo."
+          }
+        }
+      }
+    },
     "Hace falta que revises la conexión" : {
       "localizations" : {
         "en" : {
@@ -21614,6 +21758,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las notificaciones de Argos están desactivadas"
+          }
+        }
+      }
+    },
+    "Las próximas repeticiones esperarán a que las lances tú." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming repetitions will wait for you to launch them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las próximas repeticiones esperarán a que las lances tú."
           }
         }
       }
@@ -32978,6 +33138,22 @@
         }
       }
     },
+    "Se lanza sola en cada repetición" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launches on its own every repetition"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se lanza sola en cada repetición"
+          }
+        }
+      }
+    },
     "Se les envía TERM y, si a los 5 segundos siguen vivos, KILL. Lo que estuvieran haciendo se pierde." : {
       "localizations" : {
         "en" : {
@@ -34623,6 +34799,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo planificar"
+          }
+        }
+      }
+    },
+    "Solo se puede confiar en una tarea que se repite." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a repeating task can be trusted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se puede confiar en una tarea que se repite."
           }
         }
       }
@@ -37855,6 +38047,22 @@
         }
       }
     },
+    "Ya no se lanza sola" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer launches on its own"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya no se lanza sola"
+          }
+        }
+      }
+    },
     "Ya tienes «%@» (llegó de tu Mac): este código le da la clave para conectarse desde aquí. No se crea otro servidor." : {
       "localizations" : {
         "en" : {
@@ -39519,6 +39727,22 @@
         }
       }
     },
+    "la tarea cambió desde que confiaste en ella" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the task changed since you trusted it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la tarea cambió desde que confiaste en ella"
+          }
+        }
+      }
+    },
     "lanzar %@" : {
       "localizations" : {
         "en" : {
@@ -39987,6 +40211,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "se lanzó sola" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "launched on its own"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "se lanzó sola"
           }
         }
       }
@@ -41171,6 +41411,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Cerrar los procesos marcados (%1$lld, %2$@)?"
+          }
+        }
+      }
+    },
+    "¿Dejar de lanzarla sola?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop launching it on its own?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dejar de lanzarla sola?"
           }
         }
       }

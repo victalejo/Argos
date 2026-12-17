@@ -19,6 +19,8 @@ enum WorkTaskLaunch {
         var permissionMode: ClaudeAgentCommand.PermissionMode = AgentPermissionPreferences.fallback
         /// `nil`: ahora, desde este dispositivo. Con hora: la lanza el nodo con una orden firmada.
         var startAt: Date?
+        /// Política `trust.task`: el nodo lanza sola cada repetición (no lanza ahora).
+        var everyRepetition = false
     }
 
     static let summaryHeading = "## Resumen"
