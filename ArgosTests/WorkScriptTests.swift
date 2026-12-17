@@ -176,6 +176,28 @@ struct WorkScriptTests {
         #expect(try lab.run("a", WorkScript.syncCommand).stdout.hasPrefix("ARGOS_WORK_SYNCED 0 0 "))
     }
 
+    @Test("sync no deja temporales y barre los viejos que dejaban las versiones anteriores")
+    func syncLeavesNoTemporaries() throws {
+        let lab = try Lab()
+        try lab.install("a")
+        let work = lab.home("a").appendingPathComponent(".config/argos/work")
+        func temporaries() throws -> Set<String> {
+            Set(try FileManager.default.contentsOfDirectory(atPath: work.path).filter { $0.hasPrefix("tmp.") })
+        }
+        let stale = work.appendingPathComponent("tmp.OLD123.names")
+        let fresh = work.appendingPathComponent("tmp.NEW123.names")
+        for file in [stale, fresh] { #expect(FileManager.default.createFile(atPath: file.path, contents: Data())) }
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -2 * 86_400)],
+                                              ofItemAtPath: stale.path)
+        _ = try lab.append("a", [event("Una")])
+        for _ in 0..<2 {
+            let sync = try lab.run("a", WorkScript.syncCommand)
+            #expect(sync.exitCode == 0, "\(sync.stderr)")
+        }
+        // Lo de otro proceso que aún puede estar en marcha (reciente) no se toca.
+        #expect(try temporaries() == ["tmp.NEW123.names"])
+    }
+
     @Test("Si el central se rehace desde cero, los nodos vuelven a subirlo todo")
     func rebuiltHub() throws {
         let lab = try Lab()

@@ -15,7 +15,7 @@ import Foundation
 enum WorkScript {
 
     /// Súbela con CADA cambio de `source`: `installCommand` no reinstala la misma versión.
-    static let version = "argos-work 5"
+    static let version = "argos-work 6"
     /// Ruta del script en el servidor, relativa a `$HOME`.
     static let installedRelativePath = ".config/argos/bin/argos-work"
     private static let path = "$HOME/\(installedRelativePath)"
@@ -64,10 +64,10 @@ enum WorkScript {
 
     static let source = #"""
 #!/bin/sh
-# argos-work 5
+# argos-work 6
 # Log de trabajo de Argos 3.0 en este servidor. Lo instala y reescribe Argos: no lo edites.
-# Incluye todo lo de argos-work 1, argos-work 2, argos-work 3 y argos-work 4: una app que instala
-# una de esas versiones la da por instalada y no la pisa.
+# Incluye todo lo de argos-work 1, argos-work 2, argos-work 3, argos-work 4 y argos-work 5: una
+# app que instala una de esas versiones la da por instalada y no la pisa.
 # Evento = una linea "<aaaa-mm>/<ulid> <json>"; un archivo por evento, nunca se reescribe.
 #   argos-work append               eventos por stdin; los nuevos quedan tambien por subir
 #   argos-work list <cursor> [max]  "E <seq> <ruta> <json>" por evento y ARGOS_WORK_CURSOR <seq> <epoca>
@@ -113,8 +113,14 @@ held_runs=
 held_launch=
 TASKS=$HOME/.config/argos/tasks
 
+# Con set -f no hay comodines: los temporales derivados se nombran uno a uno.
+rmtmp() {
+  [ -n "$tmp" ] && rm -f -- "$tmp" "$tmp.names" "$tmp.batch" "$tmp.sent"
+  return 0
+}
+
 cleanup() {
-  [ -n "$tmp" ] && rm -f -- "$tmp" "$tmp".*
+  rmtmp
   [ -n "$held_log" ] && rmdir "$W/lock" 2>/dev/null
   [ -n "$held_sync" ] && rmdir "$W/sync-lock" 2>/dev/null
   [ -n "$held_runs" ] && rmdir "$W/runs-lock" 2>/dev/null
@@ -153,7 +159,7 @@ unlock_log() { rmdir "$W/lock" 2>/dev/null; held_log=; }
 last_seq() { cat "$W/seq" 2>/dev/null || awk 'END { print NR }' "$W/index"; }
 stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 newtmp() {
-  [ -n "$tmp" ] && rm -f -- "$tmp" "$tmp".*
+  rmtmp
   tmp=$(mktemp "$W/tmp.XXXXXX") || fail 1 'no se pudo crear un archivo temporal'
 }
 
@@ -327,6 +333,8 @@ cmd_sync() {
   take "$W/sync-lock" 1 || { echo ARGOS_WORK_SYNC_BUSY; return 0; }
   held_sync=1
   date +%s > "$HB/last-attempt"
+  # Temporales de mas de un dia: los que dejaban sin borrar argos-work 1 a 5.
+  find "$W/." ! -name . -prune -type f -name 'tmp.*' -mtime +0 -exec rm -f -- {} + 2>/dev/null || true
   got=0
   sh "$0" runs > /dev/null 2>&1 || true
   push_outbox
