@@ -12,7 +12,8 @@
 //  Bandeja). Corre con el usuario de la oficina (sin sudo, sin docker, solo lee la bandeja).
 //
 //  El modelo corre sin herramientas, sin MCP y con tope de gasto: lo peor que puede hacer un
-//  mensaje malicioso es colar una propuesta falsa, que el usuario ve antes de que nada pase.
+//  mensaje malicioso es colar una propuesta falsa, que el usuario ve antes de que nada pase
+//  (salvo en un chat en el que confió: `trust.source`, por el id del chat que va en el origen).
 //  El proyecto y la cita de cada propuesta salen del lote, nunca del modelo, y todo lo que
 //  devuelve se recorta y se limpia antes de escribirlo. Todo en hora de Colombia.
 //  Depende de `jq` (además de `sh`, `awk` y `od`); funciona con el `date` de GNU y el de BSD.
@@ -23,12 +24,12 @@ import Foundation
 enum OfficeRoundScript {
 
     /// Súbela con CADA cambio de `source`, `OfficeScripts.receptionPrompt` o el esquema.
-    static let version = "argos-office-round 4"
+    static let version = "argos-office-round 5"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-round"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-round 4
+# argos-office-round 5
 # Argos 3.0: una ronda de la Recepcion de la oficina (cron, cada 20 minutos).
 # Convierte los lotes aun sin procesar (WhatsApp en la bandeja compartida, Gmail en la propia de
 # la oficina) en propuestas del log de trabajo
@@ -297,6 +298,7 @@ if [ "$n" -gt 0 ]; then
                          node: (if ($proj.node | blank) then "-" else ($proj.node | line(64)) end)},
                source: ({kind: $first.source, ref: ($first.id | line(256))}
                         + opt("from"; $from) + opt("chat"; ($first.chat // "" | line(120)))
+                        + opt("chat_id"; ($first.chat_id // "" | line(256)))
                         + opt("quote"; ($first.text // "" | text(600)))),
                priority: (if ($q.urgency | IN("low", "normal", "high")) then $q.urgency else "normal" end)}
               + opt("detail"; ($q.detail // "" | text(4000)))

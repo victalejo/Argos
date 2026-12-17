@@ -69,6 +69,13 @@ El detalle por commit vive en el historial git (Conventional Commits):
   cerrada. Lanza siempre el título y las notas que firmaste: si los cambias, deja de lanzarla
   y te lo dice hasta que vuelvas a confiar. «Dejar de lanzarla sola» lo quita en cualquier
   momento.
+- **Mac e iPhone/iPad: chats de WhatsApp de confianza.** En una propuesta de la Bandeja que
+  viene de WhatsApp, «Aceptar y lanzar solo lo de este chat…» hace que el servidor del proyecto
+  acepte y lance con un agente el trabajo nuevo que la oficina proponga desde ese chat, sin pasar
+  por la Bandeja. Antes de firmarlo (con Face ID, Touch ID o el código) la app avisa del riesgo:
+  cualquiera en ese chat, o quien controle el central, podrá hacer que un agente trabaje en el
+  proyecto sin que lo revises. Las preguntas y los seguimientos siguen llegando a la Bandeja, y
+  «Dejar de lanzar solo lo de este chat», en la propuesta o en la tarea, lo quita.
 - **Tareas: la siguiente repetición también cuando la cierra un agente.** Si un agente
   termina y comprueba una tarea recurrente, el servidor crea la siguiente repetición, como
   cuando la cierras tú.

@@ -477,7 +477,7 @@ struct OfficeTests {
         #expect(logo.due == WorkTask.Due(day: "2026-12-18", time: nil, zone: "America/Bogota"))
         #expect(logo.source == WorkTask.Source(kind: "whatsapp", ref: "m1", from: "Lina",
                                                 quote: "Hola, ¿pueden cambiar el logo de la web?\nEs urgente para el viernes",
-                                                chat: "Equipo pamela"))
+                                                chat: "Equipo pamela", chatID: "1@g.us"))
         #expect(logo.suggestedReply == "Recibido, lo reviso.")
         #expect(logo.confidence == 0.8)
         #expect(logo.createdBy == WorkEvent.Actor(kind: "office", id: "recepcion-whatsapp"))
@@ -776,7 +776,8 @@ struct OfficeTests {
         let proposals = WorkProposalFold.proposals(from: events)
         let menu = try #require(proposals.first { $0.title == "Traducir el menú" })
         #expect(menu.source == WorkTask.Source(kind: "gmail", ref: "gm:msg000001", from: "Lina Pérez",
-                                                quote: "Necesitamos el menú en inglés", chat: "Cambio de logo"))
+                                                quote: "Necesitamos el menú en inglés", chat: "Cambio de logo",
+                                                chatID: "gm:thr000001"))
         #expect(menu.createdBy == WorkEvent.Actor(kind: "office", id: "recepcion-gmail"))
         let invoice = try #require(proposals.first { $0.title == "Enviar la factura" })
         #expect(invoice.source?.kind == "whatsapp")

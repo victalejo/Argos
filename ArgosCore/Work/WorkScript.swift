@@ -15,7 +15,7 @@ import Foundation
 enum WorkScript {
 
     /// Súbela con CADA cambio de `source`: `installCommand` no reinstala la misma versión.
-    static let version = "argos-work 4"
+    static let version = "argos-work 5"
     /// Ruta del script en el servidor, relativa a `$HOME`.
     static let installedRelativePath = ".config/argos/bin/argos-work"
     private static let path = "$HOME/\(installedRelativePath)"
@@ -64,10 +64,10 @@ enum WorkScript {
 
     static let source = #"""
 #!/bin/sh
-# argos-work 4
+# argos-work 5
 # Log de trabajo de Argos 3.0 en este servidor. Lo instala y reescribe Argos: no lo edites.
-# Incluye todo lo de argos-work 1, argos-work 2 y argos-work 3: una app que instala una de esas
-# versiones la da por instalada y no la pisa.
+# Incluye todo lo de argos-work 1, argos-work 2, argos-work 3 y argos-work 4: una app que instala
+# una de esas versiones la da por instalada y no la pisa.
 # Evento = una linea "<aaaa-mm>/<ulid> <json>"; un archivo por evento, nunca se reescribe.
 #   argos-work append               eventos por stdin; los nuevos quedan tambien por subir
 #   argos-work list <cursor> [max]  "E <seq> <ruta> <json>" por evento y ARGOS_WORK_CURSOR <seq> <epoca>
@@ -88,7 +88,9 @@ enum WorkScript {
 #     el central), que no caduco y que la plantilla es la firmada, y crea el encargo con el
 #     despachador. Si no cuadra, run.finished "rejected" y la tarea bloqueada con el motivo. Lanza
 #     tambien, a su hora, las repeticiones de las tareas de confianza (policy.set "trust.task",
-#     firmada igual; policy.removed la quita): siempre el texto firmado. Lo llaman sync (tras bajar
+#     firmada igual; policy.removed la quita): siempre el texto firmado. Y acepta y lanza las
+#     propuestas de trabajo nuevas de un chat de confianza (policy.set "trust.source": chat por su
+#     id, proyecto y plantilla firmados; el texto sale de la propuesta). Lo llaman sync (tras bajar
 #     lo nuevo) y, sin central, poll. Necesita python3 y openssl.
 set -u
 set -f
@@ -763,9 +765,11 @@ MAX_PROMPT = 12 * 1024
 TEMPLATES = ('launch.tpl', 'meta.tpl', 'send.tpl', 'task.tpl')
 HEX64 = re.compile(r'^[0-9a-f]{64}$')
 LATE = 12 * 3600
+SOURCE_KINDS = ('whatsapp',)
 
 \#(WorkScriptPython.recurrence)
 \#(WorkScriptPython.fold)
+\#(WorkScriptPython.prompt)
 
 
 def load(path, limit=70000):
@@ -793,9 +797,17 @@ def ulid(ms):
     return t + s
 
 
+def ts_epoch(ts):
+    m = re.match(r'^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d{1,3})?Z$', str(ts))
+    try:
+        return calendar.timegm(time.strptime(m.group(1), '%Y-%m-%dT%H:%M:%S')) + float(m.group(2) or 0) if m else None
+    except ValueError:
+        return None
+
+
 state = load(os.path.join(L, 'state.json')) or {}
-# Sin `policies`: estado de argos-work 3 sin politicas; se relee el indice entero.
-if not isinstance(state, dict) or state.get('epoch') != EPOCH or not isinstance(state.get('policies'), dict):
+# Sin `offers`: estado de argos-work 3 o 4 (sin politicas o sin chats); se relee el indice entero.
+if not isinstance(state, dict) or state.get('epoch') != EPOCH or not isinstance(state.get('offers'), dict):
     state = {}
 cursor = state.get('cursor') if isinstance(state.get('cursor'), int) else 0
 pending = state.get('pending') if isinstance(state.get('pending'), dict) else {}
@@ -805,7 +817,9 @@ policies = state.get('policies') if isinstance(state.get('policies'), dict) else
 removed = state.get('removed') if isinstance(state.get('removed'), list) else []
 watch = state.get('watch') if isinstance(state.get('watch'), list) else []
 folded_at = state.get('folded') if isinstance(state.get('folded'), int) else -1
-closed_set, removed_set = set(closed), set(removed)
+offers = state.get('offers') if isinstance(state.get('offers'), dict) else {}
+shut = state.get('shut') if isinstance(state.get('shut'), list) else []
+closed_set, removed_set, shut_set = set(closed), set(removed), set(shut)
 
 # Lo nuevo del indice ("seq<TAB>ruta<TAB>origen<TAB>hora"), en orden de llegada.
 try:
@@ -849,6 +863,16 @@ for line in index:
         if data['policy'] not in removed_set:
             removed_set.add(data['policy'])
             removed.append(data['policy'])
+    elif kind == 'proposal.created' and ULID.match(task) and task not in shut_set:
+        src = data.get('source') if isinstance(data.get('source'), dict) else {}
+        at = ts_epoch(ev.get('ts'))
+        if src.get('kind') in SOURCE_KINDS and isinstance(src.get('chat_id'), str) and at is not None:
+            offers.setdefault(task, [path, at])
+    elif kind in ('proposal.accepted', 'proposal.rejected', 'proposal.resolved', 'proposal.merged'):
+        offers.pop(task, None)
+        if task not in shut_set:
+            shut_set.add(task)
+            shut.append(task)
 
 clock = [int(NOW * 1000)]
 lines = []
@@ -1040,7 +1064,7 @@ for run in sorted(pending):
 # la serie y el texto exacto del encargo. Cada repeticion pendiente que salga de esa tarea (por
 # `source` recurrence) se lanza a su hora, una vez por politica y dia, con ese texto. Si el
 # titulo o las notas ya no son los firmados, no se lanza: queda bloqueada con el motivo.
-trust = {}
+trust, sources = {}, {}
 for pid in list(policies):
     if pid in removed_set:
         policies.pop(pid)
@@ -1052,18 +1076,25 @@ for pid in list(policies):
         body = json.loads(raw.decode('utf-8')) if len(raw) <= 49152 else None
     except (ValueError, UnicodeDecodeError):
         body = None
-    if (not isinstance(body, dict) or body.get('type') != 'trust.task' or not UUIDRE.match(str(body.get('project', '')))
-            or not ULID.match(str(body.get('task', ''))) or not os.path.isdir(os.path.join(L, body['project']))):
+    if (not isinstance(body, dict) or not UUIDRE.match(str(body.get('project', '')))
+            or not os.path.isdir(os.path.join(L, body['project']))):
         continue
-    rec = parse_recurrence({'rule': body.get('rule'), 'time': body.get('time'), 'tz': body.get('tz')})
     created = iso(body.get('created'))
-    prompt = body.get('prompt')
-    bad = (body.get('v') != 1 or body.get('policy') != pid or rec is None or created is None
-           or not isinstance(body.get('push'), bool) or not isinstance(body.get('title'), str)
-           or not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode('utf-8')) > MAX_PROMPT
-           or not VARIANT.match(str(body.get('variant', ''))) or not HEX64.match(str(body.get('content', '')))
-           or not KEY.match(str(body.get('key', ''))) or not is_line(body.get('node'), 64))
-    trust[pid] = {'ev': ev, 'raw': raw, 'body': body, 'rec': rec, 'created': created or 0, 'bad': bad}
+    common = (body.get('v') != 1 or body.get('policy') != pid or created is None or not isinstance(body.get('push'), bool)
+              or not VARIANT.match(str(body.get('variant', ''))) or not KEY.match(str(body.get('key', '')))
+              or not is_line(body.get('node'), 64))
+    if body.get('type') == 'trust.task' and ULID.match(str(body.get('task', ''))):
+        rec = parse_recurrence({'rule': body.get('rule'), 'time': body.get('time'), 'tz': body.get('tz')})
+        prompt = body.get('prompt')
+        bad = (common or rec is None or not isinstance(body.get('title'), str)
+               or not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode('utf-8')) > MAX_PROMPT
+               or not HEX64.match(str(body.get('content', ''))))
+        trust[pid] = {'ev': ev, 'raw': raw, 'body': body, 'rec': rec, 'created': created or 0, 'bad': bad}
+    elif body.get('type') == 'trust.source':
+        bad = common or body.get('source') not in SOURCE_KINDS or not is_line(body.get('chat'), 256)
+        sources[pid] = {'ev': ev, 'raw': raw, 'body': body, 'created': created or 0, 'bad': bad}
+    else:
+        continue
     if not bad and os.path.isdir(os.path.join(L, body['project'], body['variant'])):
         # Que la limpieza de plantillas viejas no se lleve la de una politica activa.
         os.utime(os.path.join(L, body['project'], body['variant']))
@@ -1080,8 +1111,7 @@ def covering(tid, full, roots):
     return None
 
 
-def policy_problem(pid):
-    p = trust[pid]
+def policy_problem(p):
     if p['bad']:
         return 'bad-order'
     m = SIG.match(p['ev'].get('sig') if isinstance(p['ev'].get('sig'), str) else '')
@@ -1106,7 +1136,7 @@ def fire(tid, pid, day, full):
     asked = {'run': run, 'node': body.get('node') if is_line(body.get('node'), 64) else 'argos-work',
              'push': body.get('push') is True, 'engine': 'claude', 'launch': 'auto', 'policy': pid}
     t = full.get(tid) or {}
-    problem = policy_problem(pid)
+    problem = policy_problem(p)
     if problem is None and (content_of(t) != body['content'] or not t.get('project')
                             or t['project']['id'].lower() != body['project']):
         problem = 'policy-changed'
@@ -1156,9 +1186,112 @@ elif cursor != folded_at or any(isinstance(w, list) and len(w) == 4 and w[2] <= 
         fire(w[0], w[1], w[3], full)
     watch = [w for w in watch if w[2] > NOW]
 
+# Chats de confianza (`trust.source`): una propuesta de trabajo nueva (ni pregunta ni seguimiento)
+# de ese chat (por su id) para ese proyecto, creada despues de la politica y hace menos de LATE,
+# se acepta como tarea con el mismo id y se lanza con la plantilla firmada. El texto sale de la
+# propuesta: sin firma (riesgo aceptado al confiar). Con una politica sin firma valida, nada: la
+# propuesta sigue en la Bandeja. Una marca por propuesta (launched/s-<id>) evita repetirla.
+verdicts = {}
+
+
+def source_ok(spid):
+    if spid not in verdicts:
+        verdicts[spid] = policy_problem(sources[spid]) is None
+    return verdicts[spid]
+
+
+# Propuesta valida para aceptarla sola (como WorkProposalFold), o None.
+def proposal_of(ev, oid):
+    d = ev.get('data') if isinstance(ev, dict) and isinstance(ev.get('data'), dict) else None
+    if d is None or ev.get('task') != oid or not is_line(d.get('title'), 300) or d.get('followup_of') is not None:
+        return None
+    if d.get('kind', 'task') not in ('task', 'followup'):
+        return None
+    project, src = fold_project(d.get('project')), fold_source(d.get('source'))
+    if project is None or src is None or src['kind'] not in SOURCE_KINDS or not src.get('chat_id'):
+        return None
+    return {'title': d['title'], 'detail': d['detail'] if is_text(d.get('detail'), 20000) else '', 'project': project,
+            'priority': d.get('priority') if d.get('priority') in PRIORITIES else None,
+            'due': fold_due(d['due']) if d.get('due') is not None else None, 'source': src}
+
+
+# Lo que escribe aceptarla en la app (WorkInbox.accept con WorkInbox.draft): la misma tarea.
+def accepted_task(p):
+    data = {'title': p['title'].strip(), 'state': 'pending', 'assignee': 'me'}
+    notes = p['detail'].strip()
+    if notes:
+        data['notes'] = notes[:20000]
+    data['project'] = p['project']
+    if p['priority']:
+        data['priority'] = p['priority']
+    if p['due']:
+        data['due'] = {k: v for k, v in p['due'].items() if v is not None}
+    data['source'] = p['source']
+    return data
+
+
+def adopt(oid, p, spid):
+    body = sources[spid]['body']
+    with open(os.path.join(L, 'launched', 's-' + oid), 'w') as f:
+        f.write(str(int(NOW)))
+    data = accepted_task(p)
+    emit(oid, 'task.created', data)
+    emit(oid, 'proposal.accepted', {'as': 'task', 'into': oid})
+    run = ulid(clock[0] + 1)
+    asked = {'run': run, 'node': body['node'], 'push': body['push'] is True, 'engine': 'claude', 'launch': 'auto',
+             'policy': spid}
+    order = {'title': agent_title(data['title']), 'push': body['push'] is True,
+             'prompt': task_prompt(data['title'], data.get('notes', ''), data['source'])}
+    found = template(body['project'], body['variant'])
+    enc = None
+    if not isinstance(found, str):
+        vdir, tpl, conf = found
+        try:
+            enc = spawn(vdir, tpl, conf['key'], oid, run, order)
+        except (OSError, ValueError, subprocess.SubprocessError) as err:
+            sys.stderr.write('%s: %s\n' % (run, err))
+        found = None if enc else 'launch-failed'
+    if found:
+        emit(oid, 'run.requested', asked)
+        reject(oid, run, found)
+        return
+    emit(oid, 'run.requested', dict(asked, encargo=enc))
+    emit(oid, 'task.updated', {'state': 'running', 'assignee': 'agent'})
+
+
+chats = {}
+for spid in sources:
+    if not sources[spid]['bad']:
+        b = sources[spid]['body']
+        chats.setdefault((b['project'], b['source'], b['chat']), []).append(spid)
+for oid in sorted(offers):
+    entry = offers[oid]
+    if (not isinstance(entry, list) or len(entry) != 2 or not isinstance(entry[1], (int, float))
+            or entry[1] + LATE < NOW or oid in shut_set or task_state(oid) is not None
+            or os.path.exists(os.path.join(L, 'launched', 's-' + oid))):
+        offers.pop(oid)
+        continue
+    if not chats:
+        continue
+    p = proposal_of(load(os.path.join(W, 'events', str(entry[0]) + '.json')), oid)
+    if p is None:
+        offers.pop(oid)
+        continue
+    found = chats.get((p['project']['id'].lower(), p['source']['kind'], p['source']['chat_id']), [])
+    ranked = sorted((x for x in found if sources[x]['created'] <= entry[1]),
+                    key=lambda x: (sources[x]['created'], x), reverse=True)
+    spid = next((x for x in ranked if source_ok(x)), None)
+    if spid is None:
+        continue
+    adopt(oid, p, spid)
+    offers.pop(oid)
+    shut_set.add(oid)
+    shut.append(oid)
+
 with open(os.path.join(L, 'state.json.new'), 'w') as f:
     json.dump({'epoch': EPOCH, 'cursor': cursor, 'pending': pending, 'closed': closed[-5000:], 'tasks': tasks,
-               'policies': policies, 'removed': removed[-2000:], 'watch': watch, 'folded': folded_at}, f)
+               'policies': policies, 'removed': removed[-2000:], 'watch': watch, 'folded': folded_at,
+               'offers': offers, 'shut': shut[-5000:]}, f)
 sys.stdout.write(''.join(line + '\n' for line in lines))
 ARGOS_WORK_LAUNCH
   then

@@ -107,6 +107,16 @@ struct WorkLaunchTests {
             (try? String(contentsOf: home.appendingPathComponent(path), encoding: .utf8)) ?? ""
         }
 
+        /// Carpeta del encargo de esa tarea (por `work_task` en su meta).
+        func encargo(for task: ULID) -> String? {
+            enqueued.compactMap { (line: String) -> String? in
+                let parts = line.split(separator: " ").map(String.init)
+                guard parts.count == 2 else { return nil }
+                let dir = ".config/argos/tasks/\(parts[0])/000001-\(parts[1])"
+                return text(dir + "/meta").contains("work_task=\(task.string)") ? dir : nil
+            }.first
+        }
+
         /// Carpeta del encargo que creó el nodo (la única).
         func encargo() throws -> (dir: String, id: String) {
             let line = try #require(enqueued.first)
@@ -599,5 +609,202 @@ struct WorkLaunchTests {
         once.options.everyRepetition = true
         #expect(await once.launch() == false)
         #expect(once.error == "Solo se puede confiar en una tarea que se repite.")
+    }
+    // MARK: - Chats de confianza
+
+    private static let office = WorkEvent.Actor(kind: "office", id: "recepcion-whatsapp")
+    private static let chat = WorkTask.Source(kind: "whatsapp", ref: "m1", from: "Lina",
+                                              quote: "¿Pueden cambiar el logo de la web?\nPara el viernes", chat: "Equipo web",
+                                              chatID: "120363@g.us")
+
+    private static func chat(_ id: String) -> WorkTask.Source {
+        var source = chat
+        source.chatID = id
+        return source
+    }
+
+    /// Propuesta de la Recepción para el proyecto, como la escribe `argos-office-round`.
+    private static func proposal(_ id: ULID, at date: Date, title: String = "Cambiar el logo",
+                                 detail: String = "Poner el logo nuevo en la cabecera.", source: WorkTask.Source? = chat,
+                                 project: WorkTask.ProjectRef = projectRef, extra: [String: JSONValue] = [:]) -> WorkEvent {
+        var data: [String: JSONValue] = [
+            "kind": .string("task"), "title": .string(title), "project": WorkTaskActions.value(project),
+            "priority": .string("high"), "confidence": .double(0.9),
+            "due": WorkTaskActions.value(WorkTask.Due(day: "2026-12-18", time: nil, zone: "America/Bogota")),
+        ]
+        if !detail.isEmpty { data["detail"] = .string(detail) }
+        if let source { data["source"] = WorkTaskActions.value(source) }
+        for (key, value) in extra { data[key] = value }
+        return WorkEvent(ts: date, task: id, kind: .proposalCreated, by: office, data: data)
+    }
+
+    private static func chatPolicy(node: Node, signer: (any WorkSigner)? = nil, push: Bool = true, variant: String? = nil,
+                                   trustedAt: Date, source: WorkTask.Source = chat) throws -> WorkSourceTrust {
+        try WorkSourceTrust.make(source: source, project: project.id, node: "dev", variant: variant ?? node.files.variant,
+                                 push: push, device: "mac-test", keyID: (signer ?? node.signer).keyID, now: trustedAt)
+    }
+
+    @Test("Lo nuevo de un chat de confianza se acepta como tarea con el mismo id y se lanza con el prompt de la app, una vez")
+    func trustedChatLaunches() throws {
+        let node = try Node()
+        let policy = try Self.chatPolicy(node: node, trustedAt: Date().addingTimeInterval(-3600))
+        let first = ULID(), long = ULID()
+        let longDetail = String(repeating: "Detalle con eñes y tildes: ñáéíóú. ", count: 500)
+        let offered = [Self.proposal(first, at: Date().addingTimeInterval(-300)),
+                       Self.proposal(long, at: Date().addingTimeInterval(-200), title: "Traducir la web", detail: longDetail)]
+        try node.append([try WorkTrustSigning.event(policy, signer: node.signer, by: Self.device)] + offered)
+        try node.launch()
+        #expect(node.enqueued.count == 2)
+        let events = try node.events()
+        let tasks = WorkFold.tasks(from: events)
+        let proposals = WorkProposalFold.proposals(from: events)
+        for (id, created) in zip([first, long], offered) {
+            let task = try #require(tasks.first { $0.id == id })
+            #expect(task.state == .running && task.assignee == .agent)
+            // La misma tarea que crearía aceptarla en la app.
+            let item = try #require(WorkInbox.items(proposals: WorkProposalFold.proposals(from: [created]), tasks: []).first)
+            let byApp = try #require(WorkFold.tasks(from: WorkInbox.accept(item, by: Self.device)).first)
+            #expect(task.title == byApp.title && task.notes == byApp.notes && task.project == byApp.project)
+            #expect(task.priority == byApp.priority && task.due == byApp.due && task.source == byApp.source)
+            #expect(task.source?.chatID == "120363@g.us")
+            let proposal = try #require(proposals.first { $0.id == id })
+            if case .accepted(_, let by) = proposal.status { #expect(by.kind == "worker") } else { Issue.record("sin aceptar") }
+            let run = try #require(task.runs.last)
+            #expect(run.policy == policy.id && run.push && run.node == "dev" && !run.encargo.isEmpty)
+            let dir = try #require(node.encargo(for: id))
+            #expect(node.text(dir + "/prompt") == WorkTaskLaunch.prompt(for: task))
+            let meta = node.text(dir + "/meta")
+            #expect(meta.contains("title=\(WorkTaskLaunch.agentTitle(task))") && meta.contains("review_push=1"))
+        }
+        #expect(node.text(try #require(node.encargo(for: long)) + "/prompt").contains("… (notas recortadas)"))
+        #expect(WorkInbox.items(proposals: proposals, tasks: tasks).isEmpty)
+
+        try node.launch()
+        #expect(node.enqueued.count == 2)
+    }
+
+    @Test("De otro chat o proyecto, sin id de chat, preguntas, seguimientos, de antes de confiar, viejas, quitadas, aceptadas o unidas: a la Bandeja")
+    func trustedChatIgnores() throws {
+        let node = try Node()
+        let now = Date()
+        let old = try Self.chatPolicy(node: node, trustedAt: now.addingTimeInterval(-14 * 3600))
+        let fresh = try Self.chatPolicy(node: node, trustedAt: now.addingTimeInterval(-600), source: Self.chat("555@g.us"))
+        let gone = try Self.chatPolicy(node: node, trustedAt: now.addingTimeInterval(-3600), source: Self.chat("777@g.us"))
+        var unnamed = Self.chat
+        unnamed.chatID = nil
+        let recent = now.addingTimeInterval(-300)
+        let ids = (0..<10).map { _ in ULID() }
+        let offered = [
+            Self.proposal(ids[0], at: recent, source: Self.chat("999@g.us")),
+            Self.proposal(ids[1], at: recent, project: WorkTask.ProjectRef(id: UUID(), node: "dev", name: "otro")),
+            Self.proposal(ids[2], at: recent, source: unnamed),
+            Self.proposal(ids[3], at: recent, extra: ["kind": .string("question")]),
+            Self.proposal(ids[4], at: recent, extra: ["kind": .string("followup"), "followup_of": .string(node.task.string)]),
+            Self.proposal(ids[5], at: now.addingTimeInterval(-1200), source: Self.chat("555@g.us")),
+            Self.proposal(ids[6], at: now.addingTimeInterval(-13 * 3600)),
+            Self.proposal(ids[7], at: recent, source: Self.chat("777@g.us")),
+            Self.proposal(ids[8], at: recent),
+            Self.proposal(ids[9], at: recent),
+        ]
+        var events = [try WorkTrustSigning.event(old, signer: node.signer, by: Self.device),
+                      try WorkTrustSigning.event(fresh, signer: node.signer, by: Self.device),
+                      try WorkTrustSigning.event(gone, signer: node.signer, by: Self.device),
+                      WorkTrustSigning.removal(gone, by: Self.device)] + offered
+        // La 8 la aceptó el usuario antes; la 9 la unió Coordinación a otra.
+        let item = try #require(WorkInbox.items(proposals: WorkProposalFold.proposals(from: [offered[8]]), tasks: []).first)
+        events += WorkInbox.accept(item, by: Self.device)
+        events.append(WorkEvent(ts: now, task: ids[9], kind: .proposalMerged, by: Self.office, data: ["into": .string(ids[0].string)]))
+        try node.append(events)
+        try node.launch()
+        #expect(node.enqueued.isEmpty)
+        #expect(try node.workerEvents().isEmpty)
+        let proposals = WorkProposalFold.proposals(from: try node.events())
+        #expect(proposals.filter { $0.status.isOpen }.map(\.id).sorted() == (ids[0...7] + [ids[9]]).sorted())
+    }
+
+    @Test("Con la política sin firma válida o de una clave desconocida no hace nada; con otra plantilla la acepta y la bloquea")
+    func trustedChatRefuses() throws {
+        let node = try Node()
+        let trustedAt = Date().addingTimeInterval(-3600)
+        let forged = try Self.chatPolicy(node: node, trustedAt: trustedAt, source: Self.chat("222@g.us"))
+        let signed = try WorkTrustSigning.event(forged, signer: node.signer, by: Self.device)
+        var data = signed.data
+        let tampered = String(decoding: try forged.payload(), as: UTF8.self).replacingOccurrences(of: "\"push\":true", with: "\"push\":false")
+        data["body"] = .string(Data(tampered.utf8).base64EncodedString())
+        let forgedEvent = WorkEvent(ts: signed.ts, task: signed.task, kind: .policySet, by: Self.device, data: data, sig: signed.sig)
+        let stranger = WorkSoftwareSigner.generate()
+        let unknown = try Self.chatPolicy(node: node, signer: stranger, trustedAt: trustedAt, source: Self.chat("333@g.us"))
+        let noTemplate = try Self.chatPolicy(node: node, variant: "0123456789ab", trustedAt: trustedAt, source: Self.chat("444@g.us"))
+        let ids = [ULID(), ULID(), ULID()]
+        try node.append([
+            forgedEvent,
+            try WorkTrustSigning.event(unknown, signer: stranger, by: Self.device),
+            try WorkTrustSigning.event(noTemplate, signer: node.signer, by: Self.device),
+            Self.proposal(ids[0], at: Date().addingTimeInterval(-60), source: Self.chat("222@g.us")),
+            Self.proposal(ids[1], at: Date().addingTimeInterval(-60), source: Self.chat("333@g.us")),
+            Self.proposal(ids[2], at: Date().addingTimeInterval(-60), source: Self.chat("444@g.us")),
+        ])
+        try node.launch()
+        #expect(node.enqueued.isEmpty)
+        let events = try node.events()
+        let proposals = WorkProposalFold.proposals(from: events)
+        #expect(proposals.filter { $0.status.isOpen }.map(\.id).sorted() == [ids[0], ids[1]].sorted())
+        let task = try #require(WorkFold.tasks(from: events).first { $0.id == ids[2] })
+        #expect(task.state == .blocked && task.blockedReason == "argos:no-template")
+        #expect(task.runs.last?.outcome == .rejected && task.runs.last?.policy == noTemplate.id)
+        #expect(!WorkTrustFold.sourcePolicies(from: events).contains { $0.id == forged.id && $0.push })
+    }
+
+    @MainActor
+    @Test("Desde la app: confiar en el chat confirma con el dueño, prepara el nodo y firma; quitarlo no pide nada")
+    func chatTrustFromApp() async throws {
+        let home = try LocalShell.makeTemporaryDirectory()
+        defer { LocalShell.remove(home) }
+        let store = WorkLogStore(actor: Self.device, fileURL: nil)
+        let id = ULID()
+        store.record([Self.proposal(id, at: Date())])
+        let proposal = try #require(store.proposal(id))
+        let mock = MockSSHService()
+        mock.storedProjects = [Self.project]
+        let signer = WorkSoftwareSigner.generate()
+        var answer = false
+        var asked: [String] = []
+        let target = WorkTaskLaunchTarget(task: WorkInbox.task(from: proposal), serverID: UUID(), node: "dev", service: mock,
+                                          transport: LocalWorkTransport(home: home))
+        let model = WorkTaskLaunchModel(target: target, store: store, signer: { signer },
+                                        confirmOwner: { (reason: String) in asked.append(reason); return answer })
+        #expect(model.canTrustChat && !model.canTrust)
+
+        #expect(await model.trustChat() == false)
+        #expect(model.error == "Hace falta confirmar con Face ID, Touch ID o el código de este dispositivo.")
+        #expect(store.sourcePolicies.isEmpty && asked == ["Aceptar y lanzar solo lo que llegue de «Equipo web» en web"])
+
+        answer = true
+        #expect(await model.trustChat())
+        #expect(mock.enqueuedTasks.isEmpty)
+        let first = try #require(store.sourceTrust(for: proposal.source, project: Self.project.id))
+        #expect(first.push && first.chat == "120363@g.us" && first.chatName == "Equipo web" && first.keyID == signer.keyID)
+        #expect(FileManager.default.fileExists(atPath: home.appendingPathComponent(".config/argos/work/keys/\(signer.keyID).pem").path))
+        #expect(store.proposal(id)?.status.isOpen == true)
+
+        // Confiar otra vez sustituye a la anterior; quitarla no pide confirmación.
+        model.options.push = false
+        #expect(await model.trustChat())
+        let second = try #require(store.sourceTrust(for: proposal.source, project: Self.project.id))
+        #expect(second.id != first.id && !second.push)
+        #expect(store.sourcePolicies.first { $0.id == first.id }?.removed == true)
+        store.removeSourceTrust(second)
+        #expect(store.sourceTrust(for: proposal.source, project: Self.project.id) == nil)
+        #expect(asked.count == 3)
+
+        // Sin id de chat (propuestas de antes o de Gmail) no se ofrece.
+        var bare = WorkInbox.task(from: proposal)
+        bare.source?.chatID = nil
+        let none = WorkTaskLaunchModel(target: WorkTaskLaunchTarget(task: bare, serverID: UUID(), node: "dev", service: mock,
+                                                                    transport: LocalWorkTransport(home: home)),
+                                       store: store, signer: { signer }, confirmOwner: { _ in true })
+        #expect(!none.canTrustChat)
+        #expect(await none.trustChat() == false)
+        #expect(none.error == "Solo se puede confiar en un chat de WhatsApp de un proyecto.")
     }
 }

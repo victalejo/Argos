@@ -2,9 +2,9 @@
 //  WorkTrustTests.swift
 //  ArgosTests
 //
-//  Repeticiones de confianza (Argos 3.0, fase 3): el Python que pega `argos-work` (repeticiones
-//  y plegado de tareas) da lo mismo que `WorkRecurrence` y `WorkFold` de la app, con el
-//  `python3` del Mac; y las políticas del log (qué cubre cada una, quitar, firmar).
+//  Confianza (Argos 3.0, fase 3): el Python que pega `argos-work` (repeticiones, plegado de
+//  tareas y prompt) da lo mismo que `WorkRecurrence`, `WorkFold` y `WorkTaskLaunch` de la app,
+//  con el `python3` del Mac; y las políticas del log (qué cubre cada una, quitar, firmar).
 //
 
 import Foundation
@@ -16,7 +16,7 @@ struct WorkTrustTests {
 
     private static let device = WorkEvent.Actor(kind: "device", id: "mac-test")
     private static let header = "import glob, hashlib, json, os, re, sys\n"
-        + WorkScriptPython.recurrence + "\n" + WorkScriptPython.fold + "\n"
+        + WorkScriptPython.recurrence + "\n" + WorkScriptPython.fold + "\n" + WorkScriptPython.prompt + "\n"
 
     /// Ejecuta `driver` tras el Python del nodo: `input` va en un archivo (primer argumento) y lo
     /// que escribe en `OUT` (segundo argumento) se devuelve; por archivo y no por la tubería, que
@@ -109,7 +109,7 @@ struct WorkTrustTests {
                 "due": .object(["day": .string("2026-12-17"), "time": .string("09:30"), "tz": .string("America/Bogota")]),
                 "recurrence": .object(["rule": .string("weekly:thu,mon"), "time": .string("09:30"), "tz": .string("America/Bogota")]),
                 "source": .object(["kind": .string("whatsapp"), "from": .string("Ana"), "chat": .string("Grupo"),
-                                   "quote": .string("hazlo\npor favor")]),
+                                   "chat_id": .string("120363@g.us"), "quote": .string("hazlo\npor favor")]),
             ]),
             event(a, .taskUpdated, at(1), ["notes": .null, "priority": .null, "title": .string("Mal\u{7}"),
                                            "state": .string("bogus"), "assignee": .string("agent")]),
@@ -169,6 +169,7 @@ struct WorkTrustTests {
             if let ref = item.ref { object["ref"] = ref }
             if let from = item.from { object["from"] = from }
             if let chat = item.chat { object["chat"] = chat }
+            if let chatID = item.chatID { object["chat_id"] = chatID }
             if let quote = item.quote { object["quote"] = quote }
             source = object
         }
@@ -181,6 +182,61 @@ struct WorkTrustTests {
             "source": source,
             "content": WorkTaskTrust.content(of: task),
         ]
+    }
+
+    // MARK: - Prompt
+
+    @Test("El nodo arma el mismo prompt que la app (orígenes, citas, notas vacías, largas y recortadas)")
+    func promptParity() throws {
+        // Caracteres de un solo escalar: el nodo recorta por escalares y la app por caracteres, así
+        // que con uno compuesto (☕️ = U+2615 U+FE0F) el corte de «notas recortadas» puede caer distinto.
+        let long = String(repeating: "Ñandú ☕ ", count: 2_000)
+        let sources: [WorkTask.Source?] = [
+            nil,
+            WorkTask.Source(kind: "whatsapp", ref: "m1", from: "Lina", quote: "  ¿Cambian el logo?\n\nPara el viernes  ",
+                            chat: "Equipo web", chatID: "1@g.us"),
+            WorkTask.Source(kind: "gmail", ref: "gm:1", from: nil, quote: nil, chat: "Factura"),
+            WorkTask.Source(kind: "agent", ref: "x", from: "Claude", quote: String(repeating: "q", count: 600)),
+            WorkTask.Source(kind: "manual", ref: nil, from: nil, quote: "no sale"),
+            WorkTask.Source(kind: "recurrence", ref: ULID().string, from: nil, quote: nil),
+            WorkTask.Source(kind: "telegram", ref: nil, from: "Ana", quote: "hola"),
+        ]
+        let notes = ["", "  Una línea  ", "Varias\nlíneas\n\n- con lista", long, String(repeating: "a", count: 12_100)]
+        let titles = ["Arreglar el login", String(repeating: "Título muy largo ", count: 6), "«Comillas» y 'simples' \\ barra"]
+        var cases: [[String: Any]] = []
+        var expected: [(prompt: String, title: String)] = []
+        for (index, source) in sources.enumerated() {
+            for note in notes {
+                let title = titles[(index + note.count) % titles.count]
+                var task = WorkInbox.task(from: WorkProposal(id: ULID(), kind: .task, title: title, detail: note, project: nil,
+                                                             priority: nil, due: nil, source: source, suggestedReply: nil,
+                                                             followupOf: nil, confidence: nil, createdAt: Date(),
+                                                             createdBy: Self.device, status: .open))
+                task.notes = note
+                var object: [String: Any] = ["kind": source?.kind ?? "manual"]
+                if let source {
+                    if let from = source.from { object["from"] = from }
+                    if let chat = source.chat { object["chat"] = chat }
+                    if let quote = source.quote { object["quote"] = quote }
+                }
+                cases.append(["title": title, "notes": note, "source": source == nil ? NSNull() : object])
+                expected.append((WorkTaskLaunch.prompt(for: task), WorkTaskLaunch.agentTitle(task)))
+            }
+        }
+        let output = try Self.python("""
+        out = [{'prompt': task_prompt(c['title'], c['notes'], c['source']), 'title': agent_title(c['title'])}
+               for c in json.load(open(sys.argv[1]))]
+        OUT.write(json.dumps(out))
+        OUT.close()
+        """, input: try JSONSerialization.data(withJSONObject: cases))
+        let results = try #require(try JSONSerialization.jsonObject(with: Data(output.utf8)) as? [[String: String]])
+        #expect(results.count == expected.count)
+        for (index, result) in results.enumerated() where index < expected.count {
+            #expect(result["prompt"] == expected[index].prompt, "caso \(index)")
+            #expect(result["title"] == expected[index].title, "caso \(index)")
+        }
+        #expect(expected.allSatisfy { $0.prompt.utf8.count <= ClaudeTaskAgentScripts.maxPromptBytes })
+        #expect(expected.contains { $0.prompt.contains("… (notas recortadas)") })
     }
 
     // MARK: - Políticas del log
@@ -240,6 +296,56 @@ struct WorkTrustTests {
             _ = try WorkTaskTrust.make(task: single, project: project.id, node: "dev", variant: "0123456789ab", push: true,
                                        device: "mac-test", keyID: signer.keyID)
         }
+    }
+}
+
+extension WorkTrustTests {
+
+    @Test("Chats de confianza: firmadas, en su propio hilo, la más reciente cubre; quitada, de otro chat o sin firma, nada")
+    func chatPolicies() throws {
+        let project = UUID(), other = UUID()
+        let signer = WorkSoftwareSigner.generate()
+        let chat = WorkTask.Source(kind: "whatsapp", ref: "m1", from: "Lina", quote: "hola", chat: "Equipo", chatID: "1@g.us")
+        func policy(at seconds: Double, push: Bool = true, source: WorkTask.Source? = nil) throws -> WorkSourceTrust {
+            try WorkSourceTrust.make(source: source ?? chat, project: project, node: "dev", variant: "0123456789ab", push: push,
+                                     device: "mac-test", keyID: signer.keyID, now: Date(timeIntervalSince1970: 1_797_400_000 + seconds))
+        }
+        let older = try policy(at: 0), newer = try policy(at: 60, push: false), gone = try policy(at: 120)
+        let events = [
+            try WorkTrustSigning.event(older, signer: signer, by: Self.device),
+            try WorkTrustSigning.event(newer, signer: signer, by: Self.device),
+            try WorkTrustSigning.event(gone, signer: signer, by: Self.device),
+            WorkTrustSigning.removal(gone, by: Self.device),
+        ]
+        let policies = WorkTrustFold.sourcePolicies(from: events)
+        #expect(policies.map(\.id) == [older.id, newer.id, gone.id])
+        #expect(WorkTrustFold.covering(chat, project: project, policies: policies) == newer)
+        #expect(WorkTrustFold.policies(from: events).isEmpty)
+        #expect(events[0].task == older.id && events[0].data["type"]?.stringValue == "trust.source")
+
+        var otherChat = chat
+        otherChat.chatID = "2@g.us"
+        var gmail = chat
+        gmail.kind = "gmail"
+        var unnamed = chat
+        unnamed.chatID = nil
+        #expect(WorkTrustFold.covering(otherChat, project: project, policies: policies) == nil)
+        #expect(WorkTrustFold.covering(chat, project: other, policies: policies) == nil)
+        #expect(WorkTrustFold.covering(gmail, project: project, policies: policies) == nil)
+        #expect(WorkTrustFold.covering(nil, project: project, policies: policies) == nil)
+
+        // Sin firma, en otro hilo o con otro tipo: no cuenta.
+        var unsigned = events[0]
+        unsigned = WorkEvent(ts: unsigned.ts, task: unsigned.task, kind: .policySet, by: Self.device, data: unsigned.data)
+        let moved = WorkEvent(ts: events[1].ts, task: ULID(), kind: .policySet, by: Self.device, data: events[1].data, sig: events[1].sig)
+        #expect(WorkTrustFold.sourcePolicies(from: [unsigned, moved]).isEmpty)
+
+        // El cuerpo firmado se relee igual; sin id de chat o de otra fuente no se puede firmar.
+        let raw = try older.payload()
+        #expect(WorkSourceTrust(payload: raw) == older)
+        #expect(String(decoding: raw, as: UTF8.self).contains("\"chat\":\"1@g.us\""))
+        #expect(throws: WorkSourceTrustError.noChat) { _ = try policy(at: 0, source: unnamed) }
+        #expect(throws: WorkSourceTrustError.noChat) { _ = try policy(at: 0, source: gmail) }
     }
 }
 

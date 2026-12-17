@@ -26,6 +26,8 @@ final class WorkLogStore {
     private(set) var summaries: [WorkSummary] = []
     /// Políticas firmadas (`trust.task`), también las quitadas.
     private(set) var policies: [WorkTaskTrust] = []
+    /// Políticas firmadas de chats (`trust.source`), también las quitadas.
+    private(set) var sourcePolicies: [WorkSourceTrust] = []
     /// Estado del log en cada servidor según el último sondeo (`nil` = sin `argos-work`).
     private(set) var statuses: [UUID: WorkLogStatus] = [:]
     /// Eventos escritos en este dispositivo que ningún servidor ha confirmado aún.
@@ -182,6 +184,16 @@ final class WorkLogStore {
         record([WorkTrustSigning.removal(policy, by: actor)])
     }
 
+    /// La política que hace que lo de ese chat en ese proyecto se acepte y se lance solo.
+    func sourceTrust(for source: WorkTask.Source?, project: UUID?) -> WorkSourceTrust? {
+        WorkTrustFold.covering(source, project: project, policies: sourcePolicies)
+    }
+
+    /// Lo de ese chat vuelve a la Bandeja (no hace falta firma).
+    func removeSourceTrust(_ policy: WorkSourceTrust) {
+        record([WorkTrustSigning.removal(policy, by: actor)])
+    }
+
     /// Guarda en local, repliega y entrega en cuanto haya un servidor.
     func record(_ fresh: [WorkEvent]) {
         guard !fresh.isEmpty else { return }
@@ -256,6 +268,8 @@ final class WorkLogStore {
         if foldedSummaries != summaries { summaries = foldedSummaries }
         let foldedPolicies = WorkTrustFold.policies(from: all)
         if foldedPolicies != policies { policies = foldedPolicies }
+        let foldedSources = WorkTrustFold.sourcePolicies(from: all)
+        if foldedSources != sourcePolicies { sourcePolicies = foldedSources }
     }
 
     // MARK: - Copia en el dispositivo

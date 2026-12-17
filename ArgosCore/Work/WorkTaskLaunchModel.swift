@@ -14,6 +14,9 @@
 //  «En cada repetición» (solo recurrentes): igual, pero lo firmado es una política
 //  (`WorkTaskTrust`) y antes se confirma con Face ID, Touch ID o el código del dispositivo.
 //
+//  «Lanzar solo lo de este chat» (desde una propuesta de WhatsApp, con `WorkInbox.task(from:)`
+//  como tarea): igual, con una política `WorkSourceTrust` para el chat y el proyecto.
+//
 
 import Foundation
 import LocalAuthentication
@@ -63,6 +66,50 @@ final class WorkTaskLaunchModel {
 
     /// Se puede confiar en ella para que se lance sola: se repite y tiene proyecto.
     var canTrust: Bool { task.recurrence != nil && task.project != nil }
+
+    /// Se puede confiar en su chat: viene de una fuente con id de chat y tiene proyecto.
+    var canTrustChat: Bool {
+        guard let source = task.source else { return false }
+        return task.project != nil && WorkSourceTrust.kinds.contains(source.kind) && source.chatID != nil
+    }
+
+    /// Confirma con el dueño, deja plantilla y clave en el nodo y anota la política firmada del
+    /// chat (y quita la que lo cubría hasta ahora). `true` si quedó anotada.
+    func trustChat(now: Date = Date()) async -> Bool {
+        guard !launching else { return false }
+        launching = true
+        error = nil
+        defer { launching = false }
+        do {
+            guard canTrustChat, let projectID = task.project?.id, let chat = task.source?.chat ?? task.source?.chatID else {
+                throw WorkSourceTrustError.noChat
+            }
+            let projects = try await target.service.loadProjects()
+            guard let project = projects.first(where: { $0.id == projectID }) else {
+                error = String(localized: "Ese proyecto ya no está en \(target.node).")
+                return false
+            }
+            let reason = String(localized: "Aceptar y lanzar solo lo que llegue de «\(chat)» en \(project.name)")
+            guard await confirmOwner(reason) else { throw WorkTaskTrustError.unconfirmed }
+            var options = options
+            options.permissionMode = AgentPermissionPreferences.effectiveMode(serverID: target.serverID, workingDirectory: project.path)
+            let (variant, signer) = try await prepareNode(project: project, options: options)
+            let policy = try WorkSourceTrust.make(source: task.source, project: projectID, node: target.node, variant: variant,
+                                                  push: options.push, device: store.actor.id, keyID: signer.keyID, now: now)
+            var events: [WorkEvent] = []
+            if let previous = store.sourceTrust(for: task.source, project: projectID) {
+                events.append(WorkTrustSigning.removal(previous, by: store.actor, now: now))
+            }
+            events.append(try WorkTrustSigning.event(policy, signer: signer, by: store.actor, now: now))
+            store.record(events)
+            await installRunReporter()
+            return true
+        } catch {
+            self.error = error.userMessage
+            Log.store.error("No se pudo confiar en el chat: \(error.userMessage, privacy: .public)")
+            return false
+        }
+    }
 
     /// Encola el encargo y lo anota. `true` si quedó en la cola del servidor.
     func launch() async -> Bool {

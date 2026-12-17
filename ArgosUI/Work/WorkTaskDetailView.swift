@@ -42,6 +42,10 @@ struct WorkTaskDetailView: View {
             if let policy = store.trust(covering: task) {
                 WorkTaskTrustSection(task: task, policy: policy, onRemove: { (policy: WorkTaskTrust) in store.removeTrust(policy) })
             }
+            if let policy = store.sourceTrust(for: task.source, project: task.project?.id) {
+                WorkChatTrustSection(policy: policy, projectName: task.project?.name ?? policy.node,
+                                     onRemove: { (policy: WorkSourceTrust) in store.removeSourceTrust(policy) })
+            }
             WorkTaskRunsSection(runs: task.runs, onCancel: { (run: WorkRun) in store.cancelScheduled(run, of: task) })
             comments(task)
         }

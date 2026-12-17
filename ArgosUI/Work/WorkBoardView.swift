@@ -49,7 +49,8 @@ struct WorkBoardView: View {
                 .navigationDestination(for: WorkProposalRoute.self) { (route: WorkProposalRoute) in
                     WorkProposalDetailView(store: store, proposalID: route.id, projects: projects,
                                            onAccepted: { (taskID: ULID) in openTask(taskID) },
-                                           onAcceptedLaunch: { (taskID: ULID) in openTask(taskID, launch: true) })
+                                           onAcceptedLaunch: { (taskID: ULID) in openTask(taskID, launch: true) },
+                                           launcher: launcher)
                 }
                 .toolbar { toolbar }
                 .safeAreaInset(edge: .top, spacing: 0) { header }

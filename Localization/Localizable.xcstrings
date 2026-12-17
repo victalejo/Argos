@@ -3433,6 +3433,38 @@
         }
       }
     },
+    "Aceptar y lanzar solo lo de este chat…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept and Launch This Chat’s Requests Automatically…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceptar y lanzar solo lo de este chat…"
+          }
+        }
+      }
+    },
+    "Aceptar y lanzar solo lo que llegue de «%@» en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically accept and launch what comes from “%1$@” in %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceptar y lanzar solo lo que llegue de «%1$@» en %2$@"
+          }
+        }
+      }
+    },
     "Acerca de Argos" : {
       "localizations" : {
         "en" : {
@@ -11201,6 +11233,22 @@
         }
       }
     },
+    "Cualquiera en «%@», o quien controle el central, podrá hacer que un agente trabaje en %@ sin que lo revises." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone in “%1$@”, or whoever controls the hub, will be able to make an agent work on %2$@ without you reviewing it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquiera en «%1$@», o quien controle el central, podrá hacer que un agente trabaje en %2$@ sin que lo revises."
+          }
+        }
+      }
+    },
     "Cuenta lo que espera tu respuesta (Claude pide permiso o te pregunta algo) en los servidores conectados. Se actualiza con Argos abierta." : {
       "localizations" : {
         "en" : {
@@ -11505,6 +11553,22 @@
         }
       }
     },
+    "Dejar de lanzar solo lo de este chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Launching This Chat’s Requests Automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de lanzar solo lo de este chat"
+          }
+        }
+      }
+    },
     "Dejar de lanzarla sola" : {
       "localizations" : {
         "en" : {
@@ -11517,6 +11581,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dejar de lanzarla sola"
+          }
+        }
+      }
+    },
+    "Dejar de lanzarlo solo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Launching Automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de lanzarlo solo"
           }
         }
       }
@@ -15709,6 +15789,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En %@, a la hora de cada repetición. Sube a main si el revisor lo aprueba."
+          }
+        }
+      }
+    },
+    "En %@, para %@. No sube a main." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %1$@, for %2$@. Doesn’t push to main."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %1$@, para %2$@. No sube a main."
+          }
+        }
+      }
+    },
+    "En %@, para %@. Sube a main si el revisor lo aprueba." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %1$@, for %2$@. Pushes to main if the reviewer approves."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %1$@, para %2$@. Sube a main si el revisor lo aprueba."
           }
         }
       }
@@ -21618,6 +21730,22 @@
         }
       }
     },
+    "Lanzar solo lo de este chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch This Chat Automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanzar solo lo de este chat"
+          }
+        }
+      }
+    },
     "Las actualizaciones llegan por la App Store." : {
       "localizations" : {
         "en" : {
@@ -22226,6 +22354,22 @@
         }
       }
     },
+    "Lo de «%@» se acepta y se lanza solo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests from “%@” are accepted and launched automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo de «%@» se acepta y se lanza solo"
+          }
+        }
+      }
+    },
     "Lo deja como estaba en este punto (o lo borra si no existía)" : {
       "localizations" : {
         "en" : {
@@ -22286,6 +22430,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo que dijiste"
+          }
+        }
+      }
+    },
+    "Lo que llegue de «%@» volverá a esperar en la Bandeja." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What comes from “%@” will wait in the Inbox again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que llegue de «%@» volverá a esperar en la Bandeja."
+          }
+        }
+      }
+    },
+    "Lo que pida este chat en este proyecto se aceptará y lanzará sin pasar por la Bandeja." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What this chat asks for in this project will be accepted and launched without going through the Inbox."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que pida este chat en este proyecto se aceptará y lanzará sin pasar por la Bandeja."
           }
         }
       }
@@ -34707,6 +34883,22 @@
         }
       }
     },
+    "Solo el trabajo nuevo que llegue desde ahora: las preguntas y los seguimientos siguen esperando en la Bandeja. Para firmarlo tendrás que confirmar que eres tú." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only new work that arrives from now on: questions and follow-ups still wait in the Inbox. To sign this you’ll need to confirm it’s you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo el trabajo nuevo que llegue desde ahora: las preguntas y los seguimientos siguen esperando en la Bandeja. Para firmarlo tendrás que confirmar que eres tú."
+          }
+        }
+      }
+    },
     "Solo en esta sesión" : {
       "localizations" : {
         "en" : {
@@ -34799,6 +34991,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo planificar"
+          }
+        }
+      }
+    },
+    "Solo se puede confiar en un chat de WhatsApp de un proyecto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a project’s WhatsApp chat can be trusted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se puede confiar en un chat de WhatsApp de un proyecto."
           }
         }
       }
@@ -41411,6 +41619,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Cerrar los procesos marcados (%1$lld, %2$@)?"
+          }
+        }
+      }
+    },
+    "¿Dejar de lanzar solo lo de este chat?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop launching this chat’s requests automatically?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dejar de lanzar solo lo de este chat?"
           }
         }
       }

@@ -178,14 +178,15 @@ enum WorkFold {
         guard let kind = value["kind"]?.stringValue, isLine(kind, limit: 32),
               let ref = optionalLine(value["ref"], limit: 256),
               let from = optionalLine(value["from"], limit: shortLimit),
-              let chat = optionalLine(value["chat"], limit: shortLimit)
+              let chat = optionalLine(value["chat"], limit: shortLimit),
+              let chatID = optionalLine(value["chat_id"], limit: 256)
         else { return nil }
         var quote: String?
         if let raw = value["quote"], raw != .null {
             guard let text = raw.stringValue, isText(text, limit: quoteLimit) else { return nil }
             quote = text
         }
-        return WorkTask.Source(kind: kind, ref: ref, from: from, quote: quote, chat: chat)
+        return WorkTask.Source(kind: kind, ref: ref, from: from, quote: quote, chat: chat, chatID: chatID)
     }
 
     /// `AAAA-MM-DD` de un día que existe.

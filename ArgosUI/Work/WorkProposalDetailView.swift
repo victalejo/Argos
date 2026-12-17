@@ -3,8 +3,8 @@
 //  ArgosUI
 //
 //  Una propuesta de la Bandeja: qué se pide, la cita de quién lo pidió, sus seguimientos y
-//  la respuesta sugerida; aceptarla (tal cual o editada) o descartarla. Lee la propuesta
-//  viva del almacén por id.
+//  la respuesta sugerida; aceptarla (tal cual o editada) o descartarla, y confiar en su chat
+//  para que lo siguiente se acepte y se lance solo. Lee la propuesta viva del almacén por id.
 //
 
 import SwiftUI
@@ -17,6 +17,8 @@ struct WorkProposalDetailView: View {
     let onAccepted: (ULID) -> Void
     /// Tras «Aceptar y lanzar»: el id de la tarea creada (se abre con la hoja de lanzar).
     var onAcceptedLaunch: ((ULID) -> Void)?
+    /// Servidor y conexión del proyecto, para confiar en el chat (nil si no está en este dispositivo).
+    var launcher: (WorkTask) -> WorkTaskLaunchTarget? = { _ in nil }
     @State private var editing = false
     @State private var rejecting = false
     @State private var reason = ""
@@ -25,7 +27,8 @@ struct WorkProposalDetailView: View {
         if let item = store.inboxItem(proposalID) {
             content(item)
         } else if let proposal = store.proposal(proposalID) {
-            WorkProposalClosedView(store: store, proposal: proposal, onOpenTask: onAccepted)
+            WorkProposalClosedView(store: store, proposal: proposal, onOpenTask: onAccepted,
+                                   target: launcher(WorkInbox.task(from: proposal)))
         } else {
             ContentUnavailableView("La propuesta ya no está", systemImage: "questionmark.circle")
         }
@@ -39,6 +42,8 @@ struct WorkProposalDetailView: View {
                 WorkProposalReply(reply: reply)
             }
             actions(item)
+            WorkChatTrustOffer(store: store, source: item.proposal.source, project: item.proposal.project,
+                               target: launcher(WorkInbox.task(from: item.proposal)))
         }
         .formStyle(.grouped)
         .navigationTitle(Text(item.proposal.title))
@@ -183,6 +188,7 @@ private struct WorkProposalClosedView: View {
     let store: WorkLogStore
     let proposal: WorkProposal
     let onOpenTask: (ULID) -> Void
+    let target: WorkTaskLaunchTarget?
 
     var body: some View {
         Form {
@@ -198,6 +204,7 @@ private struct WorkProposalClosedView: View {
             if case .resolved(_, _, _, let quote) = proposal.status {
                 resolvedSection(quote: quote)
             }
+            WorkChatTrustOffer(store: store, source: proposal.source, project: proposal.project, target: target)
         }
         .formStyle(.grouped)
         .navigationTitle(Text(proposal.title))
