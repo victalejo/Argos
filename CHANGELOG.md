@@ -85,6 +85,14 @@ El detalle por commit vive en el historial git (Conventional Commits):
   del proyecto. Nada se envía sin que pulses «Enviar», y cada borrador se envía una sola vez.
   En el detalle de la tarea ves lo que se respondió y puedes pedir una respuesta si no la hay.
   Para enviar, el servidor de la oficina tiene que estar en ese dispositivo.
+- **Mac e iPhone/iPad: responder solo en un chat.** Desde una tarea de WhatsApp o su respuesta,
+  «Responder solo en este chat…» hace que las respuestas de ese chat salgan a los pocos minutos
+  sin que las revises y, si escribes un acuse de recibo («Recibido, ya lo reviso»), que se
+  envíe al aceptar una tarea de ese chat, también si se acepta sola. Antes de activarlo, Argos
+  te dice el riesgo y te pide Face ID, Touch ID o el código del dispositivo; la orden queda
+  firmada y la comprueba el servidor que lee WhatsApp con las claves de tus dispositivos, así
+  que nadie más puede activarlo. Solo cubre lo que llega desde ese momento, y quitarlo es un
+  toque.
 - **Tareas: la siguiente repetición también cuando la cierra un agente.** Si un agente
   termina y comprueba una tarea recurrente, el servidor crea la siguiente repetición, como
   cuando la cierras tú.

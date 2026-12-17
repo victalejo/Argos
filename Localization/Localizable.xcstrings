@@ -4001,6 +4001,70 @@
         }
       }
     },
+    "Acuse de recibo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acknowledgment"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acuse de recibo"
+          }
+        }
+      }
+    },
+    "Acuse de recibo (opcional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acknowledgment (optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acuse de recibo (opcional)"
+          }
+        }
+      }
+    },
+    "Acuse de recibo al aceptar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acknowledgment on acceptance"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acuse de recibo al aceptar"
+          }
+        }
+      }
+    },
+    "Acuse enviado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acknowledgment sent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acuse enviado"
+          }
+        }
+      }
+    },
     "Adelante" : {
       "localizations" : {
         "en" : {
@@ -4675,16 +4739,16 @@
     },
     "Aquí llega lo que la oficina saca de tus chats y correos, y las respuestas por enviar. Nada se convierte en tarea ni se envía hasta que lo apruebas." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquí llega lo que la oficina saca de tus chats y correos, y las respuestas por enviar. Nada se convierte en tarea ni se envía hasta que lo apruebas."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "What the office picks up from your chats and email lands here, along with replies to send. Nothing becomes a task or gets sent until you approve it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí llega lo que la oficina saca de tus chats y correos, y las respuestas por enviar. Nada se convierte en tarea ni se envía hasta que lo apruebas."
           }
         }
       }
@@ -6035,32 +6099,32 @@
     },
     "Borrador de Comunicación" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Borrador de Comunicación"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Draft from Communication"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrador de Comunicación"
           }
         }
       }
     },
     "Borrador de Comunicación (editado)" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Borrador de Comunicación (editado)"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Draft from Communication (Edited)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrador de Comunicación (editado)"
           }
         }
       }
@@ -9531,96 +9595,112 @@
     },
     "Comunicación está redactando la respuesta" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comunicación está redactando la respuesta"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Communication is drafting the reply"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación está redactando la respuesta"
           }
         }
       }
     },
     "Comunicación está redactando otra" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comunicación está redactando otra"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Communication is drafting another one"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación está redactando otra"
           }
         }
       }
     },
     "Comunicación está redactando otra. Llegará en unos minutos." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comunicación está redactando otra. Llegará en unos minutos."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Communication is drafting another one. It will arrive in a few minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación está redactando otra. Llegará en unos minutos."
           }
         }
       }
     },
     "Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Nada se envía sin que lo apruebes." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communication drafts them when a WhatsApp task is done. Nothing is sent until you approve it."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Nada se envía sin que lo apruebes."
           }
-        },
+        }
+      }
+    },
+    "Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar." : {
+      "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Communication drafts them when a WhatsApp task is done. Nothing is sent until you approve it."
+            "value" : "Communication drafts them when a WhatsApp task is done. Only those for chats you answer without asking go out without your approval."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar."
           }
         }
       }
     },
     "Comunicación redacta un mensaje para el chat de origen y tú lo revisas antes de enviarlo." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comunicación redacta un mensaje para el chat de origen y tú lo revisas antes de enviarlo."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Communication drafts a message for the chat it came from, and you review it before it’s sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación redacta un mensaje para el chat de origen y tú lo revisas antes de enviarlo."
           }
         }
       }
     },
     "Comunicación redactará otra en unos minutos." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comunicación redactará otra en unos minutos."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Communication will draft another one in a few minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación redactará otra en unos minutos."
           }
         }
       }
@@ -11417,6 +11497,22 @@
         }
       }
     },
+    "Cuando una tarea de este chat queda hecha, el borrador de Comunicación sale tal cual a los pocos minutos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When a task from this chat is done, Communication’s draft goes out as is within a few minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando una tarea de este chat queda hecha, el borrador de Comunicación sale tal cual a los pocos minutos."
+          }
+        }
+      }
+    },
     "Cuenta lo que espera tu respuesta (Claude pide permiso o te pregunta algo) en los servidores conectados. Se actualiza con Argos abierta." : {
       "localizations" : {
         "en" : {
@@ -11675,16 +11771,16 @@
     },
     "Decidiste no responder." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Decidiste no responder."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You decided not to reply."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decidiste no responder."
           }
         }
       }
@@ -11813,6 +11909,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dejar de reenviar el puerto %@"
+          }
+        }
+      }
+    },
+    "Dejar de responder solo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Answering Automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de responder solo"
+          }
+        }
+      }
+    },
+    "Dejar de responder solo en este chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Answering This Chat Automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de responder solo en este chat"
           }
         }
       }
@@ -13529,6 +13657,22 @@
         }
       }
     },
+    "El acuse de recibo debe tener texto y como mucho 500 caracteres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The acknowledgment must have text and at most 500 characters."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acuse de recibo debe tener texto y como mucho 500 caracteres."
+          }
+        }
+      }
+    },
     "El agente de Claude se cerró. Detalle del servidor:\n%@" : {
       "localizations" : {
         "en" : {
@@ -13819,16 +13963,16 @@
     },
     "El central aún no tiene esta tarea como hecha. Espera un momento y vuelve a intentarlo." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El central aún no tiene esta tarea como hecha. Espera un momento y vuelve a intentarlo."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The hub doesn’t have this task as done yet. Wait a moment and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El central aún no tiene esta tarea como hecha. Espera un momento y vuelve a intentarlo."
           }
         }
       }
@@ -15129,6 +15273,22 @@
         }
       }
     },
+    "El servidor que lee WhatsApp aún no envía solo: actualiza la oficina." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server that reads WhatsApp can’t send on its own yet: update the office."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor que lee WhatsApp aún no envía solo: actualiza la oficina."
+          }
+        }
+      }
+    },
     "El servidor rechazó abrir un canal SSH nuevo (¿demasiados canales abiertos en la conexión?). Reintenta en unos segundos. (%@)" : {
       "localizations" : {
         "en" : {
@@ -15259,16 +15419,16 @@
     },
     "El texto está vacío o es demasiado largo." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El texto está vacío o es demasiado largo."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The text is empty or too long."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto está vacío o es demasiado largo."
           }
         }
       }
@@ -15621,6 +15781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elige dónde guardar los proyectos en este Mac"
+          }
+        }
+      }
+    },
+    "Elige enviar las respuestas solas, escribir un acuse de recibo o ambas cosas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose to send replies automatically, write an acknowledgment, or both."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige enviar las respuestas solas, escribir un acuse de recibo o ambas cosas."
           }
         }
       }
@@ -16683,16 +16859,32 @@
     },
     "Enviada" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviada"
           }
-        },
+        }
+      }
+    },
+    "Enviada sola" : {
+      "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sent"
+            "value" : "Sent automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviada sola"
           }
         }
       }
@@ -16747,16 +16939,16 @@
     },
     "Enviando…" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviando…"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sending…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviando…"
           }
         }
       }
@@ -16949,6 +17141,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviar comando…"
+          }
+        }
+      }
+    },
+    "Enviar las respuestas sin preguntar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Replies Without Asking"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar las respuestas sin preguntar"
           }
         }
       }
@@ -17163,16 +17371,32 @@
     },
     "Es demasiado larga para enviarla." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s too long to send."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Es demasiado larga para enviarla."
           }
-        },
+        }
+      }
+    },
+    "Es demasiado largo: como mucho 500 caracteres." : {
+      "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It’s too long to send."
+            "value" : "It’s too long: 500 characters at most."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es demasiado largo: como mucho 500 caracteres."
           }
         }
       }
@@ -17451,16 +17675,16 @@
     },
     "Ese chat ya no está entre las fuentes del proyecto, y solo se responde a los chats que escucha." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ese chat ya no está entre las fuentes del proyecto, y solo se responde a los chats que escucha."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "That chat is no longer one of the project’s sources, and replies only go to chats it listens to."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese chat ya no está entre las fuentes del proyecto, y solo se responde a los chats que escucha."
           }
         }
       }
@@ -17755,16 +17979,16 @@
     },
     "Esta respuesta ya se envió." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta respuesta ya se envió."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This reply was already sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta respuesta ya se envió."
           }
         }
       }
@@ -17787,16 +18011,16 @@
     },
     "Esta tarea no llegó por un chat de WhatsApp." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta tarea no llegó por un chat de WhatsApp."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This task didn’t come from a WhatsApp chat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta tarea no llegó por un chat de WhatsApp."
           }
         }
       }
@@ -18501,6 +18725,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fin"
+          }
+        }
+      }
+    },
+    "Firmar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmar"
           }
         }
       }
@@ -19308,16 +19548,16 @@
     },
     "Hay un borrador más nuevo: revísalo antes de enviar." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hay un borrador más nuevo: revísalo antes de enviar."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "There’s a newer draft: review it before sending."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay un borrador más nuevo: revísalo antes de enviar."
           }
         }
       }
@@ -20076,16 +20316,16 @@
     },
     "Indicación (opcional)" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indicación (opcional)"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hint (Optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicación (opcional)"
           }
         }
       }
@@ -21836,16 +22076,16 @@
     },
     "La respuesta ya no está" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La respuesta ya no está"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The Reply Is Gone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta ya no está"
           }
         }
       }
@@ -22262,6 +22502,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las próximas repeticiones esperarán a que las lances tú."
+          }
+        }
+      }
+    },
+    "Las respuestas a «%@» salen sin preguntar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replies to “%@” go out without asking"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las respuestas a «%@» salen sin preguntar"
+          }
+        }
+      }
+    },
+    "Las respuestas a «%@» volverán a esperar a que las revises y no se enviará el acuse de recibo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replies to “%@” will wait for your review again, and no acknowledgment will be sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las respuestas a «%@» volverán a esperar a que las revises y no se enviará el acuse de recibo."
+          }
+        }
+      }
+    },
+    "Las respuestas de este chat pueden salir sin que las revises, y puedes avisar con un texto fijo cuando aceptas lo que pide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replies to this chat can go out without your review, and a fixed text can let them know when you accept what they ask for."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las respuestas de este chat pueden salir sin que las revises, y puedes avisar con un texto fijo cuando aceptas lo que pide."
           }
         }
       }
@@ -22794,6 +23082,22 @@
         }
       }
     },
+    "Lo que escriba alguien en «%@», o quien controle el central, puede influir en lo que se le contesta desde tu WhatsApp sin que lo revises." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whatever someone writes in “%@”, or whoever controls the hub, can influence what is answered from your WhatsApp without you reviewing it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que escriba alguien en «%@», o quien controle el central, puede influir en lo que se le contesta desde tu WhatsApp sin que lo revises."
+          }
+        }
+      }
+    },
     "Lo que llegue de «%@» volverá a esperar en la Bandeja." : {
       "localizations" : {
         "en" : {
@@ -22828,16 +23132,16 @@
     },
     "Lo que se hizo" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo que se hizo"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "What Was Done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que se hizo"
           }
         }
       }
@@ -24634,6 +24938,22 @@
         }
       }
     },
+    "No hay conexión con el servidor que lee WhatsApp." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no connection to the server that reads WhatsApp."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay conexión con el servidor que lee WhatsApp."
+          }
+        }
+      }
+    },
     "No hay conexión con el servidor." : {
       "localizations" : {
         "en" : {
@@ -24892,16 +25212,16 @@
     },
     "No responder" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No responder"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Don’t Reply"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No responder"
           }
         }
       }
@@ -27322,6 +27642,22 @@
         }
       }
     },
+    "No se pudo registrar este dispositivo en el servidor que lee WhatsApp." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t register this device on the server that reads WhatsApp."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo registrar este dispositivo en el servidor que lee WhatsApp."
+          }
+        }
+      }
+    },
     "No se pudo renombrar la ventana %lld" : {
       "localizations" : {
         "en" : {
@@ -29180,16 +29516,32 @@
     },
     "Para enviar, añade en este dispositivo el servidor de la oficina." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To send, add the office server on this device."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para enviar, añade en este dispositivo el servidor de la oficina."
           }
-        },
+        }
+      }
+    },
+    "Para firmarlo, añade en este dispositivo el servidor de la oficina." : {
+      "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To send, add the office server on this device."
+            "value" : "To sign it, add the office server on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para firmarlo, añade en este dispositivo el servidor de la oficina."
           }
         }
       }
@@ -29612,32 +29964,32 @@
     },
     "Pedir otra" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pedir otra"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask for Another"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir otra"
           }
         }
       }
     },
     "Pedir otra…" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pedir otra…"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask for Another…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir otra…"
           }
         }
       }
@@ -30876,16 +31228,16 @@
     },
     "Propuestas" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Propuestas"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Proposals"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propuestas"
           }
         }
       }
@@ -32156,32 +32508,32 @@
     },
     "Redactar respuesta" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redactar respuesta"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Draft Reply"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redactar respuesta"
           }
         }
       }
     },
     "Redactar respuesta…" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redactar respuesta…"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Draft Reply…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redactar respuesta…"
           }
         }
       }
@@ -32588,64 +32940,112 @@
     },
     "Responder otra vez…" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply Again…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Responder otra vez…"
           }
-        },
+        }
+      }
+    },
+    "Responder sin preguntar en «%@»" : {
+      "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reply Again…"
+            "value" : "Answer without asking in “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder sin preguntar en «%@»"
+          }
+        }
+      }
+    },
+    "Responder solo en este chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer This Chat Automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder solo en este chat"
+          }
+        }
+      }
+    },
+    "Responder solo en este chat…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer This Chat Automatically…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder solo en este chat…"
           }
         }
       }
     },
     "Respondida" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Respondida"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Replied"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respondida"
           }
         }
       }
     },
     "Respuesta" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Respuesta"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reply"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta"
           }
         }
       }
     },
     "Respuesta a quien la pidió" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Respuesta a quien la pidió"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reply to Whoever Asked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta a quien la pidió"
           }
         }
       }
@@ -32700,16 +33100,32 @@
     },
     "Respuestas por enviar" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replies to Send"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Respuestas por enviar"
           }
-        },
+        }
+      }
+    },
+    "Respuestas sin preguntar" : {
+      "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Replies to Send"
+            "value" : "Replies Without Asking"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuestas sin preguntar"
           }
         }
       }
@@ -33132,16 +33548,16 @@
     },
     "Revisar la respuesta" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisar la respuesta"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Review Reply"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar la respuesta"
           }
         }
       }
@@ -33258,34 +33674,50 @@
         }
       }
     },
-    "Sale desde tu WhatsApp al chat de origen, como respuesta a su mensaje." : {
+    "Saldrá sola en unos minutos" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Will go out on its own in a few minutes"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sale desde tu WhatsApp al chat de origen, como respuesta a su mensaje."
+            "value" : "Saldrá sola en unos minutos"
           }
-        },
+        }
+      }
+    },
+    "Sale desde tu WhatsApp al chat de origen, como respuesta a su mensaje." : {
+      "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "It goes out from your WhatsApp to the chat it came from, as a reply to their message."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sale desde tu WhatsApp al chat de origen, como respuesta a su mensaje."
           }
         }
       }
     },
     "Sale desde tu WhatsApp al chat «%@», como respuesta a su mensaje." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sale desde tu WhatsApp al chat «%@», como respuesta a su mensaje."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "It goes out from your WhatsApp to the chat “%@”, as a reply to their message."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sale desde tu WhatsApp al chat «%@», como respuesta a su mensaje."
           }
         }
       }
@@ -33820,16 +34252,16 @@
     },
     "Se decidió no responder esta tarea." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se decidió no responder esta tarea."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "It was decided not to reply to this task."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se decidió no responder esta tarea."
           }
         }
       }
@@ -33910,6 +34342,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se ejecuta el instalador oficial de Anthropic en el servidor. Tarda menos de un minuto."
+          }
+        }
+      }
+    },
+    "Se envía, citando su mensaje, cuando aceptas una tarea de este chat (también si se acepta sola). Por ejemplo: «Recibido, ya lo estoy revisando»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent, quoting their message, when you accept a task from this chat (also when it’s accepted automatically). For example: “Got it, I’m looking into it.”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se envía, citando su mensaje, cuando aceptas una tarea de este chat (también si se acepta sola). Por ejemplo: «Recibido, ya lo estoy revisando»."
           }
         }
       }
@@ -35245,16 +35693,16 @@
     },
     "Sin responder" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin responder"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not Replied"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin responder"
           }
         }
       }
@@ -35627,6 +36075,22 @@
         }
       }
     },
+    "Solo lo que llegue desde ahora. Para firmarlo tendrás que confirmar que eres tú." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only what arrives from now on. To sign it, you’ll need to confirm it’s you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo lo que llegue desde ahora. Para firmarlo tendrás que confirmar que eres tú."
+          }
+        }
+      }
+    },
     "Solo planificar" : {
       "localizations" : {
         "en" : {
@@ -35703,6 +36167,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo se puede programar hasta dentro de 14 días."
+          }
+        }
+      }
+    },
+    "Solo se puede responder solo en un chat de WhatsApp de un proyecto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a project’s WhatsApp chat can be answered automatically."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se puede responder solo en un chat de WhatsApp de un proyecto."
           }
         }
       }
@@ -38657,16 +39137,16 @@
     },
     "WhatsApp no pudo enviarla: %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WhatsApp no pudo enviarla: %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "WhatsApp couldn’t send it: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp no pudo enviarla: %@"
           }
         }
       }
@@ -42319,6 +42799,22 @@
         }
       }
     },
+    "¿Dejar de responder solo en este chat?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop answering this chat automatically?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dejar de responder solo en este chat?"
+          }
+        }
+      }
+    },
     "¿Dejar los archivos como estaban en este punto?" : {
       "localizations" : {
         "en" : {
@@ -42729,16 +43225,16 @@
     },
     "¿Qué cambiarías?" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Qué cambiarías?"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "What Would You Change?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué cambiarías?"
           }
         }
       }

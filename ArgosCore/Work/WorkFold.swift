@@ -37,6 +37,8 @@ enum WorkFold {
             case .replyDrafted, .replyRequested, .replyDismissed, .replySent:
                 // No cuenta como cambio de la tarea (no la sube en las listas).
                 WorkReplyFold.apply(event, to: &drafts[taskID, default: Draft()].reply)
+            case .replyAcked:
+                if drafts[taskID]?.ack == nil, let ack = WorkReplyFold.ack(event) { drafts[taskID, default: Draft()].ack = ack }
             case .proposalCreated, .proposalAccepted, .proposalRejected, .proposalMerged, .proposalResolved,
                  .proposalReopened, .officeSummary, .policySet, .policyRemoved, .other:
                 continue
@@ -71,6 +73,7 @@ enum WorkFold {
         var comments: [WorkTask.Comment] = []
         var runs: [ULID: WorkRun] = [:]
         var reply: WorkReply?
+        var ack: WorkAck?
 
         mutating func create(_ event: WorkEvent) {
             if created == nil { created = (event.ts, event.by) }
@@ -127,7 +130,7 @@ enum WorkFold {
                 blockedReason: state == .blocked ? blockedReason : nil, priority: priority, due: due,
                 recurrence: recurrence, assignee: assignee, source: source, createdAt: created.at,
                 createdBy: created.by, updatedAt: updatedAt ?? created.at, comments: comments,
-                runs: WorkRunFold.ordered(runs), reply: reply
+                runs: WorkRunFold.ordered(runs), reply: reply, ack: ack
             )
         }
     }

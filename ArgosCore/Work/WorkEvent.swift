@@ -49,6 +49,8 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
         case replyDismissed
         /// El central: la respuesta salió por el canal de origen (lo escribe quien la envía).
         case replySent
+        /// El central: acuse de recibo enviado al chat de origen por una política `trust.reply`.
+        case replyAcked
         /// Tipos de versiones más nuevas: se conservan para la línea de tiempo pero el plegado
         /// de esta versión los ignora.
         case other(String)
@@ -74,6 +76,7 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case "reply.requested": self = .replyRequested
             case "reply.dismissed": self = .replyDismissed
             case "reply.sent": self = .replySent
+            case "reply.acked": self = .replyAcked
             default: self = .other(rawValue)
             }
         }
@@ -99,6 +102,7 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case .replyRequested: return "reply.requested"
             case .replyDismissed: return "reply.dismissed"
             case .replySent: return "reply.sent"
+            case .replyAcked: return "reply.acked"
             case .other(let value): return value
             }
         }

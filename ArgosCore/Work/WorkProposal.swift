@@ -93,7 +93,7 @@ enum WorkProposalFold {
                 let reason = event.data["reason"]?.stringValue.flatMap { WorkFold.isLine($0, limit: WorkFold.reasonLimit) ? $0 : nil }
                 merges[id] = (into, reason)
             case .taskCreated, .taskUpdated, .taskComment, .officeSummary, .runRequested, .runStarted, .runFinished,
-                 .policySet, .policyRemoved, .replyDrafted, .replyRequested, .replyDismissed, .replySent, .other:
+                 .policySet, .policyRemoved, .replyDrafted, .replyRequested, .replyDismissed, .replySent, .replyAcked, .other:
                 continue
             }
         }

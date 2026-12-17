@@ -202,6 +202,8 @@ struct OfficeTests {
         #expect(table.components(separatedBy: "# argos-office-coord").count == 2)
         #expect(table.components(separatedBy: "# argos-office-gmail").count == 2)
         #expect(table.components(separatedBy: "# argos-office-reply").count == 2)
+        #expect(table.components(separatedBy: "# argos-office-auto").count == 2)
+        #expect(table.contains("4,9,14,19,24,29,34,39,44,49,54,59 * * * * python3 \"$HOME/\(OfficeFetchScript.installedRelativePath)\" auto > /dev/null 2>&1 # argos-office-auto"))
         #expect(table.contains("other job"))
         for (path, mode) in [(OfficeFetchScript.installedRelativePath, 0o700), (OfficeRoundScript.installedRelativePath, 0o700),
                              ("\(OfficeReception.directory)/prompts/reception.md", 0o600),

@@ -18,6 +18,8 @@ struct WorkTaskDetailView: View {
     var launcher: (WorkTask) -> WorkTaskLaunchTarget? = { _ in nil }
     /// Abre la hoja de lanzar al entrar (tras «Aceptar y lanzar»).
     var launchOnAppear = false
+    /// Conexión con el servidor que lee WhatsApp (para responder solo en un chat).
+    var replier: () -> (any WorkTransport)? = { nil }
     @State private var launching: WorkTaskLaunchTarget?
     @State private var askedToLaunch = false
     @State private var launchUnavailable = false
@@ -49,6 +51,9 @@ struct WorkTaskDetailView: View {
             WorkTaskRunsSection(runs: task.runs, onCancel: { (run: WorkRun) in store.cancelScheduled(run, of: task) })
             if WorkReplies.canReply(task) {
                 WorkTaskReplySection(task: task, onRequest: { store.requestReply(for: task) })
+            }
+            if WorkReplyTrustOffer.applies(to: task) {
+                WorkReplyTrustOffer(store: store, task: task, replier: replier)
             }
             comments(task)
         }

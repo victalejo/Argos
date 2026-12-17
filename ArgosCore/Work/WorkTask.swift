@@ -87,4 +87,6 @@ struct WorkTask: Identifiable, Hashable, Sendable {
     var runs: [WorkRun] = []
     /// Respuesta a quien la pidió (`reply.*`), si Comunicación o el usuario la empezaron.
     var reply: WorkReply? = nil
+    /// Acuse de recibo que se envió al chat de origen al aceptarla (`reply.acked`).
+    var ack: WorkAck? = nil
 }

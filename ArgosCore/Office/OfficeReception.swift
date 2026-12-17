@@ -143,14 +143,18 @@ ya está hecho, en producción o que ya no hace falta, ponlo en `resolved`: `id`
 
     // MARK: - Instalación
 
-    /// Lector de WAHA, con el usuario del servidor: script y su línea de cron (cada 20 minutos).
+    /// Lector de WAHA, con el usuario del servidor: script y sus líneas de cron (lectura cada 20
+    /// minutos; envíos de las políticas `trust.reply` cada 5, después de cada redacción).
     /// Idempotente; no toca `sources.json` (lo escribe la app).
     static var fetchInstallCommand: String {
-        install(
+        let script = "python3 \"$HOME/\(OfficeFetchScript.installedRelativePath)\""
+        return install(
             files: [(OfficeFetchScript.installedRelativePath, OfficeFetchScript.source, "700")],
             version: OfficeFetchScript.version,
-            cron: "*/20 * * * * python3 \"$HOME/\(OfficeFetchScript.installedRelativePath)\" fetch > /dev/null 2>&1",
-            marker: "argos-office-fetch"
+            crons: [
+                ("*/20 * * * * \(script) fetch > /dev/null 2>&1", "argos-office-fetch"),
+                ("4,9,14,19,24,29,34,39,44,49,54,59 * * * * \(script) auto > /dev/null 2>&1", "argos-office-auto"),
+            ]
         )
     }
 
@@ -173,6 +177,11 @@ ya está hecho, en producción o que ya no hace falta, ponlo en `resolved`: `id`
     /// falta, conservando el resto del crontab. `ARGOS_OFFICE_CRONTAB` sustituye a
     /// `crontab` en los tests. Termina con `ARGOS_OFFICE_INSTALLED <version>`.
     static func install(files: [(String, String, String)], version: String, cron: String, marker: String) -> String {
+        install(files: files, version: version, crons: [(cron, marker)])
+    }
+
+    /// Igual, con varias líneas de cron (cada una con su marcador).
+    static func install(files: [(String, String, String)], version: String, crons: [(String, String)]) -> String {
         var lines = [
             "set -u",
             "umask 077",
@@ -194,11 +203,20 @@ ya está hecho, en producción o que ya no hace falta, ponlo en `resolved`: `id`
             "cur=$(\"$ct\" -l 2> \"$HOME/\(directory)/cron.err\")",
             "if [ $? -ne 0 ]; then grep -qi 'no crontab' \"$HOME/\(directory)/cron.err\" || { echo 'ARGOS_OFFICE_FAILED cron'; exit 1; }; cur=; fi",
             "rm -f \"$HOME/\(directory)/cron.err\"",
-            "case $cur in *'# \(marker)'*) ;; *)",
-            "  { [ -n \"$cur\" ] && printf '%s\\n' \"$cur\"",
-            "    printf '%s\\n' \(ShellQuoting.singleQuoted("\(cron) # \(marker)"))",
-            "  } | \"$ct\" - || { echo 'ARGOS_OFFICE_FAILED cron'; exit 1; } ;;",
-            "esac",
+            "new=$cur",
+        ]
+        for (cron, marker) in crons {
+            lines += [
+                "case $new in *'# \(marker)'*) ;; *)",
+                "  l=\(ShellQuoting.singleQuoted("\(cron) # \(marker)"))",
+                "  if [ -n \"$new\" ]; then new=$(printf '%s\\n%s' \"$new\" \"$l\"); else new=$l; fi ;;",
+                "esac",
+            ]
+        }
+        lines += [
+            "if [ \"$new\" != \"$cur\" ]; then",
+            "  printf '%s\\n' \"$new\" | \"$ct\" - || { echo 'ARGOS_OFFICE_FAILED cron'; exit 1; }",
+            "fi",
             "echo \(ShellQuoting.singleQuoted("ARGOS_OFFICE_INSTALLED \(version)"))",
         ]
         return ShellQuoting.posixShell(lines.joined(separator: "\n") + "\n")

@@ -45,10 +45,11 @@ struct WorkBoardView: View {
             list
                 .navigationTitle(Text("Tareas"))
                 .navigationDestination(for: ULID.self) { (id: ULID) in
-                    WorkTaskDetailView(store: store, taskID: id, projects: projects, launcher: launcher)
+                    WorkTaskDetailView(store: store, taskID: id, projects: projects, launcher: launcher, replier: replier)
                 }
                 .navigationDestination(for: WorkLaunchRoute.self) { (route: WorkLaunchRoute) in
-                    WorkTaskDetailView(store: store, taskID: route.id, projects: projects, launcher: launcher, launchOnAppear: true)
+                    WorkTaskDetailView(store: store, taskID: route.id, projects: projects, launcher: launcher,
+                                       launchOnAppear: true, replier: replier)
                 }
                 .navigationDestination(for: WorkProposalRoute.self) { (route: WorkProposalRoute) in
                     WorkProposalDetailView(store: store, proposalID: route.id, projects: projects,
