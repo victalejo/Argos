@@ -1,6 +1,7 @@
 #!/bin/sh
-# argos-work 1
+# argos-work 2
 # Log de trabajo de Argos 3.0 en este servidor. Lo instala y reescribe Argos: no lo edites.
+# Incluye todo lo de argos-work 1: una app que instala esa version la da por instalada y no la pisa.
 # Evento = una linea "<aaaa-mm>/<ulid> <json>"; un archivo por evento, nunca se reescribe.
 #   argos-work append               eventos por stdin; los nuevos quedan tambien por subir
 #   argos-work list <cursor> [max]  "E <seq> <ruta> <json>" por evento y ARGOS_WORK_CURSOR <seq> <epoca>
@@ -11,6 +12,9 @@
 #   argos-work hub-key              crea la clave de este nodo si falta e imprime la publica
 #   argos-work hub-set HOST PUERTO USUARIO   (stdin: "tipo clave" de la host key del central)
 #     y programa "sync" cada 2 minutos en el crontab (linea "# argos-work-sync"; el resto no se toca)
+#   argos-work runs                 cuenta en el log lo que hicieron los encargos lanzados desde una
+#     tarea (meta work_task/work_run): run.started, run.finished y el estado de la tarea. Lo llaman
+#     sync y, sin central, poll (como mucho una vez por minuto). Necesita python3; sin el, nada.
 set -u
 set -f
 umask 077
@@ -28,11 +32,14 @@ TAB=$(printf '\t')
 tmp=
 held_log=
 held_sync=
+held_runs=
+TASKS=$HOME/.config/argos/tasks
 
 cleanup() {
   [ -n "$tmp" ] && rm -f -- "$tmp" "$tmp".*
   [ -n "$held_log" ] && rmdir "$W/lock" 2>/dev/null
   [ -n "$held_sync" ] && rmdir "$W/sync-lock" 2>/dev/null
+  [ -n "$held_runs" ] && rmdir "$W/runs-lock" 2>/dev/null
   return 0
 }
 trap cleanup EXIT
@@ -242,6 +249,7 @@ cmd_sync() {
   held_sync=1
   date +%s > "$HB/last-attempt"
   got=0
+  sh "$0" runs > /dev/null 2>&1 || true
   push_outbox
   total=$pushed
   if ! pull_hub; then
@@ -268,7 +276,10 @@ cmd_status() {
 # del ultimo intento, o 5 s si hay algo por subir.
 cmd_poll() {
   cmd_status
-  [ "$hubset" = 1 ] || return 0
+  if [ "$hubset" != 1 ]; then
+    runs_due && nohup sh "$0" runs < /dev/null > /dev/null 2>&1 &
+    return 0
+  fi
   la=$(cat "$HB/last-attempt" 2>/dev/null)
   case $la in ''|*[!0-9]*) la=0 ;; esac
   age=$(( $(date +%s) - la ))
@@ -325,6 +336,299 @@ cmd_hub_set() {
   if schedule_sync; then echo ARGOS_WORK_HUB_SET; else echo 'ARGOS_WORK_HUB_SET nocron'; fi
 }
 
+# Sin central, el sondeo concilia las ejecuciones como mucho una vez por minuto.
+runs_due() {
+  [ -d "$TASKS" ] || return 1
+  ra=$(cat "$W/runs/last-attempt" 2>/dev/null)
+  case $ra in ''|*[!0-9]*) ra=0 ;; esac
+  [ $(( $(date +%s) - ra )) -ge 60 ]
+}
+
+# Ejecuciones de tareas (Argos 3.0, fase 3). El despachador de encargos de la 2.x no se toca
+# (lo reinstalan versiones publicadas): aqui se leen sus archivos (state, reason, finished,
+# review.json) y el ultimo mensaje del agente, y se escribe en el log lo que cambio desde la
+# ultima vez (runs/state.json). Un encargo "done" aun puede estar haciendo commit, pasando el
+# revisor o subiendo: se espera a que acabe (con plazo). La tarea pasa a hecha solo si el agente
+# dice que esta completa y, si se pidio subir, se subio (o no habia nada que subir); si no, a
+# "review". Una tarea que el usuario cambio a mano (hecha, descartada...) no se toca.
+cmd_runs() {
+  [ $# -eq 0 ] || fail 64 'runs no lleva argumentos'
+  [ -d "$TASKS" ] || return 0
+  mkdir -p "$W/runs" || return 0
+  take "$W/runs-lock" 1 || return 0
+  held_runs=1
+  date +%s > "$W/runs/last-attempt"
+  command -v python3 > /dev/null 2>&1 || return 0
+  newtmp
+  to=
+  command -v timeout > /dev/null 2>&1 && to='timeout 120'
+  if ! $to python3 -I - "$TASKS" "$W" "$HOME" > "$tmp" 2> "$W/runs/last-error" <<'ARGOS_WORK_RUNS'
+import glob, json, os, re, subprocess, sys, time
+
+T, W, HOME = sys.argv[1], sys.argv[2], sys.argv[3]
+NOW = time.time()
+ULID = re.compile(r'^[0-9A-HJKMNP-TV-Z]{26}$')
+ENC = re.compile(r'^[0-9a-z]{6,32}$')
+AGENT = re.compile(r'^[0-9a-z-]{8,64}$')
+B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+GRACE_COMMIT = int(os.environ.get('ARGOS_WORK_RUNS_GRACE', '90'))
+GRACE_PUSH = int(os.environ.get('ARGOS_WORK_RUNS_PUSH_GRACE', '1800'))
+SUMMARY_MAX = 6000
+TAIL = 4 * 1024 * 1024
+
+
+def read(d, name, limit=256):
+    try:
+        with open(os.path.join(d, name), 'rb') as f:
+            return f.read(limit).decode('utf-8', 'replace').strip()
+    except OSError:
+        return ''
+
+
+def meta_of(d):
+    out = {}
+    for line in read(d, 'meta', 16384).splitlines():
+        k, sep, v = line.partition('=')
+        if sep and k not in out:
+            out[k] = v.strip()
+    return out
+
+
+def clean(text):
+    text = text.replace('\r\n', '\n').replace('\r', '\n')
+    return ''.join(c for c in text if c in '\n\t' or (ord(c) >= 32 and ord(c) != 127)).strip()
+
+
+# Ultimo mensaje del agente del encargo (el `result` de su stream-json).
+def last_result(agent):
+    if not AGENT.match(agent or ''):
+        return None
+    path = os.path.join(HOME, '.config/argos/agents', agent, 'out.ndjson')
+    try:
+        with open(path, 'rb') as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - TAIL))
+            data = f.read().decode('utf-8', 'replace')
+    except OSError:
+        return None
+    for line in reversed(data.splitlines()):
+        if '"result"' not in line:
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and obj.get('type') == 'result' and isinstance(obj.get('result'), str):
+            return obj['result']
+    return None
+
+
+def section(text, title):
+    m = re.search(r'(?im)^#{1,3}[ \t]*' + title + r'[ \t]*:?[ \t]*$', text)
+    if not m:
+        return None
+    rest = text[m.end():]
+    nxt = re.search(r'(?m)^#{1,3}[ \t]+\S', rest)
+    return rest[:nxt.start()] if nxt else rest
+
+
+def summary_and_verdict(result):
+    if not result:
+        return None, None
+    text = clean(result)
+    body = section(text, 'Resumen')
+    summary = clean(body) if body is not None else clean(text[-1500:])
+    if len(summary) > SUMMARY_MAX:
+        summary = summary[:SUMMARY_MAX - 1] + '\u2026'
+    verdict = None
+    state = section(text, 'Estado')
+    if state is not None:
+        first = next((l for l in state.splitlines() if l.strip()), '').split()
+        word = re.sub(r'[^a-z]', '', first[0].lower()) if first else ''
+        if word == 'completa':
+            verdict = 'complete'
+        elif word == 'dudas':
+            verdict = 'doubts'
+    return summary or None, verdict
+
+
+# Sin nada que subir: worktree limpio y su rama sin commits fuera de origin/main.
+def no_changes(d):
+    if not d or not os.path.isdir(d):
+        return False
+    try:
+        dirty = subprocess.run(['git', '-C', d, 'status', '--porcelain'], stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, timeout=20)
+        ahead = subprocess.run(['git', '-C', d, 'rev-list', '--count', 'origin/main..HEAD'], stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return dirty.returncode == 0 and not dirty.stdout.strip() and ahead.returncode == 0 and ahead.stdout.strip() == b'0'
+
+
+def ulid(ms):
+    t, x = '', ms
+    for _ in range(10):
+        t, x = B32[x % 32] + t, x // 32
+    r, s = int.from_bytes(os.urandom(10), 'big'), ''
+    for _ in range(16):
+        s, r = B32[r % 32] + s, r // 32
+    return t + s
+
+
+def ts_key(ts):
+    ts = str(ts)
+    return ts[:-1] + '.000Z' if re.match(r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$', ts) else ts
+
+
+# Estado actual de las tareas en el log local (ultimo `state` por (ts, id)); se lee una vez.
+_states = None
+
+
+def task_state(task):
+    global _states
+    if _states is None:
+        _states, best = {}, {}
+        for path in glob.glob(os.path.join(W, 'events', '*', '*.json')):
+            try:
+                with open(path, 'rb') as f:
+                    raw = f.read(70000).decode('utf-8', 'replace')
+            except OSError:
+                continue
+            if '"state"' not in raw:
+                continue
+            try:
+                ev = json.loads(raw)
+            except ValueError:
+                continue
+            if not isinstance(ev, dict) or ev.get('kind') not in ('task.created', 'task.updated'):
+                continue
+            data = ev.get('data') if isinstance(ev.get('data'), dict) else {}
+            st, tid = data.get('state'), ev.get('task')
+            if not isinstance(st, str) or not isinstance(tid, str):
+                continue
+            key = (ts_key(ev.get('ts', '')), str(ev.get('id', '')))
+            if tid not in best or key > best[tid]:
+                best[tid], _states[tid] = key, st
+    return _states.get(task)
+
+
+state_path = os.path.join(W, 'runs', 'state.json')
+try:
+    with open(state_path) as f:
+        reported = json.load(f)
+    if not isinstance(reported, dict):
+        reported = {}
+except (OSError, ValueError):
+    reported = {}
+
+clock = [int(NOW * 1000)]
+lines, updated, alive = [], {}, set()
+
+
+def emit(task, kind, data):
+    clock[0] += 1
+    ms = clock[0]
+    sec = ms // 1000
+    ts = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime(sec)) + '.%03dZ' % (ms % 1000)
+    eid = ulid(ms)
+    ev = {'v': 1, 'id': eid, 'ts': ts, 'task': task, 'kind': kind,
+          'by': {'kind': 'worker', 'id': 'argos-work'}, 'data': data}
+    lines.append(time.strftime('%Y-%m', time.gmtime(sec)) + '/' + eid + ' '
+                 + json.dumps(ev, ensure_ascii=False, separators=(',', ':')))
+
+
+def set_task(task, target, allowed):
+    current = task_state(task)
+    if (current is None or current in allowed) and current != target:
+        emit(task, 'task.updated', {'state': target})
+
+
+for meta_path in sorted(glob.glob(os.path.join(T, '*', '[0-9]*-*', 'meta'))):
+    d = os.path.dirname(meta_path)
+    meta = meta_of(d)
+    task, run = meta.get('work_task', ''), meta.get('work_run', '')
+    enc = os.path.basename(d).partition('-')[2]
+    if not ULID.match(task) or not ULID.match(run) or not ENC.match(enc):
+        continue
+    alive.add(run)
+    state, reason = read(d, 'state', 32), read(d, 'reason', 64)
+    started, finished = read(d, 'started', 16), read(d, 'finished', 16)
+    base = {'run': run, 'encargo': enc}
+    branch = meta.get('branch', '')
+    if branch and len(branch) <= 200:
+        base['branch'] = branch
+    prev = reported.get(run, '')
+    if state == 'running':
+        sig = 'running:' + started
+        if prev != sig:
+            emit(task, 'run.started', dict(base))
+            set_task(task, 'running', ('review',))
+            updated[run] = sig
+        continue
+    if state not in ('done', 'failed', 'paused', 'cancelled'):
+        continue
+    wants_push = meta.get('review_push') == '1' or meta.get('push') == '1'
+    pushed, changes = False, True
+    age = NOW - int(finished) if finished.isdigit() else 10 ** 9
+    if state == 'done':
+        if reason == 'reviewing':
+            continue
+        if wants_push:
+            if os.path.exists(os.path.join(d, 'pushed_anyway')):
+                pushed = True
+            elif os.path.exists(os.path.join(d, 'review.json')):
+                pushed = reason == ''
+            elif reason in ('commit', 'check', 'push'):
+                pass
+            elif reason == '' and no_changes(meta.get('dir', '')):
+                changes = False
+            elif age < GRACE_PUSH:
+                continue
+        elif age < GRACE_COMMIT and reason != 'commit':
+            continue
+    sig = 'finished:%s:%s:%s:%s:%s' % (state, reason, pushed, changes, finished)
+    if prev == sig:
+        continue
+    if not prev:
+        emit(task, 'run.started', dict(base))
+    summary, verdict = summary_and_verdict(last_result(meta.get('agent', '')))
+    data = dict(base, state=state, pushed=pushed)
+    if reason and reason != 'pushing':
+        data['reason'] = reason[:120]
+    if summary:
+        data['summary'] = summary
+    if verdict:
+        data['verdict'] = verdict
+    if not changes:
+        data['changes'] = False
+    emit(task, 'run.finished', data)
+    if state == 'done' and verdict == 'complete' and (not wants_push or pushed or not changes):
+        target = 'done'
+    elif state == 'cancelled':
+        target = 'pending'
+    else:
+        target = 'review'
+    set_task(task, target, ('running', 'review'))
+    updated[run] = sig
+
+fresh = {k: v for k, v in reported.items() if k in alive}
+fresh.update(updated)
+with open(state_path + '.new', 'w') as f:
+    json.dump(fresh, f)
+sys.stdout.write(''.join(line + '\n' for line in lines))
+ARGOS_WORK_RUNS
+  then
+    rm -f "$W/runs/state.json.new"
+    return 0
+  fi
+  if [ -s "$tmp" ]; then
+    sh "$0" append < "$tmp" | grep -q '^ARGOS_WORK_APPENDED ' || return 0
+  fi
+  mv -f "$W/runs/state.json.new" "$W/runs/state.json"
+  rm -f "$W/runs/last-error"
+}
+
 verb=${1:-}
 [ $# -gt 0 ] && shift
 case $verb in
@@ -335,5 +639,6 @@ case $verb in
   poll) cmd_poll "$@" ;;
   hub-key) cmd_hub_key "$@" ;;
   hub-set) cmd_hub_set "$@" ;;
-  *) fail 64 'uso: argos-work append|list|sync|status|poll|hub-key|hub-set' ;;
+  runs) cmd_runs "$@" ;;
+  *) fail 64 'uso: argos-work append|list|sync|status|poll|hub-key|hub-set|runs' ;;
 esac

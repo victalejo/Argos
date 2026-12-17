@@ -123,7 +123,9 @@ struct WorkRunTests {
         let other = ULID(date: at(12))
         let noNode = WorkEvent(ts: at(12), task: taskID, kind: .runStarted, by: node,
                                data: ["run": .string(other.string), "encargo": .string("a1b2c3d4e5f6")])
-        #expect(try #require(task([created(), noRun, noNode])).runs.isEmpty)
+        // Sin id no hay ejecución; el nodo no escribe `node` y aun así cuenta.
+        let nodeOnly = try #require(task([created(), noRun, noNode])).runs
+        #expect(nodeOnly.map(\.id) == [other] && nodeOnly.first?.node == "" && nodeOnly.first?.phase == .running)
         // Encargo no válido: la ejecución no aparece hasta que llegue uno válido.
         #expect(try #require(task([created(), badEncargo])).runs.isEmpty)
 

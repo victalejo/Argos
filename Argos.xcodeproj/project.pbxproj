@@ -736,6 +736,7 @@
 		74BCE9CE4ACCAD21F953D366 /* BackgroundCheckPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA3F6B55880577B4A31AEE51 /* BackgroundCheckPlanner.swift */; };
 		74CC24229540104ECA3F516A /* ClaudeHookInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACE9375E27CE2C808D138EE7 /* ClaudeHookInstaller.swift */; };
 		74D7C9BFE0A23B65FC6D2CEC /* SSHClaudeUsage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 531EF92FC723AE56E164106B /* SSHClaudeUsage.swift */; };
+		75095307ACE9727B24125D48 /* WorkRunReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97FE5170E3BAB2E99711BEA3 /* WorkRunReportTests.swift */; };
 		751E59E24BD3A6077363B788 /* QuickLookDocumentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFAC56F50F01C955A7952D78 /* QuickLookDocumentView.swift */; };
 		753B316CC688BD772BB543D3 /* VaultDeviceKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7E3448708962628A764F34A /* VaultDeviceKey.swift */; };
 		7568536408CE85CAA2C0B23C /* SSHDirectoryGrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 306D20FCB4B399C70A82CA1E /* SSHDirectoryGrant.swift */; };
@@ -2075,6 +2076,7 @@
 		96BB45CA5EE03D980C943857 /* ServerStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerStoreTests.swift; sourceTree = "<group>"; };
 		975AAB05D9AA8D80989D1FB4 /* FileDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDownloads.swift; sourceTree = "<group>"; };
 		9797766E6FF8BEFD478CDEC7 /* AppModelLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelLogicTests.swift; sourceTree = "<group>"; };
+		97FE5170E3BAB2E99711BEA3 /* WorkRunReportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkRunReportTests.swift; sourceTree = "<group>"; };
 		98D1E2FF37A9F6785B326836 /* WorkLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkLogTests.swift; sourceTree = "<group>"; };
 		98ECCDAFCCC960A77DF0CDAC /* IntegrationKeysTimeoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationKeysTimeoutTests.swift; sourceTree = "<group>"; };
 		99757FAF4E3A058C859A62DF /* GitFingerprint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitFingerprint.swift; sourceTree = "<group>"; };
@@ -3144,6 +3146,7 @@
 				94C0214E81A18CAD273DBD91 /* WorkLogStoreTests.swift */,
 				98D1E2FF37A9F6785B326836 /* WorkLogTests.swift */,
 				EEB41064F20501C89621726F /* WorkProposalTests.swift */,
+				97FE5170E3BAB2E99711BEA3 /* WorkRunReportTests.swift */,
 				B3FDA4352CE76FC50F63FF05 /* WorkRunTests.swift */,
 				E28213C26633D46E53803507 /* WorkScriptTests.swift */,
 				2340E4E406F5E1286DE2EDD1 /* WorkspacePollCommandTests.swift */,
@@ -5467,6 +5470,7 @@
 				1626C6DD263F6EB94693802B /* WorkLogStoreTests.swift in Sources */,
 				03962203FC703474E0661329 /* WorkLogTests.swift in Sources */,
 				55BBDC74B3D0D625E911DD29 /* WorkProposalTests.swift in Sources */,
+				75095307ACE9727B24125D48 /* WorkRunReportTests.swift in Sources */,
 				35D39898AA28B3553890272E /* WorkRunTests.swift in Sources */,
 				C326D0F664DB1FD2EF1258BE /* WorkScriptTests.swift in Sources */,
 				E979E20428FD9C341E49102C /* WorkTaskListingTests.swift in Sources */,

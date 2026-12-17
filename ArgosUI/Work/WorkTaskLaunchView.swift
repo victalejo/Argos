@@ -107,8 +107,8 @@ enum WorkRunStyle {
 
     static func status(_ run: WorkRun) -> String {
         switch run.phase {
-        case .requested: return String(localized: "En cola en \(run.node)")
-        case .running: return String(localized: "Trabajando en \(run.node)")
+        case .requested: return run.node.isEmpty ? String(localized: "En cola") : String(localized: "En cola en \(run.node)")
+        case .running: return run.node.isEmpty ? String(localized: "Trabajando") : String(localized: "Trabajando en \(run.node)")
         case .finished: return finished(run)
         }
     }
@@ -155,6 +155,8 @@ enum WorkRunStyle {
         if let branch = run.branch { parts.append(String(localized: "rama \(branch)")) }
         if run.pushed {
             parts.append(String(localized: "subida a main"))
+        } else if !run.changes {
+            parts.append(String(localized: "sin cambios"))
         } else if run.push && run.phase != .finished {
             parts.append(String(localized: "subirá a main si el revisor lo aprueba"))
         }

@@ -59,11 +59,24 @@ final class WorkTaskLaunchModel {
             let request = try WorkTaskLaunch.request(for: task, project: project, run: run, options: options)
             try await target.service.enqueueTask(request, projectPath: project.path)
             store.launched(task, run: run, node: target.node, request: request)
+            await installRunReporter()
             return true
         } catch {
             self.error = error.userMessage
             Log.store.error("No se pudo lanzar la tarea: \(error.userMessage, privacy: .public)")
             return false
+        }
+    }
+
+    /// El servidor del proyecto cuenta en el log cómo acabó el encargo (`argos-work runs`):
+    /// se instala o actualiza ahí aunque los eventos se entreguen por otro servidor. Si falla,
+    /// el encargo sigue en marcha y se instalará con la próxima entrega a ese servidor.
+    private func installRunReporter() async {
+        guard let transport = target.service as? any WorkTransport else { return }
+        do {
+            _ = try await transport.runWorkCommand(WorkScript.installCommand)
+        } catch {
+            Log.store.error("No se pudo instalar argos-work en el servidor del proyecto: \(error.userMessage, privacy: .public)")
         }
     }
 }

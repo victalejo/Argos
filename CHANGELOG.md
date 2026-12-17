@@ -49,8 +49,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
   aunque cierres la app, hace commit al terminar y, si lo eliges (activado por defecto), sube
   a main solo si el revisor automático lo aprueba. El encargo lleva la tarea, sus notas, la
   cita de quien la pidió y los últimos comentarios. La tarea pasa a «En marcha» y su sección
-  «Ejecuciones» muestra cada intento. Nuevo estado «Por revisar» para lo que un agente
-  termina con dudas.
+  «Ejecuciones» muestra cada intento con el resumen que escribe el agente al acabar. El
+  resultado vuelve solo, aunque no tengas ninguna app abierta: si el agente la terminó y lo
+  comprobó (y se subió, si lo pediste), la tarea queda hecha; si tiene dudas, falla o el
+  revisor la frena, queda en el nuevo estado «Por revisar». Si la cambias a mano mientras
+  tanto, Argos no la toca.
 - **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
   marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
   desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con

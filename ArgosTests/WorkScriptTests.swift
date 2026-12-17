@@ -112,6 +112,19 @@ struct WorkScriptTests {
         #expect(mode == 0o700)
     }
 
+    @Test("Una app con argos-work 1 no pisa la versión nueva; la nueva sí actualiza la 1")
+    func olderAppsKeepNewerScript() throws {
+        let lab = try Lab()
+        try lab.install("a")
+        let path = lab.home("a").appendingPathComponent(WorkScript.installedRelativePath)
+        // El instalador de la 1: "si el archivo ya dice argos-work 1, no hagas nada".
+        let oldCheck = try LocalShell.run("grep -qs 'argos-work 1' \"$HOME/\(WorkScript.installedRelativePath)\"", home: lab.home("a"))
+        #expect(oldCheck.exitCode == 0)
+        try "#!/bin/sh\n# argos-work 1\n".write(to: path, atomically: true, encoding: .utf8)
+        #expect(try LocalShell.run(WorkScript.installCommand, home: lab.home("a")).exitCode == 0)
+        #expect(try String(contentsOf: path, encoding: .utf8).contains(WorkScript.version))
+    }
+
     @Test("Guarda los eventos válidos una vez y los lista desde un cursor")
     func appendAndList() throws {
         let lab = try Lab()

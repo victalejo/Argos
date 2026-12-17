@@ -51,6 +51,8 @@ struct WorkRun: Identifiable, Hashable, Sendable {
     var verdict: Verdict?
     /// El revisor aprobó y se subió a main.
     var pushed = false
+    /// `false` si el agente terminó sin cambios que subir.
+    var changes = true
 }
 
 enum WorkRunFold {
@@ -96,10 +98,12 @@ enum WorkRunFold {
             run.summary = data["summary"]?.stringValue.flatMap { WorkFold.isText($0, limit: summaryLimit) ? $0 : nil }
             run.verdict = data["verdict"]?.stringValue.flatMap(WorkRun.Verdict.init(rawValue:))
             if case .bool(let pushed)? = data["pushed"] { run.pushed = pushed } else { run.pushed = false }
+            if case .bool(let changes)? = data["changes"] { run.changes = changes } else { run.changes = true }
         default:
             return
         }
-        guard !run.node.isEmpty, !run.encargo.isEmpty else { return }
+        // Se guarda aunque aún falten datos: el nodo no escribe `node` y su evento puede
+        // ordenarse antes que la petición del dispositivo. Solo se muestra con encargo.
         runs[id] = run
     }
 
@@ -108,9 +112,9 @@ enum WorkRunFold {
                 requestedBy: nil, phase: .requested)
     }
 
-    /// De la más antigua a la más reciente.
+    /// Las que tienen encargo, de la más antigua a la más reciente.
     static func ordered(_ runs: [ULID: WorkRun]) -> [WorkRun] {
-        runs.values.sorted { lhs, rhs in
+        runs.values.filter { !$0.encargo.isEmpty }.sorted { lhs, rhs in
             lhs.requestedAt != rhs.requestedAt ? lhs.requestedAt < rhs.requestedAt : lhs.id < rhs.id
         }
     }
