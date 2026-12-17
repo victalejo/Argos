@@ -80,16 +80,17 @@ class QrCodeAnalyzerTest {
             closed = true
         }
 
-        override fun getCropRect(): Rect = Rect()
+        // CameraX 1.7 declara width/height/format/cropRect (y los del plano) como propiedades.
+        override val cropRect: Rect get() = Rect()
         override fun setCropRect(rect: Rect?) = Unit
-        override fun getFormat(): Int = YUV_420_888
-        override fun getHeight(): Int = plane.height
-        override fun getWidth(): Int = plane.width
+        override val format: Int get() = YUV_420_888
+        override val height: Int get() = plane.height
+        override val width: Int get() = plane.width
         override fun getPlanes(): Array<ImageProxy.PlaneProxy> = arrayOf(
             object : ImageProxy.PlaneProxy {
-                override fun getRowStride(): Int = plane.stride
-                override fun getPixelStride(): Int = 1
-                override fun getBuffer(): ByteBuffer = plane.bytes
+                override val rowStride: Int get() = plane.stride
+                override val pixelStride: Int get() = 1
+                override val buffer: ByteBuffer get() = plane.bytes
             },
         )
         override fun getImageInfo(): ImageInfo = throw UnsupportedOperationException()
