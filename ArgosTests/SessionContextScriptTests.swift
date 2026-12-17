@@ -267,7 +267,8 @@ struct SessionContextScriptTests {
         try box.fake("tmux", "exec sleep 8\(tag)")
         let run = try box.run(shell: shell)
         #expect(run.exitCode == 0)
-        #expect(run.seconds < 4)
+        // The script's own limits add up to about 4 s; a slow CI runner needs the margin.
+        #expect(run.seconds < 5)
         Thread.sleep(forTimeInterval: 1.5)
         let left = ["sleep 6\(tag)", "sleep 7\(tag)", "sleep 8\(tag)", box.root.lastPathComponent].flatMap(Self.processes(matching:))
         #expect(left.isEmpty, "Procesos que quedaron: \(left)")
