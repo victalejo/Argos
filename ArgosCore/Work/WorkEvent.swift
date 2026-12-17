@@ -41,8 +41,16 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
         case policySet
         /// Alguien quita una política (sin firma: quitarla solo deja de ampliar permisos).
         case policyRemoved
-        /// Tipos de versiones más nuevas (respuestas, políticas…): se conservan para la
-        /// línea de tiempo pero el plegado de esta versión los ignora.
+        /// Comunicación: borrador de la respuesta a quien pidió una tarea ya hecha.
+        case replyDrafted
+        /// Un dispositivo pide (otra) respuesta, con una indicación opcional.
+        case replyRequested
+        /// Un dispositivo decide no responder.
+        case replyDismissed
+        /// El central: la respuesta salió por el canal de origen (lo escribe quien la envía).
+        case replySent
+        /// Tipos de versiones más nuevas: se conservan para la línea de tiempo pero el plegado
+        /// de esta versión los ignora.
         case other(String)
 
         init(rawValue: String) {
@@ -62,6 +70,10 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case "run.finished": self = .runFinished
             case "policy.set": self = .policySet
             case "policy.removed": self = .policyRemoved
+            case "reply.drafted": self = .replyDrafted
+            case "reply.requested": self = .replyRequested
+            case "reply.dismissed": self = .replyDismissed
+            case "reply.sent": self = .replySent
             default: self = .other(rawValue)
             }
         }
@@ -83,6 +95,10 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case .runFinished: return "run.finished"
             case .policySet: return "policy.set"
             case .policyRemoved: return "policy.removed"
+            case .replyDrafted: return "reply.drafted"
+            case .replyRequested: return "reply.requested"
+            case .replyDismissed: return "reply.dismissed"
+            case .replySent: return "reply.sent"
             case .other(let value): return value
             }
         }

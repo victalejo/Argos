@@ -50,7 +50,7 @@ struct WorkRunTests {
             #expect(WorkEvent.Kind(rawValue: raw) == kind)
             #expect(kind.rawValue == raw)
         }
-        #expect(WorkEvent.Kind(rawValue: "reply.sent") == .other("reply.sent"))
+        #expect(WorkEvent.Kind(rawValue: "handoff.sent") == .other("handoff.sent"))
     }
 
     @Test("«Por revisar» es trabajo abierto y sale en Hoy")

@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["respuestas"],
+  "properties": {
+    "respuestas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tarea", "texto"],
+        "properties": {
+          "tarea": {"type": "string"},
+          "texto": {"type": "string"}
+        }
+      }
+    }
+  }
+}

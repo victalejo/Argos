@@ -232,11 +232,12 @@ struct ServerList: View {
         .sheet(isPresented: $showingSettings) { SettingsView() }
         .sheet(isPresented: $showingAttention) { AttentionInboxView() }
         .sheet(isPresented: $showingWork) {
-            // Con propuestas por revisar se abre en la Bandeja.
+            // Con propuestas o respuestas por revisar se abre en la Bandeja.
             WorkBoardView(store: hub.workLog, projects: hub.workProjects,
-                          filter: hub.workLog.inbox.isEmpty ? .today : .inbox,
+                          filter: hub.workLog.inbox.isEmpty && hub.workLog.replies.isEmpty ? .today : .inbox,
                           hubCandidates: { hub.workHubCandidates() },
-                          launcher: { (task: WorkTask) in hub.workLaunchTarget(for: task) })
+                          launcher: { (task: WorkTask) in hub.workLaunchTarget(for: task) },
+                          replier: { () -> (any WorkTransport)? in hub.officeReplyTransport() })
         }
         .serverActions($serverAction)
         .sheet(item: $editing) { mode in
@@ -262,7 +263,7 @@ struct ServerList: View {
     /// Entrada a las tareas de Argos 3.0, con las de hoy.
     private var workSection: some View {
         let today = WorkTaskListing.tasks(hub.workLog.tasks, filter: .today).count
-        let inbox = hub.workLog.inbox.count
+        let inbox = hub.workLog.inbox.count + hub.workLog.replies.count
         return Section {
             Button { showingWork = true } label: {
                 LabeledContent {

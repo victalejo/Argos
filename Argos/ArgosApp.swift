@@ -155,7 +155,8 @@ struct ArgosApp: App {
                           filterRequest: Binding<WorkTaskFilter?>(get: { appDelegate.model.workFilterRequest },
                                                                   set: { appDelegate.model.workFilterRequest = $0 }),
                           hubCandidates: { appDelegate.model.workHubCandidates() },
-                          launcher: { (task: WorkTask) in appDelegate.model.workLaunchTarget(for: task) })
+                          launcher: { (task: WorkTask) in appDelegate.model.workLaunchTarget(for: task) },
+                          replier: { () -> (any WorkTransport)? in appDelegate.model.officeReplyTransport() })
                 .preferredColorScheme(colorScheme)
                 .tint(ArgosTheme.controlAccent)
         }

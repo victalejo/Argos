@@ -3,8 +3,8 @@
 //  ArgosUI
 //
 //  Una tarea: sus datos, los cambios de estado (empezar, bloquear, hecha, descartar,
-//  reabrir), lanzarla con un agente y sus ejecuciones, los comentarios y editarla. Lee la
-//  tarea viva del almacén por id.
+//  reabrir), lanzarla con un agente y sus ejecuciones, la respuesta a quien la pidió, los
+//  comentarios y editarla. Lee la tarea viva del almacén por id.
 //
 
 import SwiftUI
@@ -47,6 +47,9 @@ struct WorkTaskDetailView: View {
                                      onRemove: { (policy: WorkSourceTrust) in store.removeSourceTrust(policy) })
             }
             WorkTaskRunsSection(runs: task.runs, onCancel: { (run: WorkRun) in store.cancelScheduled(run, of: task) })
+            if WorkReplies.canReply(task) {
+                WorkTaskReplySection(task: task, onRequest: { store.requestReply(for: task) })
+            }
             comments(task)
         }
         .formStyle(.grouped)

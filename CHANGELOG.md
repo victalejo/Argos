@@ -76,6 +76,15 @@ El detalle por commit vive en el historial git (Conventional Commits):
   cualquiera en ese chat, o quien controle el central, podrá hacer que un agente trabaje en el
   proyecto sin que lo revises. Las preguntas y los seguimientos siguen llegando a la Bandeja, y
   «Dejar de lanzar solo lo de este chat», en la propuesta o en la tarea, lo quita.
+- **Mac e iPhone/iPad: responder a quien pidió la tarea.** Cuando una tarea que llegó por
+  WhatsApp queda hecha, la oficina redacta en unos minutos un mensaje corto para esa persona,
+  con lo que contó el agente y en tu tono (copia el de tus respuestas anteriores). Lo ves en
+  «Respuestas por enviar», arriba de la Bandeja: lo envías tal cual o editado, pides otro con
+  una indicación («más corto», «de usted») o decides no responder. Sale desde tu WhatsApp, al
+  mismo chat y como respuesta al mensaje original, y solo si ese chat sigue entre las fuentes
+  del proyecto. Nada se envía sin que pulses «Enviar», y cada borrador se envía una sola vez.
+  En el detalle de la tarea ves lo que se respondió y puedes pedir una respuesta si no la hay.
+  Para enviar, el servidor de la oficina tiene que estar en ese dispositivo.
 - **Tareas: la siguiente repetición también cuando la cierra un agente.** Si un agente
   termina y comprueba una tarea recurrente, el servidor crea la siguiente repetición, como
   cuando la cierras tú.
