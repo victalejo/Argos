@@ -160,6 +160,11 @@ final class WorkLogStore {
         record(WorkInbox.reopen(proposal, in: proposals, by: actor))
     }
 
+    /// Anota que la tarea se lanzó con un agente (el encargo ya está en la cola del servidor).
+    func launched(_ task: WorkTask, run: ULID, node: String, request: ClaudeTaskRequest) {
+        record(WorkTaskLaunch.events(task: task, run: run, node: node, request: request, by: actor))
+    }
+
     /// Guarda en local, repliega y entrega en cuanto haya un servidor.
     func record(_ fresh: [WorkEvent]) {
         guard !fresh.isEmpty else { return }

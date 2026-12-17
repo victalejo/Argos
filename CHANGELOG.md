@@ -43,6 +43,14 @@ El detalle por commit vive en el historial git (Conventional Commits):
   esas etiquetas, y los trata como los chats: propone lo que sea trabajo del proyecto y da por
   resuelto lo que tú respondas que ya está. Solo lee: no responde, no etiqueta ni archiva.
   Usa la sesión de claude.ai del usuario de la oficina en el central (sus conectores de Gmail).
+- **Mac e iPhone/iPad: lanzar una tarea con un agente.** En el detalle de una tarea,
+  «Lanzar con agente…» (y en la Bandeja, «Aceptar y lanzar con agente…») encarga la tarea a
+  Claude en el servidor de su proyecto, en un worktree y una rama propios: sigue trabajando
+  aunque cierres la app, hace commit al terminar y, si lo eliges (activado por defecto), sube
+  a main solo si el revisor automático lo aprueba. El encargo lleva la tarea, sus notas, la
+  cita de quien la pidió y los últimos comentarios. La tarea pasa a «En marcha» y su sección
+  «Ejecuciones» muestra cada intento. Nuevo estado «Por revisar» para lo que un agente
+  termina con dudas.
 - **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
   marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
   desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con

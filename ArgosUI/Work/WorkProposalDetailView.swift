@@ -15,6 +15,8 @@ struct WorkProposalDetailView: View {
     let projects: [WorkTask.ProjectRef]
     /// Tras aceptar: el id de la tarea creada o comentada (para abrirla).
     let onAccepted: (ULID) -> Void
+    /// Tras «Aceptar y lanzar»: el id de la tarea creada (se abre con la hoja de lanzar).
+    var onAcceptedLaunch: ((ULID) -> Void)?
     @State private var editing = false
     @State private var rejecting = false
     @State private var reason = ""
@@ -71,6 +73,12 @@ struct WorkProposalDetailView: View {
                     store.accept(item)
                     onAccepted(item.id)
                 } label: { Label("Aceptar", systemImage: "checkmark.circle") }
+                if let onAcceptedLaunch {
+                    Button {
+                        store.accept(item)
+                        onAcceptedLaunch(item.id)
+                    } label: { Label("Aceptar y lanzar con agente…", systemImage: "sparkles") }
+                }
                 Button { editing = true } label: { Label("Editar y aceptar…", systemImage: "pencil.circle") }
             } else {
                 Button { editing = true } label: { Label("Elegir proyecto y aceptar…", systemImage: "folder.badge.plus") }

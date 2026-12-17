@@ -3417,6 +3417,22 @@
         }
       }
     },
+    "Aceptar y lanzar con agente…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept and launch with an agent…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceptar y lanzar con agente…"
+          }
+        }
+      }
+    },
     "Acerca de Argos" : {
       "localizations" : {
         "en" : {
@@ -6905,6 +6921,22 @@
         }
       }
     },
+    "Cancelada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelled"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelada"
+          }
+        }
+      }
+    },
     "Cancelado" : {
       "localizations" : {
         "en" : {
@@ -8437,6 +8469,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude todavía está en su turno: espera a que termine para copiar su respuesta."
+          }
+        }
+      }
+    },
+    "Claude trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude works on the server, in its own worktree and branch, even if you close the app. When it finishes it commits and writes a summary."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen."
           }
         }
       }
@@ -12961,6 +13009,22 @@
         }
       }
     },
+    "Ejecuciones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecuciones"
+          }
+        }
+      }
+    },
     "Ejecuta cualquier acción sin preguntar. Si el usuario del servidor es root, Claude no lo permite y se pregunta cada acción." : {
       "localizations" : {
         "en" : {
@@ -15425,6 +15489,22 @@
         }
       }
     },
+    "En cola en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queued on %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cola en %@"
+          }
+        }
+      }
+    },
     "En cola · %@" : {
       "localizations" : {
         "en" : {
@@ -16785,6 +16865,22 @@
         }
       }
     },
+    "Ese proyecto ya no está en %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That project is no longer on %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese proyecto ya no está en %@."
+          }
+        }
+      }
+    },
     "Ese proyecto ya no está en Argos." : {
       "localizations" : {
         "en" : {
@@ -17821,6 +17917,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frena la cola y las tareas programadas de este proyecto antes de empezar un encargo; lo que ya corre no se corta y lo que lances a mano en el terminal no se frena. El gasto es una estimación con precios de la API."
+          }
+        }
+      }
+    },
+    "Frenada por el revisor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped by the reviewer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frenada por el revisor"
           }
         }
       }
@@ -21058,6 +21170,22 @@
         }
       }
     },
+    "La tarea no tiene proyecto: elige uno antes de lanzarla." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The task has no project: choose one before launching it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tarea no tiene proyecto: elige uno antes de lanzarla."
+          }
+        }
+      }
+    },
     "La tarea ya no está" : {
       "localizations" : {
         "en" : {
@@ -21102,6 +21230,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La última que usaste"
+          }
+        }
+      }
+    },
+    "Lanzar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanzar"
+          }
+        }
+      }
+    },
+    "Lanzar con agente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch with an agent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanzar con agente"
+          }
+        }
+      }
+    },
+    "Lanzar con agente…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch with an agent…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanzar con agente…"
+          }
+        }
+      }
+    },
+    "Lanzar de nuevo…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch again…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanzar de nuevo…"
           }
         }
       }
@@ -28018,6 +28210,22 @@
         }
       }
     },
+    "Para lanzarla, añade en este dispositivo el servidor «%@»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To launch it, add the server “%@” on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para lanzarla, añade en este dispositivo el servidor «%@»."
+          }
+        }
+      }
+    },
     "Para las conversaciones nuevas" : {
       "localizations" : {
         "en" : {
@@ -29182,6 +29390,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Por proyecto"
+          }
+        }
+      }
+    },
+    "Por revisar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To review"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por revisar"
           }
         }
       }
@@ -33235,6 +33459,22 @@
         }
       }
     },
+    "Si el agente dice que la terminó y lo comprobó, la tarea queda hecha; si tiene dudas, queda por revisar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the agent says it finished and checked it, the task is marked done; if it has doubts, it is left to review."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si el agente dice que la terminó y lo comprobó, la tarea queda hecha; si tiene dudas, queda por revisar."
+          }
+        }
+      }
+    },
     "Si está desactivado, cada punto se etiqueta solo con su número de turno y la fecha." : {
       "localizations" : {
         "en" : {
@@ -34179,6 +34419,22 @@
         }
       }
     },
+    "Subir a main si el revisor lo aprueba" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push to main if the reviewer approves"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subir a main si el revisor lo aprueba"
+          }
+        }
+      }
+    },
     "Subir igualmente" : {
       "localizations" : {
         "en" : {
@@ -34511,6 +34767,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tema"
+          }
+        }
+      }
+    },
+    "Terminada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminada"
+          }
+        }
+      }
+    },
+    "Terminada con dudas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished with doubts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminada con dudas"
+          }
+        }
+      }
+    },
+    "Terminada sin decir si la comprobó" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished without saying whether it checked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminada sin decir si la comprobó"
+          }
+        }
+      }
+    },
+    "Terminada y comprobada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished and checked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminada y comprobada"
           }
         }
       }
@@ -35287,6 +35607,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trabajando"
+          }
+        }
+      }
+    },
+    "Trabajando en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working on %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabajando en %@"
           }
         }
       }
@@ -39251,6 +39587,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sin rama remota"
+          }
+        }
+      }
+    },
+    "subida a main" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pushed to main"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subida a main"
+          }
+        }
+      }
+    },
+    "subirá a main si el revisor lo aprueba" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "will push to main if the reviewer approves"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subirá a main si el revisor lo aprueba"
           }
         }
       }

@@ -4,8 +4,8 @@
 //
 //  Una tarea de Argos 3.0: trabajo pendiente de un proyecto, con su estado y su origen. Es
 //  el resultado de plegar los eventos del log (`WorkFold`), nunca algo que se edite en sitio.
-//  Los campos de ejecución con agentes (motor, lanzamiento, firmas, encargos) llegan en
-//  fases posteriores como claves nuevas del mismo log.
+//  Las ejecuciones con agentes (`runs`) salen de los eventos `run.*` del mismo log; motor,
+//  lanzamiento programado y firmas llegan después como claves nuevas.
 //
 
 import Foundation
@@ -13,10 +13,11 @@ import Foundation
 struct WorkTask: Identifiable, Hashable, Sendable {
 
     enum State: String, CaseIterable, Sendable {
-        case pending, running, blocked, done, dropped
+        /// `review`: un agente terminó con dudas (o sin comprobarlo) y espera que la revises.
+        case pending, running, blocked, review, done, dropped
 
         /// Cuenta como trabajo abierto (Hoy, Pendientes).
-        var isOpen: Bool { self == .pending || self == .running || self == .blocked }
+        var isOpen: Bool { self != .done && self != .dropped }
     }
 
     enum Priority: String, CaseIterable, Sendable {
@@ -79,4 +80,6 @@ struct WorkTask: Identifiable, Hashable, Sendable {
     var createdBy: WorkEvent.Actor
     var updatedAt: Date
     var comments: [Comment]
+    /// Ejecuciones con agentes, de la más antigua a la más reciente.
+    var runs: [WorkRun] = []
 }

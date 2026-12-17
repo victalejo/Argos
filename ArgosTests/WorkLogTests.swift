@@ -105,9 +105,9 @@ struct WorkLogTests {
 
     @Test("Ignora los campos desconocidos y conserva los tipos nuevos")
     func eventForwardCompatible() throws {
-        let line = #"{"v":1,"id":"01JF0000000000000000000001","ts":"2026-12-16T18:00:00Z","task":"01JF0000000000000000000002","kind":"run.finished","by":{"kind":"worker","id":"dev-pro"},"data":{"summary":"ok"},"nuevo":{"x":1}}"#
+        let line = #"{"v":1,"id":"01JF0000000000000000000001","ts":"2026-12-16T18:00:00Z","task":"01JF0000000000000000000002","kind":"reply.sent","by":{"kind":"worker","id":"dev-pro"},"data":{"summary":"ok"},"nuevo":{"x":1}}"#
         let decoded = try WorkEvent.decode(Data(line.utf8)).get()
-        #expect(decoded.kind == .other("run.finished"))
+        #expect(decoded.kind == .other("reply.sent"))
         #expect(decoded.data["summary"]?.stringValue == "ok")
     }
 

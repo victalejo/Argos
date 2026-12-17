@@ -77,6 +77,7 @@ enum WorkTaskStyle {
         case .pending: return "circle"
         case .running: return "circle.dotted.circle"
         case .blocked: return "exclamationmark.circle"
+        case .review: return "eye.circle"
         case .done: return "checkmark.circle.fill"
         case .dropped: return "xmark.circle"
         }
@@ -87,6 +88,7 @@ enum WorkTaskStyle {
         case .pending: return .secondary
         case .running: return .blue
         case .blocked: return .orange
+        case .review: return .purple
         case .done: return .green
         case .dropped: return .secondary
         }
@@ -97,6 +99,7 @@ enum WorkTaskStyle {
         case .pending: return String(localized: "Pendiente")
         case .running: return String(localized: "En marcha")
         case .blocked: return String(localized: "Bloqueada")
+        case .review: return String(localized: "Por revisar")
         case .done: return String(localized: "Hecha")
         case .dropped: return String(localized: "Descartada")
         }

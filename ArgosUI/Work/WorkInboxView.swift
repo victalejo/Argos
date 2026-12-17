@@ -14,6 +14,11 @@ struct WorkProposalRoute: Hashable {
     let id: ULID
 }
 
+/// Una tarea recién aceptada que se abre con la hoja de lanzar (tras «Aceptar y lanzar»).
+struct WorkLaunchRoute: Hashable {
+    let id: ULID
+}
+
 struct WorkInboxList: View {
     let store: WorkLogStore
 

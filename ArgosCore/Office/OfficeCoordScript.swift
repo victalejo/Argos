@@ -15,12 +15,12 @@ import Foundation
 enum OfficeCoordScript {
 
     /// Súbela con CADA cambio de `source` o de las instrucciones de `OfficeCoordination`.
-    static let version = "argos-office-coord 5"
+    static let version = "argos-office-coord 6"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-coord"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-coord 5
+# argos-office-coord 6
 # Argos 3.0: Coordinacion de la oficina (cron a los 0, 15, 35 y 55 minutos).
 #   argos-office-coord              duplicados si hay propuestas nuevas y, a partir de las 19:00
 #                                   (hora de Colombia, en la pasada de la hora en punto), el resumen
@@ -149,7 +149,7 @@ dedupe() {
   [ -n "$newest" ] || return 0
   if [ -n "$last" ] && [ "$(printf '%s\n%s\n' "$newest" "$last" | sort | tail -n 1)" = "$last" ]; then return 0; fi
   jq -c '
-    (.t | map(select(.state == "pending" or .state == "running" or .state == "blocked") | select(.project != null))) as $tasks
+    (.t | map(select(.state == "pending" or .state == "running" or .state == "blocked" or .state == "review") | select(.project != null))) as $tasks
     | [.p[] | select(.status == "open" and .project != null)] as $open
     | ($open | map(.project.id) | unique) as $ids
     | [$ids[] as $pid
@@ -190,7 +190,7 @@ dedupe() {
       | select($p != null and $p.status == "open" and $p.project != null and $p.followup_of != $m.into)
       | ($l.p[$m.into] // null) as $tp | ($l.t[$m.into] // null) as $tt
       | select(($tp != null and $tp.status == "open" and $tp.project.id == $p.project.id and $tp.followup_of != $m.id)
-               or ($tt != null and ($tt.state == "pending" or $tt.state == "running" or $tt.state == "blocked")
+               or ($tt != null and ($tt.state == "pending" or $tt.state == "running" or $tt.state == "blocked" or $tt.state == "review")
                    and $tt.project.id == $p.project.id))
       | {v: 1, id: $u[$i], ts: $ts, task: $m.id, kind: "proposal.merged", by: {kind: "office", id: "coordinacion"},
          data: ({into: $m.into} + (if ($m.reason | type) == "string" and ($m.reason | gsub("[[:space:]]"; "") | length) > 0
@@ -257,11 +257,12 @@ daily() {
                        | map({titulo: .title, proyecto: pname, motivo: .resolved_reason})),
        tareas_hechas_hoy: ([.t[] | select((.done_ts // "") >= $sm and (.done_ts // "") < $em and .state == "done")]
                            | map({titulo: .title, proyecto: pname})),
-       tareas_vencidas_o_para_hoy: ([.t[] | select((.state == "pending" or .state == "running" or .state == "blocked")
+       tareas_vencidas_o_para_hoy: ([.t[] | select((.state == "pending" or .state == "running" or .state == "blocked" or .state == "review")
                                                    and .due != null and .due <= $day)]
                                     | map({titulo: .title, proyecto: pname, vence: .due, estado: .state})),
        tareas_en_marcha_o_bloqueadas: ([.t[] | select(.state == "running" or .state == "blocked")]
                                        | map({titulo: .title, proyecto: pname, estado: .state})),
+       tareas_por_revisar: ([.t[] | select(.state == "review")] | map({titulo: .title, proyecto: pname})),
        oficina: {rondas: ($r | length), rondas_fallidas: ($r | map(select(.ok == false)) | length),
                  mensajes_leidos: ($r | map(.messages // 0) | add // 0),
                  coste_usd: (($r + $c) | map(.cost_usd // 0) | add // 0),

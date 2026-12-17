@@ -14,6 +14,8 @@ struct WorkBoardView: View {
     let projects: [WorkTask.ProjectRef]
     /// Servidores para el asistente del central (se leen al abrirlo).
     let hubCandidates: () -> [WorkHubCandidate]
+    /// Servidor y conexión para lanzar una tarea con un agente (nil si no está en este dispositivo).
+    let launcher: (WorkTask) -> WorkTaskLaunchTarget?
     /// Vista pedida desde fuera (p. ej. «Tareas del proyecto» en el Mac); se aplica y se vacía.
     @Binding var filterRequest: WorkTaskFilter?
     @State private var filter: WorkTaskFilter
@@ -23,10 +25,12 @@ struct WorkBoardView: View {
 
     init(store: WorkLogStore, projects: [WorkTask.ProjectRef], filter: WorkTaskFilter = .today,
          filterRequest: Binding<WorkTaskFilter?> = .constant(nil),
-         hubCandidates: @escaping () -> [WorkHubCandidate]) {
+         hubCandidates: @escaping () -> [WorkHubCandidate],
+         launcher: @escaping (WorkTask) -> WorkTaskLaunchTarget? = { _ in nil }) {
         self.store = store
         self.projects = projects
         self.hubCandidates = hubCandidates
+        self.launcher = launcher
         _filterRequest = filterRequest
         _filter = State(initialValue: filter)
     }
@@ -35,13 +39,16 @@ struct WorkBoardView: View {
         NavigationStack(path: $path) {
             list
                 .navigationTitle(Text("Tareas"))
-                .navigationDestination(for: ULID.self) { id in
-                    WorkTaskDetailView(store: store, taskID: id, projects: projects)
+                .navigationDestination(for: ULID.self) { (id: ULID) in
+                    WorkTaskDetailView(store: store, taskID: id, projects: projects, launcher: launcher)
                 }
-                .navigationDestination(for: WorkProposalRoute.self) { route in
-                    WorkProposalDetailView(store: store, proposalID: route.id, projects: projects) { taskID in
-                        openTask(taskID)
-                    }
+                .navigationDestination(for: WorkLaunchRoute.self) { (route: WorkLaunchRoute) in
+                    WorkTaskDetailView(store: store, taskID: route.id, projects: projects, launcher: launcher, launchOnAppear: true)
+                }
+                .navigationDestination(for: WorkProposalRoute.self) { (route: WorkProposalRoute) in
+                    WorkProposalDetailView(store: store, proposalID: route.id, projects: projects,
+                                           onAccepted: { (taskID: ULID) in openTask(taskID) },
+                                           onAcceptedLaunch: { (taskID: ULID) in openTask(taskID, launch: true) })
                 }
                 .toolbar { toolbar }
                 .safeAreaInset(edge: .top, spacing: 0) { header }
@@ -63,9 +70,9 @@ struct WorkBoardView: View {
     }
 
     /// Tras aceptar una propuesta: su detalle deja paso a la tarea.
-    private func openTask(_ id: ULID) {
+    private func openTask(_ id: ULID, launch: Bool = false) {
         if !path.isEmpty { path.removeLast() }
-        path.append(id)
+        if launch { path.append(WorkLaunchRoute(id: id)) } else { path.append(id) }
     }
 
     private var hubSheetBinding: Binding<Bool> {

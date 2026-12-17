@@ -33,6 +33,8 @@ enum LocalizationWhitelist {
         "ArgosCore/ClaudeStatus/SessionContextScript.swift",
         // Scripts del log de trabajo (nodo y central): se instalan en los servidores.
         "ArgosCore/Work/WorkScript.swift",
+        // Prompt del encargo de una tarea lanzada con un agente (viaja a Claude).
+        "ArgosCore/Work/WorkTaskLaunch.swift",
         "ArgosCore/Work/WorkHubScript.swift",
     ]
 

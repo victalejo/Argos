@@ -154,7 +154,8 @@ struct ArgosApp: App {
             WorkBoardView(store: appDelegate.model.workLog, projects: appDelegate.model.workProjects,
                           filterRequest: Binding<WorkTaskFilter?>(get: { appDelegate.model.workFilterRequest },
                                                                   set: { appDelegate.model.workFilterRequest = $0 }),
-                          hubCandidates: { appDelegate.model.workHubCandidates() })
+                          hubCandidates: { appDelegate.model.workHubCandidates() },
+                          launcher: { (task: WorkTask) in appDelegate.model.workLaunchTarget(for: task) })
                 .preferredColorScheme(colorScheme)
                 .tint(ArgosTheme.controlAccent)
         }

@@ -32,6 +32,8 @@ enum WorkFold {
                 drafts[taskID, default: Draft()].update(event)
             case .taskComment:
                 drafts[taskID, default: Draft()].comment(event)
+            case .runRequested, .runStarted, .runFinished:
+                drafts[taskID, default: Draft()].run(event)
             case .proposalCreated, .proposalAccepted, .proposalRejected, .proposalMerged, .proposalResolved,
                  .proposalReopened, .officeSummary, .other:
                 continue
@@ -64,6 +66,7 @@ enum WorkFold {
         var assignee = WorkTask.Assignee.me
         var source: WorkTask.Source?
         var comments: [WorkTask.Comment] = []
+        var runs: [ULID: WorkRun] = [:]
 
         mutating func create(_ event: WorkEvent) {
             if created == nil { created = (event.ts, event.by) }
@@ -77,6 +80,11 @@ enum WorkFold {
         mutating func comment(_ event: WorkEvent) {
             guard let text = event.data["text"]?.stringValue, WorkFold.isText(text, limit: WorkFold.commentLimit) else { return }
             comments.append(WorkTask.Comment(id: event.id, at: event.ts, by: event.by, text: text))
+            touch(event)
+        }
+
+        mutating func run(_ event: WorkEvent) {
+            WorkRunFold.apply(event, to: &runs)
             touch(event)
         }
 
@@ -114,7 +122,8 @@ enum WorkFold {
                 id: id, title: title, notes: notes, project: project, state: state,
                 blockedReason: state == .blocked ? blockedReason : nil, priority: priority, due: due,
                 recurrence: recurrence, assignee: assignee, source: source, createdAt: created.at,
-                createdBy: created.by, updatedAt: updatedAt ?? created.at, comments: comments
+                createdBy: created.by, updatedAt: updatedAt ?? created.at, comments: comments,
+                runs: WorkRunFold.ordered(runs)
             )
         }
     }

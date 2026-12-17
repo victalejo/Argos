@@ -69,7 +69,7 @@ failed() {
 { jq -r '.claudeAiMcpEverConnected[]? | strings' "$HOME/.claude.json" 2>/dev/null
   limited 120 "$CLAUDE" mcp list 2>/dev/null | awk '/ - / { i = index($0, ": "); if (i > 1) print substr($0, 1, i - 1) }'
 } | sort -u > "$work/servers"
-# Prefijo de herramientas de un servidor (claude.ai Gmail 3bd870d0 -> mcp__claude_ai_Gmail_3bd870d0).
+# Prefijo de herramientas de un servidor (claude.ai Gmail a1b2c3d4 -> mcp__claude_ai_Gmail_a1b2c3d4).
 to_prefix() { awk 'NF { s = $0; gsub(/[^A-Za-z0-9_-]/, "_", s); print "mcp__" s }'; }
 grep -E '^claude\.ai Gmail( [0-9a-f]+)?$' "$work/servers" | to_prefix > "$work/gmail" || true
 if [ -n "${OFFICE_GMAIL_SERVERS:-}" ]; then

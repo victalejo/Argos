@@ -1,5 +1,5 @@
 #!/bin/sh
-# argos-office-round 3
+# argos-office-round 4
 # Argos 3.0: una ronda de la Recepcion de la oficina (cron, cada 20 minutos).
 # Convierte los lotes aun sin procesar (WhatsApp en la bandeja compartida, Gmail en la propia de
 # la oficina) en propuestas del log de trabajo
@@ -139,7 +139,7 @@ fi
     | {propuestas: ($openp | sort_by(.ts) | reverse | .[:60]
                     | map({id, titulo: .title, tipo: .kind, de: .from}
                           + (if .followup_of != null then {seguimiento_de: .followup_of} else {} end))),
-       tareas: ([.t[] | select((.title | type) == "string" and (.state == "pending" or .state == "running" or .state == "blocked")
+       tareas: ([.t[] | select((.title | type) == "string" and (.state == "pending" or .state == "running" or .state == "blocked" or .state == "review")
                                 and (.project as $x | $projects | index($x)))]
                 | sort_by(.ts) | reverse | .[:60] | map({id, titulo: .title, estado: .state})),
        familia: ($openp | map({id, project, followup_of}))}
