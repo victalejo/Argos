@@ -66,7 +66,10 @@ enum WorkTrustRule: Identifiable, Equatable, Sendable {
         case other
     }
 
-    var signer: Signer {
+    var signer: Signer { Self.signer(device: device) }
+
+    /// Qué tipo de dispositivo es, por su identificador (`mac-…`, `ios-…`).
+    static func signer(device: String) -> Signer {
         if device.hasPrefix("mac-") { return .mac }
         if device.hasPrefix("ios-") { return .mobile }
         return .other

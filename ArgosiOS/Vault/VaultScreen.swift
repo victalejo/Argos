@@ -14,18 +14,21 @@ struct VaultScreen: View {
     @State private var model: VaultSheetModel
     let serverName: String
     let projects: [VaultProjectChoice]
+    /// Abierta desde un proyecto: solo lo que toca a esa carpeta.
+    let filter: VaultProjectFilter?
     @Environment(\.dismiss) private var dismiss
 
-    init(model: VaultSheetModel, serverName: String, projects: [VaultProjectChoice]) {
+    init(model: VaultSheetModel, serverName: String, projects: [VaultProjectChoice], filter: VaultProjectFilter? = nil) {
         _model = State(initialValue: model)
         self.serverName = serverName
         self.projects = projects
+        self.filter = filter
     }
 
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Bóveda de secretos")
+                .navigationTitle(filter == nil ? String(localized: "Bóveda de secretos") : String(localized: "Secretos"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
         }
@@ -50,7 +53,7 @@ struct VaultScreen: View {
         case .needsKey(let hasDeviceKey):
             VaultMobileOpenForm(model: model, hasDeviceKey: hasDeviceKey)
         case .ready:
-            VaultMobileReadyList(model: model, projects: projects)
+            VaultMobileReadyList(model: model, projects: projects, filter: filter)
         }
     }
 

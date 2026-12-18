@@ -191,15 +191,15 @@ struct VaultApprovalTests {
         let keys = MemoryVaultKeyStore()
         let server = UUID()
         await #expect(throws: VaultError.noDeviceKey) {
-            try await VaultApprovalAction.approve(request, serverID: server, transport: f.transport, uses: .once,
+            try await VaultApprovalAction.approve(request, serverID: server, transport: f.transport, choice: .once,
                                                   keyStore: keys, confirmPresence: { _ in true })
         }
         try keys.setMaster(f.master, for: server)
         await #expect(throws: VaultError.presenceDenied) {
-            try await VaultApprovalAction.approve(request, serverID: server, transport: f.transport, uses: .once,
+            try await VaultApprovalAction.approve(request, serverID: server, transport: f.transport, choice: .once,
                                                   keyStore: keys, confirmPresence: { _ in false })
         }
-        try await VaultApprovalAction.approve(request, serverID: server, transport: f.transport, uses: .once,
+        try await VaultApprovalAction.approve(request, serverID: server, transport: f.transport, choice: .once,
                                               keyStore: keys, confirmPresence: { _ in true })
         #expect(try f.transport.cli(["exec", "--env", "P=DB", "--", "true"], cwd: f.project).exitCode == 0)
     }
@@ -236,10 +236,10 @@ struct VaultApprovalTests {
         await model.openWithDeviceKey()
         let request = try #require(model.requests.first)
         presence = false
-        await model.approve(request, uses: .once)
+        await model.approve(request, choice: .once)
         #expect(model.requests.count == 1, "sin confirmar no se concede")
         presence = true
-        await model.approve(request, uses: .once)
+        await model.approve(request, choice: .once)
         #expect(model.requests.isEmpty)
         #expect(try f.transport.cli(use, cwd: f.project).exitCode == 0)
         _ = try f.transport.cli(use, cwd: f.project)

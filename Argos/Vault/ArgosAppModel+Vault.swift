@@ -10,8 +10,7 @@
 import AppKit
 
 enum VaultApprovalDecision: Sendable {
-    case once
-    case hour
+    case approve(VaultGrantChoice)
     case deny
 }
 
@@ -77,10 +76,8 @@ extension ArgosAppModel {
             defer { VaultApprovalInFlight.ids.remove(item.id) }
             do {
                 switch decision {
-                case .once:
-                    try await VaultApprovalAction.approve(request, serverID: serverID, transport: transport, uses: .once)
-                case .hour:
-                    try await VaultApprovalAction.approve(request, serverID: serverID, transport: transport, uses: .time)
+                case .approve(let choice):
+                    try await VaultApprovalAction.approve(request, serverID: serverID, transport: transport, choice: choice)
                 case .deny:
                     try await VaultApprovalAction.deny(request, transport: transport)
                 }

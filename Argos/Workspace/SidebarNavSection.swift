@@ -3,7 +3,7 @@
 //  Argos
 //
 //  Las vistas de la oficina arriba de la barra lateral: Hoy, Bandeja, Pendientes, Oficina
-//  y Confianza, con lo que espera en cada una.
+//  (con Fuentes y Motores debajo) y Confianza, con lo que espera en cada una.
 //
 
 import SwiftUI
@@ -16,6 +16,13 @@ struct SidebarNavSection: View {
             ForEach(MainDestination.views, id: \.self) { (view: MainDestination) in
                 SidebarNavRow(view: view, count: count(for: view), isUrgent: view == .inbox)
                     .tag(view)
+                if view == .office {
+                    ForEach(MainDestination.officeViews, id: \.self) { (child: MainDestination) in
+                        SidebarNavRow(view: child, count: 0, isUrgent: false)
+                            .padding(.leading, 14)
+                            .tag(child)
+                    }
+                }
             }
         }
     }

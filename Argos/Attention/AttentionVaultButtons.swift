@@ -13,11 +13,16 @@ struct AttentionVaultButtons: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Button("Permitir una vez") { onDecision(.once) }
+            Button(VaultGrantChoice.once.title) { onDecision(.approve(.once)) }
                 .buttonStyle(.borderedProminent)
-                .help("El agente puede usarlo una vez en los próximos 10 minutos")
-            Button("Durante 1 hora") { onDecision(.hour) }
-                .buttonStyle(.bordered)
+                .help(VaultGrantChoice.once.help)
+            Menu("Más tiempo") {
+                ForEach([VaultGrantChoice.hour, .month]) { (choice: VaultGrantChoice) in
+                    Button(choice.title) { onDecision(.approve(choice)) }
+                        .help(choice.help)
+                }
+            }
+            .fixedSize()
             Button("Rechazar", role: .destructive) { onDecision(.deny) }
                 .buttonStyle(.bordered)
         }

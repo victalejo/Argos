@@ -117,6 +117,36 @@ struct OfficeSources: Equatable, Sendable {
         }
     }
 
+    /// Pone un chat a escuchar para un proyecto, o deja de escucharlo (`nil`). Es lo que se
+    /// edita en la tabla de Fuentes: el resto del proyecto no cambia.
+    mutating func assign(chatID: String, name: String, to project: WorkTask.ProjectRef?) {
+        let previous = self.project(listening: chatID)
+        chats.removeAll { $0.id == chatID }
+        if let project {
+            chats.append(Chat(id: chatID, name: String(name.prefix(Self.nameLimit)), project: project.id))
+            ensureEntry(for: project)
+        }
+        if let previous { dropIfEmpty(previous) }
+    }
+
+    /// Fija los remitentes y etiquetas de Gmail de un proyecto sin tocar sus chats ni su descripción.
+    mutating func setMail(_ mail: Mail, for project: WorkTask.ProjectRef) {
+        ensureEntry(for: project)
+        projects[project.id]?.mail = mail
+        dropIfEmpty(project.id)
+    }
+
+    private mutating func ensureEntry(for project: WorkTask.ProjectRef) {
+        guard projects[project.id] == nil else { return }
+        projects[project.id] = Project(name: String(project.name.prefix(Self.nameLimit)), node: project.node, about: "")
+    }
+
+    /// Como en `set`: un proyecto sin chats, correo ni descripción deja de aparecer.
+    private mutating func dropIfEmpty(_ id: UUID) {
+        guard let entry = projects[id], entry.about.isEmpty, entry.mail.isEmpty, chats(for: id).isEmpty else { return }
+        projects[id] = nil
+    }
+
     /// El documento, con lo desconocido de cada chat y proyecto conservado.
     func encoded() throws -> String {
         var object = raw

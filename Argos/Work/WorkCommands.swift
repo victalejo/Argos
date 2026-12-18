@@ -22,6 +22,11 @@ struct WorkCommands: Commands {
                 } else {
                     Button(view.title) { model.show(view) }
                 }
+                if view == .office {
+                    ForEach(MainDestination.officeViews, id: \.self) { (child: MainDestination) in
+                        Button(child.title) { model.show(child) }
+                    }
+                }
             }
         }
     }

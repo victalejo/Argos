@@ -172,6 +172,20 @@ struct VaultClient: Sendable {
         return VaultApprovalRequest.parse(lines: output.stdout.split(separator: "\n").map(String.init))
     }
 
+    /// Concesiones vigentes (nombre, caducidad y usos; nunca la firma).
+    func grants() async throws -> [VaultGrant] {
+        let output = try await service.runVaultCommand(VaultGrants.listCommand)
+        guard output.exitCode == 0, let grants = VaultGrants.parse(output.stdout) else { throw Self.serverError(output) }
+        return grants
+    }
+
+    /// Retira una concesión antes de que caduque.
+    func revokeGrant(_ name: String) async throws {
+        guard let command = VaultGrants.revokeCommand(name: name) else { throw VaultError.invalidName(name) }
+        let output = try await service.runVaultCommand(command)
+        guard output.exitCode == 0, output.stdout.contains("ARGOS_VAULT_GRANT_REVOKED") else { throw Self.serverError(output) }
+    }
+
     func deny(_ request: VaultApprovalRequest) async throws {
         let output = try await service.runVaultCommand(VaultCommands.deny(requestID: request.id))
         guard output.exitCode == 0 else { throw Self.serverError(output) }

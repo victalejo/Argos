@@ -18,9 +18,12 @@ struct VaultDraftItem: Identifiable {
 struct VaultReadyView: View {
     let model: VaultSheetModel
     let projects: [VaultProjectChoice]
+    /// En la pestaña Secretos de un proyecto: solo lo que toca a esa carpeta.
+    var filter: VaultProjectFilter? = nil
 
     @State private var editing: VaultDraftItem?
     @State private var toDelete: String?
+    @State private var revoking: VaultGrant?
     @State private var revealed: (name: String, value: String)?
     @State private var showsActivity = false
     @State private var searchText = ""
@@ -29,8 +32,8 @@ struct VaultReadyView: View {
         VStack(alignment: .leading, spacing: 0) {
             VaultServerLockBar(model: model)
             Divider()
-            if !model.requests.isEmpty {
-                VaultRequestsList(model: model)
+            if !requests.isEmpty {
+                VaultRequestsList(model: model, requests: requests)
                 Divider()
             }
             secretsList
@@ -46,6 +49,13 @@ struct VaultReadyView: View {
         } message: {
             Text("Los agentes dejarán de poder usarlo. Los archivos ya escritos con él no cambian.")
         }
+        .confirmationDialog(revokeTitle, isPresented: revokeBinding, titleVisibility: .visible,
+                            presenting: revoking) { (grant: VaultGrant) in
+            Button("Retirar", role: .destructive) { Task { await model.revokeGrant(grant) } }
+            Button("Cancelar", role: .cancel) {}
+        } message: { (_: VaultGrant) in
+            Text("Los agentes volverán a pedir tu aprobación para usarlo.")
+        }
         .alert(revealTitle, isPresented: revealBinding) {
             Button("Copiar") { copyRevealed() }
             Button("Cerrar", role: .cancel) {}
@@ -58,9 +68,10 @@ struct VaultReadyView: View {
 
     @ViewBuilder
     private var secretsList: some View {
-        if model.secrets.isEmpty {
+        if visibleSecrets.isEmpty {
             VStack(spacing: 8) {
-                Text("Aún no hay secretos.").font(.headline)
+                Text(filter == nil ? String(localized: "Aún no hay secretos.") : String(localized: "Ningún secreto alcanza a este proyecto."))
+                    .font(.headline)
                 Text("Añade uno, o pide a Claude que cree uno con argos-secret generate: lo guardará sin verlo.")
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
@@ -103,7 +114,8 @@ struct VaultReadyView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List(filteredSecrets) { (secret: VaultSecretSummary) in
-                VaultSecretRow(secret: secret, projects: projects,
+                VaultSecretRow(secret: secret, projects: projects, grantText: grantText(secret),
+                               onRevoke: model.grant(for: secret.name).map { (grant: VaultGrant) in { revoking = grant } },
                                onEdit: { editing = VaultDraftItem(draft: .editing(secret)) },
                                onReveal: { reveal(secret.name) },
                                onDelete: { toDelete = secret.name })
@@ -112,10 +124,32 @@ struct VaultReadyView: View {
         }
     }
 
+    /// Los de la bóveda o, en un proyecto, los que lo alcanzan.
+    private var visibleSecrets: [VaultSecretSummary] {
+        guard let filter else { return model.secrets }
+        return model.secrets.filter { filter.includes($0) }
+    }
+
+    private var requests: [VaultApprovalRequest] {
+        guard let filter else { return model.requests }
+        return model.requests.filter { filter.includes($0) }
+    }
+
+    private var activity: [VaultAuditEntry] {
+        guard let filter else { return model.audit }
+        return model.audit.filter { filter.includes($0) }
+    }
+
+    /// Solo en los que piden aprobación: la concesión vigente o que se pedirá al usarlo.
+    private func grantText(_ secret: VaultSecretSummary) -> String? {
+        guard secret.meta.requiresApproval else { return nil }
+        return model.grant(for: secret.name)?.label ?? String(localized: "ninguna: se pide al usarlo")
+    }
+
     /// Filtra por nombre o descripción (nunca por el valor, que no está aquí).
     private var filteredSecrets: [VaultSecretSummary] {
-        guard !searchText.isEmpty else { return model.secrets }
-        return model.secrets.filter {
+        guard !searchText.isEmpty else { return visibleSecrets }
+        return visibleSecrets.filter {
             $0.name.localizedStandardContains(searchText)
                 || $0.meta.description.localizedStandardContains(searchText)
         }
@@ -124,7 +158,9 @@ struct VaultReadyView: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Button("Añadir secreto…", systemImage: "plus") { editing = VaultDraftItem(draft: .new()) }
+                Button("Añadir secreto…", systemImage: "plus") {
+                    editing = VaultDraftItem(draft: .new(projects: filter.map { [$0.path] } ?? []))
+                }
                 Spacer()
                 Toggle("Actividad", isOn: $showsActivity).toggleStyle(.button)
                 Button("Actualizar", systemImage: "arrow.clockwise") { Task { await model.refresh() } }
@@ -132,7 +168,7 @@ struct VaultReadyView: View {
                     .help("Actualizar")
             }
             if showsActivity {
-                VaultActivityList(entries: model.audit)
+                VaultActivityList(entries: activity)
             }
             Text("En Bash, Claude escribe {{secret:NOMBRE}} y Argos lo inyecta al ejecutar; la salida vuelve con el valor tachado. Los Claude ya abiertos lo verán al reiniciarlos.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -149,6 +185,14 @@ struct VaultReadyView: View {
 
     private var deleteBinding: Binding<Bool> {
         Binding<Bool>(get: { toDelete != nil }, set: { (shown: Bool) in if !shown { toDelete = nil } })
+    }
+
+    private var revokeTitle: String {
+        String(localized: "¿Retirar la concesión de «\(revoking?.name ?? "")»?")
+    }
+
+    private var revokeBinding: Binding<Bool> {
+        Binding<Bool>(get: { revoking != nil }, set: { (shown: Bool) in if !shown { revoking = nil } })
     }
 
     private var revealTitle: String {
@@ -182,20 +226,28 @@ struct VaultReadyView: View {
 /// Agentes que esperan aprobación (también llegan a «Te necesita»).
 private struct VaultRequestsList: View {
     let model: VaultSheetModel
+    let requests: [VaultApprovalRequest]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Solicitudes de los agentes").font(.subheadline.weight(.semibold))
-            ForEach(model.requests) { (request: VaultApprovalRequest) in
+            ForEach(requests) { (request: VaultApprovalRequest) in
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(String(localized: "Quiere usar el secreto «\(request.name)» (\(request.action))")).font(.callout)
                         Text(request.directory).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
                     }
                     Spacer()
-                    Button("Permitir una vez") { Task { await model.approve(request, uses: .once) } }
+                    Button(VaultGrantChoice.once.title) { Task { await model.approve(request, choice: .once) } }
                         .buttonStyle(.borderedProminent)
-                    Button("Durante 1 hora") { Task { await model.approve(request, uses: .time) } }
+                        .help(VaultGrantChoice.once.help)
+                    Menu("Más tiempo") {
+                        ForEach([VaultGrantChoice.hour, .month]) { (choice: VaultGrantChoice) in
+                            Button(choice.title) { Task { await model.approve(request, choice: choice) } }
+                                .help(choice.help)
+                        }
+                    }
+                    .fixedSize()
                     Button("Rechazar", role: .destructive) { Task { await model.deny(request) } }
                 }
                 .controlSize(.small)
@@ -251,6 +303,9 @@ private struct VaultServerLockBar: View {
 private struct VaultSecretRow: View {
     let secret: VaultSecretSummary
     let projects: [VaultProjectChoice]
+    /// Concesión activa (solo en los que piden aprobación).
+    let grantText: String?
+    let onRevoke: (() -> Void)?
     let onEdit: () -> Void
     let onReveal: () -> Void
     let onDelete: () -> Void
@@ -265,6 +320,9 @@ private struct VaultSecretRow: View {
                     }
                 }
                 Text(details).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                if let grantText {
+                    Label(grantText, systemImage: "checkmark.seal").font(.caption).foregroundStyle(.secondary)
+                }
             }
             Spacer()
             Button("Ver", action: onReveal).controlSize(.small)
@@ -274,6 +332,9 @@ private struct VaultSecretRow: View {
         .contextMenu {
             Button("Editar…", action: onEdit)
             Button("Ver el valor…", action: onReveal)
+            if let onRevoke {
+                Button("Retirar la concesión…", action: onRevoke)
+            }
             Divider()
             Button("Eliminar…", role: .destructive, action: onDelete)
         }

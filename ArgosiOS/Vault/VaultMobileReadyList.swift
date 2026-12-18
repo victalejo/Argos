@@ -17,15 +17,18 @@ struct VaultMobileDraft: Identifiable {
 struct VaultMobileReadyList: View {
     let model: VaultSheetModel
     let projects: [VaultProjectChoice]
+    /// Desde un proyecto: solo lo que toca a esa carpeta.
+    var filter: VaultProjectFilter? = nil
 
     @State private var editing: VaultMobileDraft?
     @State private var toDelete: String?
+    @State private var revoking: VaultGrant?
     @State private var revealed: (name: String, value: String)?
 
     var body: some View {
         List {
             VaultMobileLockSection(model: model)
-            if !model.requests.isEmpty {
+            if !requests.isEmpty {
                 requestsSection
             }
             secretsSection
@@ -38,7 +41,9 @@ struct VaultMobileReadyList: View {
         .refreshable { await model.refresh() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Añadir secreto…", systemImage: "plus") { editing = VaultMobileDraft(draft: .new()) }
+                Button("Añadir secreto…", systemImage: "plus") {
+                    editing = VaultMobileDraft(draft: .new(projects: filter.map { [$0.path] } ?? []))
+                }
             }
         }
         .sheet(item: $editing) { (item: VaultMobileDraft) in
@@ -49,6 +54,13 @@ struct VaultMobileReadyList: View {
             Button("Cancelar", role: .cancel) {}
         } message: {
             Text("Los agentes dejarán de poder usarlo. Los archivos ya escritos con él no cambian.")
+        }
+        .confirmationDialog(revokeTitle, isPresented: revokeBinding, titleVisibility: .visible,
+                            presenting: revoking) { (grant: VaultGrant) in
+            Button("Retirar", role: .destructive) { Task { await model.revokeGrant(grant) } }
+            Button("Cancelar", role: .cancel) {}
+        } message: { (_: VaultGrant) in
+            Text("Los agentes volverán a pedir tu aprobación para usarlo.")
         }
         .alert(revealed?.name ?? "", isPresented: revealBinding) {
             Button("Copiar") { copyRevealed() }
@@ -62,7 +74,7 @@ struct VaultMobileReadyList: View {
 
     private var requestsSection: some View {
         Section("Solicitudes de los agentes") {
-            ForEach(model.requests) { (request: VaultApprovalRequest) in
+            ForEach(requests) { (request: VaultApprovalRequest) in
                 VaultMobileRequestRow(request: request, model: model)
             }
         }
@@ -70,31 +82,68 @@ struct VaultMobileReadyList: View {
 
     @ViewBuilder
     private var secretsSection: some View {
-        Section("Secretos") {
-            if model.secrets.isEmpty {
+        Section {
+            if visibleSecrets.isEmpty {
+                if filter != nil {
+                    Text("Ningún secreto alcanza a este proyecto.").foregroundStyle(.secondary)
+                }
                 Text("Añade uno, o pide a Claude que cree uno con argos-secret generate: lo guardará sin verlo.")
                     .foregroundStyle(.secondary)
             }
-            ForEach(model.secrets) { (secret: VaultSecretSummary) in
-                Button { editing = VaultMobileDraft(draft: .editing(secret)) } label: {
-                    VaultMobileSecretRow(secret: secret, projects: projects)
-                }
-                .foregroundStyle(.primary)
-                .swipeActions(edge: .trailing) {
-                    Button("Eliminar…", role: .destructive) { toDelete = secret.name }
-                    Button("Ver") { reveal(secret.name) }.tint(.blue)
-                }
+            ForEach(visibleSecrets) { (secret: VaultSecretSummary) in
+                secretRow(secret)
+            }
+        } header: {
+            Text("Secretos")
+        } footer: {
+            if let filter {
+                Text("Los globales y los que tienen «\(filter.name)» en su alcance.")
             }
         }
+    }
+
+    private func secretRow(_ secret: VaultSecretSummary) -> some View {
+        let grant = model.grant(for: secret.name)
+        return Button { editing = VaultMobileDraft(draft: .editing(secret)) } label: {
+            VaultMobileSecretRow(secret: secret, projects: projects, grantText: grantText(secret))
+        }
+        .foregroundStyle(.primary)
+        .swipeActions(edge: .trailing) {
+            Button("Eliminar…", role: .destructive) { toDelete = secret.name }
+            Button("Ver") { reveal(secret.name) }.tint(.blue)
+            if let grant {
+                Button("Retirar") { revoking = grant }.tint(.orange)
+            }
+        }
+    }
+
+    private var visibleSecrets: [VaultSecretSummary] {
+        guard let filter else { return model.secrets }
+        return model.secrets.filter { filter.includes($0) }
+    }
+
+    private var requests: [VaultApprovalRequest] {
+        guard let filter else { return model.requests }
+        return model.requests.filter { filter.includes($0) }
+    }
+
+    private var activity: [VaultAuditEntry] {
+        guard let filter else { return model.audit }
+        return model.audit.filter { filter.includes($0) }
+    }
+
+    private func grantText(_ secret: VaultSecretSummary) -> String? {
+        guard secret.meta.requiresApproval else { return nil }
+        return model.grant(for: secret.name)?.label ?? String(localized: "ninguna: se pide al usarlo")
     }
 
     private var activitySection: some View {
         Section {
             DisclosureGroup("Actividad") {
-                if model.audit.isEmpty {
+                if activity.isEmpty {
                     Text("Sin actividad todavía.").foregroundStyle(.secondary)
                 }
-                ForEach(Array(model.audit.prefix(50).enumerated()), id: \.offset) { (pair: (offset: Int, element: VaultAuditEntry)) in
+                ForEach(Array(activity.prefix(50).enumerated()), id: \.offset) { (pair: (offset: Int, element: VaultAuditEntry)) in
                     VaultMobileActivityRow(entry: pair.element)
                 }
             }
@@ -105,6 +154,14 @@ struct VaultMobileReadyList: View {
 
     private var deleteTitle: String {
         String(localized: "¿Eliminar «\(toDelete ?? "")»?")
+    }
+
+    private var revokeTitle: String {
+        String(localized: "¿Retirar la concesión de «\(revoking?.name ?? "")»?")
+    }
+
+    private var revokeBinding: Binding<Bool> {
+        Binding<Bool>(get: { revoking != nil }, set: { (shown: Bool) in if !shown { revoking = nil } })
     }
 
     private var deleteBinding: Binding<Bool> {
@@ -200,10 +257,14 @@ private struct VaultMobileRequestRow: View {
             Text(String(localized: "Quiere usar el secreto «\(request.name)» (\(request.action))")).font(.subheadline)
             Text(request.directory).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
             HStack {
-                Button("Permitir una vez") { Task { await model.approve(request, uses: .once) } }
+                Button(VaultGrantChoice.once.title) { Task { await model.approve(request, choice: .once) } }
                     .buttonStyle(.borderedProminent)
-                Button("Durante 1 hora") { Task { await model.approve(request, uses: .time) } }
-                    .buttonStyle(.bordered)
+                Menu("Más tiempo") {
+                    ForEach([VaultGrantChoice.hour, .month]) { (choice: VaultGrantChoice) in
+                        Button(choice.title) { Task { await model.approve(request, choice: choice) } }
+                    }
+                }
+                .buttonStyle(.bordered)
                 Button("Rechazar", role: .destructive) { Task { await model.deny(request) } }
                     .buttonStyle(.bordered)
             }
@@ -216,6 +277,7 @@ private struct VaultMobileRequestRow: View {
 private struct VaultMobileSecretRow: View {
     let secret: VaultSecretSummary
     let projects: [VaultProjectChoice]
+    let grantText: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -227,6 +289,9 @@ private struct VaultMobileSecretRow: View {
                 }
             }
             Text(details).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            if let grantText {
+                Label(grantText, systemImage: "checkmark.seal").font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 

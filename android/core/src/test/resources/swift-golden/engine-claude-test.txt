@@ -1,0 +1,23 @@
+sh -c 'has() { command -v "$1" >/dev/null 2>&1; }
+tmo() { n=$1; shift; if has timeout; then timeout "$n" "$@"; else "$@"; fi; }
+cl=
+for s in "$SHELL" bash zsh sh; do
+  [ -n "$s" ] || continue
+  p=$(tmo 10 "$s" -lc '\''command -v claude'\'' 2>/dev/null </dev/null | tail -n 1)
+  case "$p" in /*) cl=$p; break;; esac
+done
+if [ -z "$cl" ]; then
+  for c in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" "$HOME/.claude/bin/claude" "$HOME/bin/claude" /usr/local/bin/claude /opt/homebrew/bin/claude /usr/bin/claude; do
+    if [ -x "$c" ]; then cl=$c; break; fi
+  done
+fi
+cx() { DISABLE_AUTOUPDATER=1 DISABLE_TELEMETRY=1; export DISABLE_AUTOUPDATER DISABLE_TELEMETRY; tmo "$@"; }
+[ -n "$cl" ] || { echo '\''ARGOS_ENGINE_TEST missing 0'\''; exit 0; }
+d=$(mktemp -d "${TMPDIR:-/tmp}/argos-engine.XXXXXX") || { echo '\''ARGOS_ENGINE_TEST fail 0'\''; exit 0; }
+cd "$d" || exit 0
+t0=$(date +%s)
+o=$(printf '\''%s\n'\'' '\''Reply with exactly one word: ok'\'' | cx 75 "$cl" -p 2>/dev/null | head -c 4096)
+t1=$(date +%s)
+cd / && rm -rf -- "$d"
+case $o in *[Oo][Kk]*) r=ok;; *) r=fail;; esac
+echo "ARGOS_ENGINE_TEST $r $((t1 - t0))"'

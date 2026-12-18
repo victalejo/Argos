@@ -89,6 +89,8 @@ final class VaultSheetModel {
     private(set) var audit: [VaultAuditEntry] = []
     /// Agentes que esperan aprobación para usar un secreto.
     private(set) var requests: [VaultApprovalRequest] = []
+    /// Concesiones vigentes, por nombre de secreto.
+    private(set) var grants: [VaultGrant] = []
     private(set) var isBusy = false
     var errorMessage: String?
 
@@ -233,13 +235,25 @@ final class VaultSheetModel {
 
     // MARK: - Aprobaciones
 
-    func approve(_ request: VaultApprovalRequest, uses: VaultGrantUses) async {
+    func approve(_ request: VaultApprovalRequest, choice: VaultGrantChoice) async {
         guard let client, let master else { return }
         guard await confirmPresence(String(localized: "permitir que un agente use \(request.name)")) else { return }
         await perform {
-            try await client.approve(request, master: master, uses: uses)
+            try await client.approve(request, master: master, uses: choice.uses, duration: choice.duration)
             try await self.reload(client)
         }
+    }
+
+    func revokeGrant(_ grant: VaultGrant) async {
+        guard let client else { return }
+        await perform {
+            try await client.revokeGrant(grant.name)
+            try await self.reload(client)
+        }
+    }
+
+    func grant(for name: String) -> VaultGrant? {
+        grants.first { $0.name == name }
     }
 
     func deny(_ request: VaultApprovalRequest) async {
@@ -311,6 +325,12 @@ final class VaultSheetModel {
         lockState = try await client.status()
         audit = (try? await client.audit(limit: 100))?.reversed() ?? []
         requests = (try? await client.pendingRequests()) ?? []
+        do {
+            grants = try await client.grants()
+        } catch {
+            Log.store.error("Bóveda: no se pudieron leer las concesiones: \(error.userMessage, privacy: .private)")
+            grants = []
+        }
     }
 
     @discardableResult
@@ -334,13 +354,13 @@ final class VaultSheetModel {
 enum VaultApprovalAction {
     @MainActor
     static func approve(_ request: VaultApprovalRequest, serverID: UUID, transport: any VaultTransport,
-                        uses: VaultGrantUses, keyStore: any VaultMasterKeyStoring = VaultKeychainStore(),
+                        choice: VaultGrantChoice, keyStore: any VaultMasterKeyStoring = VaultKeychainStore(),
                         confirmPresence: VaultPresenceCheck = { await VaultUserPresence.confirm(reason: $0) }) async throws {
         guard let master = keyStore.master(for: serverID) else { throw VaultError.noDeviceKey }
         guard await confirmPresence(String(localized: "permitir que un agente use \(request.name)")) else {
             throw VaultError.presenceDenied
         }
-        try await VaultClient(service: transport).approve(request, master: master, uses: uses)
+        try await VaultClient(service: transport).approve(request, master: master, uses: choice.uses, duration: choice.duration)
     }
 
     static func deny(_ request: VaultApprovalRequest, transport: any VaultTransport) async throws {
