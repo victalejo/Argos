@@ -133,14 +133,16 @@ struct SessionContextScriptTests {
             process.standardOutput = out
             process.standardError = Pipe()
             process.standardInput = inPipe
-            let start = Date()
+            // Reloj que no cuenta el Mac dormido: el plazo es del script, no del reposo.
+            let clock = SuspendingClock()
+            let start = clock.now
             try process.run()
             inPipe.fileHandleForWriting.write(Data(input.utf8))
             try inPipe.fileHandleForWriting.close()
             let data = out.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
             return Run(output: String(decoding: data, as: UTF8.self), exitCode: process.terminationStatus,
-                       seconds: Date().timeIntervalSince(start))
+                       seconds: start.duration(to: clock.now).seconds)
         }
 
         func close() {

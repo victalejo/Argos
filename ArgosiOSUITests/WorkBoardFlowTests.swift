@@ -61,14 +61,15 @@ final class WorkBoardFlowTests: XCTestCase {
         snapshot("tareas-2-editor", app)
         app.buttons["Crear tarea"].tap()
 
-        // En Pendientes y entregada al servidor (desaparece el aviso de cambios sin entregar).
+        // En Pendientes y entregada al servidor. El servidor de pruebas no tiene central, así que
+        // el aviso dice «Sin central…» solo cuando no queda nada por entregar y no hay error (con
+        // cambios pendientes dice «… a un servidor»; con un error, el error).
         app.buttons["Pendientes"].tap()
         let task = element(containing: title, in: app)
         XCTAssertTrue(task.waitForExistence(timeout: 10), "La tarea no aparece en Pendientes")
-        let waiting = element(containing: "esperan a un servidor", in: app)
-        let delivered = NSPredicate(format: "exists == false")
-        expectation(for: delivered, evaluatedWith: waiting)
-        waitForExpectations(timeout: 90)
+        let delivered = element(containing: "Sin central", in: app)
+        XCTAssertTrue(delivered.waitForExistence(timeout: 150),
+                      "La tarea no llegó al servidor:\n\(app.debugDescription)")
         snapshot("tareas-3-pendientes", app)
 
         // Detalle: cerrarla.

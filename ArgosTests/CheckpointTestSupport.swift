@@ -114,9 +114,11 @@ final class CheckpointRepo {
 
     /// Duración del hook en segundos.
     func timedHook(prompt: String = "hola") throws -> TimeInterval {
-        let start = Date()
+        // Reloj que no cuenta el Mac dormido.
+        let clock = SuspendingClock()
+        let start = clock.now
         try hook(prompt: prompt)
-        return Date().timeIntervalSince(start)
+        return start.duration(to: clock.now).seconds
     }
 
     func installScript() throws {
@@ -225,5 +227,12 @@ final class FakeCheckpointHooks: @unchecked Sendable {
             install: { self.installs += 1; self.installed = true },
             uninstall: { self.uninstalls += 1; self.installed = false }
         )
+    }
+}
+
+extension Duration {
+    /// En segundos, con decimales (para medir en los tests).
+    var seconds: Double {
+        Double(components.seconds) + Double(components.attoseconds) / 1e18
     }
 }
