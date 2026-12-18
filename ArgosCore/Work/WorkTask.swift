@@ -1,0 +1,77 @@
+//
+//  WorkTask.swift
+//  ArgosCore
+//
+//  Una tarea de Argos 3.0: trabajo pendiente de un proyecto, con su estado y su origen. Es
+//  el resultado de plegar los eventos del log (`WorkFold`), nunca algo que se edite en sitio.
+//  Los campos de ejecución con agentes (motor, lanzamiento, firmas, encargos) llegan en
+//  fases posteriores como claves nuevas del mismo log.
+//
+
+import Foundation
+
+struct WorkTask: Identifiable, Hashable, Sendable {
+
+    enum State: String, CaseIterable, Sendable {
+        case pending, running, blocked, done, dropped
+
+        /// Cuenta como trabajo abierto (Hoy, Pendientes).
+        var isOpen: Bool { self == .pending || self == .running || self == .blocked }
+    }
+
+    enum Priority: String, CaseIterable, Sendable {
+        case low, normal, high
+    }
+
+    enum Assignee: String, Sendable {
+        case me, agent
+    }
+
+    /// Proyecto de la tarea: el `id` del proyecto en `projects.json` de su servidor (el mismo
+    /// para todos los dispositivos), el nodo que lo aloja y su nombre para mostrar.
+    struct ProjectRef: Hashable, Sendable {
+        var id: UUID
+        var node: String
+        var name: String
+    }
+
+    /// Fecha límite: día y, si se dio, hora, en la zona de quien la puso.
+    struct Due: Hashable, Sendable {
+        /// `AAAA-MM-DD`.
+        var day: String
+        /// `HH:MM` o `nil` (todo el día).
+        var time: String?
+        var zone: String
+    }
+
+    /// De dónde salió: a mano o de una fuente (WhatsApp, Gmail, un agente).
+    struct Source: Hashable, Sendable {
+        var kind: String
+        var ref: String?
+        var from: String?
+        var quote: String?
+    }
+
+    struct Comment: Hashable, Sendable {
+        var id: ULID
+        var at: Date
+        var by: WorkEvent.Actor
+        var text: String
+    }
+
+    let id: ULID
+    var title: String
+    var notes: String
+    var project: ProjectRef?
+    var state: State
+    var blockedReason: String?
+    var priority: Priority?
+    var due: Due?
+    var recurrence: WorkRecurrence?
+    var assignee: Assignee
+    var source: Source?
+    var createdAt: Date
+    var createdBy: WorkEvent.Actor
+    var updatedAt: Date
+    var comments: [Comment]
+}

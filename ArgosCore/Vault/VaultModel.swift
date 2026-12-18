@@ -35,7 +35,7 @@ enum VaultScope: Equatable, Sendable {
 
 struct VaultSecretMeta: Equatable, Sendable {
     static let header = "# argos-vault-meta 1"
-    private static let knownKeys: Set<String> = ["scope", "project", "approval", "created_by", "created_at", "updated_at", "description"]
+    private static let knownKeys: Set<String> = ["scope", "project", "approval", "created_by", "created_at", "updated_at", "description", "office"]
 
     var scope: VaultScope
     var requiresApproval: Bool
@@ -44,6 +44,9 @@ struct VaultSecretMeta: Equatable, Sendable {
     var createdAt: Int
     var updatedAt: Int
     var description: String
+    /// Secreto de la oficina (Argos 3.0): solo una bóveda con todos sus secretos de oficina
+    /// admite el desbloqueo largo (`VaultLongUnlock`). Clave aditiva `office=1`.
+    var isOffice = false
     /// Líneas que esta versión no entiende (se conservan al reescribir).
     var unknownLines: [String] = []
 
@@ -74,6 +77,7 @@ struct VaultSecretMeta: Equatable, Sendable {
     static func parse(_ text: String) -> VaultSecretMeta {
         var scopeValue = "project", projects: [String] = [], approval = false
         var createdBy = "", createdAt = 0, updatedAt = 0, description = ""
+        var office = false
         var unknown: [String] = []
         for raw in text.split(separator: "\n", omittingEmptySubsequences: true) {
             let line = String(raw)
@@ -88,6 +92,7 @@ struct VaultSecretMeta: Equatable, Sendable {
             case "created_at": createdAt = Int(value) ?? 0
             case "updated_at": updatedAt = Int(value) ?? 0
             case "description": description = value
+            case "office": office = value == "1"
             default: unknown.append(line)
             }
         }
@@ -96,6 +101,7 @@ struct VaultSecretMeta: Equatable, Sendable {
             requiresApproval: approval, createdBy: createdBy, createdAt: createdAt,
             updatedAt: updatedAt, description: description
         )
+        meta.isOffice = office
         meta.unknownLines = unknown.filter { line in
             guard let equals = line.firstIndex(of: "=") else { return true }
             return !knownKeys.contains(String(line[..<equals]))
@@ -114,6 +120,7 @@ struct VaultSecretMeta: Equatable, Sendable {
         lines.append("created_at=\(createdAt)")
         lines.append("updated_at=\(updatedAt)")
         if !description.isEmpty { lines.append("description=\(description)") }
+        if isOffice { lines.append("office=1") }
         lines += unknownLines
         return lines.joined(separator: "\n") + "\n"
     }

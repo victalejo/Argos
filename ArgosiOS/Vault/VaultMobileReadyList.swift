@@ -152,17 +152,35 @@ private struct VaultMobileLockSection: View {
                 ForEach(VaultSheetModel.unlockChoices, id: \.self) { (hours: Double) in
                     Button(String(localized: "\(Int(hours)) h")) { Task { await model.unlockServer(hours: hours) } }
                 }
+                if model.longUnlock == .allowed {
+                    Divider()
+                    Button("30 días (oficina)") { Task { await model.unlockServerLong() } }
+                }
             }
             if model.isServerUnlocked {
                 Button("Bloquear", role: .destructive) { Task { await model.lockServer() } }
             }
+        } footer: {
+            longUnlockFooter
+        }
+    }
+
+    @ViewBuilder
+    private var longUnlockFooter: some View {
+        switch model.longUnlock {
+        case .allowed:
+            Text("Todos sus secretos son de oficina: puedes dejarla desbloqueada 30 días para que los puestos trabajen sin ti.")
+        case .notOffice(let names) where names.count < model.secrets.count:
+            Text("Para dejarla desbloqueada 30 días, todos sus secretos deben ser de oficina. No lo son: \(names.joined(separator: ", ")).")
+        case .notOffice, .empty:
+            EmptyView()
         }
     }
 
     @ViewBuilder
     private var statusText: some View {
         if let until = model.serverUnlockedUntil {
-            Text("Los agentes pueden usarla hasta las \(until.formatted(date: .omitted, time: .shortened))")
+            Text(VaultLongUnlock.untilText(until))
         } else {
             Text("Bloqueada: los agentes no pueden usar ningún secreto")
         }

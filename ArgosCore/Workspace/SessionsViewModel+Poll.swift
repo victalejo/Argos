@@ -42,6 +42,7 @@ extension SessionsViewModel {
         if let blocks = output.reviewBlocks, blocks != reviewBlocks { reviewBlocks = blocks }
         if let requests = output.vaultRequests, requests != vaultRequests { vaultRequests = requests }
         if let requests = output.argosRequests { absorbArgosRequests(requests) }
+        if output.workChecked { onWorkStatus?(output.workStatus) }
         let limitAlerts = output.limitsChecked ? absorbLimits(output.limits) : []
         let budgetAlerts = output.budgetBlocks.map { absorbBudgetBlocks($0) } ?? []
         var transitions: [ClaudeTransition] = []

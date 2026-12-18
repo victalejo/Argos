@@ -83,6 +83,8 @@ final class ArgosAppModel {
     // MARK: Bandeja de atención (ver `ArgosAppModel+Attention.swift`)
     /// «Terminó» sin mirar y CI fallidos (lo demás se lee en vivo de su fuente).
     var attentionInbox = AttentionInbox()
+    /// Tareas de Argos 3.0: unión del log de trabajo de todos los servidores.
+    let workLog = WorkLogStore(actor: WorkDevice.actor(platform: "mac"))
     /// Bandeja «Te necesita» abierta. Vive aquí y no en el botón: la barra de herramientas
     /// se redibuja con cada cambio del recuento y el popover se cerraba solo.
     var isAttentionPopoverPresented = false
@@ -265,6 +267,7 @@ final class ArgosAppModel {
             vm.seedClaudeBaseline(from: old)
         }
         vms[server.id] = vm
+        connectWorkLog(vm, serverID: server.id)
         connectedAs[server.id] = server
         connectionEpochs[server.id, default: 0] += 1
         // Lo ya respondido no reaparece aunque su borrado remoto fallara.
@@ -279,6 +282,37 @@ final class ArgosAppModel {
         portRequests[id] = nil
         pendingRemoteChanges.remove(id)
         attentionInbox.forget(serverID: id)
+        workLog.forget(serverID: id)
+    }
+
+    /// Vista que debe mostrar la ventana de Tareas al abrirse (la consume `WorkBoardView`).
+    var workFilterRequest: WorkTaskFilter?
+
+    /// Proyectos de los servidores cargados, para las tareas.
+    var workProjects: [WorkTask.ProjectRef] {
+        WorkTaskListing.projectRefs(store.servers.compactMap { server in
+            vms[server.id].map { (node: server.name, projects: $0.projects) }
+        })
+    }
+
+    /// Servidores abiertos que pueden hacer de central o de nodo de las tareas.
+    func workHubCandidates() -> [WorkHubCandidate] {
+        store.servers.compactMap { server in
+            guard let transport = vms[server.id]?.service as? any WorkTransport else { return nil }
+            return WorkHubCandidate(
+                id: server.id, name: server.name, host: server.host, port: server.port,
+                fingerprint: TOFUHostKeyValidator.trustedFingerprint(host: server.host, port: server.port), transport: transport
+            )
+        }
+    }
+
+    /// El sondeo del servidor alimenta las tareas (lee lo nuevo y entrega lo pendiente).
+    private func connectWorkLog(_ vm: SessionsViewModel, serverID: Server.ID) {
+        let client = (vm.service as? any WorkTransport).map(WorkLogClient.init(transport:))
+        vm.onWorkStatus = { [weak self] status in
+            guard let self else { return }
+            Task { await self.workLog.absorb(status: status, serverID: serverID, client: client) }
+        }
     }
 
     /// Carga el servidor seleccionado si aún no se cargó (`.idle`).

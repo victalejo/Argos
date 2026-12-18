@@ -20,6 +20,7 @@ struct VaultMobileEditor: View {
                 identitySection
                 scopeSection
                 approvalSection
+                officeSection
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -96,6 +97,14 @@ struct VaultMobileEditor: View {
             Toggle("Pedir mi aprobación cada vez que un agente lo use", isOn: $draft.requiresApproval)
         } footer: {
             Text("Las solicitudes aparecen aquí, en la bóveda, para permitirlas una vez o durante una hora.")
+        }
+    }
+
+    private var officeSection: some View {
+        Section {
+            Toggle("Secreto de la oficina", isOn: $draft.isOffice)
+        } footer: {
+            Text("Una bóveda con todos sus secretos de oficina puede quedar desbloqueada 30 días desde este iPhone, para que los puestos trabajen sin ti.")
         }
     }
 

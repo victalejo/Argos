@@ -179,10 +179,12 @@ struct ServerList: View {
     /// la cámara del sistema lo atiende `RootView`).
     @State private var importing: ImportRequest?
     @State private var showingAttention = false
+    @State private var showingWork = false
 
     var body: some View {
         List(selection: selection) {
             attentionSection
+            workSection
             ForEach(hub.store.servers) { server in
                 row(server)
                 .swipeActions(edge: .trailing) {
@@ -229,6 +231,9 @@ struct ServerList: View {
         }
         .sheet(isPresented: $showingSettings) { SettingsView() }
         .sheet(isPresented: $showingAttention) { AttentionInboxView() }
+        .sheet(isPresented: $showingWork) {
+            WorkBoardView(store: hub.workLog, projects: hub.workProjects, hubCandidates: { hub.workHubCandidates() })
+        }
         .serverActions($serverAction)
         .sheet(item: $editing) { mode in
             ServerFormView(mode: mode)
@@ -249,6 +254,21 @@ struct ServerList: View {
             Text("Se borran sus datos de acceso y su huella de host key de este dispositivo. Las sesiones y proyectos del servidor no se tocan.")
         }
 }
+
+    /// Entrada a las tareas de Argos 3.0, con las de hoy.
+    private var workSection: some View {
+        let today = WorkTaskListing.tasks(hub.workLog.tasks, filter: .today).count
+        return Section {
+            Button { showingWork = true } label: {
+                LabeledContent {
+                    if today > 0 { Text("\(today) para hoy") }
+                } label: {
+                    Label("Tareas", systemImage: "checklist")
+                }
+            }
+            .foregroundStyle(.primary)
+        }
+    }
 
     @ViewBuilder
     private var attentionSection: some View {

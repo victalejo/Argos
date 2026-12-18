@@ -22,6 +22,7 @@ struct VaultSecretEditor: View {
                 identitySection
                 scopeSection
                 approvalSection
+                officeSection
             }
             .formStyle(.grouped)
             Divider()
@@ -93,6 +94,15 @@ struct VaultSecretEditor: View {
             Toggle("Pedir mi aprobación cada vez que un agente lo use", isOn: $draft.requiresApproval)
         } footer: {
             Text("Aparecerá en «Te necesita» y podrás permitirlo una vez o durante una hora.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var officeSection: some View {
+        Section {
+            Toggle("Secreto de la oficina", isOn: $draft.isOffice)
+        } footer: {
+            Text("Una bóveda con todos sus secretos de oficina puede quedar desbloqueada 30 días desde el iPhone, para que los puestos trabajen sin ti.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

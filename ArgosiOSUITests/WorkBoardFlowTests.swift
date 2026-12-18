@@ -1,0 +1,100 @@
+//
+//  WorkBoardFlowTests.swift
+//  ArgosiOSUITests
+//
+//  Tareas (Argos 3.0) en el iPhone contra un servidor REAL: alta por enlace de «Enviar al
+//  iPhone», crear una tarea, verla entregada al servidor, abrirla, cerrarla y encontrarla en
+//  Hechas. Deja capturas como adjuntos.
+//
+//  Necesita un servidor en el entorno del runner (si falta, se salta). Con el sshd de pruebas
+//  (`scripts/sshd-test-start.sh`) y un enlace hecho para él:
+//    TEST_RUNNER_ARGOS_WORK_UITEST_LINK='argos://add-server?d=…' \
+//    TEST_RUNNER_ARGOS_WORK_UITEST_SERVER=<nombre del enlace> \
+//    xcodebuild test -scheme ArgosiOS -destination 'platform=iOS Simulator,name=…' \
+//      -only-testing:ArgosiOSUITests/WorkBoardFlowTests
+//  El enlace caduca a los 5 minutos: créalo justo antes (compila antes con build-for-testing).
+//
+
+import XCTest
+
+final class WorkBoardFlowTests: XCTestCase {
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    func testCrearEntregarYCerrarUnaTarea() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let link = env["ARGOS_WORK_UITEST_LINK"], let server = env["ARGOS_WORK_UITEST_SERVER"] else {
+            throw XCTSkip("Sin ARGOS_WORK_UITEST_LINK / ARGOS_WORK_UITEST_SERVER: prueba contra servidor real omitida.")
+        }
+        let title = "Revisar la factura \(Int(Date().timeIntervalSince1970) % 100_000)"
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
+        app.launchArguments += ["-ArgosResetNavigation", "-ArgosOpenURL", link]
+        app.launch()
+
+        // Alta del servidor desde el enlace.
+        XCTAssertTrue(app.navigationBars["Añadir desde el Mac"].waitForExistence(timeout: 15), "No se abrió la importación")
+        app.cells.buttons["Añadir servidor"].tap()
+        let row = element(containing: server, in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "El servidor no aparece en la lista")
+
+        // Abrirlo una vez: así empieza a sondearse (el sondeo entrega las tareas).
+        row.tap()
+        XCTAssertTrue(app.navigationBars[server].waitForExistence(timeout: 30), "No se abrió el servidor")
+        sleep(3)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // Tareas: vacío, nueva tarea.
+        let entry = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Tareas")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "No está la entrada «Tareas»:\n\(app.debugDescription)")
+        entry.tap()
+        XCTAssertTrue(app.navigationBars["Tareas"].waitForExistence(timeout: 10))
+        snapshot("tareas-1-hoy", app)
+
+        app.buttons["Nueva tarea"].firstMatch.tap()
+        let titleField = app.textFields["Título"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 10), "No se abrió el editor")
+        titleField.tap()
+        titleField.typeText(title)
+        snapshot("tareas-2-editor", app)
+        app.buttons["Crear"].tap()
+
+        // En Pendientes y entregada al servidor (desaparece el aviso de cambios sin entregar).
+        app.buttons["Pendientes"].tap()
+        let task = element(containing: title, in: app)
+        XCTAssertTrue(task.waitForExistence(timeout: 10), "La tarea no aparece en Pendientes")
+        let waiting = element(containing: "esperan a un servidor", in: app)
+        let delivered = NSPredicate(format: "exists == false")
+        expectation(for: delivered, evaluatedWith: waiting)
+        waitForExpectations(timeout: 90)
+        snapshot("tareas-3-pendientes", app)
+
+        // Detalle: cerrarla.
+        task.tap()
+        let done = app.buttons["Marcar como hecha"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "No se abrió el detalle")
+        snapshot("tareas-4-detalle", app)
+        done.tap()
+        XCTAssertTrue(element(containing: "Reabrir", in: app).waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        app.buttons["Hechas"].tap()
+        XCTAssertTrue(element(containing: title, in: app).waitForExistence(timeout: 10), "La tarea no está en Hechas")
+        snapshot("tareas-5-hechas", app)
+    }
+
+    private func element(containing text: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text))
+            .firstMatch
+    }
+
+    private func snapshot(_ name: String, _ app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

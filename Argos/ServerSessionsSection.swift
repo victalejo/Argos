@@ -31,6 +31,8 @@ struct ServerSessionsSection: View {
     @Binding var importServer: Server?
     @Binding var projectSync: ProjectSyncRequest?
     let onBroadcast: (SessionHandle) -> Void
+    /// Abre la ventana de Tareas filtrada por el proyecto.
+    var onOpenTasks: (Project) -> Void = { _ in }
 
     @State private var collapsedGroups = CollapsedSessionGroups.shared
     @State private var projectSettings = ProjectSettings.shared
@@ -411,6 +413,8 @@ struct ServerSessionsSection: View {
                 Button("Enviar al Mac…") { projectSync = .toMac(server, project) }
             }
             Divider()
+            Button("Tareas del proyecto") { onOpenTasks(project) }
+                .help("Tus tareas de este proyecto (las mismas en todos tus dispositivos)")
             Button("Encargos…") { projectForm = .tasks(server, project) }
                 .help("Cola de encargos para Claude: empiezan solos al terminar el anterior")
             Button("Biblioteca de encargos…") { projectForm = .prompts(server, project) }

@@ -66,6 +66,10 @@ final class SessionsViewModel {
     /// Cada cuánto, como mucho, se relee la memoria fuera del sondeador del Mac.
     static let memoryReadInterval: Duration = .seconds(20)
 
+    /// Recibe el estado del log de trabajo (Argos 3.0) de cada sondeo: lo engancha quien
+    /// crea el view model a `WorkLogStore`, que sabe de qué servidor es.
+    @ObservationIgnored var onWorkStatus: ((WorkLogStatus?) -> Void)?
+
     /// Servicio SSH del servidor activo (abstraído para poder inyectar un mock).
     let service: any SSHServicing
 
@@ -326,9 +330,10 @@ final class SessionsViewModel {
         if let lastMemoryRead, now - lastMemoryRead < Self.memoryReadInterval { return [] }
         lastMemoryRead = now
         do {
-            let output = try await ConnectionPriority.background { try await service.workspacePoll([.memory, .limits, .budget, .requests]) }
+            let output = try await ConnectionPriority.background { try await service.workspacePoll([.memory, .limits, .budget, .requests, .work]) }
             if let memory = output.memory { absorbMemory(memory) }
             if let requests = output.argosRequests { absorbArgosRequests(requests) }
+            if output.workChecked { onWorkStatus?(output.workStatus) }
             if output.limitsChecked { absorbLimits(output.limits) }
             return output.budgetBlocks.map { absorbBudgetBlocks($0) } ?? []
         } catch {

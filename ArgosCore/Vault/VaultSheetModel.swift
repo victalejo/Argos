@@ -32,6 +32,8 @@ struct VaultSecretDraft: Equatable {
     var projects: Set<String>
     var requiresApproval: Bool
     var description: String
+    /// De oficina: cuenta para el desbloqueo largo (`VaultLongUnlock`).
+    var isOffice = false
     let original: VaultSecretMeta?
 
     var isNew: Bool { original == nil }
@@ -44,7 +46,7 @@ struct VaultSecretDraft: Equatable {
     static func editing(_ secret: VaultSecretSummary) -> VaultSecretDraft {
         VaultSecretDraft(name: secret.name, value: "", isGlobal: secret.meta.scope == .global,
                          projects: Set(secret.meta.projectPaths), requiresApproval: secret.meta.requiresApproval,
-                         description: secret.meta.description, original: secret.meta)
+                         description: secret.meta.description, isOffice: secret.meta.isOffice, original: secret.meta)
     }
 
     /// Qué falta para poder guardar (`nil` = listo).
@@ -61,6 +63,7 @@ struct VaultSecretDraft: Equatable {
         meta.scope = isGlobal ? .global : .projects(projects.sorted())
         meta.requiresApproval = requiresApproval
         meta.description = description.trimmingCharacters(in: .whitespaces)
+        meta.isOffice = isOffice
         meta.updatedAt = now
         if original == nil { meta.createdBy = "user" }
         return meta
@@ -200,6 +203,22 @@ final class VaultSheetModel {
         guard let client, let master else { return }
         await perform {
             try await client.unlock(master: master, duration: hours * 3600)
+            try await self.reload(client)
+        }
+    }
+
+    /// ¿Admite esta bóveda el desbloqueo largo de puesto?
+    var longUnlock: VaultLongUnlock.Eligibility { VaultLongUnlock.eligibility(secrets) }
+
+    /// Desbloqueo largo de puesto (30 días), con confirmación biométrica.
+    func unlockServerLong() async {
+        guard let client, let master else { return }
+        guard await confirmPresence(String(localized: "dejar la bóveda desbloqueada 30 días para la oficina")) else {
+            errorMessage = VaultError.presenceDenied.errorDescription
+            return
+        }
+        await perform {
+            try await client.unlockLong(master: master)
             try await self.reload(client)
         }
     }
