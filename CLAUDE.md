@@ -103,7 +103,11 @@ Pruebas y puertas de la CI que conviene conocer:
 - `android/` — app de **Android**, Kotlin + Jetpack Compose (Gradle, NO XcodeGen). El
   módulo `core` es Kotlin/JVM puro (sin Android) y porta `ArgosCore`: los tests de
   `ArgosTests/` y los goldens son su especificación de paridad. Ver `android/README.md`
-  (comandos, pila, fases). CI aparte: `.github/workflows/android.yml`.
+  (comandos, pila, fases). CI aparte: `.github/workflows/android.yml`. **Android es un cliente
+  ligero** (terminal, archivos, cambios, agentes, Doctor, bóveda, puertos): las funciones
+  nuevas se hacen en Mac e iPhone/iPad y NO se portan. Sus goldens van a
+  `pendingAndroidPort` y los formatos compartidos siguen siendo aditivos, porque hay versiones
+  de Android publicadas que usan los mismos servidores.
 - **Memoria de proyecto** (`ArgosCore/Memory/`): notas por proyecto (comandos de build,
   convenciones, trampas) en la clave aditiva `memory` de su entrada de `projects.json`
   (`ProjectMemory`, conserva claves desconocidas). La app mantiene además una copia de texto
@@ -125,6 +129,8 @@ Pruebas y puertas de la CI que conviene conocer:
   Store, flag `APPSTORE`, sin Sparkle ni excepciones: ~/.ssh por carpeta concedida y
   Terminal por script de usuario; ver `Argos/AppStore/` y `scripts/appstore/README.md`).
   Ambas deben tener las MISMAS funciones: usa `#if APPSTORE` solo para elegir el mecanismo.
+  Única excepción: iCloud (ver más abajo), que necesita un perfil de aprovisionamiento que la
+  variante GitHub no tiene.
 - `ArgosiOS/` — app de **iPhone/iPad** (mismo bundle id → compra universal): servidores
   (contraseña, clave importada/pegada/creada en el dispositivo con `ImportedKeyStore`,
   `SSHKeyInspector`), proyectos/sesiones (`SessionsViewModel` compartido), y por proyecto
@@ -132,7 +138,9 @@ Pruebas y puertas de la CI que conviene conocer:
   Agentes. Una sola raíz de navegación restaurable (`AppNavigation`); en iPad, tres
   columnas (`SplitRootView`). `ServerHub` reparte una conexión por servidor. Atajos de
   Siri/Spotlight en `Shortcuts/` (App Intents), Doctor en `Doctor/`, bloqueo con Face ID en
-  `AppLock`. iOS mata el SSH en segundo plano: el terminal hace detach/reattach y los
+  `AppLock`. Bandeja «Te necesita» en `Attention/` (`AttentionCenter`, la misma
+  `AttentionList` del Mac alimentada por el sondeo de `ServerHub` y `PersistentAgentWatch`;
+  abre cada elemento con `hub.follow`, como un aviso). iOS mata el SSH en segundo plano: el terminal hace detach/reattach y los
   agentes son **persistentes** (`PersistentAgentScript`/`PersistentAgentSession`: claude
   corre en el servidor leyendo de una FIFO y escribiendo un log; la app se engancha al log;
   el Mac también puede seguirlos y crearlos). Widgets y Live Activity (`ArgosWidgets/`,
@@ -140,11 +148,9 @@ Pruebas y puertas de la CI que conviene conocer:
   (`group.com.iaportafolio.argos`) tras cada sondeo y la extensión solo lo lee; la parte
   compartida (`Widgets/Shared/`) no puede depender del resto del núcleo. Avisos «terminó /
   espera tu permiso» con
-  notificaciones locales (`AgentNotifier`, BGAppRefreshTask). OPCIONALMENTE (desactivado por
-  defecto, Ajustes → Avisos) push reales con un relay PROPIO del usuario (`relay/`, Worker de
-  Cloudflare → APNs; `ArgosCore/Push/`): el hook de Claude `Notification`/`Stop` del servidor
-  hace POST con solo tipo y nombre del proyecto; el secreto del dispositivo va por stdin y
-  nunca sale contenido de Claude. Es la única excepción al «sin servidor intermedio».
+  notificaciones locales (`AgentNotifier`, BGAppRefreshTask). No hay push: el relay propio se
+  retiró y `ArgosCore/Push/LegacyPushCleanup.swift` + `ArgosiOS/LegacyPushRetirement.swift`
+  solo quitan de los servidores el hook `argos-push` que dejaron versiones anteriores.
 - **Claude le pide cosas a Argos** (`ArgosCore/Requests/`): el script `argos` (skill
   `~/.claude/skills/argos/`, instalado con el de puertos) deja peticiones en
   `~/.config/argos/requests/<tipo>/*.req` (`project`, `task`, `memory`, `open`; nunca escribe

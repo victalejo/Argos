@@ -137,26 +137,59 @@ enum ClaudeBudgetScript {
         let file = ShellQuoting.singleQuoted(projectKey)
         return #"""
             d="$HOME/\#(directoryRelativePath)"; k=\#(file)
-            printf '@@dispatcher\n'; s="$HOME/\#(ClaudeTaskScript.scriptRelativePath)"
-            if [ ! -f "$s" ]; then echo missing; elif grep -q 'budget_ok' "$s"; then echo budget; else echo old; fi
+            \#(dispatcherSection)
             printf '@@config\n'; head -c 1024 "$d/$k" 2>/dev/null
             printf '\n@@blocked\n'; [ -f "$d/$k.blocked" ] && printf 'blocked %s %s\n' "$k" "$(head -c 256 "$d/$k.blocked" | tr '\n\r' '  ')"
-            printf '@@clock\n'; date '+%s %H %M %S' | awk '{ print "now", $1; print "daystart", $1 - ($2 * 3600 + $3 * 60 + $4) }'
-            printf '@@limits\n'; \#(ClaudeLimitsInstaller.pollCommand)
-            printf '\n@@ledger\n'
-            awk -F'\t' -v cut="$(( $(date +%s) - 172800 ))" '
-              function epoch(s,   y, m, d, era, yoe, doy, doe) {
-                if (length(s) != 13) return -1
-                y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
-                y -= (m <= 2); era = int(y / 400); yoe = y - era * 400
-                doy = int((153 * (m > 2 ? m - 3 : m + 9) + 2) / 5) + d - 1
-                doe = yoe * 365 + int(yoe / 4) - int(yoe / 100) + doy
-                return (era * 146097 + doe - 719468) * 86400 + (substr(s, 12, 2) + 0) * 3600
-              }
-              NF >= 9 && epoch($1) >= cut - 3600' "$HOME/\#(ClaudeUsageIndex.directoryRelativePath)/ledger.tsv" 2>/dev/null
+            \#(clockLimitsLedgerSection)
             printf '@@end\n'; exit 0
             """#
     }
+
+    /// Máximo de proyectos que lista `overviewCommand`.
+    static let overviewLimit = 200
+
+    /// Resumen de todos los presupuestos del servidor (solo lectura, un comando): lo mismo
+    /// que `readCommand` pero con la configuración y el bloqueo de CADA proyecto con
+    /// presupuesto, en secciones `@@budget <clave>`.
+    static var overviewCommand: String {
+        #"""
+            d="$HOME/\#(directoryRelativePath)"
+            \#(dispatcherSection)
+            \#(clockLimitsLedgerSection)
+            n=0
+            for f in "$d"/*; do
+              [ -f "$f" ] || continue
+              k=${f##*/}
+              # Solo claves válidas (`ClaudeBudgetBlock.isSafeKey`): fuera `.blocked`, copias y ocultos.
+              case "$k" in *[!A-Za-z0-9_-]*) continue ;; esac
+              n=$((n + 1)); [ "$n" -gt \#(overviewLimit) ] && break
+              printf '@@budget %s\n' "$k"; head -c 1024 "$f" 2>/dev/null
+              printf '\n'; [ -f "$f.blocked" ] && printf 'blocked %s %s\n' "$k" "$(head -c 256 "$f.blocked" | tr '\n\r' '  ')"
+            done
+            printf '@@end\n'; exit 0
+            """#
+    }
+
+    private static let dispatcherSection = #"""
+        printf '@@dispatcher\n'; s="$HOME/\#(ClaudeTaskScript.scriptRelativePath)"
+        if [ ! -f "$s" ]; then echo missing; elif grep -q 'budget_ok' "$s"; then echo budget; else echo old; fi
+        """#
+
+    private static let clockLimitsLedgerSection = #"""
+        printf '@@clock\n'; date '+%s %H %M %S' | awk '{ print "now", $1; print "daystart", $1 - ($2 * 3600 + $3 * 60 + $4) }'
+        printf '@@limits\n'; \#(ClaudeLimitsInstaller.pollCommand)
+        printf '\n@@ledger\n'
+        awk -F'\t' -v cut="$(( $(date +%s) - 172800 ))" '
+          function epoch(s,   y, m, d, era, yoe, doy, doe) {
+            if (length(s) != 13) return -1
+            y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
+            y -= (m <= 2); era = int(y / 400); yoe = y - era * 400
+            doy = int((153 * (m > 2 ? m - 3 : m + 9) + 2) / 5) + d - 1
+            doe = yoe * 365 + int(yoe / 4) - int(yoe / 100) + doy
+            return (era * 146097 + doe - 719468) * 86400 + (substr(s, 12, 2) + 0) * 3600
+          }
+          NF >= 9 && epoch($1) >= cut - 3600' "$HOME/\#(ClaudeUsageIndex.directoryRelativePath)/ledger.tsv" 2>/dev/null
+        """#
 
     /// Guarda la configuración (la app la sube antes por SFTP) y quita el bloqueo anotado:
     /// el siguiente `tick` vuelve a evaluar.
@@ -231,10 +264,65 @@ struct ClaudeBudgetReading: Equatable, Sendable {
 
     /// Cuenta del despachador con lo leído.
     func evaluation(projectKey: String, now: Date = Date()) -> ClaudeBudgetEvaluation {
+        evaluation(of: budget, projectKey: projectKey, now: now)
+    }
+
+    /// La misma cuenta para otro presupuesto con el reloj, los límites y el índice leídos
+    /// aquí (resumen de todos los proyectos).
+    func evaluation(of budget: ClaudeProjectBudget, projectKey: String, now: Date = Date()) -> ClaudeBudgetEvaluation {
         let fiveHour = limits?.windows.first { $0.kind == ClaudeLimitWindow.fiveHour }
         let midnight = dayStart ?? Calendar.current.startOfDay(for: now)
         return ClaudeBudgetEvaluation.evaluate(
             budget, projectKey: projectKey, records: records, fiveHour: fiveHour, now: now, dayStart: midnight
         )
+    }
+}
+
+/// Todos los presupuestos de un servidor (`ClaudeBudgetScript.overviewCommand`).
+struct ClaudeBudgetOverview: Equatable, Sendable {
+    struct Entry: Equatable, Sendable, Identifiable {
+        let projectKey: String
+        let budget: ClaudeProjectBudget
+        let block: ClaudeBudgetBlock?
+        var id: String { projectKey }
+    }
+
+    /// Reloj, límites e índice (sin configuración propia).
+    let shared: ClaudeBudgetReading
+    /// Proyectos con algún tope, por clave.
+    let entries: [Entry]
+
+    init(output: String, localNow: Date = Date()) {
+        var sharedLines: [String] = []
+        var budgets: [(key: String, lines: [String])] = []
+        for raw in output.split(separator: "\n", omittingEmptySubsequences: false) {
+            let line = String(raw)
+            if line.hasPrefix("@@budget ") {
+                budgets.append((String(line.dropFirst("@@budget ".count)), []))
+            } else if line.hasPrefix("@@") {
+                if line == "@@end", !budgets.isEmpty { continue }
+                sharedLines.append(line)
+            } else if !budgets.isEmpty {
+                budgets[budgets.count - 1].lines.append(line)
+            } else {
+                sharedLines.append(line)
+            }
+        }
+        shared = ClaudeBudgetReading(output: sharedLines.joined(separator: "\n"), localNow: localNow)
+        var seen = Set<String>()
+        entries = budgets.compactMap { (item: (key: String, lines: [String])) -> Entry? in
+            guard ClaudeBudgetBlock.isSafeKey(item.key), seen.insert(item.key).inserted else { return nil }
+            let config = item.lines.filter { !$0.hasPrefix("blocked ") }.joined(separator: "\n")
+            let budget = ClaudeProjectBudget(configText: config)
+            guard !budget.isEmpty || budget.isNewerFormat else { return nil }
+            let block = item.lines.lazy
+                .compactMap(ClaudeBudgetBlock.init(pollLine:))
+                .first { $0.projectKey == item.key }
+            return Entry(projectKey: item.key, budget: budget, block: block)
+        }
+    }
+
+    func evaluation(of entry: Entry, now: Date = Date()) -> ClaudeBudgetEvaluation {
+        shared.evaluation(of: entry.budget, projectKey: entry.projectKey, now: now)
     }
 }

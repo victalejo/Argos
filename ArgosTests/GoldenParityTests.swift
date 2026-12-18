@@ -50,18 +50,18 @@ struct GoldenParityTests {
         "projects-document-output",
     ]
 
-    /// Goldens generados que Android TODAVÍA no comprueba (función solo en Swift por ahora).
-    /// Al portarla, se quitan de aquí y se añade su test en Kotlin.
+    /// Goldens generados que Android no comprueba: funciones solo de Mac e iPhone/iPad (Android
+    /// es un cliente ligero, ver `android/README.md`). Si alguna se porta, se quita de aquí y
+    /// se añade su test en Kotlin.
     static let pendingAndroidPort: Set<String> = [
         "argos-tool-script", "argos-tool-skill", "argos-tool-poll", "argos-tool-prepare",
         "usage-index-script", "usage-index-start", "usage-index-read",
         "task-dispatch-script", "task-list", "task-dispatch-enqueue", "task-meta",
-        "budget-poll", "budget-read", "budget-config",
+        "budget-poll", "budget-read", "budget-overview", "budget-config",
         "schedule-list", "timer-install", "timer-status", "timer-uninstall", "schedule-config",
         "schedule-launch-tpl", "schedule-meta-tpl", "schedule-task-tpl",
-        "metrics-sample-script", "metrics-history-6h", "metrics-history-7d", "metrics-uninstall",
         "orphans-list", "orphans-kill",
-        "dictation-script", "dictation-input", "push-script", "push-hook", "push-conf", "memory-file",
+        "memory-file",
         "session-context-script", "session-context-hook", "session-context-preview", "hooks-with-session-context",
     ]
 

@@ -93,17 +93,12 @@ enum KeychainStore {
         deleteSecret(service: claudeTokenService, account: claudeTokenAccount)
     }
 
-    // MARK: - Relay de avisos push (opcional)
+    // MARK: - Relay de avisos push (retirado: solo se lee para limpiarlo, `LegacyPushCleanup`)
 
     private static let pushService = "com.iaportafolio.argos.push-relay"
 
-    /// Credenciales del dispositivo en el relay (JSON) o `nil` para borrarlas.
-    static func setPushCredentials(_ json: String?) throws { try setSecret(json, service: pushService, account: "device") }
+    /// Credenciales que dejó el registro en el relay (JSON), si las hay.
     static func pushCredentials() -> String? { secret(service: pushService, account: "device") }
-
-    /// Token de registro del relay propio del usuario (hace falta para volver a registrar).
-    static func setPushRegistrationToken(_ token: String?) throws { try setSecret(token, service: pushService, account: "registration") }
-    static func pushRegistrationToken() -> String? { secret(service: pushService, account: "registration") }
 
     static func deleteSecretsForPush() {
         deleteSecret(service: pushService, account: "device")

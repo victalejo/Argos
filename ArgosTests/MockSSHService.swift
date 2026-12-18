@@ -111,23 +111,6 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
     // MARK: - Transferencia de archivos
     func resourceSample() async throws -> ServerResourceSample { throw ServerResourceError.unsupported }
 
-    var metricsHistory = ServerMetricsHistory()
-    private(set) var metricsRequests: [ServerMetricsRange] = []
-    private(set) var metricsActions: [String] = []
-    func serverMetricsHistory(range: ServerMetricsRange) async throws -> ServerMetricsHistory {
-        metricsRequests.append(range)
-        return metricsHistory
-    }
-    func installServerMetrics() async throws -> ClaudeTaskTimer.Kind {
-        metricsActions.append("install")
-        metricsHistory.isInstalled = true
-        metricsHistory.timer = .systemd
-        return .systemd
-    }
-    func uninstallServerMetrics() async throws {
-        metricsActions.append("uninstall")
-        metricsHistory.isInstalled = false
-    }
     var processSurvey = ClaudeProcessSurvey()
     var orphanKillOutcome: ClaudeOrphanKillOutcome = .killed
     private(set) var killedOrphans: [Int] = []
@@ -167,6 +150,8 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
     var budgetReading = ClaudeBudgetReading(output: "")
     private(set) var savedBudgets: [(ClaudeProjectBudget, String)] = []
     func readProjectBudget(projectKey: String) async throws -> ClaudeBudgetReading { budgetReading }
+    var budgetOverview = ClaudeBudgetOverview(output: "")
+    func readBudgetOverview() async throws -> ClaudeBudgetOverview { budgetOverview }
     var budgetTimer: ClaudeTaskTimer.Kind = .systemd
     func saveProjectBudget(_ budget: ClaudeProjectBudget, projectKey: String) async throws -> ClaudeTaskTimer.Kind? {
         savedBudgets.append((budget, projectKey))

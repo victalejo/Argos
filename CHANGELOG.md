@@ -6,6 +6,35 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **iPhone/iPad: bandeja «Te necesita».** Como en el Mac, una lista con lo que te espera
+  en los servidores conectados: Claude pidiendo permiso o preguntando, agentes del servidor
+  que piden permiso o terminaron, CI fallidos y encargos en pausa por presupuesto. Aparece
+  al principio de la lista de servidores cuando hay algo pendiente y cada elemento se abre
+  en su sitio. El icono de la app muestra cuántos esperan tu respuesta (se puede quitar en
+  Ajustes → Avisos).
+- **Mac e iPhone/iPad: presupuestos de todos los proyectos de un vistazo.** «Uso y límites
+  de Claude» pasa a llamarse «Consumo de Claude» y añade la sección «Presupuestos»: cada
+  proyecto con tope, lo que lleva gastado en la ventana de 5 h y en el día, y si su cola
+  está en pausa. «Editar» abre los encargos del proyecto, donde se cambia el tope.
+
+### Cambiado
+- **Mac e iPhone/iPad: «Contexto al arrancar Claude» tiene su propia entrada** en el menú
+  del servidor (antes estaba dentro de «Uso y límites de Claude»).
+
+### Retirado
+- **Informe semanal.** Desaparece de «Consumo de Claude» (antes «Uso y límites de
+  Claude»). El uso por proyecto y los límites siguen ahí.
+- **Historial de recursos (6 h / 24 h / 7 días).** El monitor de recursos sigue mostrando
+  el estado actual y los procesos de Claude huérfanos. Argos deja de tomar muestras y borra
+  del servidor lo que había guardado (`~/.config/argos/metrics/`).
+- **iPhone/iPad: atajo «Dictar a Claude» y botón «Redactar con Claude».** Para encargar
+  algo por voz usa «Pedir a Claude» (Siri ya transcribe lo que dices).
+- **iPhone/iPad: avisos push con relay propio.** Siguen los avisos locales y la Live
+  Activity. Si los tenías activos, Argos quita sola el hook de cada servidor la próxima vez
+  que abras la app y da de baja el dispositivo en tu relay; después puedes borrar tu
+  Worker de Cloudflare.
+
 ## [1.18.8] - 2026-12-14
 
 ### Añadido

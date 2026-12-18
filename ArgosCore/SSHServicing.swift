@@ -75,10 +75,6 @@ protocol SSHServicing: Sendable {
 
     /// Muestra de CPU, memoria, disco y procesos del servidor (monitor de recursos).
     func resourceSample() async throws -> ServerResourceSample
-    /// Historial de recursos guardado en el servidor (ver `ServerMetricsScript`).
-    func serverMetricsHistory(range: ServerMetricsRange) async throws -> ServerMetricsHistory
-    @discardableResult func installServerMetrics() async throws -> ClaudeTaskTimer.Kind
-    func uninstallServerMetrics() async throws
     /// Procesos de Claude para buscar huérfanos (ver `ClaudeProcessSurvey`).
     func claudeProcessSurvey() async throws -> ClaudeProcessSurvey
     func killClaudeOrphans(_ orphans: [ClaudeOrphan]) async throws -> [Int: ClaudeOrphanKillOutcome]
@@ -112,6 +108,8 @@ protocol SSHServicing: Sendable {
     func taskTimerStatus() async throws -> ClaudeTaskTimer.Kind
     /// Presupuesto por proyecto (ver `ClaudeBudgetScript`).
     func readProjectBudget(projectKey: String) async throws -> ClaudeBudgetReading
+    /// Todos los presupuestos del servidor de una vez (solo lectura).
+    func readBudgetOverview() async throws -> ClaudeBudgetOverview
     @discardableResult
     func saveProjectBudget(_ budget: ClaudeProjectBudget, projectKey: String) async throws -> ClaudeTaskTimer.Kind?
 
@@ -278,8 +276,6 @@ protocol SSHServicing: Sendable {
     func writeProjectMemoryFile(projectPath: String, text: String) async throws
     /// Líneas de las últimas conversaciones de Claude Code que pueden ser un fallo de Bash.
     func scanProjectTranscripts(projectPath: String) async throws -> String
-    /// Commits de los últimos 7 días por clave de proyecto (informe semanal).
-    func weeklyCommitCounts(projects: [Project]) async throws -> [String: Int]
     /// Variables de git de la carpeta de un proyecto (`PromptVariables`).
     func promptVariableValues(projectPath: String) async throws -> PromptVariables.Values
     /// Pega `text` en la terminal de la sesión y pulsa Enter (`PromptPasteScript`).
@@ -304,13 +300,6 @@ protocol SSHServicing: Sendable {
     /// Desconecta y no vuelve a conectar nunca (su view model se descartó). Por defecto,
     /// `disconnect()` (`SSHServiceRetirement.swift`).
     func retire() async
-
-    // MARK: Dictado a encargo
-
-    /// Reformula un dictado como encargo con `claude -p` del servidor (ver `DictationBrief`).
-    /// Nunca lanza: si no se puede, devuelve el dictado limpio. Por defecto (dobles de prueba):
-    /// sin reformular.
-    func formulateDictation(_ dictation: String, projectName: String) async -> DictationBrief.Result
 
     // MARK: Puntos de restauración
 

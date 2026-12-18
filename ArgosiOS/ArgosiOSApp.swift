@@ -7,7 +7,6 @@ import SwiftUI
 /// con el Mac el núcleo (`ArgosCore/`): modelo, SSH, proyectos en el servidor.
 @main
 struct ArgosiOSApp: App {
-    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
     @State private var hub: ServerHub
     @State private var lock = AppLock()
     @Environment(\.scenePhase) private var scenePhase
@@ -64,6 +63,7 @@ struct ArgosiOSApp: App {
                 AgentNotifier.shared.didReturnToForeground()
                 hub.cloudSync?.sync()
                 hub.didBecomeActive()
+                Task { await LegacyPushRetirement.shared.runIfNeeded() }
             default: break
             }
         }

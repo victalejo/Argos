@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var transferServer: ServerSheetTarget?
     @State private var devicesServer: ServerSheetTarget?
     @State private var claudeLimitsServer: ServerSheetTarget?
+    @State private var sessionContextServer: ServerSheetTarget?
     /// Resultado de activar el indicador (alerta).
     @State private var claudeHooksResult: String?
     /// Fallo al guardar un servidor (el Llavero no aceptó el secreto).
@@ -113,6 +114,7 @@ struct ContentView: View {
             transferServer: $transferServer,
             devicesServer: $devicesServer,
             claudeLimitsServer: $claudeLimitsServer,
+            sessionContextServer: $sessionContextServer,
             showSSHConfig: $showSSHConfig,
             saveError: $saveError
         )
@@ -127,6 +129,7 @@ struct ContentView: View {
         case .devices(let server): devicesServer = model.sheetTarget(for: server)
         case .claudeHooks(let server): claudeHooksServer = server
         case .claudeLimits(let server): claudeLimitsServer = model.sheetTarget(for: server)
+        case .sessionContext(let server): sessionContextServer = model.sheetTarget(for: server)
         case .doctor(let server): model.presentDoctor(for: server)
         case .vault(let server): model.presentVault(for: server)
         case .forgetHostKey(let server): hostKeyToForget = server

@@ -449,7 +449,9 @@ struct ProjectsView: View {
             await viewModel.refreshGitSummaries()
             let budgetBlocks = await viewModel.refreshServerReadings()
             AgentNotifier.shared.postBudget(budgetBlocks, server: currentServer, projects: viewModel.projects)
-            AgentNotifier.shared.postCI(await viewModel.pollCIWatches(), server: currentServer)
+            let ciResults = await viewModel.pollCIWatches()
+            AgentNotifier.shared.postCI(ciResults, server: currentServer)
+            hub.noteCI(ciResults, server: currentServer)
             try? await Task.sleep(for: .seconds(5))
         }
     }

@@ -20,7 +20,6 @@ struct ServerResourcesScreen: View {
     /// Uso de CPU entre las dos últimas muestras (`nil` hasta la segunda).
     @State private var cpuUsage: Double?
     @State private var errorMessage: String?
-    @State private var metrics: ServerMetricsModel
     @State private var orphans: ClaudeOrphansModel
 
     private static let refreshInterval: Duration = .seconds(3)
@@ -28,7 +27,6 @@ struct ServerResourcesScreen: View {
     init(serverName: String, service: any SSHServicing) {
         self.serverName = serverName
         self.service = service
-        _metrics = State(initialValue: ServerMetricsModel(service: service))
         _orphans = State(initialValue: ClaudeOrphansModel(service: service))
     }
 
@@ -101,13 +99,6 @@ struct ServerResourcesScreen: View {
 
     private var historySection: some View {
         Section {
-            NavigationLink {
-                ScrollView { ServerMetricsHistoryView(model: metrics).padding() }
-                    .navigationTitle("Historial")
-                    .navigationBarTitleDisplayMode(.inline)
-            } label: {
-                Label("Historial de recursos", systemImage: "chart.xyaxis.line")
-            }
             NavigationLink {
                 ScrollView { ClaudeOrphansView(model: orphans).padding() }
                     .navigationTitle("Claude huérfanos")

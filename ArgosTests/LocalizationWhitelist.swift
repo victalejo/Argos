@@ -22,7 +22,6 @@ enum LocalizationWhitelist {
         // (projects.json) y viajan a Claude tal cual; el usuario los edita a su gusto.
         "ArgosCore/Prompts/PromptSeed.swift",
         // Prompt del reformulador del dictado (viaja a Claude) y motivos de log del dictado.
-        "ArgosCore/Dictation/DictationBrief.swift",
         // Memoria de proyecto tal como la lee Claude y notas propuestas a partir de sus fallos.
         "ArgosCore/Memory/ProjectMemoryFile.swift",
         "ArgosCore/Memory/ProjectStumbles.swift",

@@ -324,22 +324,6 @@
         }
       }
     },
-    "%@\n\nEncargo: «%@»" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@\n\nTask: «%@»"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@\n\nEncargo: «%2$@»"
-          }
-        }
-      }
-    },
     "%@\nÚltimo mensaje del servidor:\n%@" : {
       "localizations" : {
         "en" : {
@@ -384,22 +368,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ %% mem"
-          }
-        }
-      }
-    },
-    "%@ (%@ commits, %@ encargos)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ (%2$@ commits, %3$@ tasks)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ (%2$@ commits, %3$@ encargos)"
           }
         }
       }
@@ -768,22 +736,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ y %@"
-          }
-        }
-      }
-    },
-    "%@ y %@ más" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ and %2$@ more"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ y %2$@ más"
           }
         }
       }
@@ -2529,22 +2481,6 @@
         }
       }
     },
-    "24 h" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "24 h"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "24 h"
-          }
-        }
-      }
-    },
     "30 días" : {
       "localizations" : {
         "en" : {
@@ -2557,22 +2493,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "30 días"
-          }
-        }
-      }
-    },
-    "6 h" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "6 h"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "6 h"
           }
         }
       }
@@ -3425,22 +3345,6 @@
         }
       }
     },
-    "Activar avisos push" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn on push alerts"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activar avisos push"
-          }
-        }
-      }
-    },
     "Activar el indicador" : {
       "localizations" : {
         "en" : {
@@ -3681,22 +3585,6 @@
         }
       }
     },
-    "Actualizar informe" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refresh report"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualizar informe"
-          }
-        }
-      }
-    },
     "Actualizar skill" : {
       "localizations" : {
         "en" : {
@@ -3869,22 +3757,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agentes"
-          }
-        }
-      }
-    },
-    "Agentes atascados" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stuck agents"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agentes atascados"
           }
         }
       }
@@ -4365,6 +4237,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aprobado por el revisor automático."
+          }
+        }
+      }
+    },
+    "Aquí aparece lo que espera tu respuesta en los servidores conectados." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anything waiting for your response on connected servers shows up here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí aparece lo que espera tu respuesta en los servidores conectados."
           }
         }
       }
@@ -4929,22 +4817,6 @@
         }
       }
     },
-    "Avances" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Progress"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avances"
-          }
-        }
-      }
-    },
     "Avanzar página" : {
       "localizations" : {
         "en" : {
@@ -4957,38 +4829,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avanzar página"
-          }
-        }
-      }
-    },
-    "Avanzaron %@ proyectos: %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ projects moved forward: %2$@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avanzaron %1$@ proyectos: %2$@."
-          }
-        }
-      }
-    },
-    "Avanzó 1 proyecto: %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 project moved forward: %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avanzó 1 proyecto: %@."
           }
         }
       }
@@ -5037,22 +4877,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avisos de Claude Code en las sesiones remotas"
-          }
-        }
-      }
-    },
-    "Avisos push (opcional)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Push alerts (optional)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avisos push (opcional)"
           }
         }
       }
@@ -5149,22 +4973,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añade un servidor con SSH y tmux para ver sus proyectos y sesiones."
-          }
-        }
-      }
-    },
-    "Añade un servidor para elegir dónde se avisa." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a server to choose where alerts come from."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade un servidor para elegir dónde se avisa."
           }
         }
       }
@@ -5389,22 +5197,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aún no existe: se crea al añadir el primer proyecto."
-          }
-        }
-      }
-    },
-    "Aún no hay muestras: se toma una cada minuto, aunque no tengas la app abierta." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No samples yet: one is taken every minute, even when the app isn’t open."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hay muestras: se toma una cada minuto, aunque no tengas la app abierta."
           }
         }
       }
@@ -6241,22 +6033,6 @@
         }
       }
     },
-    "CPU" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU"
-          }
-        }
-      }
-    },
     "CPU, memoria y disco de %@ (⌥⌘I)" : {
       "localizations" : {
         "en" : {
@@ -6605,22 +6381,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar envío"
-          }
-        }
-      }
-    },
-    "Carga" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Load"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carga"
           }
         }
       }
@@ -7309,22 +7069,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claro"
-          }
-        }
-      }
-    },
-    "Claude" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude"
           }
         }
       }
@@ -8921,22 +8665,6 @@
         }
       }
     },
-    "Con un relay propio (un Worker de Cloudflare que despliegas tú; ver relay/README.md), el aviso llega al instante aunque Argos esté cerrado. Por el relay y por Apple solo pasa «proyecto X te necesita» o «terminó» (el nombre del proyecto es opcional): nunca el contenido de Claude. Es la única excepción a que Argos solo hable con tus servidores." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With your own relay (a Cloudflare Worker you deploy; see relay/README.md), the alert arrives instantly even if Argos is closed. Only “project X needs you” or “finished” goes through the relay and Apple (the project name is optional): never Claude's content. It is the only exception to Argos talking only to your servers."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con un relay propio (un Worker de Cloudflare que despliegas tú; ver relay/README.md), el aviso llega al instante aunque Argos esté cerrado. Por el relay y por Apple solo pasa «proyecto X te necesita» o «terminó» (el nombre del proyecto es opcional): nunca el contenido de Claude. Es la única excepción a que Argos solo hable con tus servidores."
-          }
-        }
-      }
-    },
     "Con un teclado físico: ⌥ envía Meta (ESC + tecla). Desactívalo para escribir @ # [ ] { } \\ | ~ con ⌥." : {
       "localizations" : {
         "en" : {
@@ -9449,6 +9177,38 @@
         }
       }
     },
+    "Consumo de Claude" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consumo de Claude"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Usage"
+          }
+        }
+      }
+    },
+    "Consumo de Claude…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consumo de Claude…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Usage…"
+          }
+        }
+      }
+    },
     "Contexto al arrancar Claude" : {
       "localizations" : {
         "en" : {
@@ -9461,6 +9221,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contexto al arrancar Claude"
+          }
+        }
+      }
+    },
+    "Contexto al arrancar Claude…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contexto al arrancar Claude…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context When Claude Starts…"
           }
         }
       }
@@ -9717,22 +9493,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Convertir en proyecto…"
-          }
-        }
-      }
-    },
-    "Convierte lo que dictaste o escribiste en un encargo claro" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turns what you dictated or typed into a clear task"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Convierte lo que dictaste o escribiste en un encargo claro"
           }
         }
       }
@@ -10473,6 +10233,22 @@
         }
       }
     },
+    "Cuenta lo que espera tu respuesta (Claude pide permiso o te pregunta algo) en los servidores conectados. Se actualiza con Argos abierta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts what is waiting for your response (Claude asking for permission or a question) on connected servers. Updates while Argos is open."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta lo que espera tu respuesta (Claude pide permiso o te pregunta algo) en los servidores conectados. Se actualiza con Argos abierta."
+          }
+        }
+      }
+    },
     "Cuenta solo lo que espera tu respuesta: Claude esperando, permisos del agente y puertos." : {
       "localizations" : {
         "en" : {
@@ -10745,38 +10521,6 @@
         }
       }
     },
-    "Dejar de guardar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop saving"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejar de guardar"
-          }
-        }
-      }
-    },
-    "Dejar de guardar y borrar el historial" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop saving and delete the history"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejar de guardar y borrar el historial"
-          }
-        }
-      }
-    },
     "Dejar de reenviar" : {
       "localizations" : {
         "en" : {
@@ -10933,22 +10677,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desactivado. Claude ya no recibe el resumen de Argos en este servidor."
-          }
-        }
-      }
-    },
-    "Desactivar y borrar el registro" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn off and delete the registration"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactivar y borrar el registro"
           }
         }
       }
@@ -11417,22 +11145,6 @@
         }
       }
     },
-    "Deshacer redacción" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undo rewrite"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deshacer redacción"
-          }
-        }
-      }
-    },
     "Desliza para cerrar. Los túneles se cortan si Argos pasa a segundo plano." : {
       "localizations" : {
         "en" : {
@@ -11769,70 +11481,6 @@
         }
       }
     },
-    "Dicta un encargo: Argos lo redacta con claridad, lo manda al agente de Claude Code de un proyecto con el modo que elijas y te avisa cuando termine o necesite permiso. No abre la app." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictate a task: Argos words it clearly, sends it to a project's Claude Code agent in the mode you choose and tells you when it finishes or needs permission. It doesn't open the app."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dicta un encargo: Argos lo redacta con claridad, lo manda al agente de Claude Code de un proyecto con el modo que elijas y te avisa cuando termine o necesite permiso. No abre la app."
-          }
-        }
-      }
-    },
-    "Dictado" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictation"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictado"
-          }
-        }
-      }
-    },
-    "Dictar a Claude" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictate to Claude"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictar a Claude"
-          }
-        }
-      }
-    },
-    "Dictar a Claude en ${project}: ${dictation}" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictate to Claude in ${project}: ${dictation}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictar a Claude en ${project}: ${dictation}"
-          }
-        }
-      }
-    },
     "Diff recortado: es demasiado grande para mostrarlo entero." : {
       "localizations" : {
         "en" : {
@@ -11845,22 +11493,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diff recortado: es demasiado grande para mostrarlo entero."
-          }
-        }
-      }
-    },
-    "Dirección del relay (https://…)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relay address (https://…)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dirección del relay (https://…)"
           }
         }
       }
@@ -12261,6 +11893,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editar"
+          }
+        }
+      }
+    },
+    "Editar el presupuesto de %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar el presupuesto de %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit the budget of %@"
           }
         }
       }
@@ -13305,54 +12953,6 @@
         }
       }
     },
-    "El relay debe usar https." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The relay must use https."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El relay debe usar https."
-          }
-        }
-      }
-    },
-    "El relay rechazó el registro (código %@). Revisa la dirección y el token de registro." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The relay rejected the registration (code %@). Check the address and the registration token."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El relay rechazó el registro (código %@). Revisa la dirección y el token de registro."
-          }
-        }
-      }
-    },
-    "El relay respondió algo inesperado." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The relay replied with something unexpected."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El relay respondió algo inesperado."
-          }
-        }
-      }
-    },
     "El revisor automático bloqueó el push: el commit queda en su rama." : {
       "localizations" : {
         "en" : {
@@ -13829,22 +13429,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El servidor no tiene sesión de Claude. Conéctala desde Argos (Agentes → Conectar Claude)."
-          }
-        }
-      }
-    },
-    "El servidor no tiene systemd, launchd ni cron para tomar una muestra cada minuto." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The server has no systemd, launchd or cron to take a sample every minute."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El servidor no tiene systemd, launchd ni cron para tomar una muestra cada minuto."
           }
         }
       }
@@ -14601,22 +14185,6 @@
         }
       }
     },
-    "En 7 días cada punto es un tramo de 10 min: memoria con su peor valor, CPU media y picos de carga y de Claude." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Over 7 days each point is a 10-minute slot: memory at its worst, average CPU and peak load and Claude memory."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En 7 días cada punto es un tramo de 10 min: memoria con su peor valor, CPU media y picos de carga y de Claude."
-          }
-        }
-      }
-    },
     "En Bash, Claude escribe {{secret:NOMBRE}} y Argos lo inyecta al ejecutar; la salida vuelve con el valor tachado. Los Claude ya abiertos lo verán al reiniciarlos." : {
       "localizations" : {
         "en" : {
@@ -15129,22 +14697,6 @@
         }
       }
     },
-    "Encargos bloqueados" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blocked tasks"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encargos bloqueados"
-          }
-        }
-      }
-    },
     "Encargos en pausa por presupuesto" : {
       "localizations" : {
         "en" : {
@@ -15253,38 +14805,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviado a Claude en «%@»."
-          }
-        }
-      }
-    },
-    "Enviado a Claude en «%@»: «%@»" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sent to Claude in «%@»: «%@»"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviado a Claude en «%1$@»: «%2$@»"
-          }
-        }
-      }
-    },
-    "Enviado tal cual a Claude en «%@» (no se pudo redactar): «%@»" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sent to Claude in «%@» as is (it couldn't be reworded): «%@»"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviado tal cual a Claude en «%1$@» (no se pudo redactar): «%2$@»"
           }
         }
       }
@@ -16233,22 +15753,6 @@
         }
       }
     },
-    "Esta semana no hubo avances registrados (ni commits ni encargos terminados)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No progress was recorded this week (no commits or finished tasks)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta semana no hubo avances registrados (ni commits ni encargos terminados)."
-          }
-        }
-      }
-    },
     "Esta sesión no es un proyecto y no se pudo leer su carpeta. Conviértela en proyecto para fijarla." : {
       "localizations" : {
         "en" : {
@@ -16325,22 +15829,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este código lo generó otra versión de Argos. Actualiza Argos en el Mac y en el iPhone."
-          }
-        }
-      }
-    },
-    "Este dispositivo está registrado en el relay" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This device is registered with the relay"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este dispositivo está registrado en el relay"
           }
         }
       }
@@ -16469,38 +15957,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este servidor llegó de tu Mac por iCloud con la clave «%@», pero las claves no viajan. Importa o pega aquí una copia, o crea una clave nueva en este iPhone."
-          }
-        }
-      }
-    },
-    "Este servidor no es Linux (no tiene /proc): el historial no tendrá datos." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This server isn’t Linux (it has no /proc): the history will have no data."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este servidor no es Linux (no tiene /proc): el historial no tendrá datos."
-          }
-        }
-      }
-    },
-    "Este servidor no es Linux (no tiene /proc): no hay muestras que guardar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This server isn’t Linux (it has no /proc): there are no samples to save."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este servidor no es Linux (no tiene /proc): no hay muestras que guardar."
           }
         }
       }
@@ -16921,22 +16377,6 @@
         }
       }
     },
-    "Faltó leer algo del servidor: el informe puede estar incompleto." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Something could not be read from the server: the report may be incomplete."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faltó leer algo del servidor: el informe puede estar incompleto."
-          }
-        }
-      }
-    },
     "Fijado" : {
       "localizations" : {
         "en" : {
@@ -17338,22 +16778,6 @@
         }
       }
     },
-    "Guarda en el servidor una muestra por minuto de memoria, swap, CPU, carga y procesos de Claude, aunque no tengas la app abierta. Así verás la tendencia antes de que el sistema se quede sin memoria y qué la llenó." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saves a sample of memory, swap, CPU, load and Claude processes on the server every minute, even when the app isn’t open. You’ll see the trend before the system runs out of memory, and what filled it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guarda en el servidor una muestra por minuto de memoria, swap, CPU, carga y procesos de Claude, aunque no tengas la app abierta. Así verás la tendencia antes de que el sistema se quede sin memoria y qué la llenó."
-          }
-        }
-      }
-    },
     "Guarda una instantánea del proyecto cada vez que envías un mensaje a Claude Code, en una carpeta privada dentro de .git que no viaja con push ni con «Enviar al Mac». Al activarlo por primera vez se instala un hook en ~/.claude/settings.json del servidor." : {
       "localizations" : {
         "en" : {
@@ -17462,22 +16886,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guardar el estado actual costará"
-          }
-        }
-      }
-    },
-    "Guardar historial" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save history"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardar historial"
           }
         }
       }
@@ -17862,38 +17270,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hibernar para los agentes quietos sin actividad desde hace %@ o más; se reanudan solos al escribirles. %@"
-          }
-        }
-      }
-    },
-    "Historial" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "History"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Historial"
-          }
-        }
-      }
-    },
-    "Historial de recursos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resource history"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Historial de recursos"
           }
         }
       }
@@ -18378,22 +17754,6 @@
         }
       }
     },
-    "Incluir el nombre del proyecto" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Include the project name"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incluir el nombre del proyecto"
-          }
-        }
-      }
-    },
     "Incluir en el commit" : {
       "localizations" : {
         "en" : {
@@ -18566,38 +17926,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informe para un issue"
-          }
-        }
-      }
-    },
-    "Informe semanal" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weekly report"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informe semanal"
-          }
-        }
-      }
-    },
-    "Informe semanal de Argos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Argos weekly report"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informe semanal de Argos"
           }
         }
       }
@@ -19866,22 +19194,6 @@
         }
       }
     },
-    "La dirección del relay no es válida." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The relay address is not valid."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La dirección del relay no es válida."
-          }
-        }
-      }
-    },
     "La frase maestra cifra la bóveda y no sale de tus dispositivos: guárdala bien, sin ella no se recuperan los secretos. Este Mac la recordará en el llavero." : {
       "localizations" : {
         "en" : {
@@ -20458,22 +19770,6 @@
         }
       }
     },
-    "Las notificaciones no están permitidas para Argos en este dispositivo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notifications are not allowed for Argos on this device."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las notificaciones no están permitidas para Argos en este dispositivo."
-          }
-        }
-      }
-    },
     "Las sesiones, los agentes y los proyectos escriben ahí." : {
       "localizations" : {
         "en" : {
@@ -20598,22 +19894,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leyendo carpetas de las sesiones…"
-          }
-        }
-      }
-    },
-    "Leyendo el historial…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading the history…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leyendo el historial…"
           }
         }
       }
@@ -20938,34 +20218,34 @@
         }
       }
     },
-    "Lo que más costó" : {
+    "Lo guardó una versión más nueva de Argos: actualiza la app para verlo." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Biggest cost"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo que más costó"
+            "value" : "Lo guardó una versión más nueva de Argos: actualiza la app para verlo."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved by a newer version of Argos: update the app to see it."
           }
         }
       }
     },
-    "Lo que más costó fue %@: %@ de %@ (%@ %%), en precios de API." : {
+    "Lo que Argos le cuenta a Claude al empezar una sesión en este servidor" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The biggest cost was %1$@: %2$@ of %3$@ (%4$@%%), at API prices."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo que más costó fue %1$@: %2$@ de %3$@ (%4$@ %%), en precios de API."
+            "value" : "Lo que Argos le cuenta a Claude al empezar una sesión en este servidor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What Argos tells Claude when a session starts on this server"
           }
         }
       }
@@ -21562,22 +20842,6 @@
         }
       }
     },
-    "Memoria de Claude (GB)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude memory (GB)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memoria de Claude (GB)"
-          }
-        }
-      }
-    },
     "Memoria del proyecto" : {
       "localizations" : {
         "en" : {
@@ -21670,22 +20934,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memoria que usan"
-          }
-        }
-      }
-    },
-    "Memoria y swap usadas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory and swap used"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memoria y swap usadas"
           }
         }
       }
@@ -21786,22 +21034,6 @@
         }
       }
     },
-    "Modo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mode"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modo"
-          }
-        }
-      }
-    },
     "Modo de bajo consumo" : {
       "localizations" : {
         "en" : {
@@ -21878,22 +21110,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modo de trabajo"
-          }
-        }
-      }
-    },
-    "Modo del agente" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agent mode"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modo del agente"
           }
         }
       }
@@ -22202,22 +21418,6 @@
         }
       }
     },
-    "Más memoria ahora" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Most memory now"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más memoria ahora"
-          }
-        }
-      }
-    },
     "Más opciones" : {
       "localizations" : {
         "en" : {
@@ -22442,22 +21642,6 @@
         }
       }
     },
-    "Ningún agente se atascó." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No agent got stuck."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ningún agente se atascó."
-          }
-        }
-      }
-    },
     "Ningún dispositivo autorizado" : {
       "localizations" : {
         "en" : {
@@ -22486,6 +21670,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ningún proceso de Claude en marcha."
+          }
+        }
+      }
+    },
+    "Ningún proyecto tiene presupuesto. Se pone en los encargos de cada proyecto y frena su cola cuando se pasa del tope." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún proyecto tiene presupuesto. Se pone en los encargos de cada proyecto y frena su cola cuando se pasa del tope."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No project has a budget. Set one in a project’s tasks; it pauses the project’s queue when the cap is exceeded."
           }
         }
       }
@@ -22778,22 +21978,6 @@
         }
       }
     },
-    "No hay encargos bloqueados." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "There are no blocked tasks."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay encargos bloqueados."
-          }
-        }
-      }
-    },
     "No hay encargos. Escribe uno arriba: empezará en cuanto Claude quede libre, y los siguientes, al terminar el anterior." : {
       "localizations" : {
         "en" : {
@@ -22918,22 +22102,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No hay sesiones sueltas con una carpeta conocida."
-          }
-        }
-      }
-    },
-    "No hay temporizador en el servidor: el historial no avanza. Vuelve a pulsar «Guardar historial»." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "There’s no timer on the server: the history isn’t advancing. Tap “Save history” again."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay temporizador en el servidor: el historial no avanza. Vuelve a pulsar «Guardar historial»."
           }
         }
       }
@@ -23366,6 +22534,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudieron leer los cambios"
+          }
+        }
+      }
+    },
+    "No se pudieron leer los presupuestos del servidor." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los presupuestos del servidor."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the server’s budgets."
           }
         }
       }
@@ -24810,22 +23994,6 @@
         }
       }
     },
-    "No se pudo leer el historial de recursos." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t read the resource history."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo leer el historial de recursos."
-          }
-        }
-      }
-    },
     "No se pudo leer el presupuesto del proyecto." : {
       "localizations" : {
         "en" : {
@@ -25050,22 +24218,6 @@
         }
       }
     },
-    "No se pudo leer nada del servidor para el informe." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing could be read from the server for the report."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo leer nada del servidor para el informe."
-          }
-        }
-      }
-    },
     "No se pudo leer ~/%@." : {
       "localizations" : {
         "en" : {
@@ -25226,38 +24378,6 @@
         }
       }
     },
-    "No se pudo quitar el historial de recursos." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t remove the resource history."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo quitar el historial de recursos."
-          }
-        }
-      }
-    },
-    "No se pudo redactar con Claude en el servidor. Tu texto queda como estaba." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude couldn't reword it on the server. Your text is unchanged."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo redactar con Claude en el servidor. Tu texto queda como estaba."
-          }
-        }
-      }
-    },
     "No se pudo reenviar" : {
       "localizations" : {
         "en" : {
@@ -25366,22 +24486,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo subir el archivo al servidor. %@"
-          }
-        }
-      }
-    },
-    "No se pudo tomar la primera muestra." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t take the first sample."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo tomar la primera muestra."
           }
         }
       }
@@ -26234,6 +25338,22 @@
         }
       }
     },
+    "Número en el icono de la app" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count on the app icon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Número en el icono de la app"
+          }
+        }
+      }
+    },
     "Número en el icono del Dock" : {
       "localizations" : {
         "en" : {
@@ -26262,22 +25382,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
-          }
-        }
-      }
-    },
-    "OOM" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OOM"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OOM"
           }
         }
       }
@@ -28202,22 +27306,6 @@
         }
       }
     },
-    "Preguntar cada permiso" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask for every permission"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preguntar cada permiso"
-          }
-        }
-      }
-    },
     "Preguntar siempre" : {
       "localizations" : {
         "en" : {
@@ -28326,6 +27414,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Presupuesto"
+          }
+        }
+      }
+    },
+    "Presupuestos" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presupuestos"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets"
           }
         }
       }
@@ -28982,38 +28086,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quedan %@ libres y cada agente de Claude ocupa unos %@. Detén o hiberna agentes que no uses para liberar memoria."
-          }
-        }
-      }
-    },
-    "Quedaron bloqueados %@ encargos: %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ tasks were left blocked: %2$@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quedaron bloqueados %1$@ encargos: %2$@."
-          }
-        }
-      }
-    },
-    "Quedó bloqueado 1 encargo: %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 task was left blocked: %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quedó bloqueado 1 encargo: %@."
           }
         }
       }
@@ -29702,22 +28774,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recursos del servidor"
-          }
-        }
-      }
-    },
-    "Redactar con Claude" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reword with Claude"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redactar con Claude"
           }
         }
       }
@@ -30602,38 +29658,6 @@
         }
       }
     },
-    "Se atascaron %@ agentes: %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ agents got stuck: %2$@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se atascaron %1$@ agentes: %2$@."
-          }
-        }
-      }
-    },
-    "Se atascó 1 agente: %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 agent got stuck: %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se atascó 1 agente: %@."
-          }
-        }
-      }
-    },
     "Se añadirá a la cola y correrá en un agente aparte, en su propia rama." : {
       "localizations" : {
         "en" : {
@@ -31178,22 +30202,6 @@
         }
       }
     },
-    "Se guarda en el servidor: 1 muestra por minuto durante 24 h y cada 10 min hasta 7 días." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stored on the server: 1 sample per minute for 24 h and every 10 min for up to 7 days."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se guarda en el servidor: 1 muestra por minuto durante 24 h y cada 10 min hasta 7 días."
-          }
-        }
-      }
-    },
     "Se hará el push que faltaba tal como está el commit, con los hallazgos sin corregir." : {
       "localizations" : {
         "en" : {
@@ -31382,22 +30390,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se perdió la conexión. Reintentando automáticamente."
-          }
-        }
-      }
-    },
-    "Se quita el muestreo del servidor y se borra lo guardado. El temporizador del servidor se queda: lo usan también los encargos y los presupuestos." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sampling is removed from the server and what was saved is deleted. The server timer stays: tasks and budgets use it too."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se quita el muestreo del servidor y se borra lo guardado. El temporizador del servidor se queda: lo usan también los encargos y los presupuestos."
           }
         }
       }
@@ -31834,22 +30826,6 @@
         }
       }
     },
-    "Serie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Series"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serie"
-          }
-        }
-      }
-    },
     "Servidor" : {
       "localizations" : {
         "en" : {
@@ -32251,38 +31227,6 @@
         }
       }
     },
-    "Sin datos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No data"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin datos"
-          }
-        }
-      }
-    },
-    "Sin datos de uso de tokens esta semana." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No token usage data this week."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin datos de uso de tokens esta semana."
-          }
-        }
-      }
-    },
     "Sin diferencias de contenido" : {
       "localizations" : {
         "en" : {
@@ -32379,22 +31323,6 @@
         }
       }
     },
-    "Sin memoria en este periodo: %lld. La última, %@ (cerró %@)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Out of memory in this period: %1$lld. The last one, %2$@ (closed %3$@)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin memoria en este periodo: %1$lld. La última, %2$@ (cerró %3$@)."
-          }
-        }
-      }
-    },
     "Sin node_modules, builds ni cachés (se regeneran en el Mac). Incluye .git y .env." : {
       "localizations" : {
         "en" : {
@@ -32439,22 +31367,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin preferencia"
-          }
-        }
-      }
-    },
-    "Sin preguntar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Don't ask"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin preguntar"
           }
         }
       }
@@ -33047,22 +31959,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sus hooks avisan cuando Claude termina, y así empieza el siguiente encargo aunque la app esté cerrada."
-          }
-        }
-      }
-    },
-    "Swap" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swap"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swap"
           }
         }
       }
@@ -33891,22 +32787,6 @@
         }
       }
     },
-    "Token de registro del relay" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relay registration token"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Token de registro del relay"
-          }
-        }
-      }
-    },
     "Token de suscripción" : {
       "localizations" : {
         "en" : {
@@ -33923,18 +32803,18 @@
         }
       }
     },
-    "Tokens y coste por proyecto y día, y cuánto llevas de la ventana de 5 h y de la semanal" : {
+    "Tokens y coste por proyecto, presupuestos y cuánto llevas de la ventana de 5 h y de la semanal" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tokens and cost per project and day, and how much of the 5-hour and weekly windows you’ve used"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tokens y coste por proyecto y día, y cuánto llevas de la ventana de 5 h y de la semanal"
+            "value" : "Tokens y coste por proyecto, presupuestos y cuánto llevas de la ventana de 5 h y de la semanal"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens and cost per project, budgets, and how much of the 5-hour and weekly windows you’ve used"
           }
         }
       }
@@ -33951,6 +32831,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tope alcanzado. %@"
+          }
+        }
+      }
+    },
+    "Tope de la ventana de 5 h sin datos: activa los límites de Claude más abajo." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tope de la ventana de 5 h sin datos: activa los límites de Claude más abajo."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data for the 5-hour window cap: turn on Claude limits below."
           }
         }
       }
@@ -34543,22 +33439,6 @@
         }
       }
     },
-    "Usa el mismo temporizador que las tareas programadas (systemd, launchd o cron) y ocupa como mucho unos cientos de KB." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uses the same timer as scheduled tasks (systemd, launchd or cron) and takes a few hundred KB at most."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa el mismo temporizador que las tareas programadas (systemd, launchd o cron) y ocupa como mucho unos cientos de KB."
-          }
-        }
-      }
-    },
     "Usa «Descargar y compartir» para abrirla con otra app." : {
       "localizations" : {
         "en" : {
@@ -34779,38 +33659,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uso de Claude"
-          }
-        }
-      }
-    },
-    "Uso y límites de Claude" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude usage and limits"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uso y límites de Claude"
-          }
-        }
-      }
-    },
-    "Uso y límites de Claude…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude Usage and Limits…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uso y límites de Claude…"
           }
         }
       }
@@ -38827,22 +37675,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Cerrar los procesos marcados (%1$lld, %2$@)?"
-          }
-        }
-      }
-    },
-    "¿Dejar de guardar el historial?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop saving the history?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Dejar de guardar el historial?"
           }
         }
       }
