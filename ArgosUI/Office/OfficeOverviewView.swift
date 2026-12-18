@@ -238,12 +238,22 @@ struct OfficeOverviewView: View {
     private var trustLink: some View {
         Section {
             NavigationLink {
-                WorkTrustOverview(store: store, projects: projects)
+                OfficeSourcesOverview(projects: projects, officeServerName: officeServerName, office: office())
+            } label: {
+                Label("Fuentes", systemImage: "antenna.radiowaves.left.and.right")
+            }
+            NavigationLink {
+                ClaudeEnginesView(candidates: hubCandidates())
+            } label: {
+                Label("Motores", systemImage: "cpu")
+            }
+            NavigationLink {
+                WorkTrustOverview(store: store, projects: projects, hubCandidates: hubCandidates)
             } label: {
                 Label("Confianza", systemImage: "checkmark.shield")
             }
         } footer: {
-            Text("Lo que se hace sin preguntarte, regla por regla.")
+            Text("Qué escucha la oficina, qué CLI hay en cada servidor y lo que se hace sin preguntarte.")
         }
     }
     #endif

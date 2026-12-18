@@ -307,12 +307,7 @@ struct VaultApprovalRequest: Equatable, Hashable, Sendable, Identifiable {
 
     /// ¿Se pidió desde dentro de la carpeta del proyecto `projectPath` (`~/x` o absoluta)?
     func isInside(projectPath: String) -> Bool {
-        let path = AgentFolderMatch.normalized(projectPath)
-        if path.hasPrefix("~/") {
-            let relative = "/" + path.dropFirst(2)
-            return directory.hasSuffix(relative) || directory.contains(relative + "/")
-        }
-        return directory == path || directory.hasPrefix(path + "/")
+        VaultProjectFilter.isInside(directory: directory, projectPath: projectPath)
     }
 }
 

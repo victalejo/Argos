@@ -1,0 +1,40 @@
+sh -c 'has() { command -v "$1" >/dev/null 2>&1; }
+tmo() { n=$1; shift; if has timeout; then timeout "$n" "$@"; else "$@"; fi; }
+cl=
+for s in "$SHELL" bash zsh sh; do
+  [ -n "$s" ] || continue
+  p=$(tmo 10 "$s" -lc '\''command -v claude'\'' 2>/dev/null </dev/null | tail -n 1)
+  case "$p" in /*) cl=$p; break;; esac
+done
+if [ -z "$cl" ]; then
+  for c in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" "$HOME/.claude/bin/claude" "$HOME/bin/claude" /usr/local/bin/claude /opt/homebrew/bin/claude /usr/bin/claude; do
+    if [ -x "$c" ]; then cl=$c; break; fi
+  done
+fi
+cx() { DISABLE_AUTOUPDATER=1 DISABLE_TELEMETRY=1; export DISABLE_AUTOUPDATER DISABLE_TELEMETRY; tmo "$@"; }
+e() { printf '\''ARGOS_ENGINE %s %s\n'\'' "$1" "$(printf '\''%s'\'' "$2" | LC_ALL=C tr -cd '\''A-Za-z0-9 ._()+-'\'' | cut -c1-80)"; }
+if [ -n "$cl" ]; then
+  e present yes
+  if [ -z "$CLAUDE_CONFIG_DIR" ] && [ ! -e "$HOME/.claude" ] && [ ! -e "$HOME/.claude.json" ]; then
+    ct=$(mktemp -d "${TMPDIR:-/tmp}/argos-engine.XXXXXX" 2>/dev/null) || ct=
+    if [ -n "$ct" ]; then
+      e version "$(CLAUDE_CONFIG_DIR=$ct; export CLAUDE_CONFIG_DIR; cx 20 "$cl" --version 2>/dev/null </dev/null | head -n 1)"
+      rm -rf -- "$ct"
+    fi
+    e loggedIn false
+  else
+    e version "$(cx 20 "$cl" --version 2>/dev/null </dev/null | head -n 1)"
+    o=$(cx 15 "$cl" auth status --json 2>/dev/null </dev/null | tr '\''\n'\'' '\'' '\'')
+    for k in loggedIn authMethod subscriptionType apiProvider; do
+      e "$k" "$(printf '\''%s'\'' "$o" | sed -n "s/.*\"$k\"[[:space:]]*:[[:space:]]*\"\{0,1\}\([A-Za-z0-9._-]*\).*/\1/p" | head -n 1)"
+    done
+  fi
+else
+  e present no
+fi
+cs="$HOME/.claude/settings.json"
+if [ -r "$cs" ]; then
+  if grep -qs argos-claude-status "$cs"; then e hooks yes; else e hooks no; fi
+  if grep -qs argos-vault "$cs"; then e vault yes; else e vault no; fi
+fi
+echo ARGOS_ENGINE_END'

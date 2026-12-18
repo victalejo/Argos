@@ -1,0 +1,1 @@
+rm -f -- "$HOME/.config/argos/vault/grants/DB_URL" && echo ARGOS_VAULT_GRANT_REVOKED

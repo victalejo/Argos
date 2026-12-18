@@ -80,10 +80,13 @@ struct VaultSheet: View {
 /// La bóveda de UN servidor (su modelo vive aquí; `.id` lo rehace al cambiar de servidor).
 struct VaultServerPane: View {
     let option: VaultServerOption
+    /// En la pestaña Secretos de un proyecto.
+    var filter: VaultProjectFilter?
     @State private var model: VaultSheetModel
 
-    init(option: VaultServerOption) {
+    init(option: VaultServerOption, filter: VaultProjectFilter? = nil) {
         self.option = option
+        self.filter = filter
         _model = State(initialValue: VaultSheetModel(serverID: option.id, transport: option.transport))
     }
 
@@ -114,7 +117,7 @@ struct VaultServerPane: View {
         case .needsKey(let hasDeviceKey):
             VaultOpenForm(model: model, hasDeviceKey: hasDeviceKey)
         case .ready:
-            VaultReadyView(model: model, projects: option.projects)
+            VaultReadyView(model: model, projects: option.projects, filter: filter)
         }
     }
 }

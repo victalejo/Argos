@@ -117,8 +117,21 @@ struct ContentView: View {
                     limits: { model.workLog.officeServerID.flatMap { model.vms[$0]?.claudeLimits } },
                     onOpenInbox: { model.destination = .inbox }
                 )
+            case .sources:
+                let office = model.officeReplyTransport()
+                OfficeSourcesOverview(
+                    projects: model.workProjects,
+                    officeServerName: model.workLog.officeServerID.flatMap { model.store.server(withID: $0)?.name },
+                    office: office
+                )
+                .id(office != nil)
+            case .engines:
+                let candidates = model.workHubCandidates()
+                ClaudeEnginesView(candidates: candidates)
+                    .id(candidates.map(\.id))
             case .trust:
-                WorkTrustOverview(store: model.workLog, projects: model.workProjects)
+                WorkTrustOverview(store: model.workLog, projects: model.workProjects,
+                                  hubCandidates: { model.workHubCandidates() })
             case .today, .inbox, .pending:
                 WorkListDetail(model: model, destination: model.destination)
             }

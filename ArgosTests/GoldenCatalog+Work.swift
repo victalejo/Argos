@@ -2,8 +2,9 @@
 //  GoldenCatalog+Work.swift
 //  ArgosTests
 //
-//  Goldens del log de trabajo de Argos 3.0 (nodo y central) y de la oficina. Android no lo porta: es una
-//  función nueva de Mac e iPhone/iPad (`GoldenParityTests.pendingAndroidPort`).
+//  Goldens del log de trabajo de Argos 3.0 (nodo y central), de la oficina, de Motores y de las
+//  concesiones de la bóveda (fase 6d). Android no lo porta: son funciones nuevas de Mac e
+//  iPhone/iPad (`GoldenParityTests.pendingAndroidPort`).
 //
 
 import Foundation
@@ -38,6 +39,10 @@ extension GoldenCatalog {
             "office-reply-script": OfficeReplyScript.source,
             "office-reply-prompt": OfficeCommunication.prompt,
             "office-reply-schema": OfficeCommunication.schema,
+            "engine-claude-probe": ClaudeEngineProbe.command,
+            "engine-claude-test": ClaudeEngineProbe.testCommand,
+            "vault-grants-list": VaultGrants.listCommand,
+            "vault-grants-revoke": VaultGrants.revokeCommand(name: "DB_URL") ?? "",
         ]
     }
 }

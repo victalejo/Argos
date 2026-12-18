@@ -1,0 +1,8 @@
+sh -c 'd="$HOME/.config/argos/vault/grants"
+for f in "$d"/*; do
+  [ -f "$f" ] && [ ! -L "$f" ] || continue
+  n=${f##*/}
+  case $n in *.tmp) continue ;; esac
+  printf '\''ARGOS_VAULT_GRANT %s %s %s\n'\'' "$n" "$(sed -n '\''s/^expires=//p'\'' "$f" | head -n 1)" "$(sed -n '\''s/^uses=//p'\'' "$f" | head -n 1)"
+done
+echo ARGOS_VAULT_GRANTS_END'

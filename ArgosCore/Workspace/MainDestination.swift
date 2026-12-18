@@ -3,8 +3,9 @@
 //  ArgosCore
 //
 //  Adónde mira la ventana de Argos: las vistas de la oficina (Hoy, Bandeja, Pendientes,
-//  Oficina y Confianza) o un proyecto o sesión. En el Mac es la selección de la barra
-//  lateral; en el iPhone/iPad, la pestaña raíz (los proyectos viven en «Proyectos»).
+//  Oficina —con Fuentes y Motores debajo— y Confianza) o un proyecto o sesión. En el Mac es la
+//  selección de la barra lateral; en el iPhone/iPad, la pestaña raíz (los proyectos viven en
+//  «Proyectos»; Fuentes y Motores se abren desde Oficina).
 //
 
 import Foundation
@@ -14,11 +15,15 @@ enum MainDestination: Hashable, Sendable {
     case inbox
     case pending
     case office
+    case sources
+    case engines
     case trust
     case session(SessionHandle)
 
-    /// Las vistas fijas, en el orden de la barra lateral.
+    /// Las vistas fijas de primer nivel, en el orden de la barra lateral.
     static let views: [MainDestination] = [.today, .inbox, .pending, .office, .trust]
+    /// Las que cuelgan de Oficina en la barra lateral del Mac.
+    static let officeViews: [MainDestination] = [.sources, .engines]
 
     var title: String {
         switch self {
@@ -26,6 +31,8 @@ enum MainDestination: Hashable, Sendable {
         case .inbox: return String(localized: "Bandeja")
         case .pending: return String(localized: "Pendientes")
         case .office: return String(localized: "Oficina")
+        case .sources: return String(localized: "Fuentes")
+        case .engines: return String(localized: "Motores")
         case .trust: return String(localized: "Confianza")
         case .session(let handle): return handle.sessionID
         }
@@ -37,6 +44,8 @@ enum MainDestination: Hashable, Sendable {
         case .inbox: return "tray"
         case .pending: return "checklist"
         case .office: return "building.2"
+        case .sources: return "antenna.radiowaves.left.and.right"
+        case .engines: return "cpu"
         case .trust: return "checkmark.shield"
         case .session: return "folder"
         }
@@ -48,7 +57,7 @@ enum MainDestination: Hashable, Sendable {
         case .today: return .today
         case .inbox: return .inbox
         case .pending: return .open
-        case .office, .trust, .session: return nil
+        case .office, .sources, .engines, .trust, .session: return nil
         }
     }
 
@@ -66,13 +75,15 @@ enum MainDestination: Hashable, Sendable {
         case .inbox: return "inbox"
         case .pending: return "pending"
         case .office: return "office"
+        case .sources: return "sources"
+        case .engines: return "engines"
         case .trust: return "trust"
         case .session: return nil
         }
     }
 
     init?(storageName: String) {
-        guard let view = Self.views.first(where: { $0.storageName == storageName }) else { return nil }
+        guard let view = (Self.views + Self.officeViews).first(where: { $0.storageName == storageName }) else { return nil }
         self = view
     }
 }

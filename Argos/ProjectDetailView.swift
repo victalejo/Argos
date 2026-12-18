@@ -131,7 +131,7 @@ struct ProjectDetailView: View {
             WorkListDetail(model: model, projectID: project.id)
         case .secrets:
             if let option = model.vaultServerOptions.first(where: { $0.id == handle.serverID }) {
-                VaultServerPane(option: option)
+                VaultServerPane(option: option, filter: VaultProjectFilter(name: project.name, path: project.path))
             } else {
                 ContentUnavailableView("Sin conexión", systemImage: "key",
                                        description: Text("Conecta \(serverName) para ver su bóveda."))

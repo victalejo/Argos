@@ -4,7 +4,8 @@
 //
 //  Tareas (Argos 3.0) en el iPhone contra un servidor REAL: alta por enlace de «Enviar al
 //  iPhone», crear una tarea en la pestaña Hoy, verla entregada al servidor, abrirla, cerrarla
-//  y encontrarla en Hechas. Deja capturas como adjuntos.
+//  y encontrarla en Hechas; luego Oficina, Motores (lee el `claude` del servidor), Fuentes y
+//  Confianza. Deja capturas como adjuntos.
 //
 //  Necesita un servidor en el entorno del runner (si falta, se salta). Con el sshd de pruebas
 //  (`scripts/sshd-test-start.sh`) y un enlace hecho para él:
@@ -38,7 +39,11 @@ final class WorkBoardFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Añadir desde el Mac"].waitForExistence(timeout: 15), "No se abrió la importación")
         app.cells.buttons["Añadir servidor"].tap()
         let row = element(containing: server, in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "El servidor no aparece en la lista")
+        // Con muchos servidores queda fuera de la pantalla (y la lista no crea esas filas).
+        if !row.waitForExistence(timeout: 5) {
+            for _ in 0..<10 where !row.exists { app.swipeUp() }
+        }
+        XCTAssertTrue(row.exists, "El servidor no aparece en la lista")
 
         // Abrirlo una vez: así empieza a sondearse (el sondeo entrega las tareas).
         row.tap()
@@ -94,6 +99,30 @@ final class WorkBoardFlowTests: XCTestCase {
         app.tabBars.buttons["Oficina"].tap()
         XCTAssertTrue(app.navigationBars["Oficina"].waitForExistence(timeout: 10), "No se abrió la Oficina")
         snapshot("tareas-7-oficina", app)
+
+        // Motores: el `claude` simulado del servidor de pruebas está instalado y sin sesión.
+        open("Motores", in: app)
+        XCTAssertTrue(element(containing: "sin sesión", in: app).waitForExistence(timeout: 90),
+                      "Motores no leyó el servidor:\n\(app.debugDescription)")
+        snapshot("tareas-8-motores", app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // Fuentes y Confianza, sin central.
+        open("Fuentes", in: app)
+        XCTAssertTrue(element(containing: "Sin oficina", in: app).waitForExistence(timeout: 10))
+        snapshot("tareas-9-fuentes", app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        open("Confianza", in: app)
+        XCTAssertTrue(element(containing: "Dispositivos que firman", in: app).waitForExistence(timeout: 10))
+        snapshot("tareas-10-confianza", app)
+    }
+
+    /// Abre una fila de la Oficina, bajando hasta ella si hace falta.
+    private func open(_ title: String, in app: XCUIApplication) {
+        let row = app.buttons[title].firstMatch
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10), "No se abrió «\(title)»")
     }
 
     private func element(containing text: String, in app: XCUIApplication) -> XCUIElement {

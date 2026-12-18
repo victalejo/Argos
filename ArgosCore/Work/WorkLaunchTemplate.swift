@@ -161,10 +161,14 @@ struct WorkTrustedDevice: Identifiable, Hashable, Sendable {
 enum WorkTrustedDevices {
 
     /// Una línea `ARGOS_WORK_KEY <clave> <info en base64>` por clave.
+    /// Con `sh -c`: en zsh (shell de login de macOS y de algunos Linux) un `*.pem` sin claves
+    /// aborta el comando con «no matches found».
     static var listCommand: String {
-        "k=\"$HOME/\(WorkLaunchTemplate.keysRelativePath)\"; for f in \"$k\"/*.pem; do [ -f \"$f\" ] || continue; "
-            + "i=${f##*/}; i=${i%.pem}; printf 'ARGOS_WORK_KEY %s %s\\n' \"$i\" "
-            + "\"$(head -c 2048 \"$k/$i.info\" 2>/dev/null | base64 | tr -d '\\n')\"; done; echo ARGOS_WORK_KEYS_END"
+        ShellQuoting.posixShell(
+            "k=\"$HOME/\(WorkLaunchTemplate.keysRelativePath)\"; for f in \"$k\"/*.pem; do [ -f \"$f\" ] || continue; "
+                + "i=${f##*/}; i=${i%.pem}; printf 'ARGOS_WORK_KEY %s %s\\n' \"$i\" "
+                + "\"$(head -c 2048 \"$k/$i.info\" 2>/dev/null | base64 | tr -d '\\n')\"; done; echo ARGOS_WORK_KEYS_END"
+        )
     }
 
     static func removeCommand(keyID: String) -> String? {

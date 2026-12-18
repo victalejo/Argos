@@ -26,6 +26,7 @@ struct ProjectScreen: View {
     @State private var showPorts = false
     @State private var showTasks = false
     @State private var showPrompts = false
+    @State private var showSecrets = false
 
     private var service: any SSHServicing { hub.viewModel(for: server).service }
 
@@ -52,6 +53,7 @@ struct ProjectScreen: View {
                 if project != nil {
                     ToolbarItem(placement: .topBarTrailing) { tasksButton }
                     ToolbarItem(placement: .topBarTrailing) { promptsButton }
+                    ToolbarItem(placement: .topBarTrailing) { secretsButton }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showPorts = true } label: {
@@ -73,6 +75,16 @@ struct ProjectScreen: View {
                     PromptLibraryScreen(project: project, viewModel: hub.viewModel(for: server))
                 }
             }
+            .sheet(isPresented: $showSecrets) {
+                if let project {
+                    VaultScreen(
+                        model: VaultSheetModel(serverID: server.id, transport: service as? any VaultTransport),
+                        serverName: server.name,
+                        projects: VaultProjectChoice.choices(from: hub.viewModel(for: server).projects),
+                        filter: VaultProjectFilter(name: project.name, path: project.path)
+                    )
+                }
+            }
             .portForwardRequests(service: service, serverName: server.name)
             // Al abrir la sesión sus avisos ya entregados sobran.
             .onAppear { AgentNotifier.shared.withdrawDelivered(serverID: server.id, session: target.sessionName) }
@@ -88,6 +100,13 @@ struct ProjectScreen: View {
             Image(systemName: "list.bullet.clipboard")
         }
         .accessibilityLabel("Encargos")
+    }
+
+    private var secretsButton: some View {
+        Button { showSecrets = true } label: {
+            Image(systemName: "key")
+        }
+        .accessibilityLabel("Secretos")
     }
 
     private var promptsButton: some View {

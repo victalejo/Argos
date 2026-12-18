@@ -49,6 +49,20 @@ El detalle por commit vive en el historial git (Conventional Commits):
 - **Pausar la oficina.** «Pausar todo» detiene la lectura de correo, las propuestas, los
   borradores y todos los envíos hasta que la reanudes; WhatsApp se sigue leyendo para no perder
   mensajes y los agentes que ya trabajan siguen.
+- **Fuentes (Mac e iPhone/iPad).** Qué escucha toda la oficina en una pantalla: cada chat de
+  WhatsApp con su proyecto, que cambias o quitas desde la propia lista (buscando también los
+  chats que aún no se escuchan), y las reglas de Gmail por proyecto (remitentes y etiquetas).
+  Si otro dispositivo cambió las fuentes mientras tanto, no se pisan: ves las de ahora.
+- **Motores (Mac e iPhone/iPad).** Qué hay de Claude Code en cada servidor: versión, cómo
+  inicia sesión (sin mostrar la cuenta), si están los hooks de Argos y de la bóveda y, con
+  «Probar», si responde sin teclado. La última prueba se recuerda en el dispositivo.
+- **Confianza: dispositivos que firman.** Cada dispositivo cuya firma aceptan tus servidores,
+  desde cuándo y en cuáles, con «Revocar…» para quitar su clave de todos a la vez. Las reglas
+  se ven como tabla en el Mac.
+- **Secretos por proyecto.** La pestaña Secretos de un proyecto (y su botón en el iPhone) muestra
+  solo los secretos globales y los de su carpeta, con sus solicitudes y su actividad. Al aprobar
+  un secreto eliges una vez, 1 hora o 30 días, y cada secreto dice qué concesión tiene; puedes
+  retirarla antes de que caduque.
 
 ### Corregido
 - La respuesta sugerida de una propuesta ya no dice que Argos no envía respuestas.
@@ -60,6 +74,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 - Un error al leer las tareas ya no se queda en pantalla cuando el servidor vuelve a responder.
 - Los puntos de restauración y la revisión de encargos ya no dejan procesos `sleep` en el
   servidor.
+- La lista de dispositivos de confianza de un servidor cuyo shell es zsh ya no da error cuando
+  todavía no ha firmado ningún dispositivo.
 
 ## [3.0.0] - 2026-12-17
 
