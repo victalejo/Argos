@@ -131,4 +131,20 @@ struct WorkTaskListingTests {
         let draft = WorkTaskForm(task: original).draft(projects: [argos], zone: bogota)
         #expect(WorkTaskActions.edit(original, to: draft, by: actor) == nil)
     }
+
+    @Test("Cuándo: sin fecha, una vez o se repite; cambiar de modo deja la fecha y la repetición coherentes")
+    func whenModes() {
+        var form = WorkTaskForm(now: date("2026-12-16T18:00:00Z"))
+        #expect(form.when == .anytime)
+        form.when = .once
+        #expect(form.hasDue && form.repeatRule == .none && form.when == .once)
+        form.when = .repeating
+        #expect(form.repeatRule == .daily && form.hasDue && form.when == .repeating)
+        form.repeatRule = .monthly
+        form.when = .repeating
+        #expect(form.repeatRule == .monthly)
+        form.when = .anytime
+        #expect(!form.hasDue && form.repeatRule == .none)
+        #expect(form.draft(projects: [], zone: bogota).due == nil)
+    }
 }

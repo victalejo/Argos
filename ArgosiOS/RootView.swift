@@ -100,6 +100,9 @@ struct RootView: View {
             showsFilterBar: false,
             choices: choices,
             onOpenInbox: { tab = .inbox },
+            attention: filter == .today || filter == .inbox ? hub.attentionItems() : [],
+            onOpenAttention: { (item: AttentionItem) in hub.openAttention(item) },
+            onOpenOffice: { tab = .office },
             hubCandidates: { hub.workHubCandidates() },
             launcher: { (task: WorkTask) in hub.workLaunchTarget(for: task) },
             replier: { () -> (any WorkTransport)? in hub.officeReplyTransport() }
@@ -119,9 +122,9 @@ struct RootView: View {
     }
 
     /// Propuestas y respuestas por revisar.
+    /// Lo de la pestaña «Todo» de la Bandeja.
     private var inboxCount: Int {
-        let replies = hub.workLog.replies.filter { (item: WorkReplyItem) -> Bool in item.reply.status == .drafted }.count
-        return hub.workLog.inbox.count + replies
+        WorkInboxEntry.counts(store: hub.workLog, attention: hub.attentionItems())[.all] ?? 0
     }
 
     /// Un enlace nuevo no sustituye una confirmación ya abierta (se podría cambiar el

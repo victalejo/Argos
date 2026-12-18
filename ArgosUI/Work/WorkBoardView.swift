@@ -29,11 +29,19 @@ struct WorkBoardView: View {
     @Binding var createRequest: Bool
     /// Ir a la Bandeja desde los avisos de arriba cuando la vista es fija (la Bandeja es otra vista).
     let onOpenInbox: (() -> Void)?
+    /// Avisos de los servidores que salen en «Te necesita» de Hoy.
+    let attention: [AttentionItem]
+    let onOpenAttention: (AttentionItem) -> Void
+    let onOpenOffice: (() -> Void)?
     @State private var filter: WorkTaskFilter
     @State private var creating = false
     @State private var settingUpHub: [WorkHubCandidate]?
     @State private var trustedDevices: [WorkHubCandidate]?
     @State private var path = NavigationPath()
+    @State private var inboxFilter: WorkInboxFilter = .all
+    @State private var pendingFilter = WorkPendingFilter()
+    /// Mac: lo elegido en la Bandeja, que se ve al lado.
+    @State private var inboxSelection: String?
 
     init(store: WorkLogStore, projects: [WorkTask.ProjectRef], filter: WorkTaskFilter = .today,
          filterRequest: Binding<WorkTaskFilter?> = .constant(nil),
@@ -41,6 +49,9 @@ struct WorkBoardView: View {
          choices: [WorkTaskFilter] = [],
          createRequest: Binding<Bool> = .constant(false),
          onOpenInbox: (() -> Void)? = nil,
+         attention: [AttentionItem] = [],
+         onOpenAttention: @escaping (AttentionItem) -> Void = { _ in },
+         onOpenOffice: (() -> Void)? = nil,
          hubCandidates: @escaping () -> [WorkHubCandidate],
          launcher: @escaping (WorkTask) -> WorkTaskLaunchTarget? = { _ in nil },
          replier: @escaping () -> (any WorkTransport)? = { nil }) {
@@ -54,6 +65,9 @@ struct WorkBoardView: View {
         self.choices = choices
         _createRequest = createRequest
         self.onOpenInbox = onOpenInbox
+        self.attention = attention
+        self.onOpenAttention = onOpenAttention
+        self.onOpenOffice = onOpenOffice
         _filter = State(initialValue: filter)
     }
 
@@ -62,21 +76,16 @@ struct WorkBoardView: View {
             list
                 .navigationTitle(title)
                 .navigationDestination(for: ULID.self) { (id: ULID) in
-                    WorkTaskDetailView(store: store, taskID: id, projects: projects, launcher: launcher, replier: replier)
+                    taskDetail(id)
                 }
                 .navigationDestination(for: WorkLaunchRoute.self) { (route: WorkLaunchRoute) in
-                    WorkTaskDetailView(store: store, taskID: route.id, projects: projects, launcher: launcher,
-                                       launchOnAppear: true, replier: replier)
+                    taskDetail(route.id, launch: true)
                 }
                 .navigationDestination(for: WorkProposalRoute.self) { (route: WorkProposalRoute) in
-                    WorkProposalDetailView(store: store, proposalID: route.id, projects: projects,
-                                           onAccepted: { (taskID: ULID) in openTask(taskID) },
-                                           onAcceptedLaunch: { (taskID: ULID) in openTask(taskID, launch: true) },
-                                           launcher: launcher)
+                    proposalDetail(route.id)
                 }
                 .navigationDestination(for: WorkReplyRoute.self) { (route: WorkReplyRoute) in
-                    WorkReplyDetailView(store: store, taskID: route.id, replier: replier,
-                                        onOpenTask: { (taskID: ULID) in path.append(taskID) })
+                    replyDetail(route.id)
                 }
                 .toolbar { toolbar }
                 .safeAreaInset(edge: .top, spacing: 0) { if showsHeader { header } }
@@ -99,7 +108,10 @@ struct WorkBoardView: View {
             WorkTrustedDevicesView(candidates: trustedDevices ?? [])
         }
         .sheet(isPresented: $creating) {
-            WorkTaskEditor(form: WorkTaskForm(projectID: filterProjectID), isNew: true, projects: projects) { form in
+            WorkTaskEditor(form: WorkTaskForm(projectID: filterProjectID), isNew: true, projects: projects,
+                           onSaveAndLaunch: { (form: WorkTaskForm) in
+                               if let id = store.create(form.draft(projects: projects)) { path.append(WorkLaunchRoute(id: id)) }
+                           }) { form in
                 store.create(form.draft(projects: projects))
             }
         }
@@ -109,6 +121,52 @@ struct WorkBoardView: View {
     private func openTask(_ id: ULID, launch: Bool = false) {
         if !path.isEmpty { path.removeLast() }
         if launch { path.append(WorkLaunchRoute(id: id)) } else { path.append(id) }
+    }
+
+    // MARK: - Detalles (al navegar y, en el Mac, al lado de la Bandeja)
+
+    private func taskDetail(_ id: ULID, launch: Bool = false) -> some View {
+        WorkTaskDetailView(store: store, taskID: id, projects: projects, launcher: launcher,
+                           launchOnAppear: launch, replier: replier)
+    }
+
+    private func proposalDetail(_ id: ULID) -> some View {
+        WorkProposalDetailView(store: store, proposalID: id, projects: projects,
+                               onAccepted: { (taskID: ULID) in openTask(taskID) },
+                               onAcceptedLaunch: { (taskID: ULID) in openTask(taskID, launch: true) },
+                               launcher: launcher)
+    }
+
+    private func replyDetail(_ id: ULID) -> some View {
+        WorkReplyDetailView(store: store, taskID: id, replier: replier,
+                            onOpenTask: { (taskID: ULID) in path.append(taskID) })
+    }
+
+    @ViewBuilder
+    private var inbox: some View {
+        #if os(macOS)
+        WorkInboxSplit(store: store, attention: attention, filter: $inboxFilter, selection: $inboxSelection) { (entry: WorkInboxEntry) in
+            inboxDetail(entry)
+        }
+        #else
+        WorkInboxList(store: store, attention: attention, onOpenAttention: onOpenAttention, filter: $inboxFilter)
+        #endif
+    }
+
+    @ViewBuilder
+    private func inboxDetail(_ entry: WorkInboxEntry) -> some View {
+        switch entry {
+        case .attention(let item):
+            WorkAttentionDetail(item: item) { onOpenAttention(item) }
+        case .need(.proposal(let item)):
+            proposalDetail(item.id)
+        case .need(.reply(let item)), .drafting(let item):
+            replyDetail(item.id)
+        case .need(.blocked(let task)), .need(.review(let task)):
+            taskDetail(task.id)
+        case .resolved(let proposal):
+            proposalDetail(proposal.id)
+        }
     }
 
     private var hubSheetBinding: Binding<Bool> {
@@ -148,8 +206,9 @@ struct WorkBoardView: View {
         !showsFilterBar && choices.count > 1
     }
 
+    /// Hoy ya enseña lo de la Bandeja en «Te necesita».
     private var showsInboxBanners: Bool {
-        filter != .inbox && (!store.inbox.isEmpty || readyReplies > 0)
+        filter != .inbox && filter != .today && (!store.inbox.isEmpty || readyReplies > 0)
     }
 
     private func openInbox() {
@@ -163,11 +222,11 @@ struct WorkBoardView: View {
             } else if showsChoices {
                 WorkChoicePicker(filter: $filter, choices: choices)
             }
-            if filter != .inbox && !store.inbox.isEmpty {
+            if showsInboxBanners && !store.inbox.isEmpty {
                 WorkInboxBanner(text: Text("\(store.inbox.count) propuestas esperan en la Bandeja"), symbol: "tray.full",
                                 onOpen: openInbox)
             }
-            if filter != .inbox && readyReplies > 0 {
+            if showsInboxBanners && readyReplies > 0 {
                 WorkInboxBanner(text: Text("\(readyReplies) respuestas por enviar en la Bandeja"), symbol: "arrowshape.turn.up.left",
                                 onOpen: openInbox)
             }
@@ -175,7 +234,12 @@ struct WorkBoardView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        #if os(iOS)
+        // Sin extenderse bajo la barra: taparía el título grande.
+        .background(.bar, ignoresSafeAreaEdges: [])
+        #else
         .background(.bar)
+        #endif
     }
 
     /// Borradores que esperan al usuario (no los que Comunicación aún redacta).
@@ -206,36 +270,18 @@ struct WorkBoardView: View {
     @ViewBuilder
     private var list: some View {
         let tasks = WorkTaskListing.tasks(store.tasks, filter: filter)
-        if filter == .inbox && !(store.inbox.isEmpty && store.resolved.isEmpty && store.replies.isEmpty) {
-            WorkInboxList(store: store)
-        } else if filter == .today, let summary = WorkSummaryFold.current(store.summaries) {
-            todayWithSummary(summary, tasks: tasks)
+        if filter == .inbox {
+            inbox
+        } else if filter == .today {
+            WorkTodayView(store: store, attention: attention, onOpenAttention: onOpenAttention,
+                          onOpenInbox: openInbox, onOpenOffice: onOpenOffice, onToggle: toggle)
+        } else if filter == .open {
+            WorkPendingView(store: store, projects: projects, filter: $pendingFilter,
+                            onOpen: { (id: ULID) in path.append(id) }, onToggle: toggle)
         } else if tasks.isEmpty {
             ContentUnavailableView(emptyTitle, systemImage: "checklist", description: Text(emptyMessage))
-        } else if filter == .open {
-            List {
-                ForEach(WorkTaskListing.groups(tasks)) { group in
-                    Section(group.project?.name ?? String(localized: "Sin proyecto")) {
-                        rows(group.tasks, showsProject: false)
-                    }
-                }
-            }
         } else {
             List { rows(tasks, showsProject: filterProjectID == nil) }
-        }
-    }
-
-    /// Hoy con el resumen de la oficina arriba (el de hoy o, antes de las 19:00, el de ayer).
-    private func todayWithSummary(_ summary: WorkSummary, tasks: [WorkTask]) -> some View {
-        List {
-            Section { WorkSummaryCard(summary: summary) }
-            Section {
-                if tasks.isEmpty {
-                    Text("Nada para hoy").foregroundStyle(.secondary)
-                } else {
-                    rows(tasks, showsProject: true)
-                }
-            }
         }
     }
 

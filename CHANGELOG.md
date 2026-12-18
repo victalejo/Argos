@@ -25,6 +25,25 @@ El detalle por commit vive en el historial git (Conventional Commits):
   proyecto, en una pantalla.
 - **Nueva imagen.** Acento turquesa en botones y enlaces, y el ojo de Argos en la barra de
   menús: con un punto naranja cuando algo te espera.
+- **Hoy, de un vistazo.** La fecha en hora de Colombia, las cifras del día (lo que te
+  necesita, los agentes trabajando, lo que vence hoy y lo hecho), «Te necesita» (permisos y
+  secretos que piden los agentes, tareas bloqueadas, respuestas por enviar, propuestas y
+  tareas por revisar), «En marcha» (también lo programado para hoy) y «Para hoy». El resumen
+  de la oficina se abre con «Resumen del día».
+- **Bandeja.** Todo lo que te espera en una sola lista, lo más reciente arriba, con pestañas
+  Todo · WhatsApp · Gmail · Agentes · Respuestas · Bloqueadas. En el Mac el detalle se ve al
+  lado y pasa a lo siguiente al resolver algo. La propuesta dice de dónde sale y cómo se hará
+  (proyecto, quién, cuándo y la respuesta al terminar); en el Mac, ↵ acepta y ⌘⌫ descarta.
+- **Pendientes.** Vencidas · Hoy · Próximas · Sin fecha, con búsqueda y filtros por proyecto,
+  servidor, origen y quién la hace. En el Mac es una tabla (doble clic abre la tarea).
+- **Detalle de una tarea.** Arriba el estado y lo principal (hecha o reabrir, lanzar o
+  «Pedir un cambio a Claude»), el resumen del agente, la línea de tiempo (de dónde salió,
+  cada ejecución, comentarios y la respuesta) y los detalles, al lado en un Mac ancho.
+- **Nueva tarea.** Qué hay que hacer, proyecto, quién la hace (tú o Claude Code), cuándo (sin
+  fecha, una vez o se repite) y, si la hace Claude, lanzarla al crearla. ⌘↵ la crea.
+
+### Corregido
+- La respuesta sugerida de una propuesta ya no dice que Argos no envía respuestas.
 
 ## [3.0.0] - 2026-12-17
 

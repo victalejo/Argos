@@ -73,6 +73,28 @@ struct WorkTaskForm: Equatable, Sendable {
         }
     }
 
+    /// Cuándo se hace: sin fecha, un día concreto o repetida (lo que enseña el editor).
+    enum When: String, CaseIterable, Sendable {
+        case anytime, once, repeating
+    }
+
+    var when: When {
+        get { repeatRule != .none ? .repeating : (hasDue ? .once : .anytime) }
+        set {
+            switch newValue {
+            case .anytime:
+                hasDue = false
+                repeatRule = .none
+            case .once:
+                hasDue = true
+                repeatRule = .none
+            case .repeating:
+                // La fecha que hubiera pasa a ser la primera vez.
+                if repeatRule == .none { repeatRule = .daily }
+            }
+        }
+    }
+
     var canSave: Bool { WorkFold.isLine(title.trimmingCharacters(in: .whitespacesAndNewlines), limit: WorkFold.titleLimit) }
 
     /// El borrador que se guarda. `projects`: los conocidos, para resolver `projectID`.

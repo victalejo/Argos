@@ -1709,6 +1709,46 @@
         }
       }
     },
+    "%lld ejecuciones" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld run"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld runs"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ejecución"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ejecuciones"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld en marcha · usan %@%@" : {
       "localizations" : {
         "en" : {
@@ -1765,6 +1805,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld h"
+          }
+        }
+      }
+    },
+    "%lld h %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$lld min"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$lld min"
           }
         }
       }
@@ -1861,6 +1917,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld más en la Bandeja" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more in the Inbox"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld más en la Bandeja"
           }
         }
       }
@@ -2741,6 +2829,22 @@
         }
       }
     },
+    "Abiertas: %lld · Proyectos: %lld · Servidores: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open: %1$lld · Projects: %2$lld · Servers: %3$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abiertas: %lld · Proyectos: %lld · Servidores: %lld"
+          }
+        }
+      }
+    },
     "Abierto" : {
       "localizations" : {
         "en" : {
@@ -2977,6 +3081,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir Ajustes"
+          }
+        }
+      }
+    },
+    "Abrir bandeja" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Inbox"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir bandeja"
           }
         }
       }
@@ -3317,18 +3437,34 @@
         }
       }
     },
-    "Aceptar y lanzar con agente…" : {
+    "Aceptar sin lanzar" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accept and launch with an agent…"
+            "value" : "Accept without launching"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aceptar y lanzar con agente…"
+            "value" : "Aceptar sin lanzar"
+          }
+        }
+      }
+    },
+    "Aceptar y lanzar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept and launch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceptar y lanzar"
           }
         }
       }
@@ -4293,6 +4429,22 @@
         }
       }
     },
+    "Al crearla se abre la hoja de lanzar: eliges cómo y la firmas con este dispositivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating it opens the launch sheet: you choose how and sign it with this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al crearla se abre la hoja de lanzar: eliges cómo y la firmas con este dispositivo."
+          }
+        }
+      }
+    },
     "Al enviarlo se rellenan {rama}, {ultimo_commit}, {archivos_cambiados} y {fecha} con lo que diga git en la carpeta del proyecto. Se guardan en el servidor: los ven también tus otros dispositivos." : {
       "localizations" : {
         "en" : {
@@ -4325,18 +4477,18 @@
         }
       }
     },
-    "Al marcarla como hecha se crea la siguiente." : {
+    "Al marcarla como hecha se crea la siguiente. Sin hora, cada vez es a las 9:00. Hora de Colombia." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marking it done creates the next one."
+            "value" : "Marking it as done creates the next one. Without a time, each one is at 9:00. Colombia time."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al marcarla como hecha se crea la siguiente."
+            "value" : "Al marcarla como hecha se crea la siguiente. Sin hora, cada vez es a las 9:00. Hora de Colombia."
           }
         }
       }
@@ -4353,6 +4505,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Al superar el tope, la sesión que llevas más tiempo sin usar se duerme: sigue corriendo en el servidor y se reconecta al abrirla. El cambio se aplica al abrir el próximo terminal."
+          }
+        }
+      }
+    },
+    "Al terminar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When finished"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al terminar"
           }
         }
       }
@@ -4737,22 +4905,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Argos admite claves Ed25519; crea una con «ssh-keygen -t ed25519»"
-          }
-        }
-      }
-    },
-    "Argos aún no envía respuestas: cópiala o compártela." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Argos doesn't send replies yet: copy or share it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Argos aún no envía respuestas: cópiala o compártela."
           }
         }
       }
@@ -5525,6 +5677,22 @@
         }
       }
     },
+    "Añadir como comentario" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add as a comment"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir como comentario"
+          }
+        }
+      }
+    },
     "Añadir como comentario a la tarea" : {
       "localizations" : {
         "en" : {
@@ -5925,22 +6093,6 @@
         }
       }
     },
-    "Bloqueada por" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blocked by"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bloqueada por"
-          }
-        }
-      }
-    },
     "Bloqueada: los agentes no pueden usar ningún secreto" : {
       "localizations" : {
         "en" : {
@@ -5953,6 +6105,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bloqueada: los agentes no pueden usar ningún secreto"
+          }
+        }
+      }
+    },
+    "Bloqueadas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueadas"
           }
         }
       }
@@ -6161,6 +6329,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buscando…"
+          }
+        }
+      }
+    },
+    "Buscar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar"
           }
         }
       }
@@ -7381,6 +7565,22 @@
         }
       }
     },
+    "Cerrada como hecha" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed as done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrada como hecha"
+          }
+        }
+      }
+    },
     "Cerrado" : {
       "localizations" : {
         "en" : {
@@ -8097,6 +8297,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude Code, en el servidor, propone el mensaje a partir de los cambios marcados y del estilo de los commits recientes"
+          }
+        }
+      }
+    },
+    "Claude Code, si la lanzas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code, if you launch it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code, si la lanzas"
           }
         }
       }
@@ -9093,22 +9309,6 @@
         }
       }
     },
-    "Comentarios" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comments"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comentarios"
-          }
-        }
-      }
-    },
     "Commit %@ · falló: %@." : {
       "localizations" : {
         "en" : {
@@ -9517,6 +9717,22 @@
         }
       }
     },
+    "Comunicación" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communication"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación"
+          }
+        }
+      }
+    },
     "Comunicación está redactando la respuesta" : {
       "localizations" : {
         "en" : {
@@ -9641,6 +9857,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comunicación redactará otra en unos minutos."
+          }
+        }
+      }
+    },
+    "Comunicación redactó la respuesta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communication drafted the reply"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación redactó la respuesta"
           }
         }
       }
@@ -10701,6 +10933,22 @@
         }
       }
     },
+    "Coordinación" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coordination"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coordinación"
+          }
+        }
+      }
+    },
     "Copiada" : {
       "localizations" : {
         "en" : {
@@ -11213,6 +11461,38 @@
         }
       }
     },
+    "Creada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creada"
+          }
+        }
+      }
+    },
+    "Creada %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creada %@"
+          }
+        }
+      }
+    },
     "Creado «%@» en la rama %@." : {
       "localizations" : {
         "en" : {
@@ -11421,6 +11701,22 @@
         }
       }
     },
+    "Crear tarea" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create task"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear tarea"
+          }
+        }
+      }
+    },
     "Crear un proyecto" : {
       "localizations" : {
         "en" : {
@@ -11497,6 +11793,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crítica"
+          }
+        }
+      }
+    },
+    "Cualquiera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquiera"
           }
         }
       }
@@ -11677,6 +11989,22 @@
         }
       }
     },
+    "Cómo se hará" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How it will be done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo se hará"
+          }
+        }
+      }
+    },
     "DETENIDO" : {
       "localizations" : {
         "en" : {
@@ -11769,6 +12097,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De %@ a este Mac (solo localhost)"
+          }
+        }
+      }
+    },
+    "De %@, al terminar la ejecución %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %1$@, at the end of run %2$lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@, al terminar la ejecución %2$lld."
+          }
+        }
+      }
+    },
+    "De dónde sale" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where it comes from"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De dónde sale"
           }
         }
       }
@@ -12445,18 +12805,18 @@
         }
       }
     },
-    "Descartar…" : {
+    "Descartar con motivo…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dismiss…"
+            "value" : "Discard with a reason…"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Descartar…"
+            "value" : "Descartar con motivo…"
           }
         }
       }
@@ -12681,6 +13041,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desmarcar todo"
+          }
+        }
+      }
+    },
+    "Detalles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles"
           }
         }
       }
@@ -13609,6 +13985,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ejecuciones"
+          }
+        }
+      }
+    },
+    "Ejecución %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run %1$lld: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecución %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Ejecución %lld: empezó" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run %lld: started"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecución %lld: empezó"
+          }
+        }
+      }
+    },
+    "Ejecución %lld: pedida" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run %lld: requested"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecución %lld: pedida"
+          }
+        }
+      }
+    },
+    "Ejecución %lld: se lanzó sola" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run %lld: launched on its own"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecución %lld: se lanzó sola"
           }
         }
       }
@@ -14893,6 +15333,22 @@
         }
       }
     },
+    "El servidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor"
+          }
+        }
+      }
+    },
     "El servidor SSH del central solo admite a: %@. Añade %@ a AllowUsers y recarga sshd." : {
       "localizations" : {
         "en" : {
@@ -15757,6 +16213,22 @@
         }
       }
     },
+    "Elige algo de la lista para verlo aquí." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose something from the list to see it here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige algo de la lista para verlo aquí."
+          }
+        }
+      }
+    },
     "Elige cómo recibir las próximas mejoras." : {
       "localizations" : {
         "en" : {
@@ -16169,6 +16641,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Empieza a trabajar con un clic"
+          }
+        }
+      }
+    },
+    "Empieza un día concreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts on a specific day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza un día concreto"
           }
         }
       }
@@ -17533,6 +18021,22 @@
         }
       }
     },
+    "Es una sugerencia: cópiala o compártela. Para que la oficina acuse recibo sola al aceptar, actívalo en las respuestas de este chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is a suggestion: copy or share it. To have the office acknowledge receipt on its own when you accept, turn it on in this chat's replies."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es una sugerencia: cópiala o compártela. Para que la oficina acuse recibo sola al aceptar, actívalo en las respuestas de este chat."
+          }
+        }
+      }
+    },
     "Esa rama ya está abierta en otro worktree: git no deja tenerla en dos a la vez." : {
       "localizations" : {
         "en" : {
@@ -18717,18 +19221,18 @@
         }
       }
     },
-    "Fecha límite" : {
+    "Fecha" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Due date"
+            "value" : "Date"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fecha límite"
+            "value" : "Fecha"
           }
         }
       }
@@ -19918,6 +20422,22 @@
         }
       }
     },
+    "Hora de Colombia." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colombia time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora de Colombia."
+          }
+        }
+      }
+    },
     "Host" : {
       "localizations" : {
         "en" : {
@@ -19994,6 +20514,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoy lleva %1$@ de %2$@ (día del servidor)."
+          }
+        }
+      }
+    },
+    "Hoy · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today · %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy · %lld"
           }
         }
       }
@@ -21918,6 +22454,22 @@
         }
       }
     },
+    "La hace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done by"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La hace"
+          }
+        }
+      }
+    },
     "La hibernación automática está desactivada en Ajustes." : {
       "localizations" : {
         "en" : {
@@ -22090,6 +22642,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La nota se guardó, pero no se pudo actualizar lo que lee Claude al arrancar: %@"
+          }
+        }
+      }
+    },
+    "La oficina" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La oficina"
           }
         }
       }
@@ -22526,22 +23094,6 @@
         }
       }
     },
-    "Lanzar de nuevo…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Launch again…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lanzar de nuevo…"
-          }
-        }
-      }
-    },
     "Lanzar sola cada vez" : {
       "localizations" : {
         "en" : {
@@ -22570,6 +23122,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lanzar solo lo de este chat"
+          }
+        }
+      }
+    },
+    "Lanzarla al crearla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch it on creation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanzarla al crearla"
           }
         }
       }
@@ -23198,6 +23766,22 @@
         }
       }
     },
+    "Llegó de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Came in from %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llegó de %@"
+          }
+        }
+      }
+    },
     "Lleva %@ %% de %@ %% de la ventana actual." : {
       "localizations" : {
         "en" : {
@@ -23354,6 +23938,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo que escriba alguien en «%@», o quien controle el central, puede influir en lo que se le contesta desde tu WhatsApp sin que lo revises."
+          }
+        }
+      }
+    },
+    "Lo que hay que cambiar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What needs to change"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que hay que cambiar"
           }
         }
       }
@@ -23790,6 +24390,22 @@
         }
       }
     },
+    "Línea de tiempo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Línea de tiempo"
+          }
+        }
+      }
+    },
     "Manda un encargo al agente de Claude Code de un proyecto de Argos sin abrir la app. El agente trabaja en el servidor y Argos te avisa cuando termine o necesite permiso." : {
       "localizations" : {
         "en" : {
@@ -23818,6 +24434,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mantener en el servidor"
+          }
+        }
+      }
+    },
+    "Manual" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual"
           }
         }
       }
@@ -24766,6 +25398,70 @@
         }
       }
     },
+    "Nada coincide con los filtros" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing matches the filters"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada coincide con los filtros"
+          }
+        }
+      }
+    },
+    "Nada elegido" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing selected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada elegido"
+          }
+        }
+      }
+    },
+    "Nada en esta pestaña." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing in this tab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada en esta pestaña."
+          }
+        }
+      }
+    },
+    "Nada más vence hoy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing else is due today."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada más vence hoy."
+          }
+        }
+      }
+    },
     "Nada para hoy" : {
       "localizations" : {
         "en" : {
@@ -24830,6 +25526,22 @@
         }
       }
     },
+    "Nada se ejecuta sin pasar por aquí." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing runs without passing through here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada se ejecuta sin pasar por aquí."
+          }
+        }
+      }
+    },
     "Nada se hace sin preguntarte. Las reglas se activan desde una tarea, una propuesta o una respuesta." : {
       "localizations" : {
         "en" : {
@@ -24842,6 +25554,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nada se hace sin preguntarte. Las reglas se activan desde una tarea, una propuesta o una respuesta."
+          }
+        }
+      }
+    },
+    "Nada te espera. Lo que la oficina saque de tus chats y correos llegará aquí." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing is waiting for you. What the office picks up from your chats and emails will arrive here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada te espera. Lo que la oficina saque de tus chats y correos llegará aquí."
           }
         }
       }
@@ -27166,6 +27894,38 @@
         }
       }
     },
+    "No se pudo enviar la respuesta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reply could not be sent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo enviar la respuesta"
+          }
+        }
+      }
+    },
+    "No se pudo enviar · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not send · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo enviar · %@"
+          }
+        }
+      }
+    },
     "No se pudo enviar: %@" : {
       "localizations" : {
         "en" : {
@@ -28250,22 +29010,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se reconoce el prompt. Activa las marcas de prompt (OSC 133) para que sea exacto."
-          }
-        }
-      }
-    },
-    "No se repite" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doesn't repeat"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se repite"
           }
         }
       }
@@ -29518,6 +30262,22 @@
         }
       }
     },
+    "Origen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origin: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origen: %@"
+          }
+        }
+      }
+    },
     "Oscura" : {
       "localizations" : {
         "en" : {
@@ -29854,6 +30614,22 @@
         }
       }
     },
+    "Para %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para %@"
+          }
+        }
+      }
+    },
     "Para abrir Terminal y arrancar Claude Code, Argos usa un pequeño AppleScript que solo tú puedes instalar. Guárdalo en esta carpeta, sin cambiarle el nombre." : {
       "localizations" : {
         "en" : {
@@ -29882,6 +30658,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para cambiar las fuentes, conecta el servidor de la oficina."
+          }
+        }
+      }
+    },
+    "Para cuándo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When it is due"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cuándo"
           }
         }
       }
@@ -29950,6 +30742,22 @@
         }
       }
     },
+    "Para hoy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para hoy"
+          }
+        }
+      }
+    },
     "Para importar hosts de ~/.ssh/config y usar las claves que referencia. Solo lectura." : {
       "localizations" : {
         "en" : {
@@ -29978,22 +30786,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para la próxima tecla"
-          }
-        }
-      }
-    },
-    "Para la tarea" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For task"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para la tarea"
           }
         }
       }
@@ -30058,6 +30850,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para poder deshacer la restauración hay que guardar antes el estado actual, y eso costará (%@). Puede tardar y ocupar espacio en el servidor."
+          }
+        }
+      }
+    },
+    "Para que la haga Claude, elige un proyecto: trabaja en su carpeta del servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For Claude to do it, choose a project: it works in that project's folder on the server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para que la haga Claude, elige un proyecto: trabaja en su carpeta del servidor."
           }
         }
       }
@@ -30394,6 +31202,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pedir otra…"
+          }
+        }
+      }
+    },
+    "Pedir un cambio a Claude…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask Claude for a change…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir un cambio a Claude…"
           }
         }
       }
@@ -31422,6 +32246,22 @@
         }
       }
     },
+    "Primera vez" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primera vez"
+          }
+        }
+      }
+    },
     "Primero publica la rama (Push)." : {
       "localizations" : {
         "en" : {
@@ -31630,18 +32470,34 @@
         }
       }
     },
-    "Propuestas" : {
+    "Propuesta" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proposals"
+            "value" : "Proposal"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Propuestas"
+            "value" : "Propuesta"
+          }
+        }
+      }
+    },
+    "Propuesta · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposal · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propuesta · %@"
           }
         }
       }
@@ -31690,6 +32546,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Proyecto de Argos en %@"
+          }
+        }
+      }
+    },
+    "Proyecto: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyecto: %@"
           }
         }
       }
@@ -31786,6 +32658,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prueba con un nombre diferente o revisa si el secreto existe."
+          }
+        }
+      }
+    },
+    "Próximas · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming · %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximas · %lld"
           }
         }
       }
@@ -32126,6 +33014,22 @@
         }
       }
     },
+    "Queda como comentario de la tarea y el agente lo lee al lanzarla de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is saved as a comment on the task and the agent reads it when you launch it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queda como comentario de la tarea y el agente lo lee al lanzarla de nuevo."
+          }
+        }
+      }
+    },
     "Queda como se ve en «Hasta ahora»: como estaba en este punto, o se borra si entonces no existía. Antes se guarda un punto con el estado actual." : {
       "localizations" : {
         "en" : {
@@ -32318,6 +33222,22 @@
         }
       }
     },
+    "Quitar filtros" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear filters"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar filtros"
+          }
+        }
+      }
+    },
     "Quitar proyecto…" : {
       "localizations" : {
         "en" : {
@@ -32346,6 +33266,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar y perder los cambios"
+          }
+        }
+      }
+    },
+    "Quién" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quién"
+          }
+        }
+      }
+    },
+    "Quién: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quién: %@"
           }
         }
       }
@@ -32426,6 +33378,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qué escucha cada proyecto"
+          }
+        }
+      }
+    },
+    "Qué hay que hacer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What needs to be done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué hay que hacer"
           }
         }
       }
@@ -32734,6 +33702,22 @@
         }
       }
     },
+    "Recepción" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reception"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recepción"
+          }
+        }
+      }
+    },
     "Rechazar" : {
       "localizations" : {
         "en" : {
@@ -32890,6 +33874,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recordar en este dispositivo"
+          }
+        }
+      }
+    },
+    "Recurrente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recurring"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recurrente"
           }
         }
       }
@@ -33358,6 +34358,38 @@
         }
       }
     },
+    "Responder a %@ · borrador para aprobar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply to %@ · draft for your approval"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder a %@ · borrador para aprobar"
+          }
+        }
+      }
+    },
+    "Responder a %@ · se envía sola" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply to %@ · sent on its own"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder a %@ · se envía sola"
+          }
+        }
+      }
+    },
     "Responder otra vez…" : {
       "localizations" : {
         "en" : {
@@ -33502,6 +34534,38 @@
         }
       }
     },
+    "Respuesta en cola para salir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply queued to go out"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta en cola para salir"
+          }
+        }
+      }
+    },
+    "Respuesta enviada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply sent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta enviada"
+          }
+        }
+      }
+    },
     "Respuesta inesperada del log de tareas: %@" : {
       "localizations" : {
         "en" : {
@@ -33514,6 +34578,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Respuesta inesperada del log de tareas: %@"
+          }
+        }
+      }
+    },
+    "Respuesta por aprobar · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply to approve · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta por aprobar · %@"
           }
         }
       }
@@ -33534,18 +34614,18 @@
         }
       }
     },
-    "Respuestas por enviar" : {
+    "Respuestas" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Replies to Send"
+            "value" : "Replies"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Respuestas por enviar"
+            "value" : "Respuestas"
           }
         }
       }
@@ -33850,6 +34930,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resultados"
+          }
+        }
+      }
+    },
+    "Resumen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summary"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen"
           }
         }
       }
@@ -34702,6 +35798,22 @@
         }
       }
     },
+    "Se decidió no responder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was decided not to reply"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se decidió no responder"
+          }
+        }
+      }
+    },
     "Se decidió no responder esta tarea." : {
       "localizations" : {
         "en" : {
@@ -34826,6 +35938,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se enviará en unos minutos desde tu correo."
+          }
+        }
+      }
+    },
+    "Se envió el acuse de recibo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The acknowledgement was sent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se envió el acuse de recibo"
           }
         }
       }
@@ -35150,6 +36278,22 @@
         }
       }
     },
+    "Se repite" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeats"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se repite"
+          }
+        }
+      }
+    },
     "Se suben a %@ los cambios que hiciste en el Mac." : {
       "localizations" : {
         "en" : {
@@ -35162,6 +36306,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se suben a %@ los cambios que hiciste en el Mac."
+          }
+        }
+      }
+    },
+    "Se suma a la tarea" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds to the task"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se suma a la tarea"
           }
         }
       }
@@ -35306,6 +36466,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seguimiento de otra propuesta"
+          }
+        }
+      }
+    },
+    "Seguir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir"
           }
         }
       }
@@ -35546,6 +36722,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Servidor %@"
+          }
+        }
+      }
+    },
+    "Servidor: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor: %@"
           }
         }
       }
@@ -36027,6 +37219,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin ejecuciones de CI para %@"
+          }
+        }
+      }
+    },
+    "Sin elegir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not chosen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin elegir"
+          }
+        }
+      }
+    },
+    "Sin fecha" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No date"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin fecha"
+          }
+        }
+      }
+    },
+    "Sin fecha · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No date · %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin fecha · %lld"
+          }
+        }
+      }
+    },
+    "Sin fecha: la haces o la lanzas cuando quieras. Hora de Colombia." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No date: do it or launch it whenever you want. Colombia time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin fecha: la haces o la lanzas cuando quieras. Hora de Colombia."
           }
         }
       }
@@ -37007,6 +38263,22 @@
         }
       }
     },
+    "Tarea" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarea"
+          }
+        }
+      }
+    },
     "Tarea propuesta" : {
       "localizations" : {
         "en" : {
@@ -37703,6 +38975,22 @@
         }
       }
     },
+    "Todo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo"
+          }
+        }
+      }
+    },
     "Todo en orden." : {
       "localizations" : {
         "en" : {
@@ -38371,6 +39659,54 @@
         }
       }
     },
+    "Tú" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tú"
+          }
+        }
+      }
+    },
+    "Tú, desde el Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You, from the Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tú, desde el Mac"
+          }
+        }
+      }
+    },
+    "Tú, desde el iPhone o iPad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You, from the iPhone or iPad"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tú, desde el iPhone o iPad"
+          }
+        }
+      }
+    },
     "USD" : {
       "localizations" : {
         "en" : {
@@ -38399,6 +39735,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "USD al día"
+          }
+        }
+      }
+    },
+    "Un agente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An agent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agente"
           }
         }
       }
@@ -38543,6 +39895,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una campana con lo que te necesita en todos los servidores, también con la ventana cerrada."
+          }
+        }
+      }
+    },
+    "Una vez" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una vez"
           }
         }
       }
@@ -38943,6 +40311,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vence"
+          }
+        }
+      }
+    },
+    "Vencidas · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overdue · %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vencidas · %lld"
           }
         }
       }
@@ -39931,6 +41315,22 @@
         }
       }
     },
+    "Yo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yo"
+          }
+        }
+      }
+    },
     "Zoom del panel" : {
       "localizations" : {
         "en" : {
@@ -40087,6 +41487,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "adelantado"
+          }
+        }
+      }
+    },
+    "agentes trabajando" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agents working"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agentes trabajando"
           }
         }
       }
@@ -40331,6 +41747,22 @@
         }
       }
     },
+    "cerrada %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "closed %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cerrada %@"
+          }
+        }
+      }
+    },
     "cerrar el panel" : {
       "localizations" : {
         "en" : {
@@ -40539,6 +41971,22 @@
         }
       }
     },
+    "cualquiera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "anyone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cualquiera"
+          }
+        }
+      }
+    },
     "código %@" : {
       "localizations" : {
         "en" : {
@@ -40567,6 +42015,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "código de salida %@"
+          }
+        }
+      }
+    },
+    "de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %@"
           }
         }
       }
@@ -40791,6 +42255,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "el servidor no pudo crear el encargo"
+          }
+        }
+      }
+    },
+    "empieza %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "starts %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "empieza %@"
+          }
+        }
+      }
+    },
+    "en cola" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "queued"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en cola"
           }
         }
       }
@@ -41419,6 +42915,22 @@
         }
       }
     },
+    "hechas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hechas"
+          }
+        }
+      }
+    },
     "hoy es una carpeta" : {
       "localizations" : {
         "en" : {
@@ -41927,6 +43439,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "plegado"
+          }
+        }
+      }
+    },
+    "programada para el %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scheduled for %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "programada para el %@"
           }
         }
       }
@@ -42483,6 +44011,22 @@
         }
       }
     },
+    "todos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "all"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "todos"
+          }
+        }
+      }
+    },
     "tokens" : {
       "localizations" : {
         "en" : {
@@ -42495,6 +44039,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "tokens"
+          }
+        }
+      }
+    },
+    "trabajando" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "working"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trabajando"
+          }
+        }
+      }
+    },
+    "un agente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "an agent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un agente"
           }
         }
       }
@@ -42563,6 +44139,22 @@
         }
       }
     },
+    "vencen hoy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "due today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vencen hoy"
+          }
+        }
+      }
+    },
     "ver el valor de %@" : {
       "localizations" : {
         "en" : {
@@ -42623,6 +44215,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "y %lld más"
+          }
+        }
+      }
+    },
+    "yo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "me"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yo"
           }
         }
       }
@@ -43803,6 +45411,22 @@
         }
       }
     },
+    "¿Qué quieres que cambie?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do you want changed?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué quieres que cambie?"
+          }
+        }
+      }
+    },
     "¿Qué quieres que haga Claude?" : {
       "localizations" : {
         "en" : {
@@ -43995,6 +45619,22 @@
         }
       }
     },
+    "—" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "—"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "—"
+          }
+        }
+      }
+    },
     "• %@ — %@" : {
       "localizations" : {
         "en" : {
@@ -44119,6 +45759,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "↵"
+          }
+        }
+      }
+    },
+    "↵ aceptar · ⌘⌫ descartar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↵ accept · ⌘⌫ discard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↵ aceptar · ⌘⌫ descartar"
           }
         }
       }

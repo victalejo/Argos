@@ -20,65 +20,253 @@ struct WorkLaunchRoute: Hashable {
     let id: ULID
 }
 
+/// Algo de la Bandeja: un aviso de un servidor, algo del log que te espera, una respuesta que
+/// Comunicación aún redacta o una propuesta que la oficina dio por resuelta.
+enum WorkInboxEntry: Identifiable, Hashable {
+    case attention(AttentionItem)
+    case need(WorkNeed)
+    case drafting(WorkReplyItem)
+    case resolved(WorkProposal)
+
+    var id: String {
+        switch self {
+        case .attention(let item): return "attention-" + item.id
+        case .need(let need): return need.id
+        case .drafting(let item): return "drafting-" + item.id.string
+        case .resolved(let proposal): return "resolved-" + proposal.id.string
+        }
+    }
+
+    /// Lo abierto de una pestaña: avisos primero y luego lo más reciente arriba.
+    @MainActor static func open(store: WorkLogStore, attention: [AttentionItem], filter: WorkInboxFilter) -> [WorkInboxEntry] {
+        let digest = WorkToday.digest(tasks: store.tasks, inbox: store.inbox, replies: store.replies)
+        let urgent: [WorkInboxEntry] = filter.includesAttention ? attention.filter(\.needsResponse).map { .attention($0) } : []
+        let needs: [WorkInboxEntry] = digest.needs.filter(filter.matches)
+            .sorted { (lhs: WorkNeed, rhs: WorkNeed) -> Bool in lhs.since != rhs.since ? lhs.since > rhs.since : lhs.id < rhs.id }
+            .map { .need($0) }
+        let drafting: [WorkInboxEntry] = filter == .all || filter == .replies
+            ? store.replies.filter { (item: WorkReplyItem) -> Bool in
+                if case .requested = item.reply.status { return true }
+                return false
+            }.map { .drafting($0) }
+            : []
+        return urgent + needs + drafting
+    }
+
+    /// Cuántas hay en cada pestaña (para las cifras de las pestañas).
+    @MainActor static func counts(store: WorkLogStore, attention: [AttentionItem]) -> [WorkInboxFilter: Int] {
+        let digest = WorkToday.digest(tasks: store.tasks, inbox: store.inbox, replies: store.replies)
+        let urgent = attention.filter(\.needsResponse).count
+        var counts: [WorkInboxFilter: Int] = [:]
+        for filter in WorkInboxFilter.allCases {
+            counts[filter] = digest.needs.filter(filter.matches).count + (filter.includesAttention ? urgent : 0)
+        }
+        return counts
+    }
+}
+
+/// La Bandeja: pestañas por canal y todo lo que te espera en una lista. En el iPhone/iPad cada
+/// fila lleva a su detalle; en el Mac (`selection`), el detalle se ve al lado.
 struct WorkInboxList: View {
     let store: WorkLogStore
+    var attention: [AttentionItem] = []
+    var onOpenAttention: (AttentionItem) -> Void = { _ in }
+    var selection: Binding<String?>?
+    @Binding var filter: WorkInboxFilter
 
     var body: some View {
-        List {
-            if !store.replies.isEmpty {
-                WorkReplySection(store: store)
-                if !store.inbox.isEmpty {
-                    Section("Propuestas") { proposals }
-                }
-            } else {
-                proposals
+        let entries = WorkInboxEntry.open(store: store, attention: attention, filter: filter)
+        List(selection: selection) {
+            if entries.isEmpty {
+                Text(emptyText).foregroundStyle(.secondary)
             }
-            if !store.resolved.isEmpty {
+            ForEach(entries) { (entry: WorkInboxEntry) in
+                row(entry).tag(entry.id)
+            }
+            if filter == .all && !store.resolved.isEmpty {
                 resolvedSection
             }
+            if filter == .replies {
+                Section {} footer: { Text(repliesFooter) }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            WorkInboxChips(filter: $filter, counts: WorkInboxEntry.counts(store: store, attention: attention))
         }
     }
 
-    private var proposals: some View {
-        ForEach(store.inbox) { (item: WorkInboxItem) in
-            NavigationLink(value: WorkProposalRoute(id: item.id)) {
-                WorkProposalRow(item: item)
-            }
-            .swipeActions(edge: .leading) {
-                if WorkProposalStyle.canAcceptDirectly(item) {
-                    Button("Aceptar", systemImage: "checkmark") { store.accept(item) }
-                        .tint(.green)
-                }
-            }
-            .swipeActions(edge: .trailing) {
-                Button("Descartar", systemImage: "xmark", role: .destructive) { store.reject(item) }
-            }
-            .contextMenu {
-                if WorkProposalStyle.canAcceptDirectly(item) {
-                    Button("Aceptar", systemImage: "checkmark") { store.accept(item) }
-                }
-                Button("Descartar", systemImage: "xmark", role: .destructive) { store.reject(item) }
+    private var repliesFooter: LocalizedStringKey {
+        if store.replyPolicies.contains(where: { (policy: WorkReplyTrust) -> Bool in !policy.removed && policy.auto }) {
+            return "Comunicación las redacta cuando una tarea de WhatsApp o de correo queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar."
+        }
+        return "Comunicación las redacta cuando una tarea de WhatsApp o de correo queda hecha. Nada se envía sin que lo apruebes."
+    }
+
+    /// El chat de la respuesta responde sin preguntar: el borrador saldrá solo.
+    private func sendsAlone(_ need: WorkNeed) -> Bool {
+        guard case .reply(let item) = need else { return false }
+        return store.replyTrust(for: item.task.source, project: item.task.project?.id)?.auto == true
+    }
+
+    private var emptyText: LocalizedStringKey {
+        filter == .all ? "Nada te espera. Lo que la oficina saque de tus chats y correos llegará aquí." : "Nada en esta pestaña."
+    }
+
+    @ViewBuilder
+    private func row(_ entry: WorkInboxEntry) -> some View {
+        if selection != nil {
+            label(entry)
+        } else {
+            switch entry {
+            case .attention(let item):
+                Button { onOpenAttention(item) } label: { label(entry) }
+                    .buttonStyle(.plain)
+            case .need(let need):
+                NavigationLink(value: Self.route(need)) { label(entry) }
+            case .drafting(let item):
+                NavigationLink(value: WorkReplyRoute(id: item.id)) { label(entry) }
+            case .resolved(let proposal):
+                NavigationLink(value: WorkProposalRoute(id: proposal.id)) { label(entry) }
             }
         }
     }
 
-    private var resolvedSection: some View {
-        Section {
-            ForEach(store.resolved) { (proposal: WorkProposal) in
-                NavigationLink(value: WorkProposalRoute(id: proposal.id)) {
-                    WorkResolvedRow(proposal: proposal)
-                }
+    /// A dónde lleva una fila en el iPhone/iPad.
+    static func route(_ need: WorkNeed) -> AnyHashable {
+        switch need {
+        case .blocked(let task), .review(let task): return AnyHashable(task.id)
+        case .reply(let item): return AnyHashable(WorkReplyRoute(id: item.id))
+        case .proposal(let item): return AnyHashable(WorkProposalRoute(id: item.id))
+        }
+    }
+
+    @ViewBuilder
+    private func label(_ entry: WorkInboxEntry) -> some View {
+        switch entry {
+        case .attention(let item):
+            WorkAttentionRow(item: item)
+        case .need(let need):
+            WorkNeedRow(need: need, now: Date(), showsAge: true, sendsAlone: sendsAlone(need))
+                .modifier(WorkNeedActions(store: store, need: need))
+        case .drafting(let item):
+            WorkReplyRow(item: item)
+        case .resolved(let proposal):
+            WorkResolvedRow(proposal: proposal)
                 .swipeActions(edge: .trailing) {
                     Button("Devolver a la Bandeja", systemImage: "arrow.uturn.backward") { store.reopen(proposal) }
                 }
                 .contextMenu {
                     Button("Devolver a la Bandeja", systemImage: "arrow.uturn.backward") { store.reopen(proposal) }
                 }
+        }
+    }
+
+    private var resolvedSection: some View {
+        Section {
+            ForEach(store.resolved) { (proposal: WorkProposal) in
+                row(.resolved(proposal)).tag(WorkInboxEntry.resolved(proposal).id)
             }
         } header: {
             Text("Resueltas por la oficina")
         } footer: {
             Text("Dijiste en el chat que ya estaban hechas. Si no es así, devuélvelas a la Bandeja.")
+        }
+    }
+}
+
+/// Deslizar o menú contextual: aceptar o descartar una propuesta, no responder a un borrador.
+private struct WorkNeedActions: ViewModifier {
+    let store: WorkLogStore
+    let need: WorkNeed
+
+    func body(content: Content) -> some View {
+        switch need {
+        case .proposal(let item):
+            content
+                .swipeActions(edge: .leading) {
+                    if WorkProposalStyle.canAcceptDirectly(item) {
+                        Button("Aceptar", systemImage: "checkmark") { store.accept(item) }
+                            .tint(.green)
+                    }
+                }
+                .swipeActions(edge: .trailing) {
+                    Button("Descartar", systemImage: "xmark", role: .destructive) { store.reject(item) }
+                }
+                .contextMenu {
+                    if WorkProposalStyle.canAcceptDirectly(item) {
+                        Button("Aceptar", systemImage: "checkmark") { store.accept(item) }
+                    }
+                    Button("Descartar", systemImage: "xmark", role: .destructive) { store.reject(item) }
+                }
+        case .reply(let item):
+            content
+                .swipeActions(edge: .trailing) {
+                    Button("No responder", systemImage: "xmark", role: .destructive) { store.dismissReply(for: item.task) }
+                }
+                .contextMenu {
+                    Button("No responder", systemImage: "xmark", role: .destructive) { store.dismissReply(for: item.task) }
+                }
+        case .blocked, .review:
+            content
+        }
+    }
+}
+
+/// Las pestañas de la Bandeja, con cuántas hay en cada una.
+private struct WorkInboxChips: View {
+    @Binding var filter: WorkInboxFilter
+    let counts: [WorkInboxFilter: Int]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Nada se ejecuta sin pasar por aquí.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(WorkInboxFilter.allCases) { (choice: WorkInboxFilter) in
+                        chip(choice)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        #if os(iOS)
+        .background(.bar, ignoresSafeAreaEdges: [])
+        #else
+        .background(.bar)
+        #endif
+    }
+
+    private func chip(_ choice: WorkInboxFilter) -> some View {
+        let selected = choice == filter
+        let count = counts[choice] ?? 0
+        return Button { filter = choice } label: {
+            HStack(spacing: 4) {
+                Text(Self.title(choice))
+                if count > 0 {
+                    Text(count, format: .number).monospacedDigit().foregroundStyle(selected ? Color.white : Color.secondary)
+                }
+            }
+            .font(.callout)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .background(selected ? Color.accentColor : Color.secondary.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    static func title(_ filter: WorkInboxFilter) -> String {
+        switch filter {
+        case .all: return String(localized: "Todo")
+        case .whatsapp: return "WhatsApp"
+        case .gmail: return "Gmail"
+        case .agents: return String(localized: "Agentes")
+        case .replies: return String(localized: "Respuestas")
+        case .blocked: return String(localized: "Bloqueadas")
         }
     }
 }
@@ -187,3 +375,61 @@ enum WorkProposalStyle {
         return parts.joined(separator: " · ")
     }
 }
+
+/// Un aviso de un servidor elegido en la Bandeja del Mac: qué es y abrirlo donde se responde.
+struct WorkAttentionDetail: View {
+    let item: AttentionItem
+    let onOpen: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(item.kind.label, systemImage: item.kind.systemImage)
+        } description: {
+            VStack(spacing: 4) {
+                Text(item.title)
+                if !item.detail.isEmpty { Text(item.detail) }
+            }
+        } actions: {
+            Button("Abrir", action: onOpen)
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+        }
+    }
+}
+
+#if os(macOS)
+/// La Bandeja del Mac: la lista a la izquierda y lo elegido a la derecha. Si lo elegido se
+/// va (se aceptó, se envió), pasa a lo siguiente.
+struct WorkInboxSplit<Detail: View>: View {
+    let store: WorkLogStore
+    let attention: [AttentionItem]
+    @Binding var filter: WorkInboxFilter
+    @Binding var selection: String?
+    @ViewBuilder let detail: (WorkInboxEntry) -> Detail
+
+    var body: some View {
+        let entries = WorkInboxEntry.open(store: store, attention: attention, filter: filter)
+            + (filter == .all ? store.resolved.map { WorkInboxEntry.resolved($0) } : [])
+        HStack(spacing: 0) {
+            WorkInboxList(store: store, attention: attention, selection: $selection, filter: $filter)
+                .frame(minWidth: 300, idealWidth: 360, maxWidth: 420)
+            Divider()
+            Group {
+                if let entry = entries.first(where: { $0.id == selection }) {
+                    detail(entry).id(entry.id)
+                } else {
+                    ContentUnavailableView("Nada elegido", systemImage: "tray",
+                                           description: Text("Elige algo de la lista para verlo aquí."))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onChange(of: entries.map(\.id), initial: true) { (old: [String], ids: [String]) in
+            guard selection.map({ !ids.contains($0) }) ?? true else { return }
+            // Lo siguiente a lo que se fue (o lo primero).
+            let gone = selection.flatMap { old.firstIndex(of: $0) } ?? 0
+            selection = ids.isEmpty ? nil : ids[min(gone, ids.count - 1)]
+        }
+    }
+}
+#endif
