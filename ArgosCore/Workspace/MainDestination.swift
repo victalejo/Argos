@@ -17,13 +17,14 @@ enum MainDestination: Hashable, Sendable {
     case office
     case sources
     case engines
+    case notices
     case trust
     case session(SessionHandle)
 
     /// Las vistas fijas de primer nivel, en el orden de la barra lateral.
     static let views: [MainDestination] = [.today, .inbox, .pending, .office, .trust]
     /// Las que cuelgan de Oficina en la barra lateral del Mac.
-    static let officeViews: [MainDestination] = [.sources, .engines]
+    static let officeViews: [MainDestination] = [.sources, .engines, .notices]
 
     var title: String {
         switch self {
@@ -33,6 +34,7 @@ enum MainDestination: Hashable, Sendable {
         case .office: return String(localized: "Oficina")
         case .sources: return String(localized: "Fuentes")
         case .engines: return String(localized: "Motores")
+        case .notices: return String(localized: "Avisos")
         case .trust: return String(localized: "Confianza")
         case .session(let handle): return handle.sessionID
         }
@@ -46,6 +48,7 @@ enum MainDestination: Hashable, Sendable {
         case .office: return "building.2"
         case .sources: return "antenna.radiowaves.left.and.right"
         case .engines: return "cpu"
+        case .notices: return "bell.badge"
         case .trust: return "checkmark.shield"
         case .session: return "folder"
         }
@@ -57,7 +60,7 @@ enum MainDestination: Hashable, Sendable {
         case .today: return .today
         case .inbox: return .inbox
         case .pending: return .open
-        case .office, .sources, .engines, .trust, .session: return nil
+        case .office, .sources, .engines, .notices, .trust, .session: return nil
         }
     }
 
@@ -77,6 +80,7 @@ enum MainDestination: Hashable, Sendable {
         case .office: return "office"
         case .sources: return "sources"
         case .engines: return "engines"
+        case .notices: return "notices"
         case .trust: return "trust"
         case .session: return nil
         }

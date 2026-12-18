@@ -28,9 +28,9 @@ struct MainDestinationTests {
         #expect(MainDestination.today.session == nil)
     }
 
-    @Test("Fuentes y Motores cuelgan de Oficina, se recuerdan por nombre y no son listas de tareas")
+    @Test("Fuentes, Motores y Avisos cuelgan de Oficina, se recuerdan por nombre y no son listas de tareas")
     func officeViews() {
-        #expect(MainDestination.officeViews == [.sources, .engines])
+        #expect(MainDestination.officeViews == [.sources, .engines, .notices])
         for view in MainDestination.officeViews {
             #expect(view.storageName.flatMap(MainDestination.init(storageName:)) == view)
             #expect(view.taskFilter == nil)

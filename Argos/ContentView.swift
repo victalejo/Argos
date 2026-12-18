@@ -129,6 +129,14 @@ struct ContentView: View {
                 let candidates = model.workHubCandidates()
                 ClaudeEnginesView(candidates: candidates)
                     .id(candidates.map(\.id))
+            case .notices:
+                let office = model.officeReplyTransport()
+                OfficeNoticesView(
+                    store: model.workLog,
+                    office: office,
+                    officeServerName: model.workLog.officeServerID.flatMap { model.store.server(withID: $0)?.name }
+                )
+                .id(office != nil)
             case .trust:
                 WorkTrustOverview(store: model.workLog, projects: model.workProjects,
                                   hubCandidates: { model.workHubCandidates() })

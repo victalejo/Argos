@@ -17,6 +17,21 @@ enum RootTab: String {
     case inbox
     case projects
     case office
+
+    /// La pestaña de una vista de la oficina (lo que no tiene pestaña propia vive en Hoy).
+    init(_ view: MainDestination) {
+        switch view {
+        case .inbox: self = .inbox
+        case .office, .sources, .engines, .notices, .trust: self = .office
+        case .today, .pending, .session: self = .today
+        }
+    }
+}
+
+/// Detalle pedido por un enlace, con la pestaña cuya lista debe abrirlo.
+private struct LinkOpen: Equatable {
+    let tab: RootTab
+    let request: WorkBoardOpen
 }
 
 struct RootView: View {
@@ -40,8 +55,30 @@ struct RootView: View {
     @State private var linkError: String?
     /// Enlace recibido con la app bloqueada: se atiende al desbloquear.
     @State private var deferredLink: URL?
+    /// Detalle que pidió un enlace de los avisos, para la lista de tareas de su pestaña.
+    @State private var linkOpen: LinkOpen?
+    /// Bóveda abierta por un enlace de un secreto que espera aprobación.
+    @State private var linkVault: Server?
 
     var body: some View {
+        routed
+            .sheet(item: $linkImport) { (request: ImportRequest) in
+                ImportServerSheet(transfer: request.transfer)
+            }
+            .sheet(item: $linkVault) { (server: Server) in
+                linkVaultSheet(server)
+            }
+            .alert(
+                "No se pudo añadir el servidor",
+                isPresented: Binding<Bool>(get: { linkError != nil }, set: { if !$0 { linkError = nil } })
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(linkError ?? "")
+            }
+    }
+
+    private var routed: some View {
         tabs
             .onAppear(perform: restoreOnce)
             .onChange(of: tab) { (_: RootTab, newTab: RootTab) in savedTab = newTab.rawValue }
@@ -60,17 +97,6 @@ struct RootView: View {
                 guard !locked, let url = deferredLink else { return }
                 deferredLink = nil
                 handleLink(url)
-            }
-            .sheet(item: $linkImport) { (request: ImportRequest) in
-                ImportServerSheet(transfer: request.transfer)
-            }
-            .alert(
-                "No se pudo añadir el servidor",
-                isPresented: Binding<Bool>(get: { linkError != nil }, set: { if !$0 { linkError = nil } })
-            ) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(linkError ?? "")
             }
     }
 
@@ -97,6 +123,7 @@ struct RootView: View {
             store: hub.workLog,
             projects: hub.workProjects,
             filter: filter,
+            openRequest: linkOpenBinding(for: filter == .inbox ? .inbox : .today),
             showsFilterBar: false,
             choices: choices,
             onOpenInbox: { tab = .inbox },
@@ -137,6 +164,10 @@ struct RootView: View {
             deferredLink = deferred
             return
         }
+        if let link = ArgosLink(url: url) {
+            open(link)
+            return
+        }
         guard linkImport == nil else {
             Log.store.notice("Se ignora un enlace de alta: ya hay una confirmación abierta")
             return
@@ -147,6 +178,41 @@ struct RootView: View {
         } catch {
             linkError = error.userMessage
         }
+    }
+
+    /// Un enlace de los avisos (enlace universal de argos.victalejo.dev o `argos://`): su
+    /// pestaña y, dentro, su detalle; un secreto abre la bóveda de su servidor.
+    private func open(_ link: ArgosLink) {
+        if let view = link.view {
+            let target = RootTab(view)
+            tab = target
+            linkOpen = link.boardOpen.map { LinkOpen(tab: target, request: $0) }
+        }
+        if case .secret(let node, _) = link {
+            let id = ArgosLink.serverID(forNode: node, in: hub.store.servers)
+            if let server = hub.store.server(withID: id) {
+                linkVault = server
+            } else {
+                Log.store.notice("Enlace de un secreto de un nodo que no está en este dispositivo")
+                tab = .office
+            }
+        }
+    }
+
+    /// Solo la lista de la pestaña del enlace ve la petición (Hoy y Bandeja viven a la vez).
+    private func linkOpenBinding(for target: RootTab) -> Binding<WorkBoardOpen?> {
+        Binding<WorkBoardOpen?>(
+            get: { linkOpen?.tab == target ? linkOpen?.request : nil },
+            set: { (value: WorkBoardOpen?) in if value == nil, linkOpen?.tab == target { linkOpen = nil } }
+        )
+    }
+
+    private func linkVaultSheet(_ server: Server) -> some View {
+        VaultScreen(
+            model: VaultSheetModel(serverID: server.id, transport: hub.viewModel(for: server).service as? any VaultTransport),
+            serverName: server.name,
+            projects: VaultProjectChoice.choices(from: hub.viewModel(for: server).projects)
+        )
     }
 
     /// Arranque en frío o escena nueva: vuelve a la pestaña de antes; la primera vez, a Hoy

@@ -154,6 +154,7 @@ ya está hecho, en producción o que ya no hace falta, ponlo en `resolved`: `id`
             crons: [
                 ("*/20 * * * * \(script) fetch > /dev/null 2>&1", "argos-office-fetch"),
                 ("4,9,14,19,24,29,34,39,44,49,54,59 * * * * \(script) auto > /dev/null 2>&1", "argos-office-auto"),
+                ("1,6,11,16,21,26,31,36,41,46,51,56 * * * * \(script) notify > /dev/null 2>&1", "argos-office-notify"),
             ]
         )
     }

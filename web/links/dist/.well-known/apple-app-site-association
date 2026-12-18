@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["L6WGLNT9XZ.com.iaportafolio.argos"],
+        "components": [
+          { "/": "/a/*", "comment": "Enlaces de los avisos de Argos" }
+        ]
+      }
+    ]
+  }
+}

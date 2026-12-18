@@ -6,6 +6,18 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **Avisos por WhatsApp (Oficina → Avisos).** La oficina te escribe desde su número de
+  WhatsApp cuando algo te necesita: una respuesta lista para aprobar, una tarea bloqueada, un
+  secreto que pide un agente en cualquiera de tus servidores o un problema de la oficina (la
+  bóveda bloqueada, la sesión de Gmail caducada o un puesto que falla seguido). Llegan
+  agrupados, cada cosa una vez, sin secretos ni el texto de los mensajes, y con el resumen de
+  las 8:00 y las 19:00 (hora de Colombia) si lo quieres. El número se guarda firmado por tu
+  dispositivo, solo puede ser una persona y se prueba con «Enviar prueba».
+- **Enlaces que abren Argos.** Cada aviso trae un enlace (`argos.victalejo.dev/a/…`) que en
+  el iPhone/iPad abre la pantalla exacta: la respuesta, la tarea, la bóveda con el secreto
+  pedido, Hoy o la Oficina. En el Mac, la página del enlace abre la app.
+
 ### Cambiado
 - **Mac: una sola barra lateral.** Arriba, Hoy, Bandeja (con lo que te espera), Pendientes,
   Oficina y Confianza; debajo, los proyectos de todos tus servidores, cada servidor con su

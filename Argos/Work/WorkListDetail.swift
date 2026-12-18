@@ -35,6 +35,7 @@ struct WorkListDetail: View {
             store: model.workLog,
             projects: model.workProjects,
             filter: filter,
+            openRequest: $model.linkOpenRequest,
             showsFilterBar: false,
             choices: choices,
             createRequest: $model.newTaskRequested,

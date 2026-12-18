@@ -10173,6 +10173,22 @@
         }
       }
     },
+    "Comunicación redactó una respuesta y espera que la apruebes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communications drafted a reply and is waiting for your approval."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación redactó una respuesta y espera que la apruebes."
+          }
+        }
+      }
+    },
     "Con Argos abierto, los avisos son inmediatos. En segundo plano, iOS deja a Argos revisar tus servidores de vez en cuando (cada 15 minutos como pronto; la frecuencia la decide iOS según cómo uses la app). No hay servidor intermedio de Argos: sin él no hay notificaciones push, así que si cierras la app desde el selector de apps, desactivas la actualización en segundo plano o activas el modo de bajo consumo, los avisos esperan a que vuelvas a abrirla." : {
       "localizations" : {
         "en" : {
@@ -10201,6 +10217,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con el terminal abierto en Argos"
+          }
+        }
+      }
+    },
+    "Con indicativo, p. ej. +57 300 123 4567" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With country code, e.g. +57 300 123 4567"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con indicativo, p. ej. +57 300 123 4567"
           }
         }
       }
@@ -10313,6 +10345,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conecta %@ para ver su bóveda."
+          }
+        }
+      }
+    },
+    "Conecta el servidor de la oficina para elegir a dónde van los avisos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect the office server to choose where notices go."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta el servidor de la oficina para elegir a dónde van los avisos."
           }
         }
       }
@@ -12585,6 +12633,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deja los archivos como estaban justo antes de este mensaje (pide confirmación)"
+          }
+        }
+      }
+    },
+    "Dejar de enviar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop sending"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de enviar"
           }
         }
       }
@@ -15117,6 +15181,22 @@
         }
       }
     },
+    "El destino aún no llegó al servidor. Prueba otra vez en un momento." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The destination hasn't reached the server yet. Try again in a moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El destino aún no llegó al servidor. Prueba otra vez en un momento."
+          }
+        }
+      }
+    },
     "El día %lld de cada mes" : {
       "localizations" : {
         "en" : {
@@ -15789,6 +15869,22 @@
         }
       }
     },
+    "El servidor aún no tiene el destino de los avisos. Prueba otra vez en un minuto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server doesn't have the notice destination yet. Try again in a minute."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor aún no tiene el destino de los avisos. Prueba otra vez en un minuto."
+          }
+        }
+      }
+    },
     "El servidor casi no tiene memoria" : {
       "localizations" : {
         "en" : {
@@ -16185,6 +16281,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El servidor no tiene sesión de Claude. Conéctala desde Argos (Agentes → Conectar Claude)."
+          }
+        }
+      }
+    },
+    "El servidor que lee WhatsApp aún no envía avisos: actualiza la oficina." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server that reads WhatsApp can't send notices yet: update the office."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor que lee WhatsApp aún no envía avisos: actualiza la oficina."
           }
         }
       }
@@ -17901,6 +18013,22 @@
         }
       }
     },
+    "Enviada: mira tu WhatsApp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent: check your WhatsApp"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviada: mira tu WhatsApp"
+          }
+        }
+      }
+    },
     "Enviado a Claude en «%@»." : {
       "localizations" : {
         "en" : {
@@ -18169,6 +18297,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviar las respuestas sin preguntar"
+          }
+        }
+      }
+    },
+    "Enviar los avisos de la oficina a %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send office notices to %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar los avisos de la oficina a %@"
+          }
+        }
+      }
+    },
+    "Enviar prueba" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send test"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar prueba"
           }
         }
       }
@@ -18601,6 +18761,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escribe a Claude…"
+          }
+        }
+      }
+    },
+    "Escribe el número con el indicativo del país, por ejemplo +57 300 123 4567." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the number with the country code, for example +57 300 123 4567."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe el número con el indicativo del país, por ejemplo +57 300 123 4567."
           }
         }
       }
@@ -22638,6 +22814,22 @@
         }
       }
     },
+    "La bóveda de la oficina se bloqueó, caducó la sesión de Gmail o un puesto falla seguido." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office vault locked, the Gmail session expired or a post keeps failing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bóveda de la oficina se bloqueó, caducó la sesión de Gmail o un puesto falla seguido."
+          }
+        }
+      }
+    },
     "La bóveda del servidor respondió con un error: %@" : {
       "localizations" : {
         "en" : {
@@ -23498,6 +23690,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La oficina no tiene acceso al buzón donde llegó el correo."
+          }
+        }
+      }
+    },
+    "La oficina sigue trabajando; solo deja de escribirte. Lo ves todo en Argos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office keeps working; it just stops messaging you. You'll see everything in Argos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La oficina sigue trabajando; solo deja de escribirte. Lo ves todo en Argos."
+          }
+        }
+      }
+    },
+    "La oficina te escribe por WhatsApp, desde su número, cuando algo te necesita. Cada aviso trae un enlace que abre la pantalla exacta en Argos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office messages you on WhatsApp, from its own number, when something needs you. Each notice has a link that opens the exact screen in Argos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La oficina te escribe por WhatsApp, desde su número, cuando algo te necesita. Cada aviso trae un enlace que abre la pantalla exacta en Argos."
           }
         }
       }
@@ -25114,6 +25338,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los avisos no pueden llegar."
+          }
+        }
+      }
+    },
+    "Los avisos van a %@, firmado por este dispositivo o por otro tuyo. Solo puede ser una persona, nunca un grupo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notices go to %@, signed by this device or another of yours. It can only be a person, never a group."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los avisos van a %@, firmado por este dispositivo o por otro tuyo. Solo puede ser una persona, nunca un grupo."
           }
         }
       }
@@ -31134,6 +31374,38 @@
         }
       }
     },
+    "Número" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Number"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Número"
+          }
+        }
+      }
+    },
+    "Número con indicativo, p. ej. +57 300 123 4567" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Number with country code, e.g. +57 300 123 4567"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Número con indicativo, p. ej. +57 300 123 4567"
+          }
+        }
+      }
+    },
     "Número en el icono de la app" : {
       "localizations" : {
         "en" : {
@@ -34846,18 +35118,18 @@
         }
       }
     },
-    "Qué escucha la oficina, qué CLI hay en cada servidor y lo que se hace sin preguntarte." : {
+    "Qué escucha la oficina, qué CLI hay en cada servidor, cómo te avisa y lo que se hace sin preguntarte." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What the office listens to, which CLIs each server has, and what happens without asking you."
+            "value" : "What the office listens to, which CLIs each server has, how it notifies you and what happens without asking you."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qué escucha la oficina, qué CLI hay en cada servidor y lo que se hace sin preguntarte."
+            "value" : "Qué escucha la oficina, qué CLI hay en cada servidor, cómo te avisa y lo que se hace sin preguntarte."
           }
         }
       }
@@ -34874,6 +35146,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qué hay que hacer"
+          }
+        }
+      }
+    },
+    "Qué te avisa" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What it tells you about"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué te avisa"
           }
         }
       }
@@ -36158,6 +36446,22 @@
         }
       }
     },
+    "Respuesta lista" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply ready"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta lista"
+          }
+        }
+      }
+    },
     "Respuesta por aprobar · %@" : {
       "localizations" : {
         "en" : {
@@ -36526,6 +36830,22 @@
         }
       }
     },
+    "Resumen a las 8:00 y a las 19:00" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summary at 8:00 and 19:00"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen a las 8:00 y a las 19:00"
+          }
+        }
+      }
+    },
     "Resumen del día" : {
       "localizations" : {
         "en" : {
@@ -36878,6 +37198,38 @@
         }
       }
     },
+    "Sale del número de WhatsApp que tiene conectado la oficina en %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent from the WhatsApp number the office has connected on %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sale del número de WhatsApp que tiene conectado la oficina en %@."
+          }
+        }
+      }
+    },
+    "Sale del número de WhatsApp que tiene conectado la oficina." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent from the WhatsApp number the office has connected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sale del número de WhatsApp que tiene conectado la oficina."
+          }
+        }
+      }
+    },
     "Sale desde tu WhatsApp al chat de origen, como respuesta a su mensaje." : {
       "localizations" : {
         "en" : {
@@ -37018,6 +37370,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se abrirá un túnel desde %@ y lo verás en tu navegador en localhost. Nada se abre si no aceptas."
+          }
+        }
+      }
+    },
+    "Se agrupan en un mensaje y cada cosa llega una vez. Nunca llevan secretos ni el texto de los mensajes. Este chat solo avisa: lo que respondas allí no llega a la oficina." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They're grouped in one message and each thing arrives once. They never include secrets or the text of messages. This chat only notifies: what you reply there doesn't reach the office."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se agrupan en un mensaje y cada cosa llega una vez. Nunca llevan secretos ni el texto de los mensajes. Este chat solo avisa: lo que respondas allí no llega a la oficina."
           }
         }
       }
@@ -38094,6 +38462,22 @@
         }
       }
     },
+    "Secreto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secreto"
+          }
+        }
+      }
+    },
     "Secreto de la oficina" : {
       "localizations" : {
         "en" : {
@@ -38875,6 +39259,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin conversaciones abiertas"
+          }
+        }
+      }
+    },
+    "Sin destino: la oficina no envía avisos. Guardar lo confirma con Face ID, Touch ID o el código de este dispositivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No destination: the office doesn't send notices. Saving is confirmed with Face ID, Touch ID or this device's passcode."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin destino: la oficina no envía avisos. Guardar lo confirma con Face ID, Touch ID o el código de este dispositivo."
           }
         }
       }
@@ -41275,6 +41675,22 @@
         }
       }
     },
+    "Tu WhatsApp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your WhatsApp"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu WhatsApp"
+          }
+        }
+      }
+    },
     "Tu agente, tus reglas" : {
       "localizations" : {
         "en" : {
@@ -41627,6 +42043,22 @@
         }
       }
     },
+    "Un agente pide un secreto de la bóveda que aún no aprobaste." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An agent is asking for a vault secret you haven't approved yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agente pide un secreto de la bóveda que aún no aprobaste."
+          }
+        }
+      }
+    },
     "Un agente pide usar un secreto" : {
       "localizations" : {
         "en" : {
@@ -41767,6 +42199,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una dirección o un dominio. Varios, separados por comas."
+          }
+        }
+      }
+    },
+    "Una tarea se quedó quieta y necesita algo de ti." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A task is stuck and needs something from you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una tarea se quedó quieta y necesita algo de ti."
           }
         }
       }
@@ -42903,6 +43351,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WhatsApp"
+          }
+        }
+      }
+    },
+    "WhatsApp no aceptó el mensaje de prueba. Revisa la sesión de WAHA." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp didn't accept the test message. Check the WAHA session."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp no aceptó el mensaje de prueba. Revisa la sesión de WAHA."
           }
         }
       }
@@ -47463,6 +47927,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Cerrar los procesos marcados (%1$lld, %2$@)?"
+          }
+        }
+      }
+    },
+    "¿Dejar de enviar avisos por WhatsApp?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop sending notices on WhatsApp?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dejar de enviar avisos por WhatsApp?"
           }
         }
       }
