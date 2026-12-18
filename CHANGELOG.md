@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-17
+
 ### Añadido
 - **Mac e iPhone/iPad: Tareas (primer paso de Argos 3.0).** Una lista de tareas propia,
   ligada a tus proyectos y la misma en todos tus dispositivos: Hoy (lo que vence o ya
