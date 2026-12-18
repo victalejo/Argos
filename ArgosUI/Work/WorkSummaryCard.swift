@@ -2,7 +2,7 @@
 //  WorkSummaryCard.swift
 //  ArgosUI
 //
-//  Resumen del día de la oficina al principio de Hoy (Mac e iPhone/iPad). El Markdown se
+//  Resumen del día de la oficina, que Hoy abre en una hoja (Mac e iPhone/iPad). El Markdown se
 //  pinta solo con lo básico (títulos, viñetas, negritas): sin enlaces ni imágenes, porque
 //  resume mensajes de terceros.
 //
@@ -11,7 +11,12 @@ import SwiftUI
 
 struct WorkSummaryCard: View {
     let summary: WorkSummary
-    @State private var expanded = false
+    @State private var expanded: Bool
+
+    init(summary: WorkSummary, startsExpanded: Bool = false) {
+        self.summary = summary
+        _expanded = State(initialValue: startsExpanded)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

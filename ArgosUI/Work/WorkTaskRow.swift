@@ -150,16 +150,20 @@ enum WorkTaskStyle {
         return String(localized: "\(day), \(time)")
     }
 
+    /// «WhatsApp», «Gmail», «Repetición»: el nombre del origen de una tarea o propuesta.
+    static func channelName(_ kind: String) -> String {
+        switch kind {
+        case "whatsapp": return "WhatsApp"
+        case "gmail": return "Gmail"
+        case "recurrence": return String(localized: "Repetición")
+        case "agent": return String(localized: "Agente")
+        default: return kind
+        }
+    }
+
     /// «WhatsApp · Equipo, de Lina», «Gmail», «Repetición».
     static func sourceLabel(_ source: WorkTask.Source) -> String {
-        let kind: String
-        switch source.kind {
-        case "whatsapp": kind = "WhatsApp"
-        case "gmail": kind = "Gmail"
-        case "recurrence": kind = String(localized: "Repetición")
-        case "agent": kind = String(localized: "Agente")
-        default: kind = source.kind
-        }
+        let kind = channelName(source.kind)
         let base = source.chat.map { "\(kind) · \($0)" } ?? kind
         guard let from = source.from else { return base }
         return String(localized: "\(base), de \(from)")

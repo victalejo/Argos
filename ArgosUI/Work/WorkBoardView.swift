@@ -29,6 +29,10 @@ struct WorkBoardView: View {
     @Binding var createRequest: Bool
     /// Ir a la Bandeja desde los avisos de arriba cuando la vista es fija (la Bandeja es otra vista).
     let onOpenInbox: (() -> Void)?
+    /// Avisos de los servidores que salen en «Te necesita» de Hoy.
+    let attention: [AttentionItem]
+    let onOpenAttention: (AttentionItem) -> Void
+    let onOpenOffice: (() -> Void)?
     @State private var filter: WorkTaskFilter
     @State private var creating = false
     @State private var settingUpHub: [WorkHubCandidate]?
@@ -41,6 +45,9 @@ struct WorkBoardView: View {
          choices: [WorkTaskFilter] = [],
          createRequest: Binding<Bool> = .constant(false),
          onOpenInbox: (() -> Void)? = nil,
+         attention: [AttentionItem] = [],
+         onOpenAttention: @escaping (AttentionItem) -> Void = { _ in },
+         onOpenOffice: (() -> Void)? = nil,
          hubCandidates: @escaping () -> [WorkHubCandidate],
          launcher: @escaping (WorkTask) -> WorkTaskLaunchTarget? = { _ in nil },
          replier: @escaping () -> (any WorkTransport)? = { nil }) {
@@ -54,6 +61,9 @@ struct WorkBoardView: View {
         self.choices = choices
         _createRequest = createRequest
         self.onOpenInbox = onOpenInbox
+        self.attention = attention
+        self.onOpenAttention = onOpenAttention
+        self.onOpenOffice = onOpenOffice
         _filter = State(initialValue: filter)
     }
 
@@ -148,8 +158,9 @@ struct WorkBoardView: View {
         !showsFilterBar && choices.count > 1
     }
 
+    /// Hoy ya enseña lo de la Bandeja en «Te necesita».
     private var showsInboxBanners: Bool {
-        filter != .inbox && (!store.inbox.isEmpty || readyReplies > 0)
+        filter != .inbox && filter != .today && (!store.inbox.isEmpty || readyReplies > 0)
     }
 
     private func openInbox() {
@@ -163,11 +174,11 @@ struct WorkBoardView: View {
             } else if showsChoices {
                 WorkChoicePicker(filter: $filter, choices: choices)
             }
-            if filter != .inbox && !store.inbox.isEmpty {
+            if showsInboxBanners && !store.inbox.isEmpty {
                 WorkInboxBanner(text: Text("\(store.inbox.count) propuestas esperan en la Bandeja"), symbol: "tray.full",
                                 onOpen: openInbox)
             }
-            if filter != .inbox && readyReplies > 0 {
+            if showsInboxBanners && readyReplies > 0 {
                 WorkInboxBanner(text: Text("\(readyReplies) respuestas por enviar en la Bandeja"), symbol: "arrowshape.turn.up.left",
                                 onOpen: openInbox)
             }
@@ -175,7 +186,12 @@ struct WorkBoardView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        #if os(iOS)
+        // Sin extenderse bajo la barra: taparía el título grande.
+        .background(.bar, ignoresSafeAreaEdges: [])
+        #else
         .background(.bar)
+        #endif
     }
 
     /// Borradores que esperan al usuario (no los que Comunicación aún redacta).
@@ -208,8 +224,9 @@ struct WorkBoardView: View {
         let tasks = WorkTaskListing.tasks(store.tasks, filter: filter)
         if filter == .inbox && !(store.inbox.isEmpty && store.resolved.isEmpty && store.replies.isEmpty) {
             WorkInboxList(store: store)
-        } else if filter == .today, let summary = WorkSummaryFold.current(store.summaries) {
-            todayWithSummary(summary, tasks: tasks)
+        } else if filter == .today {
+            WorkTodayView(store: store, attention: attention, onOpenAttention: onOpenAttention,
+                          onOpenInbox: openInbox, onOpenOffice: onOpenOffice, onToggle: toggle)
         } else if tasks.isEmpty {
             ContentUnavailableView(emptyTitle, systemImage: "checklist", description: Text(emptyMessage))
         } else if filter == .open {
@@ -222,20 +239,6 @@ struct WorkBoardView: View {
             }
         } else {
             List { rows(tasks, showsProject: filterProjectID == nil) }
-        }
-    }
-
-    /// Hoy con el resumen de la oficina arriba (el de hoy o, antes de las 19:00, el de ayer).
-    private func todayWithSummary(_ summary: WorkSummary, tasks: [WorkTask]) -> some View {
-        List {
-            Section { WorkSummaryCard(summary: summary) }
-            Section {
-                if tasks.isEmpty {
-                    Text("Nada para hoy").foregroundStyle(.secondary)
-                } else {
-                    rows(tasks, showsProject: true)
-                }
-            }
         }
     }
 

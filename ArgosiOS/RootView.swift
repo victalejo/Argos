@@ -100,6 +100,9 @@ struct RootView: View {
             showsFilterBar: false,
             choices: choices,
             onOpenInbox: { tab = .inbox },
+            attention: filter == .today ? hub.attentionItems() : [],
+            onOpenAttention: { (item: AttentionItem) in hub.openAttention(item) },
+            onOpenOffice: { tab = .office },
             hubCandidates: { hub.workHubCandidates() },
             launcher: { (task: WorkTask) in hub.workLaunchTarget(for: task) },
             replier: { () -> (any WorkTransport)? in hub.officeReplyTransport() }
