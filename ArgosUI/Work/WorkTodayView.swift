@@ -228,10 +228,14 @@ private struct WorkTodayStat: View {
     }
 }
 
-/// Fila de «Te necesita»: tipo y canal arriba, título y de dónde viene.
-private struct WorkNeedRow: View {
+/// Fila de «Te necesita» (y de la Bandeja): tipo y canal arriba, título y de dónde viene.
+struct WorkNeedRow: View {
     let need: WorkNeed
     let now: Date
+    /// La Bandeja dice a la derecha cuánto lleva esperando.
+    var showsAge = false
+    /// Una respuesta de un chat que se responde sin preguntar: saldrá sola.
+    var sendsAlone = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -250,6 +254,18 @@ private struct WorkNeedRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
+                if sendsAlone {
+                    Label("Saldrá sola en unos minutos", systemImage: "paperplane.circle")
+                        .font(.caption)
+                        .foregroundStyle(.tint)
+                }
+            }
+            if showsAge {
+                Spacer(minLength: 8)
+                Text(need.since, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
         }
         .padding(.vertical, 2)
@@ -316,7 +332,7 @@ private struct WorkNeedRow: View {
 }
 
 /// Fila de un aviso de un servidor que pide respuesta.
-private struct WorkAttentionRow: View {
+struct WorkAttentionRow: View {
     let item: AttentionItem
 
     var body: some View {

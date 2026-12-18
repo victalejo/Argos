@@ -36,17 +36,23 @@ struct WorkProposalDetailView: View {
 
     private func content(_ item: WorkInboxItem) -> some View {
         Form {
-            WorkProposalSummary(item: item)
+            WorkProposalHeader(item: item)
             WorkProposalOrigin(item: item)
+            WorkProposalPlan(item: item, reply: store.replyTrust(for: item.proposal.source, project: item.proposal.project?.id))
             if let reply = item.proposal.suggestedReply {
                 WorkProposalReply(reply: reply)
             }
+            #if !os(macOS)
             actions(item)
+            #endif
             WorkChatTrustOffer(store: store, source: item.proposal.source, project: item.proposal.project,
                                target: launcher(WorkInbox.task(from: item.proposal)))
         }
         .formStyle(.grouped)
         .navigationTitle(Text(item.proposal.title))
+        #if os(macOS)
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(item) }
+        #endif
         .sheet(isPresented: $editing) {
             WorkTaskEditor(form: WorkTaskForm(draft: WorkInbox.draft(of: item.proposal)), isNew: true, projects: projects) { form in
                 store.accept(item, draft: form.draft(projects: projects))
@@ -65,6 +71,57 @@ struct WorkProposalDetailView: View {
         }
     }
 
+    private func accept(_ item: WorkInboxItem) {
+        store.accept(item)
+        onAccepted(item.target?.id ?? item.id)
+    }
+
+    private func acceptAndLaunch(_ item: WorkInboxItem, _ launch: (ULID) -> Void) {
+        store.accept(item)
+        launch(item.id)
+    }
+
+    #if os(macOS)
+    /// Mac: las acciones abajo, siempre a mano. ↵ hace la principal y ⌘⌫ descarta.
+    private func actionBar(_ item: WorkInboxItem) -> some View {
+        HStack(spacing: 8) {
+            Text("↵ aceptar · ⌘⌫ descartar")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("Descartar con motivo…") { rejecting = true }
+                .keyboardShortcut(.delete, modifiers: .command)
+            if let target = item.target {
+                Button("Crear una tarea aparte…") { editing = true }
+                Button("Añadir como comentario") {
+                    store.accept(item)
+                    onAccepted(target.id)
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+            } else if item.proposal.project != nil {
+                Button("Editar…") { editing = true }
+                if let onAcceptedLaunch {
+                    Button("Aceptar sin lanzar") { accept(item) }
+                    Button("Aceptar y lanzar") { acceptAndLaunch(item, onAcceptedLaunch) }
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                } else {
+                    Button("Aceptar") { accept(item) }
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                }
+            } else {
+                Button("Elegir proyecto y aceptar…") { editing = true }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+    #else
     private func actions(_ item: WorkInboxItem) -> some View {
         Section {
             if let target = item.target {
@@ -74,60 +131,110 @@ struct WorkProposalDetailView: View {
                 } label: { Label("Añadir como comentario a la tarea", systemImage: "text.bubble") }
                 Button { editing = true } label: { Label("Crear una tarea aparte…", systemImage: "plus.circle") }
             } else if item.proposal.project != nil {
-                Button {
-                    store.accept(item)
-                    onAccepted(item.id)
-                } label: { Label("Aceptar", systemImage: "checkmark.circle") }
                 if let onAcceptedLaunch {
-                    Button {
-                        store.accept(item)
-                        onAcceptedLaunch(item.id)
-                    } label: { Label("Aceptar y lanzar con agente…", systemImage: "sparkles") }
+                    Button { acceptAndLaunch(item, onAcceptedLaunch) } label: { Label("Aceptar y lanzar", systemImage: "sparkles") }
+                    Button { accept(item) } label: { Label("Aceptar sin lanzar", systemImage: "checkmark.circle") }
+                } else {
+                    Button { accept(item) } label: { Label("Aceptar", systemImage: "checkmark.circle") }
                 }
                 Button { editing = true } label: { Label("Editar y aceptar…", systemImage: "pencil.circle") }
             } else {
                 Button { editing = true } label: { Label("Elegir proyecto y aceptar…", systemImage: "folder.badge.plus") }
             }
-            Button(role: .destructive) { rejecting = true } label: { Label("Descartar…", systemImage: "xmark.circle") }
+            Button(role: .destructive) { rejecting = true } label: { Label("Descartar con motivo…", systemImage: "xmark.circle") }
         } footer: {
             if !item.followups.isEmpty {
                 Text("Sus seguimientos se aceptan o descartan con ella.")
             }
         }
     }
+    #endif
 }
 
-/// Qué se pide: tipo, proyecto o tarea destino, fecha, prioridad y detalle.
-private struct WorkProposalSummary: View {
+/// Qué se pide: el tipo, el canal y cuándo llegó; el título y el detalle de la oficina.
+private struct WorkProposalHeader: View {
     let item: WorkInboxItem
 
     var body: some View {
         Section {
-            LabeledContent("Tipo", value: WorkProposalStyle.kindName(item.proposal.kind))
+            VStack(alignment: .leading, spacing: 6) {
+                Text(kicker)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .textCase(.uppercase)
+                Text(item.proposal.title)
+                    .font(.title3.weight(.semibold))
+                    .textSelection(.enabled)
+                if !item.proposal.detail.isEmpty {
+                    Text(item.proposal.detail)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+                if WorkProposalStyle.isUrgent(item) {
+                    Label("Urgente", systemImage: "flag.fill")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    /// «Tarea propuesta · WhatsApp · 16 dic, 11:20».
+    private var kicker: String {
+        var parts = [WorkProposalStyle.kindName(item.proposal.kind)]
+        if let source = item.proposal.source { parts.append(WorkTaskStyle.channelName(source.kind)) }
+        parts.append(item.proposal.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: WorkCalendar.zone)))
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Cómo se hará: proyecto (o tarea a la que se suma), quién la hace, para cuándo y qué pasa al terminar.
+private struct WorkProposalPlan: View {
+    let item: WorkInboxItem
+    /// Política de respuestas del chat de origen, si la hay.
+    let reply: WorkReplyTrust?
+
+    var body: some View {
+        Section("Cómo se hará") {
             if let target = item.target {
-                LabeledContent("Para la tarea", value: target.title)
+                LabeledContent("Se suma a la tarea", value: target.title)
             } else if let project = item.proposal.project {
-                LabeledContent("Proyecto", value: project.name)
+                LabeledContent("Proyecto", value: "\(project.name) · \(project.node)")
+                // Aceptada queda a tu nombre; la hace Claude solo si la lanzas.
+                LabeledContent("La hace", value: String(localized: "Claude Code, si la lanzas"))
+            } else {
+                LabeledContent("Proyecto") { Text("Sin elegir").foregroundStyle(.orange) }
             }
             if let due = item.proposal.due, let label = WorkTaskStyle.dueLabel(due) {
-                LabeledContent("Vence", value: label)
+                LabeledContent("Para cuándo", value: label)
             }
             if let priority = item.proposal.priority {
                 LabeledContent("Prioridad", value: WorkTaskStyle.priorityName(priority))
             }
-            if !item.proposal.detail.isEmpty {
-                Text(item.proposal.detail).textSelection(.enabled)
+            if let answer = whenDone {
+                LabeledContent("Al terminar", value: answer)
             }
         }
     }
+
+    /// «Responder a Andrés · borrador para aprobar» si llegó por un canal que Argos responde.
+    private var whenDone: String? {
+        guard item.target == nil, let source = item.proposal.source, WorkReplies.channels.contains(source.kind) else { return nil }
+        let who = source.from ?? source.chat ?? WorkTaskStyle.channelName(source.kind)
+        if reply?.auto == true {
+            return String(localized: "Responder a \(who) · se envía sola")
+        }
+        return String(localized: "Responder a \(who) · borrador para aprobar")
+    }
 }
 
-/// De dónde salió, la cita literal y los seguimientos.
+/// De dónde salió: los mensajes que la motivaron y sus seguimientos.
 private struct WorkProposalOrigin: View {
     let item: WorkInboxItem
 
     var body: some View {
-        Section("Origen") {
+        Section("De dónde sale") {
             if let source = item.proposal.source {
                 WorkSourceQuote(source: source)
             }
@@ -148,7 +255,8 @@ private struct WorkProposalOrigin: View {
     }
 }
 
-/// Borrador de acuse de recibo. En la fase 2 Argos no envía: se copia o se comparte.
+/// Acuse de recibo que sugiere la oficina: se copia o se comparte (el que sale solo es el
+/// texto fijo de la política de respuestas del chat).
 private struct WorkProposalReply: View {
     let reply: String
 
@@ -159,7 +267,7 @@ private struct WorkProposalReply: View {
         } header: {
             Text("Respuesta sugerida")
         } footer: {
-            Text("Argos aún no envía respuestas: cópiala o compártela.")
+            Text("Es una sugerencia: cópiala o compártela. Para que la oficina acuse recibo sola al aceptar, actívalo en las respuestas de este chat.")
         }
     }
 }

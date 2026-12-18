@@ -97,3 +97,41 @@ struct WorkTodayTests {
         #expect(digest.doneToday == 1)
     }
 }
+
+@Suite("Bandeja: pestañas por canal y por tipo")
+struct WorkInboxFilterTests {
+
+    private let actor = WorkEvent.Actor(kind: "device", id: "mac-test")
+
+    private func task(_ state: WorkTask.State, kind: String?) -> WorkTask {
+        WorkTask(id: ULID(), title: "t", notes: "", project: nil, state: state, blockedReason: nil, priority: nil, due: nil,
+                 recurrence: nil, assignee: .agent, source: kind.map { WorkTask.Source(kind: $0) }, createdAt: Date(),
+                 createdBy: actor, updatedAt: Date(), comments: [])
+    }
+
+    private func proposal(kind: String) -> WorkNeed {
+        let proposal = WorkProposal(id: ULID(), kind: .task, title: "p", detail: "", project: nil, priority: nil, due: nil,
+                                    source: WorkTask.Source(kind: kind), suggestedReply: nil, followupOf: nil,
+                                    mergedReason: nil, confidence: nil, createdAt: Date(), createdBy: actor, status: .open)
+        return .proposal(WorkInboxItem(proposal: proposal, followups: [], target: nil))
+    }
+
+    @Test("Cada pestaña deja pasar lo suyo; los avisos de los servidores, solo Todo y Bloqueadas")
+    func filters() {
+        let whatsapp = proposal(kind: "whatsapp")
+        let gmail = proposal(kind: "gmail")
+        let fromAgent = proposal(kind: "agent")
+        let reply = WorkNeed.reply(WorkReplyItem(task: task(.done, kind: "whatsapp"), reply: WorkReply(status: .drafted, draft: nil)))
+        let blocked = WorkNeed.blocked(task(.blocked, kind: nil))
+        let review = WorkNeed.review(task(.review, kind: "gmail"))
+        let all = [whatsapp, gmail, fromAgent, reply, blocked, review]
+        func ids(_ filter: WorkInboxFilter) -> [String] { all.filter(filter.matches).map(\.id) }
+        #expect(ids(.all).count == all.count)
+        #expect(ids(.whatsapp) == [whatsapp.id, reply.id])
+        #expect(ids(.gmail) == [gmail.id, review.id])
+        #expect(ids(.agents) == [fromAgent.id, review.id])
+        #expect(ids(.replies) == [reply.id])
+        #expect(ids(.blocked) == [blocked.id])
+        #expect(WorkInboxFilter.allCases.filter(\.includesAttention) == [.all, .blocked])
+    }
+}

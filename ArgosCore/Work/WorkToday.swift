@@ -129,3 +129,52 @@ enum WorkToday {
         return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
     }
 }
+
+/// Las pestañas de la Bandeja: todo lo que te espera, por canal o por tipo.
+enum WorkInboxFilter: String, CaseIterable, Identifiable, Sendable {
+    case all, whatsapp, gmail, agents, replies, blocked
+
+    var id: String { rawValue }
+
+    /// Los avisos de los servidores (permisos, secretos…) frenan a un agente: van en Todo y en Bloqueadas.
+    var includesAttention: Bool { self == .all || self == .blocked }
+
+    func matches(_ need: WorkNeed) -> Bool {
+        switch self {
+        case .all: return true
+        case .whatsapp: return need.channel == "whatsapp"
+        case .gmail: return need.channel == "gmail"
+        case .agents:
+            if case .review = need { return true }
+            return need.channel == "agent"
+        case .replies:
+            if case .reply = need { return true }
+            return false
+        case .blocked:
+            if case .blocked = need { return true }
+            return false
+        }
+    }
+}
+
+extension WorkNeed {
+    /// Origen de lo que espera (`whatsapp`, `gmail`, `agent`…), si se sabe.
+    var channel: String? {
+        switch self {
+        case .blocked(let task), .review(let task): return task.source?.kind
+        case .reply(let item): return item.task.source?.kind
+        case .proposal(let item): return item.proposal.source?.kind
+        }
+    }
+
+    /// Desde cuándo espera (para ordenar y decir «hace 14 min»).
+    var since: Date {
+        switch self {
+        case .blocked(let task), .review(let task): return task.updatedAt
+        case .reply(let item):
+            if case .failed(let at, _) = item.reply.status { return at }
+            return item.reply.draft?.at ?? item.task.updatedAt
+        case .proposal(let item): return item.proposal.createdAt
+        }
+    }
+}

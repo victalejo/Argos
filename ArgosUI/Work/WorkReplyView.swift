@@ -17,39 +17,6 @@ struct WorkReplyRoute: Hashable {
     let id: ULID
 }
 
-/// «Respuestas por enviar», arriba de la Bandeja.
-struct WorkReplySection: View {
-    let store: WorkLogStore
-
-    var body: some View {
-        Section {
-            ForEach(store.replies) { (item: WorkReplyItem) in
-                NavigationLink(value: WorkReplyRoute(id: item.id)) {
-                    WorkReplyRow(item: item, automatic: sendsAlone(item.task))
-                }
-                .swipeActions(edge: .trailing) {
-                    Button("No responder", systemImage: "xmark", role: .destructive) { store.dismissReply(for: item.task) }
-                }
-                .contextMenu {
-                    Button("No responder", systemImage: "xmark", role: .destructive) { store.dismissReply(for: item.task) }
-                }
-            }
-        } header: {
-            Text("Respuestas por enviar")
-        } footer: {
-            if store.replyPolicies.contains(where: { (policy: WorkReplyTrust) -> Bool in !policy.removed && policy.auto }) {
-                Text("Comunicación las redacta cuando una tarea de WhatsApp o de correo queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar.")
-            } else {
-                Text("Comunicación las redacta cuando una tarea de WhatsApp o de correo queda hecha. Nada se envía sin que lo apruebes.")
-            }
-        }
-    }
-
-    private func sendsAlone(_ task: WorkTask) -> Bool {
-        store.replyTrust(for: task.source, project: task.project?.id)?.auto == true
-    }
-}
-
 struct WorkReplyRow: View {
     let item: WorkReplyItem
     /// Su chat responde sin preguntar: el borrador saldrá solo.

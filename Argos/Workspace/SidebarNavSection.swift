@@ -20,13 +20,13 @@ struct SidebarNavSection: View {
         }
     }
 
-    /// Bandeja: propuestas y respuestas por revisar; Pendientes: tareas abiertas.
+    /// Bandeja: lo de su pestaña «Todo» (avisos, propuestas, respuestas, bloqueadas, por
+    /// revisar); Pendientes: tareas abiertas.
     private func count(for view: MainDestination) -> Int {
         let store = model.workLog
         switch view {
         case .inbox:
-            let replies = store.replies.filter { (item: WorkReplyItem) -> Bool in item.reply.status == .drafted }.count
-            return store.inbox.count + replies
+            return WorkInboxEntry.counts(store: store, attention: model.attentionItems)[.all] ?? 0
         case .pending:
             return store.tasks.filter { (task: WorkTask) -> Bool in task.state.isOpen }.count
         default:

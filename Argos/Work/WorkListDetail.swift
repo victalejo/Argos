@@ -39,7 +39,7 @@ struct WorkListDetail: View {
             choices: choices,
             createRequest: $model.newTaskRequested,
             onOpenInbox: { model.destination = .inbox },
-            attention: filter == .today ? model.attentionItems : [],
+            attention: filter == .today || filter == .inbox ? model.attentionItems : [],
             onOpenAttention: { (item: AttentionItem) in model.openAttention(item) },
             onOpenOffice: { model.destination = .office },
             hubCandidates: { model.workHubCandidates() },

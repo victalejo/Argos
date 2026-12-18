@@ -38,6 +38,9 @@ struct WorkBoardView: View {
     @State private var settingUpHub: [WorkHubCandidate]?
     @State private var trustedDevices: [WorkHubCandidate]?
     @State private var path = NavigationPath()
+    @State private var inboxFilter: WorkInboxFilter = .all
+    /// Mac: lo elegido en la Bandeja, que se ve al lado.
+    @State private var inboxSelection: String?
 
     init(store: WorkLogStore, projects: [WorkTask.ProjectRef], filter: WorkTaskFilter = .today,
          filterRequest: Binding<WorkTaskFilter?> = .constant(nil),
@@ -72,21 +75,16 @@ struct WorkBoardView: View {
             list
                 .navigationTitle(title)
                 .navigationDestination(for: ULID.self) { (id: ULID) in
-                    WorkTaskDetailView(store: store, taskID: id, projects: projects, launcher: launcher, replier: replier)
+                    taskDetail(id)
                 }
                 .navigationDestination(for: WorkLaunchRoute.self) { (route: WorkLaunchRoute) in
-                    WorkTaskDetailView(store: store, taskID: route.id, projects: projects, launcher: launcher,
-                                       launchOnAppear: true, replier: replier)
+                    taskDetail(route.id, launch: true)
                 }
                 .navigationDestination(for: WorkProposalRoute.self) { (route: WorkProposalRoute) in
-                    WorkProposalDetailView(store: store, proposalID: route.id, projects: projects,
-                                           onAccepted: { (taskID: ULID) in openTask(taskID) },
-                                           onAcceptedLaunch: { (taskID: ULID) in openTask(taskID, launch: true) },
-                                           launcher: launcher)
+                    proposalDetail(route.id)
                 }
                 .navigationDestination(for: WorkReplyRoute.self) { (route: WorkReplyRoute) in
-                    WorkReplyDetailView(store: store, taskID: route.id, replier: replier,
-                                        onOpenTask: { (taskID: ULID) in path.append(taskID) })
+                    replyDetail(route.id)
                 }
                 .toolbar { toolbar }
                 .safeAreaInset(edge: .top, spacing: 0) { if showsHeader { header } }
@@ -119,6 +117,52 @@ struct WorkBoardView: View {
     private func openTask(_ id: ULID, launch: Bool = false) {
         if !path.isEmpty { path.removeLast() }
         if launch { path.append(WorkLaunchRoute(id: id)) } else { path.append(id) }
+    }
+
+    // MARK: - Detalles (al navegar y, en el Mac, al lado de la Bandeja)
+
+    private func taskDetail(_ id: ULID, launch: Bool = false) -> some View {
+        WorkTaskDetailView(store: store, taskID: id, projects: projects, launcher: launcher,
+                           launchOnAppear: launch, replier: replier)
+    }
+
+    private func proposalDetail(_ id: ULID) -> some View {
+        WorkProposalDetailView(store: store, proposalID: id, projects: projects,
+                               onAccepted: { (taskID: ULID) in openTask(taskID) },
+                               onAcceptedLaunch: { (taskID: ULID) in openTask(taskID, launch: true) },
+                               launcher: launcher)
+    }
+
+    private func replyDetail(_ id: ULID) -> some View {
+        WorkReplyDetailView(store: store, taskID: id, replier: replier,
+                            onOpenTask: { (taskID: ULID) in path.append(taskID) })
+    }
+
+    @ViewBuilder
+    private var inbox: some View {
+        #if os(macOS)
+        WorkInboxSplit(store: store, attention: attention, filter: $inboxFilter, selection: $inboxSelection) { (entry: WorkInboxEntry) in
+            inboxDetail(entry)
+        }
+        #else
+        WorkInboxList(store: store, attention: attention, onOpenAttention: onOpenAttention, filter: $inboxFilter)
+        #endif
+    }
+
+    @ViewBuilder
+    private func inboxDetail(_ entry: WorkInboxEntry) -> some View {
+        switch entry {
+        case .attention(let item):
+            WorkAttentionDetail(item: item) { onOpenAttention(item) }
+        case .need(.proposal(let item)):
+            proposalDetail(item.id)
+        case .need(.reply(let item)), .drafting(let item):
+            replyDetail(item.id)
+        case .need(.blocked(let task)), .need(.review(let task)):
+            taskDetail(task.id)
+        case .resolved(let proposal):
+            proposalDetail(proposal.id)
+        }
     }
 
     private var hubSheetBinding: Binding<Bool> {
@@ -222,8 +266,8 @@ struct WorkBoardView: View {
     @ViewBuilder
     private var list: some View {
         let tasks = WorkTaskListing.tasks(store.tasks, filter: filter)
-        if filter == .inbox && !(store.inbox.isEmpty && store.resolved.isEmpty && store.replies.isEmpty) {
-            WorkInboxList(store: store)
+        if filter == .inbox {
+            inbox
         } else if filter == .today {
             WorkTodayView(store: store, attention: attention, onOpenAttention: onOpenAttention,
                           onOpenInbox: openInbox, onOpenOffice: onOpenOffice, onToggle: toggle)
