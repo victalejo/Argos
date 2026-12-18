@@ -39,6 +39,7 @@ struct WorkBoardView: View {
     @State private var trustedDevices: [WorkHubCandidate]?
     @State private var path = NavigationPath()
     @State private var inboxFilter: WorkInboxFilter = .all
+    @State private var pendingFilter = WorkPendingFilter()
     /// Mac: lo elegido en la Bandeja, que se ve al lado.
     @State private var inboxSelection: String?
 
@@ -271,16 +272,11 @@ struct WorkBoardView: View {
         } else if filter == .today {
             WorkTodayView(store: store, attention: attention, onOpenAttention: onOpenAttention,
                           onOpenInbox: openInbox, onOpenOffice: onOpenOffice, onToggle: toggle)
+        } else if filter == .open {
+            WorkPendingView(store: store, projects: projects, filter: $pendingFilter,
+                            onOpen: { (id: ULID) in path.append(id) }, onToggle: toggle)
         } else if tasks.isEmpty {
             ContentUnavailableView(emptyTitle, systemImage: "checklist", description: Text(emptyMessage))
-        } else if filter == .open {
-            List {
-                ForEach(WorkTaskListing.groups(tasks)) { group in
-                    Section(group.project?.name ?? String(localized: "Sin proyecto")) {
-                        rows(group.tasks, showsProject: false)
-                    }
-                }
-            }
         } else {
             List { rows(tasks, showsProject: filterProjectID == nil) }
         }
