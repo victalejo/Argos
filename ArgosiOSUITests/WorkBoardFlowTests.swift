@@ -83,6 +83,11 @@ final class WorkBoardFlowTests: XCTestCase {
         app.buttons["Hechas"].tap()
         XCTAssertTrue(element(containing: title, in: app).waitForExistence(timeout: 10), "La tarea no está en Hechas")
         snapshot("tareas-5-hechas", app)
+
+        // Bandeja: sus pestañas, aunque no haya nada pendiente.
+        app.tabBars.buttons["Bandeja"].tap()
+        XCTAssertTrue(app.navigationBars["Bandeja"].waitForExistence(timeout: 10), "No se abrió la Bandeja")
+        snapshot("tareas-6-bandeja", app)
     }
 
     private func element(containing text: String, in app: XCUIApplication) -> XCUIElement {

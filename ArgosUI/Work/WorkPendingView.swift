@@ -156,7 +156,7 @@ private struct WorkPendingFilterBar: View {
 
     private var scopeText: String {
         let scope = WorkPendingListing.scope(store.tasks)
-        return String(localized: "\(scope.tasks) abiertas en \(scope.projects) proyectos · \(scope.nodes) servidores")
+        return String(localized: "Abiertas: \(scope.tasks) · Proyectos: \(scope.projects) · Servidores: \(scope.nodes)")
     }
 
     private var search: some View {

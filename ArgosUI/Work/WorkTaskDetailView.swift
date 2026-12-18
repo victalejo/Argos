@@ -45,6 +45,10 @@ struct WorkTaskDetailView: View {
     private func content(_ task: WorkTask) -> some View {
         layout(task)
             .navigationTitle(Text(task.title))
+            #if os(iOS)
+            // El título ya va en la cabecera: arriba, pequeño.
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar { toolbar(task) }
             .sheet(item: $launching) { (target: WorkTaskLaunchTarget) in
                 WorkTaskLaunchSheet(target: target, store: store)
@@ -396,16 +400,14 @@ private struct WorkTimelineRow: View {
 
     private var title: String {
         switch entry.kind {
-        case .created(let by, let source):
-            let who = WorkActorStyle.name(by)
-            guard let source, source.kind != "manual" else { return String(localized: "\(who) la creó") }
-            return String(localized: "\(who) la trajo de \(WorkTaskStyle.channelName(source.kind))")
+        case .created(_, let source):
+            guard let source, source.kind != "manual" else { return String(localized: "Creada") }
+            return String(localized: "Llegó de \(WorkTaskStyle.channelName(source.kind))")
         case .comment(let comment):
             return WorkActorStyle.name(comment.by)
         case .runRequested(let run, let number):
             if run.policy != nil { return String(localized: "Ejecución \(number): se lanzó sola") }
-            let who = run.requestedBy.map(WorkActorStyle.name) ?? String(localized: "Alguien")
-            return String(localized: "\(who) pidió la ejecución \(number)")
+            return String(localized: "Ejecución \(number): pedida")
         case .runStarted(_, let number):
             return String(localized: "Ejecución \(number): empezó")
         case .runFinished(let run, let number):
@@ -429,11 +431,12 @@ private struct WorkTimelineRow: View {
 
     private var detail: String? {
         switch entry.kind {
-        case .created(_, let source):
-            guard let source, source.kind != "manual" else { return nil }
-            return WorkTaskStyle.sourceLabel(source)
+        case .created(let by, let source):
+            let who = WorkActorStyle.name(by)
+            guard let source, source.kind != "manual" else { return who }
+            return "\(who) · \(WorkTaskStyle.sourceLabel(source))"
         case .runRequested(let run, _):
-            var parts = [run.node]
+            var parts = [run.policy == nil ? run.requestedBy.map(WorkActorStyle.name) ?? "" : "", run.node]
             if case .at(let date) = run.launch {
                 let when = date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: WorkCalendar.zone))
                 parts.append(String(localized: "programada para el \(when)"))
