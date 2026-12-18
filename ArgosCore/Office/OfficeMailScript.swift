@@ -28,12 +28,12 @@ import Foundation
 enum OfficeMailScript {
 
     /// Súbela con CADA cambio de `source` o de las instrucciones de `OfficeMail`.
-    static let version = "argos-office-gmail 2"
+    static let version = "argos-office-gmail 3"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-gmail"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-gmail 2
+# argos-office-gmail 3
 # Argos 3.0: lectura de Gmail de la oficina (cron a los 1, 21 y 41 minutos, antes de cada ronda).
 #   argos-office-gmail            una pasada (si toca: OFFICE_GMAIL_EVERY_MINUTES)
 #   argos-office-gmail accounts   vuelve a averiguar la direccion de cada buzon
@@ -100,7 +100,7 @@ for v in "$EVERY" "$MAX_THREADS" "$BACKFILL_HOURS"; do
   case $v in ''|*[!0-9]*) echo 'argos-office-gmail: ajuste no numerico' >&2; exit 64 ;; esac
 done
 mkdir -p "$STATE" "$MAILBOX" "$OFFICE/metrics" "$OFFICE/log/gmail" || exit 1
-
+\#(OfficeStatusShell.functions)
 # La lectura y el envio van por separado: una lectura larga no retrasa una respuesta.
 MODE=read
 [ "${1:-}" = send ] && MODE=send
@@ -119,7 +119,7 @@ limited() { if command -v timeout > /dev/null 2>&1; then timeout "$@"; else shif
 set_status() {
   jq -n --arg at "$(now_utc)" --arg state "$1" --arg message "$2" \
     '{at: $at, state: $state, message: $message}' > "$STATE/$LOCK-status.tmp" \
-    && mv -f "$STATE/$LOCK-status.tmp" "$STATE/$LOCK-status.json"
+    && mv -f "$STATE/$LOCK-status.tmp" "$STATE/$LOCK-status.json" && publish_status "$LOCK"
 }
 metric() {
   jq -n -c --arg at "$(now_utc)" --arg kind "$1" --argjson ok "$2" --argjson messages "$3" --rawfile out "$4" \
@@ -153,6 +153,12 @@ discover() {
   grep -E '^claude\.ai Gmail( [0-9a-f]+)?$' "$work/servers" | to_prefix | grep -vxF -f "$work/gmail" >> "$work/deny" || true
   for p in $(cat "$work/gmail"); do for w in $WRITES; do echo "${p}__$w"; done; done >> "$work/deny"
 }
+# En pausa no se lee ni se envia nada (lo que espera sigue en Gmail o en la cola).
+if paused && { [ "$MODE" = send ] || [ -z "${1:-}" ]; }; then
+  set_status paused "en pausa"
+  [ "$MODE" = send ] && echo 'ARGOS_OFFICE_GMAIL_SENT 0 0'
+  exit 0
+fi
 [ "$MODE" = send ] || discover
 
 # Direccion de cada buzon: OFFICE_GMAIL_ACCOUNTS ("prefijo=direccion ...") o, si no, se le pregunta

@@ -24,12 +24,12 @@ import Foundation
 enum OfficeRoundScript {
 
     /// Súbela con CADA cambio de `source`, `OfficeScripts.receptionPrompt` o el esquema.
-    static let version = "argos-office-round 6"
+    static let version = "argos-office-round 7"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-round"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-round 6
+# argos-office-round 7
 # Argos 3.0: una ronda de la Recepcion de la oficina (cron, cada 20 minutos).
 # Convierte los lotes aun sin procesar (WhatsApp en la bandeja compartida, Gmail en la propia de
 # la oficina) en propuestas del log de trabajo
@@ -60,7 +60,7 @@ MAX_FAILURES=3
 STATE=$OFFICE/state
 METRICS=$OFFICE/metrics/rounds.ndjson
 mkdir -p "$STATE" "$OFFICE/metrics" "$OFFICE/log/rounds" || exit 1
-
+\#(OfficeStatusShell.functions)
 # Cerrojo con mkdir (portable); uno de mas de una hora es de una ronda que murio.
 find "$STATE" -maxdepth 1 -name round.lock -type d -mmin +60 -exec rmdir {} \; 2>/dev/null
 mkdir "$STATE/round.lock" 2>/dev/null || exit 0
@@ -76,7 +76,7 @@ utc_of() { date -u -d "@$1" "+$2" 2>/dev/null || date -u -r "$1" "+$2"; }
 set_status() {
   jq -n --arg at "$(now_utc)" --arg state "$1" --arg message "$2" \
     '{at: $at, state: $state, message: $message}' > "$STATE/round-status.tmp" \
-    && mv -f "$STATE/round-status.tmp" "$STATE/round-status.json"
+    && mv -f "$STATE/round-status.tmp" "$STATE/round-status.json" && publish_status round
 }
 mark_processed() { cat "$work/batches" >> "$STATE/processed-batches"; }
 # N ULID con la misma hora (milisegundos) y 80 bits aleatorios cada uno.
@@ -101,13 +101,14 @@ stamp() {
   ulids "$1" "$ms" > "$work/ids"
 }
 
+if paused; then set_status paused "en pausa: no se propone nada hasta que la reanudes"; exit 0; fi
 touch "$STATE/processed-batches" "$STATE/seen-ids"
 # Donde vive cada lote: los de Gmail en la bandeja de la oficina, los de WhatsApp en la compartida.
 batch_path() { case $1 in gm-*) echo "$MAILBOX/$1" ;; *) echo "$INBOX/$1" ;; esac; }
 pending=$( { ls -1 "$INBOX" 2>/dev/null | grep -E '^wa-[0-9]{8}T[0-9]{6}Z\.json$'
              ls -1 "$MAILBOX" 2>/dev/null | grep -E '^gm-[0-9]{8}T[0-9]{6}Z\.json$'; } | sort \
   | grep -vxF -f "$STATE/processed-batches" || true)
-[ -n "$pending" ] || exit 0
+[ -n "$pending" ] || { set_status idle "sin lotes nuevos"; exit 0; }
 printf '%s\n' $pending > "$work/batches"
 round=r-$(date -u +%Y%m%dT%H%M%SZ)
 

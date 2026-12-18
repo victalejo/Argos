@@ -15,12 +15,12 @@ import Foundation
 enum OfficeCoordScript {
 
     /// Súbela con CADA cambio de `source` o de las instrucciones de `OfficeCoordination`.
-    static let version = "argos-office-coord 7"
+    static let version = "argos-office-coord 8"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-coord"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-coord 7
+# argos-office-coord 8
 # Argos 3.0: Coordinacion de la oficina (cron a los 0, 15, 35 y 55 minutos).
 #   argos-office-coord              pendientes de las ejecuciones de agentes que terminaron,
 #                                   duplicados si hay propuestas nuevas y, a partir de las 19:00
@@ -53,7 +53,7 @@ STATE=$OFFICE/state
 METRICS=$OFFICE/metrics
 MAX_SUMMARY_ATTEMPTS=4
 mkdir -p "$STATE" "$METRICS" "$OFFICE/log/coord" || exit 1
-
+\#(OfficeStatusShell.functions)
 find "$STATE" -maxdepth 1 -name coord.lock -type d -mmin +60 -exec rmdir {} \; 2>/dev/null
 mkdir "$STATE/coord.lock" 2>/dev/null || exit 0
 work=
@@ -63,6 +63,13 @@ trap 'exit 1' INT TERM HUP
 work=$(mktemp -d "$STATE/coord.XXXXXX") || exit 1
 
 now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+# Estado de la ultima pasada (lo ve la app en Oficina).
+set_status() {
+  jq -n --arg at "$(now_utc)" --arg state "$1" --arg message "$2" \
+    '{at: $at, state: $state, message: $message}' > "$STATE/coord-status.tmp" \
+    && mv -f "$STATE/coord-status.tmp" "$STATE/coord-status.json" && publish_status coord
+}
+vault_locked=
 utc_of() { date -u -d "@$1" "+$2" 2>/dev/null || date -u -r "$1" "+$2"; }
 ulids() {
   od -An -v -tu1 -N $(($1 * 10)) /dev/urandom | awk -v n="$1" -v ms="$2" '
@@ -176,7 +183,7 @@ followups() {
   ask "$OFFICE/prompts/coord-followups.md" "$work/followups-prompt.txt" "$work/followups-out.json" "$OFFICE/schemas/coord-followups.json"
   rc=$?
   cp "$work/followups-out.json" "$OFFICE/log/coord/followups-$(date -u +%Y%m%dT%H%M%SZ).json" 2>/dev/null
-  if grep -q ARGOS_VAULT_LOCKED "$work/followups-out.json.err" 2>/dev/null; then return 0; fi
+  if grep -q ARGOS_VAULT_LOCKED "$work/followups-out.json.err" 2>/dev/null; then vault_locked=1; return 0; fi
   so=$(jq -c 'if (.structured_output | type) == "object" then .structured_output
               else (.result // "" | fromjson? // empty) end' "$work/followups-out.json" 2>/dev/null)
   if [ "$rc" -ne 0 ] || [ -z "$so" ] || ! printf '%s' "$so" | jq -e '.pendientes | type == "array"' > /dev/null 2>&1; then
@@ -249,7 +256,7 @@ dedupe() {
   ask "$OFFICE/prompts/coord-dedupe.md" "$work/dedupe-prompt.txt" "$work/dedupe-out.json" "$OFFICE/schemas/coord-dedupe.json"
   rc=$?
   cp "$work/dedupe-out.json" "$OFFICE/log/coord/dedupe-$(date -u +%Y%m%dT%H%M%SZ).json" 2>/dev/null
-  if grep -q ARGOS_VAULT_LOCKED "$work/dedupe-out.json.err" 2>/dev/null; then return 0; fi
+  if grep -q ARGOS_VAULT_LOCKED "$work/dedupe-out.json.err" 2>/dev/null; then vault_locked=1; return 0; fi
   so=$(jq -c 'if (.structured_output | type) == "object" then .structured_output
               else (.result // "" | fromjson? // empty) end' "$work/dedupe-out.json" 2>/dev/null)
   if [ "$rc" -ne 0 ] || [ -z "$so" ] || ! printf '%s' "$so" | jq -e '.merges | type == "array"' > /dev/null 2>&1; then
@@ -368,6 +375,7 @@ daily() {
   else
     ok=false
     if grep -q ARGOS_VAULT_LOCKED "$work/daily-out.json.err" 2>/dev/null; then
+      vault_locked=1
       why='la bóveda de la oficina está bloqueada. Desbloquéala desde Argos en el iPhone.'
     else
       why="Claude no respondió (código $rc). $(head -c 200 "$work/daily-out.json.err" | tr '\n' ' ')"
@@ -406,9 +414,14 @@ daily() {
 
 case ${1:-run} in
   run)
-    followups
-    dedupe
-    if [ "$(date +%M)" -lt 15 ]; then daily; fi
+    if paused; then set_status paused "en pausa: no ordena ni escribe el resumen hasta que la reanudes"; exit 0; fi
+    failed=
+    followups || failed="pendientes"
+    dedupe || failed="${failed:+$failed, }duplicados"
+    if [ "$(date +%M)" -lt 15 ]; then daily || failed="${failed:+$failed, }resumen"; fi
+    if [ -n "$vault_locked" ]; then set_status locked "boveda bloqueada: desbloqueala desde Argos"
+    elif [ -n "$failed" ]; then set_status error "fallo: $failed (detalles en log/coord)"
+    else set_status ok "${added:-0} pendientes nuevos, ${merged:-0} duplicados unidos"; fi
     exit 0 ;;
   followups) followups ;;
   dedupe) dedupe ;;

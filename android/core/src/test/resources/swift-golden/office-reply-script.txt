@@ -1,5 +1,5 @@
 #!/bin/sh
-# argos-office-reply 2
+# argos-office-reply 3
 # Argos 3.0: Comunicacion de la oficina (cron cada 5 minutos, a los 2, 7, 12... de cada hora).
 #   argos-office-reply             borradores de respuesta de las tareas de WhatsApp y de correo hechas
 #   argos-office-reply --dry-run   muestra lo que se le pasaria a Claude, sin llamarlo
@@ -25,7 +25,21 @@ METRICS=$OFFICE/metrics
 MAX_PER_PASS=10
 MAX_ATTEMPTS=3
 TEXT_LIMIT=1500
+INBOX=${ARGOS_OFFICE_INBOX:-/srv/argos-office/inbox}
 mkdir -p "$STATE" "$METRICS" "$OFFICE/log/reply" || exit 1
+SHARED=$(dirname "$INBOX")
+# Copia el estado del puesto ($1) a la carpeta compartida, legible por el central.
+publish_status() {
+  [ -d "$SHARED/status" ] && [ -w "$SHARED/status" ] || return 0
+  if cp "$STATE/$1-status.json" "$SHARED/status/.$1-status.tmp" 2>/dev/null \
+     && chmod 640 "$SHARED/status/.$1-status.tmp"; then
+    mv -f "$SHARED/status/.$1-status.tmp" "$SHARED/status/$1-status.json"
+  else
+    rm -f "$SHARED/status/.$1-status.tmp"
+  fi
+}
+# La oficina esta en pausa (la pauso el dueno desde la app).
+paused() { [ -f "$SHARED/paused" ]; }
 
 find "$STATE" -maxdepth 1 -name reply.lock -type d -mmin +60 -exec rmdir {} \; 2>/dev/null
 mkdir "$STATE/reply.lock" 2>/dev/null || exit 0
@@ -36,6 +50,12 @@ trap 'exit 1' INT TERM HUP
 work=$(mktemp -d "$STATE/reply.XXXXXX") || exit 1
 
 now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+# Estado de la ultima pasada (lo ve la app en Oficina).
+set_status() {
+  jq -n --arg at "$(now_utc)" --arg state "$1" --arg message "$2" \
+    '{at: $at, state: $state, message: $message}' > "$STATE/reply-status.tmp" \
+    && mv -f "$STATE/reply-status.tmp" "$STATE/reply-status.json" && publish_status reply
+}
 utc_of() { date -u -d "@$1" "+$2" 2>/dev/null || date -u -r "$1" "+$2"; }
 ulids() {
   od -An -v -tu1 -N $(($1 * 10)) /dev/urandom | awk -v n="$1" -v ms="$2" '
@@ -69,6 +89,7 @@ metric() {
     >> "$METRICS/coord.ndjson" 2>/dev/null || true
 }
 
+if paused && [ "${1:-}" != "--dry-run" ]; then set_status paused "en pausa: no redacta hasta que la reanudes"; exit 0; fi
 [ -s "$STATE/reply-since" ] || printf '%s\n' "$(date -u +%Y-%m-%dT%H:%M:%S).000Z" > "$STATE/reply-since"
 since=$(head -n 1 "$STATE/reply-since")
 recent="$(utc_of $(( $(date +%s) - 7 * 86400 )) '%Y-%m-%dT%H:%M:%S').000Z"
@@ -114,7 +135,7 @@ recent="$(utc_of $(( $(date +%s) - 7 * 86400 )) '%Y-%m-%dT%H:%M:%S').000Z"
             .r[$e.task] = ((.r[$e.task] // {cycle: "first"}) + {status: "sent"})
             | .s += [{task: $e.task, ts: $e.ts, text: $d.text}]
           else . end)
-  ' > "$work/log.json" || { echo 'argos-office-reply: no se pudo leer el log' >&2; exit 1; }
+  ' > "$work/log.json" || { echo 'argos-office-reply: no se pudo leer el log' >&2; set_status error "no se pudo leer el log"; exit 1; }
 
 # Lo que espera borrador: hecho, de WhatsApp o de correo y sin respuesta desde que se instalo el puesto
 # (de la ultima semana), o con una peticion abierta; menos lo que ya fallo MAX_ATTEMPTS veces en su
@@ -152,10 +173,10 @@ jq -c --arg since "$since" --arg recent "$recent" --arg owner "$OWNER" --argjson
                    | map(.text | .[:600]))}]
   | sort_by(.ts) | .[:$max]
   | {dueno: (if $owner == "" then null else $owner end), tareas: .}
-' "$work/log.json" > "$work/input.json" 2> "$work/jq.err" || { echo 'argos-office-reply: no se pudo preparar la entrada' >&2; exit 1; }
+' "$work/log.json" > "$work/input.json" 2> "$work/jq.err" || { echo 'argos-office-reply: no se pudo preparar la entrada' >&2; set_status error "no se pudo preparar la entrada"; exit 1; }
 
 n=$(jq '.tareas | length' "$work/input.json")
-[ "$n" -gt 0 ] || exit 0
+[ "$n" -gt 0 ] || { [ "${1:-}" = "--dry-run" ] || set_status ok "nada por redactar"; exit 0; }
 { printf 'Tareas hechas que esperan respuesta. Devuelve una por tarea segun el esquema.\n\n'
   jq 'del(.tareas[].clave, .tareas[].ts)' "$work/input.json"; } > "$work/prompt.txt"
 if [ "${1:-}" = "--dry-run" ]; then cat "$work/prompt.txt"; exit 0; fi
@@ -169,7 +190,9 @@ rc=$?
 cp "$work/out.json" "$OFFICE/log/reply/reply-$(date -u +%Y%m%dT%H%M%SZ).json" 2>/dev/null
 find "$OFFICE/log/reply" -name '*.json' -mtime +14 -exec rm -f {} + 2>/dev/null
 # Boveda bloqueada: nada cuenta como intento; se reintenta cuando se desbloquee.
-if grep -q ARGOS_VAULT_LOCKED "$work/out.json.err" 2>/dev/null; then exit 0; fi
+if grep -q ARGOS_VAULT_LOCKED "$work/out.json.err" 2>/dev/null; then
+  set_status locked "boveda bloqueada: desbloqueala desde Argos"; exit 0
+fi
 so=$(jq -c 'if (.structured_output | type) == "object" then .structured_output
             else (.result // "" | fromjson? // empty) end' "$work/out.json" 2>/dev/null)
 if [ "$rc" -ne 0 ] || [ -z "$so" ] || ! printf '%s' "$so" | jq -e '.respuestas | type == "array"' > /dev/null 2>&1; then
@@ -199,7 +222,9 @@ jq -r --slurpfile input "$work/input.json" --rawfile ids "$work/ids" --arg ts "$
 ' "$work/so.json" > "$work/events.txt" 2> "$work/jq.err" || : > "$work/events.txt"
 drafted=0
 if [ -s "$work/events.txt" ]; then
-  drafted=$(append "$work/events.txt") || { metric false 'no se pudo guardar en el log' "$work/out.json"; exit 1; }
+  drafted=$(append "$work/events.txt") || {
+    metric false 'no se pudo guardar en el log' "$work/out.json"; set_status error "no se pudo guardar en el log"; exit 1
+  }
 fi
 # Un intento mas para lo que se quedo sin borrador (por ciclo: pedir otra vez empieza de cero).
 jq -c --slurpfile input "$work/input.json" --rawfile events "$work/events.txt" '
@@ -209,4 +234,6 @@ jq -c --slurpfile input "$work/input.json" --rawfile events "$work/events.txt" '
 ' "$STATE/reply-attempts.json" > "$work/attempts.json" 2>/dev/null \
   && mv -f "$work/attempts.json" "$STATE/reply-attempts.json"
 metric "$ok" "${drafted:-0} borradores de $n" "$work/out.json"
+if [ "$ok" = true ]; then set_status ok "${drafted:-0} borradores de $n"
+else set_status error "Claude no devolvio borradores: se reintenta en la siguiente pasada"; fi
 [ "$ok" = true ]

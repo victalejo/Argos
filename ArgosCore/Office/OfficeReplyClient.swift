@@ -31,6 +31,8 @@ enum OfficeReplyError: LocalizedError, Equatable {
     /// Hay un borrador más nuevo que el que se quiso enviar.
     case staleDraft
     case badText
+    /// La oficina está en pausa: no sale nada hasta reanudarla.
+    case paused
     case failed(String)
 
     init(code: String) {
@@ -45,6 +47,7 @@ enum OfficeReplyError: LocalizedError, Equatable {
         case "dismissed": self = .dismissed
         case "stale-draft", "unknown-draft": self = .staleDraft
         case "bad-text": self = .badText
+        case "paused": self = .paused
         default: self = .failed(code)
         }
     }
@@ -71,6 +74,8 @@ enum OfficeReplyError: LocalizedError, Equatable {
             return String(localized: "Hay un borrador más nuevo: revísalo antes de enviar.")
         case .badText:
             return String(localized: "El texto está vacío o es demasiado largo.")
+        case .paused:
+            return String(localized: "La oficina está en pausa: reanúdala en Oficina para enviar.")
         case .failed(let detail):
             return String(localized: "No se pudo enviar: \(detail)")
         }

@@ -20,12 +20,12 @@ import Foundation
 enum OfficeFetchScript {
 
     /// Súbela con CADA cambio de `source`: la instalación no reescribe la misma versión.
-    static let version = "argos-office-fetch 5"
+    static let version = "argos-office-fetch 6"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-fetch"
 
     static let source: String = #"""
 #!/usr/bin/env python3
-# argos-office-fetch 5
+# argos-office-fetch 6
 """Argos office: WhatsApp intake from WAHA and task replies (Argos 3.0).
 
 Runs as the server user that can reach the WAHA container (docker group), never as the
@@ -42,6 +42,15 @@ or stores it.
   argos-office-fetch auto             what the trust.reply policies send without asking (cron,
                                       every 5 minutes); prints ARGOS_OFFICE_AUTO <policies>
                                       <acks> <replies> <failed>
+  argos-office-fetch status           the office for the apps (JSON): pause, WhatsApp intake and
+                                      the last pass of each office post
+  argos-office-fetch pause [device]   pause the office; prints ARGOS_OFFICE_PAUSED
+  argos-office-fetch resume           resume it; prints ARGOS_OFFICE_RESUMED
+
+Pause: $(dirname ARGOS_OFFICE_INBOX)/paused. While it exists the office posts (they run as the
+office user) neither read mail, propose, draft nor send, and nothing goes out from here either
+(auto and reply); the WhatsApp intake keeps reading so nothing is lost. The posts copy their
+last status to $(dirname ARGOS_OFFICE_INBOX)/status/, which this user can read.
 
 Replies (asked by the apps over SSH): the destination is the chat and message the task came
 from, read from this user's copy of the work log, never from the app or the draft, and only
@@ -100,7 +109,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-VERSION = "argos-office-fetch 5"
+VERSION = "argos-office-fetch 6"
 BASE = os.path.expanduser("~/.config/argos/office")
 SOURCES = os.path.join(BASE, "sources.json")
 STATE_DIR = os.path.join(BASE, "state")
@@ -109,6 +118,9 @@ INBOX = os.environ.get("ARGOS_OFFICE_INBOX", "/srv/argos-office/inbox")
 STATUS = os.path.join(os.path.dirname(INBOX), "whatsapp-status.json")
 MAIL_SOURCES = os.path.join(os.path.dirname(INBOX), "mail-sources.json")
 OUTBOX = os.path.join(os.path.dirname(INBOX), "outbox")
+PAUSED = os.path.join(os.path.dirname(INBOX), "paused")
+STATUS_DIR = os.path.join(os.path.dirname(INBOX), "status")
+STATUS_RE = re.compile(r"^([a-z][a-z-]{0,30})-status\.json$")
 CONTAINER = os.environ.get("ARGOS_OFFICE_WAHA_CONTAINER", "waha")
 WAHA_PORT = os.environ.get("ARGOS_OFFICE_WAHA_PORT", "3000")
 WORK = os.path.expanduser("~/.config/argos/bin/argos-work")
@@ -583,6 +595,8 @@ def sync_quietly(wait):
 def cmd_reply(task):
     if not ULID_RE.match(task):
         raise Refused("bad-task")
+    if os.path.exists(PAUSED):
+        raise Refused("paused")
     try:
         req = json.loads(sys.stdin.read(65536) or "{}")
     except ValueError:
@@ -800,6 +814,9 @@ def reply_policies(events):
 
 
 def cmd_auto():
+    if os.path.exists(PAUSED):
+        print("ARGOS_OFFICE_AUTO_PAUSED")
+        return 0
     os.makedirs(SENT, mode=0o700, exist_ok=True)
     os.makedirs(ACKS, mode=0o700, exist_ok=True)
     lock = open(os.path.join(STATE_DIR, "reply.lock"), "w")
@@ -877,6 +894,64 @@ def cmd_auto():
     return 0
 
 
+def small_json(path, limit=16384):
+    """A small JSON object from a file, or None (missing, too big or not an object)."""
+    try:
+        if os.path.getsize(path) > limit:
+            return None
+        with open(path, encoding="utf-8") as f:
+            value = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def text_or_none(value, limit):
+    return short(value, limit) if isinstance(value, str) else None
+
+
+def cmd_status():
+    out = {"version": VERSION, "now": int(time.time()), "paused": None, "whatsapp": None,
+           "status_dir": os.path.isdir(STATUS_DIR) and os.access(STATUS_DIR, os.R_OK | os.X_OK), "posts": {}}
+    p = small_json(PAUSED, 4096) if os.path.exists(PAUSED) else None
+    if os.path.exists(PAUSED):
+        p = p or {}
+        out["paused"] = {"at": text_or_none(p.get("at"), 40), "device": text_or_none(p.get("device"), 128)}
+    w = small_json(STATUS)
+    if w is not None:
+        errors = w.get("errors") if isinstance(w.get("errors"), list) else []
+        out["whatsapp"] = {"at": text_or_none(w.get("at"), 40), "ok": w.get("ok") is True,
+                           "chats": w.get("chats") if isinstance(w.get("chats"), int) else 0,
+                           "messages": w.get("messages") if isinstance(w.get("messages"), int) else 0,
+                           "errors": [short(e, 300) for e in errors[:5] if isinstance(e, str)]}
+    if out["status_dir"]:
+        for name in sorted(os.listdir(STATUS_DIR))[:40]:
+            m = STATUS_RE.match(name)
+            v = small_json(os.path.join(STATUS_DIR, name)) if m else None
+            if v is not None:
+                out["posts"][m.group(1)] = {"at": text_or_none(v.get("at"), 40), "state": text_or_none(v.get("state"), 40),
+                                            "message": text_or_none(v.get("message"), 500)}
+    print(json.dumps(out, ensure_ascii=False))
+    return 0
+
+
+def cmd_pause(device):
+    if device and not (len(device) <= 128 and all(32 < ord(c) < 127 for c in device)):
+        device = ""
+    write_atomic(PAUSED, {"at": utcnow().isoformat(), "device": device}, 0o640)
+    print("ARGOS_OFFICE_PAUSED")
+    return 0
+
+
+def cmd_resume():
+    try:
+        os.unlink(PAUSED)
+    except FileNotFoundError:
+        pass
+    print("ARGOS_OFFICE_RESUMED")
+    return 0
+
+
 def main(argv):
     try:
         if len(argv) >= 3 and argv[1] == "reply":
@@ -899,6 +974,12 @@ def main(argv):
         if len(argv) >= 2 and argv[1] == "export-mail":
             export_mail(load_sources()[2])
             return 0
+        if len(argv) >= 2 and argv[1] == "status":
+            return cmd_status()
+        if len(argv) >= 2 and argv[1] == "pause":
+            return cmd_pause(argv[2] if len(argv) > 2 else "")
+        if len(argv) >= 2 and argv[1] == "resume":
+            return cmd_resume()
         if len(argv) >= 2 and argv[1] == "version":
             print(VERSION)
             return 0
