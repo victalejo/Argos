@@ -248,6 +248,39 @@ struct CheckpointHardeningTests {
         #expect(!FileManager.default.fileExists(atPath: repo.store.appendingPathComponent("scratch.999998").path))
     }
 
+    @Test("Ni el punto ni el hook dejan un `sleep` de su vigilante detrás", arguments: CheckpointRepo.shells)
+    func noWatchdogLeftBehind(shell: String) throws {
+        let repo = try makeRepo(shell)
+        try repo.write("a.txt", "cambio\n")
+        let point = try snapshot(repo)
+        try repo.write("a.txt", "otro\n")
+        try repo.hook()
+        repo.waitForSeal(point)
+        usleep(800_000)
+        let left = Self.sleeps(under: repo.base)
+        #expect(left.isEmpty, "Procesos `sleep` que quedaron: \(left)")
+    }
+
+    /// PIDs de los `sleep` cuya carpeta de trabajo cuelga de `base` (únicos de este test).
+    private static func sleeps(under base: URL) -> [String] {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
+        process.arguments = ["-a", "-c", "sleep", "-d", "cwd", "-Fpn"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return [] }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        var pid = ""
+        var found: [String] = []
+        for line in String(decoding: data, as: UTF8.self).split(separator: "\n") {
+            if line.hasPrefix("p") { pid = String(line.dropFirst()) }
+            if line.hasPrefix("n"), line.contains(base.lastPathComponent) { found.append(pid) }
+        }
+        return found
+    }
+
     @Test("Los puntos se nombran con un contador (un reloj que retrocede no los desordena)")
     func counterNames() throws {
         let repo = try makeRepo()

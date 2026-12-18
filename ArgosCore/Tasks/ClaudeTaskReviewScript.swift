@@ -98,11 +98,17 @@ enum ClaudeTaskReviewScript {
           rm -f "$bout.expired"
           "$@" < "$bin" > "$bout" 2> "$bout.err" &
           cpid=$!
-          ( sleep "$secs"; : > "$bout.expired"; kill -TERM "$cpid" 2>/dev/null; sleep 5; kill -KILL "$cpid" 2>/dev/null ) \
-            </dev/null >/dev/null 2>&1 &
+          # El vigilante se lleva su `sleep` al morir: si no, queda huérfano hasta que vence.
+          (
+            trap 'kill "$wnap" 2>/dev/null; exit 0' TERM
+            sleep "$secs" & wnap=$!; wait "$wnap"
+            : > "$bout.expired"; kill -TERM "$cpid" 2>/dev/null
+            sleep 5 & wnap=$!; wait "$wnap"
+            kill -KILL "$cpid" 2>/dev/null
+          ) </dev/null >/dev/null 2>&1 &
           wpid=$!
           wait "$cpid"; brc=$?
-          kill "$wpid" 2>/dev/null
+          kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null
           [ -f "$bout.expired" ] && return 124
           return $brc
         }
