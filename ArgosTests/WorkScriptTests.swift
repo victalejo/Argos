@@ -112,6 +112,24 @@ struct WorkScriptTests {
         #expect(mode == 0o700)
     }
 
+    @Test("Una app con argos-work 1 no pisa la versión nueva; la nueva sí actualiza la 1")
+    func olderAppsKeepNewerScript() throws {
+        let lab = try Lab()
+        try lab.install("a")
+        let path = lab.home("a").appendingPathComponent(WorkScript.installedRelativePath)
+        // El instalador de la 1: "si el archivo ya dice argos-work 1, no hagas nada".
+        let oldCheck = try LocalShell.run("grep -qs 'argos-work 1' \"$HOME/\(WorkScript.installedRelativePath)\"", home: lab.home("a"))
+        #expect(oldCheck.exitCode == 0)
+        try "#!/bin/sh\n# argos-work 1\n".write(to: path, atomically: true, encoding: .utf8)
+        #expect(try LocalShell.run(WorkScript.installCommand, home: lab.home("a")).exitCode == 0)
+        #expect(try String(contentsOf: path, encoding: .utf8).contains(WorkScript.version))
+        // Los de la 2 y la 3 tampoco la pisan.
+        for older in ["argos-work 2", "argos-work 3"] {
+            let check = try LocalShell.run("grep -qs '\(older)' \"$HOME/\(WorkScript.installedRelativePath)\"", home: lab.home("a"))
+            #expect(check.exitCode == 0)
+        }
+    }
+
     @Test("Guarda los eventos válidos una vez y los lista desde un cursor")
     func appendAndList() throws {
         let lab = try Lab()
@@ -156,6 +174,28 @@ struct WorkScriptTests {
         #expect(try lab.status("b")?.pending == 0)
         // Sincronizar otra vez no cambia nada.
         #expect(try lab.run("a", WorkScript.syncCommand).stdout.hasPrefix("ARGOS_WORK_SYNCED 0 0 "))
+    }
+
+    @Test("sync no deja temporales y barre los viejos que dejaban las versiones anteriores")
+    func syncLeavesNoTemporaries() throws {
+        let lab = try Lab()
+        try lab.install("a")
+        let work = lab.home("a").appendingPathComponent(".config/argos/work")
+        func temporaries() throws -> Set<String> {
+            Set(try FileManager.default.contentsOfDirectory(atPath: work.path).filter { $0.hasPrefix("tmp.") })
+        }
+        let stale = work.appendingPathComponent("tmp.OLD123.names")
+        let fresh = work.appendingPathComponent("tmp.NEW123.names")
+        for file in [stale, fresh] { #expect(FileManager.default.createFile(atPath: file.path, contents: Data())) }
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -2 * 86_400)],
+                                              ofItemAtPath: stale.path)
+        _ = try lab.append("a", [event("Una")])
+        for _ in 0..<2 {
+            let sync = try lab.run("a", WorkScript.syncCommand)
+            #expect(sync.exitCode == 0, "\(sync.stderr)")
+        }
+        // Lo de otro proceso que aún puede estar en marcha (reciente) no se toca.
+        #expect(try temporaries() == ["tmp.NEW123.names"])
     }
 
     @Test("Si el central se rehace desde cero, los nodos vuelven a subirlo todo")

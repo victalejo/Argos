@@ -69,6 +69,15 @@ enum WorkInbox {
         return left.createdAt != right.createdAt ? left.createdAt > right.createdAt : left.id > right.id
     }
 
+    /// La tarea que crearía aceptarla tal cual, sin guardarla: para saber en qué servidor se
+    /// lanzaría (y confiar en su chat desde ahí).
+    static func task(from proposal: WorkProposal) -> WorkTask {
+        WorkTask(id: proposal.id, title: proposal.title, notes: proposal.detail, project: proposal.project, state: .pending,
+                 blockedReason: nil, priority: proposal.priority, due: proposal.due, recurrence: nil, assignee: .me,
+                 source: proposal.source, createdAt: proposal.createdAt, createdBy: proposal.createdBy,
+                 updatedAt: proposal.createdAt, comments: [])
+    }
+
     /// La tarea que crearía aceptar la propuesta tal cual (también para «Editar y aceptar»).
     static func draft(of proposal: WorkProposal) -> WorkTaskDraft {
         WorkTaskDraft(title: proposal.title, notes: proposal.detail, project: proposal.project, priority: proposal.priority,

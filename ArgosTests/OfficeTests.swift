@@ -213,7 +213,7 @@ struct OfficeTests {
         let prompt = try String(contentsOf: home.appendingPathComponent("\(OfficeReception.directory)/prompts/reception.md"), encoding: .utf8)
         #expect(prompt == OfficeReception.prompt)
         #expect((try? JSONSerialization.jsonObject(with: Data(OfficeReception.schema.utf8))) != nil)
-        for schema in [OfficeMail.schema, OfficeMail.accountsSchema, OfficeCoordination.dedupeSchema] {
+        for schema in [OfficeMail.schema, OfficeMail.accountsSchema, OfficeCoordination.dedupeSchema, OfficeCoordination.followupsSchema] {
             #expect((try? JSONSerialization.jsonObject(with: Data(schema.utf8))) != nil)
         }
     }
@@ -477,7 +477,7 @@ struct OfficeTests {
         #expect(logo.due == WorkTask.Due(day: "2026-12-18", time: nil, zone: "America/Bogota"))
         #expect(logo.source == WorkTask.Source(kind: "whatsapp", ref: "m1", from: "Lina",
                                                 quote: "Hola, ¿pueden cambiar el logo de la web?\nEs urgente para el viernes",
-                                                chat: "Equipo pamela"))
+                                                chat: "Equipo pamela", chatID: "1@g.us"))
         #expect(logo.suggestedReply == "Recibido, lo reviso.")
         #expect(logo.confidence == 0.8)
         #expect(logo.createdBy == WorkEvent.Actor(kind: "office", id: "recepcion-whatsapp"))
@@ -776,7 +776,8 @@ struct OfficeTests {
         let proposals = WorkProposalFold.proposals(from: events)
         let menu = try #require(proposals.first { $0.title == "Traducir el menú" })
         #expect(menu.source == WorkTask.Source(kind: "gmail", ref: "gm:msg000001", from: "Lina Pérez",
-                                                quote: "Necesitamos el menú en inglés", chat: "Cambio de logo"))
+                                                quote: "Necesitamos el menú en inglés", chat: "Cambio de logo",
+                                                chatID: "gm:thr000001"))
         #expect(menu.createdBy == WorkEvent.Actor(kind: "office", id: "recepcion-gmail"))
         let invoice = try #require(proposals.first { $0.title == "Enviar la factura" })
         #expect(invoice.source?.kind == "whatsapp")
@@ -874,6 +875,75 @@ struct OfficeTests {
         try office.answer(merges: [])
         try office.coord("dedupe")
         #expect(office.calls == 2)
+    }
+
+    /// `run.finished` que escribe el nodo del proyecto al acabar el encargo de una tarea.
+    private func finished(_ task: ULID, summary: String, minutesAgo: Double = 5) -> (WorkEvent, ULID) {
+        let when = Date().addingTimeInterval(-minutesAgo * 60)
+        let run = ULID(date: when.addingTimeInterval(-600))
+        let event = WorkEvent(ts: when, task: task, kind: .runFinished, by: WorkEvent.Actor(kind: "worker", id: "argos-work"),
+                              data: ["run": .string(run.string), "encargo": .string("a1b2c3d4e5f6"), "state": .string("done"),
+                                     "verdict": .string("doubts"), "summary": .string(summary), "pushed": .bool(false)])
+        return (event, run)
+    }
+
+    @Test("Coordinación propone lo que un agente dejó pendiente, una vez por ejecución",
+          .enabled(if: OfficeTests.hasJQ))
+    func coordinationFollowups() async throws {
+        let office = try Office()
+        let mac = WorkEvent.Actor(kind: "device", id: "mac-test")
+        let task = try #require(WorkTaskActions.create(WorkTaskDraft(title: "Arreglar el login", project: pamela), by: mac))
+        let taskID = try #require(task.task)
+        let open = proposed("Cambiar el logo", project: pamela, minutesAgo: 30)
+        let summary = "El login ya acepta mayúsculas.\nQueda pendiente configurar el correo de recuperación en producción."
+        let (run, runID) = finished(taskID, summary: summary)
+        let (old, _) = finished(taskID, summary: "Algo de hace mucho. Falta todo.", minutesAgo: 8 * 24 * 60)
+        try await office.append([task, open, run, old])
+        try office.answer(structured: ["pendientes": [
+            ["run": runID.string, "titulo": "Configurar el correo de recuperación en producción",
+             "detalle": "Hay que poner el servidor de correo real en producción.",
+             "cita": "Queda pendiente configurar el correo de recuperación en producción.", "prioridad": "high"],
+            ["run": runID.string, "titulo": "Revisar los textos", "detalle": "", "cita": "Esto no está en el resumen", "prioridad": "rara"],
+            ["run": runID.string, "titulo": "   ", "detalle": "x", "cita": "", "prioridad": "normal"],
+            ["run": "01JFAKEFAKEFAKEFAKEFAKEFAK", "titulo": "De otra ejecución", "detalle": "", "cita": "", "prioridad": "normal"],
+        ]])
+        let result = try office.coord("followups")
+        #expect(result.exitCode == 0, "\(result.stderr)")
+        #expect(office.calls == 1)
+        let prompt = office.text("claude-prompt.txt")
+        #expect(prompt.contains("correo de recuperación") && prompt.contains("Cambiar el logo"))
+        #expect(!prompt.contains("Algo de hace mucho"))
+        #expect(office.args.contains("--json-schema"))
+
+        let events = try await office.events()
+        let proposals = WorkProposalFold.proposals(from: events).filter { $0.createdBy.id == "coordinacion" }
+        #expect(proposals.count == 2)
+        let first = try #require(proposals.first { $0.title.hasPrefix("Configurar") })
+        #expect(first.project == pamela)
+        #expect(first.kind == .task && first.priority == .high)
+        #expect(first.detail == "Hay que poner el servidor de correo real en producción.")
+        #expect(first.source?.kind == "agent" && first.source?.from == "Claude" && first.source?.chat == "Arreglar el login")
+        #expect(first.source?.ref == "\(taskID.string)/\(runID.string)")
+        #expect(first.source?.quote == "Queda pendiente configurar el correo de recuperación en producción.")
+        let second = try #require(proposals.first { $0.title == "Revisar los textos" })
+        #expect(second.source?.quote == nil && second.priority == .normal && second.detail.isEmpty)
+
+        // Esa ejecución ya está vista: no vuelve a preguntar.
+        try office.coord("followups")
+        #expect(office.calls == 1)
+
+        // Con la bóveda bloqueada no se pierde: la ejecución nueva se procesa al desbloquear.
+        let (next, nextID) = finished(taskID, summary: "Todo listo. No queda nada pendiente.", minutesAgo: 1)
+        try await office.append([next])
+        try Data().write(to: office.home.appendingPathComponent("locked"))
+        try office.coord("followups")
+        #expect(office.calls == 1)
+        try FileManager.default.removeItem(at: office.home.appendingPathComponent("locked"))
+        try office.answer(structured: ["pendientes": [[String: Any]]()])
+        try office.coord("followups")
+        #expect(office.calls == 2)
+        #expect(office.text("claude-prompt.txt").contains(nextID.string))
+        #expect(WorkProposalFold.proposals(from: try await office.events()).filter { $0.createdBy.id == "coordinacion" }.count == 2)
     }
 
     @Test("El resumen del día llega al log una vez, y con la bóveda bloqueada lo dice",

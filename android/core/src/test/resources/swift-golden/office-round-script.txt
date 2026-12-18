@@ -1,5 +1,5 @@
 #!/bin/sh
-# argos-office-round 3
+# argos-office-round 5
 # Argos 3.0: una ronda de la Recepcion de la oficina (cron, cada 20 minutos).
 # Convierte los lotes aun sin procesar (WhatsApp en la bandeja compartida, Gmail en la propia de
 # la oficina) en propuestas del log de trabajo
@@ -139,7 +139,7 @@ fi
     | {propuestas: ($openp | sort_by(.ts) | reverse | .[:60]
                     | map({id, titulo: .title, tipo: .kind, de: .from}
                           + (if .followup_of != null then {seguimiento_de: .followup_of} else {} end))),
-       tareas: ([.t[] | select((.title | type) == "string" and (.state == "pending" or .state == "running" or .state == "blocked")
+       tareas: ([.t[] | select((.title | type) == "string" and (.state == "pending" or .state == "running" or .state == "blocked" or .state == "review")
                                 and (.project as $x | $projects | index($x)))]
                 | sort_by(.ts) | reverse | .[:60] | map({id, titulo: .title, estado: .state})),
        familia: ($openp | map({id, project, followup_of}))}
@@ -268,6 +268,7 @@ if [ "$n" -gt 0 ]; then
                          node: (if ($proj.node | blank) then "-" else ($proj.node | line(64)) end)},
                source: ({kind: $first.source, ref: ($first.id | line(256))}
                         + opt("from"; $from) + opt("chat"; ($first.chat // "" | line(120)))
+                        + opt("chat_id"; ($first.chat_id // "" | line(256)))
                         + opt("quote"; ($first.text // "" | text(600)))),
                priority: (if ($q.urgency | IN("low", "normal", "high")) then $q.urgency else "normal" end)}
               + opt("detail"; ($q.detail // "" | text(4000)))

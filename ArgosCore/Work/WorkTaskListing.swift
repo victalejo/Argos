@@ -88,7 +88,7 @@ enum WorkTaskListing {
 
     static func isForToday(_ task: WorkTask, now: Date, zone: TimeZone) -> Bool {
         guard task.state.isOpen else { return false }
-        if task.state == .running || task.state == .blocked { return true }
+        if task.state == .running || task.state == .blocked || task.state == .review { return true }
         guard let due = task.due, let deadline = WorkCalendar.deadline(of: due) else { return false }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone

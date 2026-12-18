@@ -27,6 +27,8 @@ extension GoldenCatalog {
             "office-coord-dedupe-prompt": OfficeCoordination.dedupePrompt,
             "office-coord-dedupe-schema": OfficeCoordination.dedupeSchema,
             "office-coord-daily-prompt": OfficeCoordination.dailyPrompt,
+            "office-coord-followups-prompt": OfficeCoordination.followupsPrompt,
+            "office-coord-followups-schema": OfficeCoordination.followupsSchema,
             "office-mail-script": OfficeMailScript.source,
             "office-mail-prompt": OfficeMail.prompt,
             "office-mail-schema": OfficeMail.schema,

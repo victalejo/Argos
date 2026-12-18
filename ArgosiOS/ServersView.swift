@@ -235,7 +235,8 @@ struct ServerList: View {
             // Con propuestas por revisar se abre en la Bandeja.
             WorkBoardView(store: hub.workLog, projects: hub.workProjects,
                           filter: hub.workLog.inbox.isEmpty ? .today : .inbox,
-                          hubCandidates: { hub.workHubCandidates() })
+                          hubCandidates: { hub.workHubCandidates() },
+                          launcher: { (task: WorkTask) in hub.workLaunchTarget(for: task) })
         }
         .serverActions($serverAction)
         .sheet(item: $editing) { mode in

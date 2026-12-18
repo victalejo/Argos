@@ -304,6 +304,14 @@ final class ArgosAppModel {
                                    transport: transport)
     }
 
+    /// Servidor del proyecto de la tarea (por su nodo) y su conexión, para lanzarla con un agente.
+    func workLaunchTarget(for task: WorkTask) -> WorkTaskLaunchTarget? {
+        guard let node = task.project?.node, let server = store.servers.first(where: { $0.name == node }),
+              let service = vms[server.id]?.service
+        else { return nil }
+        return WorkTaskLaunchTarget(task: task, serverID: server.id, node: node, service: service)
+    }
+
     /// Servidores abiertos que pueden hacer de central o de nodo de las tareas.
     func workHubCandidates() -> [WorkHubCandidate] {
         store.servers.compactMap { server in

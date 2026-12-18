@@ -14,19 +14,24 @@ struct WorkBoardView: View {
     let projects: [WorkTask.ProjectRef]
     /// Servidores para el asistente del central (se leen al abrirlo).
     let hubCandidates: () -> [WorkHubCandidate]
+    /// Servidor y conexión para lanzar una tarea con un agente (nil si no está en este dispositivo).
+    let launcher: (WorkTask) -> WorkTaskLaunchTarget?
     /// Vista pedida desde fuera (p. ej. «Tareas del proyecto» en el Mac); se aplica y se vacía.
     @Binding var filterRequest: WorkTaskFilter?
     @State private var filter: WorkTaskFilter
     @State private var creating = false
     @State private var settingUpHub: [WorkHubCandidate]?
+    @State private var trustedDevices: [WorkHubCandidate]?
     @State private var path = NavigationPath()
 
     init(store: WorkLogStore, projects: [WorkTask.ProjectRef], filter: WorkTaskFilter = .today,
          filterRequest: Binding<WorkTaskFilter?> = .constant(nil),
-         hubCandidates: @escaping () -> [WorkHubCandidate]) {
+         hubCandidates: @escaping () -> [WorkHubCandidate],
+         launcher: @escaping (WorkTask) -> WorkTaskLaunchTarget? = { _ in nil }) {
         self.store = store
         self.projects = projects
         self.hubCandidates = hubCandidates
+        self.launcher = launcher
         _filterRequest = filterRequest
         _filter = State(initialValue: filter)
     }
@@ -35,13 +40,17 @@ struct WorkBoardView: View {
         NavigationStack(path: $path) {
             list
                 .navigationTitle(Text("Tareas"))
-                .navigationDestination(for: ULID.self) { id in
-                    WorkTaskDetailView(store: store, taskID: id, projects: projects)
+                .navigationDestination(for: ULID.self) { (id: ULID) in
+                    WorkTaskDetailView(store: store, taskID: id, projects: projects, launcher: launcher)
                 }
-                .navigationDestination(for: WorkProposalRoute.self) { route in
-                    WorkProposalDetailView(store: store, proposalID: route.id, projects: projects) { taskID in
-                        openTask(taskID)
-                    }
+                .navigationDestination(for: WorkLaunchRoute.self) { (route: WorkLaunchRoute) in
+                    WorkTaskDetailView(store: store, taskID: route.id, projects: projects, launcher: launcher, launchOnAppear: true)
+                }
+                .navigationDestination(for: WorkProposalRoute.self) { (route: WorkProposalRoute) in
+                    WorkProposalDetailView(store: store, proposalID: route.id, projects: projects,
+                                           onAccepted: { (taskID: ULID) in openTask(taskID) },
+                                           onAcceptedLaunch: { (taskID: ULID) in openTask(taskID, launch: true) },
+                                           launcher: launcher)
                 }
                 .toolbar { toolbar }
                 .safeAreaInset(edge: .top, spacing: 0) { header }
@@ -55,6 +64,9 @@ struct WorkBoardView: View {
         .sheet(isPresented: hubSheetBinding) {
             WorkHubSetupView(candidates: settingUpHub ?? [])
         }
+        .sheet(isPresented: trustedSheetBinding) {
+            WorkTrustedDevicesView(candidates: trustedDevices ?? [])
+        }
         .sheet(isPresented: $creating) {
             WorkTaskEditor(form: WorkTaskForm(projectID: filterProjectID), isNew: true, projects: projects) { form in
                 store.create(form.draft(projects: projects))
@@ -63,13 +75,17 @@ struct WorkBoardView: View {
     }
 
     /// Tras aceptar una propuesta: su detalle deja paso a la tarea.
-    private func openTask(_ id: ULID) {
+    private func openTask(_ id: ULID, launch: Bool = false) {
         if !path.isEmpty { path.removeLast() }
-        path.append(id)
+        if launch { path.append(WorkLaunchRoute(id: id)) } else { path.append(id) }
     }
 
     private var hubSheetBinding: Binding<Bool> {
         Binding<Bool>(get: { settingUpHub != nil }, set: { if !$0 { settingUpHub = nil } })
+    }
+
+    private var trustedSheetBinding: Binding<Bool> {
+        Binding<Bool>(get: { trustedDevices != nil }, set: { if !$0 { trustedDevices = nil } })
     }
 
     private func openHubSetup() {
@@ -102,6 +118,9 @@ struct WorkBoardView: View {
         }
         ToolbarItem(placement: .secondaryAction) {
             Button("Configurar central…", action: openHubSetup)
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button("Dispositivos que pueden lanzar…") { trustedDevices = hubCandidates() }
         }
     }
 

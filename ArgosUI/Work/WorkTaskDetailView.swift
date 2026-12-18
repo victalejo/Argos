@@ -3,7 +3,8 @@
 //  ArgosUI
 //
 //  Una tarea: sus datos, los cambios de estado (empezar, bloquear, hecha, descartar,
-//  reabrir), los comentarios y editarla. Lee la tarea viva del almacén por id.
+//  reabrir), lanzarla con un agente y sus ejecuciones, los comentarios y editarla. Lee la
+//  tarea viva del almacén por id.
 //
 
 import SwiftUI
@@ -12,6 +13,14 @@ struct WorkTaskDetailView: View {
     let store: WorkLogStore
     let taskID: ULID
     let projects: [WorkTask.ProjectRef]
+    /// Servidor y conexión para lanzarla (nil si su servidor no está en este dispositivo). Se
+    /// pide al pulsar, no al pintar: en el iPhone puede abrir la conexión de ese servidor.
+    var launcher: (WorkTask) -> WorkTaskLaunchTarget? = { _ in nil }
+    /// Abre la hoja de lanzar al entrar (tras «Aceptar y lanzar»).
+    var launchOnAppear = false
+    @State private var launching: WorkTaskLaunchTarget?
+    @State private var askedToLaunch = false
+    @State private var launchUnavailable = false
     @State private var editing = false
     @State private var blocking = false
     @State private var blockReason = ""
@@ -29,6 +38,15 @@ struct WorkTaskDetailView: View {
         Form {
             summary(task)
             WorkTaskStateSection(task: task, onState: { setState($0, of: task) }, onBlock: { blocking = true })
+            launchSection(task)
+            if let policy = store.trust(covering: task) {
+                WorkTaskTrustSection(task: task, policy: policy, onRemove: { (policy: WorkTaskTrust) in store.removeTrust(policy) })
+            }
+            if let policy = store.sourceTrust(for: task.source, project: task.project?.id) {
+                WorkChatTrustSection(policy: policy, projectName: task.project?.name ?? policy.node,
+                                     onRemove: { (policy: WorkSourceTrust) in store.removeSourceTrust(policy) })
+            }
+            WorkTaskRunsSection(runs: task.runs, onCancel: { (run: WorkRun) in store.cancelScheduled(run, of: task) })
             comments(task)
         }
         .formStyle(.grouped)
@@ -37,6 +55,14 @@ struct WorkTaskDetailView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("Editar") { editing = true }
             }
+        }
+        .sheet(item: $launching) { (target: WorkTaskLaunchTarget) in
+            WorkTaskLaunchSheet(target: target, store: store)
+        }
+        .onAppear {
+            guard launchOnAppear, !askedToLaunch else { return }
+            askedToLaunch = true
+            launch(task)
         }
         .sheet(isPresented: $editing) {
             WorkTaskEditor(form: WorkTaskForm(task: task), isNew: false, projects: projects) { form in
@@ -53,11 +79,26 @@ struct WorkTaskDetailView: View {
         }
     }
 
+    @ViewBuilder
+    private func launchSection(_ task: WorkTask) -> some View {
+        if task.state.isOpen, let project = task.project, !task.runs.contains(where: { $0.phase != .finished }) {
+            Section {
+                Button { launch(task) } label: {
+                    Label(task.runs.isEmpty ? "Lanzar con agente…" : "Lanzar de nuevo…", systemImage: "sparkles")
+                }
+            } footer: {
+                if launchUnavailable {
+                    Text("Para lanzarla, añade en este dispositivo el servidor «\(project.node)».")
+                }
+            }
+        }
+    }
+
     private func summary(_ task: WorkTask) -> some View {
         Section {
             LabeledContent("Estado", value: WorkTaskStyle.stateName(task.state))
             if let reason = task.blockedReason {
-                LabeledContent("Bloqueada por", value: reason)
+                LabeledContent("Bloqueada por", value: WorkRunStyle.blockedReason(reason))
             }
             if let project = task.project {
                 LabeledContent("Proyecto", value: project.name)
@@ -97,6 +138,12 @@ struct WorkTaskDetailView: View {
                 .disabled(newComment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
+    }
+
+    private func launch(_ task: WorkTask) {
+        let target = launcher(task)
+        launchUnavailable = target == nil
+        launching = target
     }
 
     private func setState(_ state: WorkTask.State, of task: WorkTask) {

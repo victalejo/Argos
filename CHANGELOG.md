@@ -43,6 +43,42 @@ El detalle por commit vive en el historial git (Conventional Commits):
   esas etiquetas, y los trata como los chats: propone lo que sea trabajo del proyecto y da por
   resuelto lo que tú respondas que ya está. Solo lee: no responde, no etiqueta ni archiva.
   Usa la sesión de claude.ai del usuario de la oficina en el central (sus conectores de Gmail).
+- **Mac e iPhone/iPad: lanzar una tarea con un agente.** En el detalle de una tarea,
+  «Lanzar con agente…» (y en la Bandeja, «Aceptar y lanzar con agente…») encarga la tarea a
+  Claude en el servidor de su proyecto, en un worktree y una rama propios: sigue trabajando
+  aunque cierres la app, hace commit al terminar y, si lo eliges (activado por defecto), sube
+  a main solo si el revisor automático lo aprueba. El encargo lleva la tarea, sus notas, la
+  cita de quien la pidió y los últimos comentarios. La tarea pasa a «En marcha» y su sección
+  «Ejecuciones» muestra cada intento con el resumen que escribe el agente al acabar. El
+  resultado vuelve solo, aunque no tengas ninguna app abierta: si el agente la terminó y lo
+  comprobó (y se subió, si lo pediste), la tarea queda hecha; si tiene dudas, falla o el
+  revisor la frena, queda en el nuevo estado «Por revisar». Si la cambias a mano mientras
+  tanto, Argos no la toca. Con la oficina, lo que el agente dice en su resumen que queda
+  pendiente llega a la Bandeja como propuesta, con la frase de la que sale.
+- **Mac e iPhone/iPad: lanzar una tarea a una hora.** En «Lanzar con agente», «A una hora»
+  (hora de Colombia, hasta 14 días) deja que el servidor del proyecto la lance solo, aunque
+  tengas la app cerrada. Este dispositivo firma la orden con una clave que nunca sale de él
+  (Secure Enclave) y el servidor solo acepta firmas de los dispositivos registrados en él: ni
+  el central puede inventarse una. Si algo no cuadra (firma, orden caducada, plantilla del
+  proyecto), no la lanza: la tarea queda bloqueada con el motivo. Las programadas se pueden
+  cancelar hasta que empiecen, y «Dispositivos que pueden lanzar…» quita la clave de un
+  dispositivo perdido o vendido.
+- **Mac e iPhone/iPad: tareas que se repiten y se lanzan solas.** En una tarea recurrente,
+  «Lanzar con agente» → «Cada repetición» (tras confirmar con Face ID, Touch ID o el código)
+  hace que el servidor del proyecto lance cada repetición a su hora, aunque tengas la app
+  cerrada. Lanza siempre el título y las notas que firmaste: si los cambias, deja de lanzarla
+  y te lo dice hasta que vuelvas a confiar. «Dejar de lanzarla sola» lo quita en cualquier
+  momento.
+- **Mac e iPhone/iPad: chats de WhatsApp de confianza.** En una propuesta de la Bandeja que
+  viene de WhatsApp, «Aceptar y lanzar solo lo de este chat…» hace que el servidor del proyecto
+  acepte y lance con un agente el trabajo nuevo que la oficina proponga desde ese chat, sin pasar
+  por la Bandeja. Antes de firmarlo (con Face ID, Touch ID o el código) la app avisa del riesgo:
+  cualquiera en ese chat, o quien controle el central, podrá hacer que un agente trabaje en el
+  proyecto sin que lo revises. Las preguntas y los seguimientos siguen llegando a la Bandeja, y
+  «Dejar de lanzar solo lo de este chat», en la propuesta o en la tarea, lo quita.
+- **Tareas: la siguiente repetición también cuando la cierra un agente.** Si un agente
+  termina y comprueba una tarea recurrente, el servidor crea la siguiente repetición, como
+  cuando la cierras tú.
 - **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
   marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
   desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con
