@@ -16,6 +16,14 @@ final class WorkLogStore {
 
     /// Tareas plegadas (más recientes primero).
     private(set) var tasks: [WorkTask] = []
+    /// Propuestas plegadas (abiertas y cerradas, más recientes primero).
+    private(set) var proposals: [WorkProposal] = []
+    /// La Bandeja: propuestas abiertas con sus seguimientos.
+    private(set) var inbox: [WorkInboxItem] = []
+    /// Lo que la oficina dio por resuelto en la última semana (se puede devolver a la Bandeja).
+    private(set) var resolved: [WorkProposal] = []
+    /// Resúmenes del día de la oficina, del más reciente al más antiguo.
+    private(set) var summaries: [WorkSummary] = []
     /// Estado del log en cada servidor según el último sondeo (`nil` = sin `argos-work`).
     private(set) var statuses: [UUID: WorkLogStatus] = [:]
     /// Eventos escritos en este dispositivo que ningún servidor ha confirmado aún.
@@ -43,8 +51,19 @@ final class WorkLogStore {
 
     func task(_ id: ULID) -> WorkTask? { tasks.first { $0.id == id } }
 
+    func proposal(_ id: ULID) -> WorkProposal? { proposals.first { $0.id == id } }
+
+    /// El elemento de la Bandeja de una propuesta abierta (`nil` si ya se aceptó o descartó,
+    /// o si va dentro de otra).
+    func inboxItem(_ id: ULID) -> WorkInboxItem? { inbox.first { $0.id == id } }
+
     /// Un servidor tiene el central configurado: lo escrito llega a los demás.
     var hasHub: Bool { statuses.values.contains { $0.hubConfigured } }
+
+    /// Servidor donde vive la oficina (el central, si se instaló): ahí se editan sus fuentes.
+    var officeServerID: UUID? {
+        statuses.filter { $0.value.hasOffice }.map(\.key).min { $0.uuidString < $1.uuidString }
+    }
 
     // MARK: - Sondeo
 
@@ -127,6 +146,20 @@ final class WorkLogStore {
         record([event])
     }
 
+    /// Acepta una propuesta de la Bandeja (tal cual o con `draft` editado).
+    func accept(_ item: WorkInboxItem, draft: WorkTaskDraft? = nil) {
+        record(WorkInbox.accept(item, draft: draft, by: actor))
+    }
+
+    func reject(_ item: WorkInboxItem, reason: String? = nil) {
+        record(WorkInbox.reject(item, reason: reason, by: actor))
+    }
+
+    /// Devuelve a la Bandeja una propuesta que la oficina dio por resuelta.
+    func reopen(_ proposal: WorkProposal) {
+        record(WorkInbox.reopen(proposal, in: proposals, by: actor))
+    }
+
     /// Guarda en local, repliega y entrega en cuanto haya un servidor.
     func record(_ fresh: [WorkEvent]) {
         guard !fresh.isEmpty else { return }
@@ -188,8 +221,17 @@ final class WorkLogStore {
     }
 
     private func refold() {
-        let folded = WorkFold.tasks(from: Array(events.values))
+        let all = Array(events.values)
+        let folded = WorkFold.tasks(from: all)
         if folded != tasks { tasks = folded }
+        let foldedProposals = WorkProposalFold.proposals(from: all)
+        if foldedProposals != proposals { proposals = foldedProposals }
+        let items = WorkInbox.items(proposals: foldedProposals, tasks: folded)
+        if items != inbox { inbox = items }
+        let recentlyResolved = WorkInbox.resolved(proposals: foldedProposals)
+        if recentlyResolved != resolved { resolved = recentlyResolved }
+        let foldedSummaries = WorkSummaryFold.summaries(from: all)
+        if foldedSummaries != summaries { summaries = foldedSummaries }
     }
 
     // MARK: - Copia en el dispositivo

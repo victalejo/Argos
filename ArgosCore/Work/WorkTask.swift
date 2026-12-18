@@ -47,9 +47,14 @@ struct WorkTask: Identifiable, Hashable, Sendable {
     /// De dónde salió: a mano o de una fuente (WhatsApp, Gmail, un agente).
     struct Source: Hashable, Sendable {
         var kind: String
+        /// Id del mensaje o hilo de origen.
         var ref: String?
+        /// Quién lo pidió.
         var from: String?
+        /// Cita literal y corta del mensaje.
         var quote: String?
+        /// Chat, grupo o cuenta donde llegó.
+        var chat: String? = nil
     }
 
     struct Comment: Hashable, Sendable {

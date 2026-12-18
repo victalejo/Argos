@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["accounts"],
+  "properties": {
+    "accounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["prefix", "address"],
+        "properties": {
+          "prefix": {"type": "string"},
+          "address": {"type": "string"}
+        }
+      }
+    }
+  }
+}

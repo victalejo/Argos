@@ -32,7 +32,8 @@ enum WorkFold {
                 drafts[taskID, default: Draft()].update(event)
             case .taskComment:
                 drafts[taskID, default: Draft()].comment(event)
-            case .other:
+            case .proposalCreated, .proposalAccepted, .proposalRejected, .proposalMerged, .proposalResolved,
+                 .proposalReopened, .officeSummary, .other:
                 continue
             }
         }
@@ -167,14 +168,15 @@ enum WorkFold {
     static func source(_ value: JSONValue) -> WorkTask.Source? {
         guard let kind = value["kind"]?.stringValue, isLine(kind, limit: 32),
               let ref = optionalLine(value["ref"], limit: 256),
-              let from = optionalLine(value["from"], limit: shortLimit)
+              let from = optionalLine(value["from"], limit: shortLimit),
+              let chat = optionalLine(value["chat"], limit: shortLimit)
         else { return nil }
         var quote: String?
         if let raw = value["quote"], raw != .null {
             guard let text = raw.stringValue, isText(text, limit: quoteLimit) else { return nil }
             quote = text
         }
-        return WorkTask.Source(kind: kind, ref: ref, from: from, quote: quote)
+        return WorkTask.Source(kind: kind, ref: ref, from: from, quote: quote, chat: chat)
     }
 
     /// `AAAA-MM-DD` de un día que existe.

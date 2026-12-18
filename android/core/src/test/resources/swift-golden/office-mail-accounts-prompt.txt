@@ -1,0 +1,5 @@
+Tienes conectados uno o más servidores MCP de Gmail. Las instrucciones de cada uno dicen su
+dirección («Account address: …»). Devuelve, en el JSON del esquema, el prefijo de
+herramientas de cada servidor de Gmail que te nombran (`mcp__claude_ai_Gmail…`) con su
+dirección exacta. No llames a ninguna herramienta. Si no ves la dirección de alguno, no lo
+pongas.

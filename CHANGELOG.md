@@ -18,6 +18,31 @@ El detalle por commit vive en el historial git (Conventional Commits):
   demás se sincronizan con él cada dos minutos por SSH, aunque no tengas ninguna app abierta.
   En el Mac, menú Visualización → Tareas (⇧⌘L) o «Tareas del proyecto» en el menú de cada
   proyecto; en iPhone/iPad, «Tareas» al principio de la lista de servidores.
+  Todas las fechas y horas de las tareas van en hora de Colombia.
+- **Mac e iPhone/iPad: Bandeja de propuestas.** Lo que la oficina saca de tus chats llega
+  a «Bandeja» en Tareas como propuesta, con la cita literal del mensaje, quién lo pidió y
+  una respuesta sugerida para copiar o compartir. Nada se convierte en tarea hasta que la
+  aceptas (tal cual o editándola); un seguimiento de una tarea se añade como comentario y
+  descartar admite un motivo.
+- **Mac e iPhone/iPad: fuentes de la oficina.** En el menú de cada proyecto, «Fuentes de la
+  oficina…» elige qué chats de WhatsApp escucha la oficina para ese proyecto (por su nombre,
+  de tu sesión de WhatsApp en el central) y cómo se describe, para que solo proponga lo
+  suyo. La oficina los lee cada 20 minutos.
+- **Mac e iPhone/iPad: resumen del día y duplicados.** A las 19:00 (hora de Colombia) la
+  oficina deja en Hoy el resumen del día: qué entró por proyecto, qué se hizo, qué vence y
+  qué espera respuesta, y cómo fue la oficina (si no pudo escribirlo, por ejemplo con la
+  bóveda bloqueada, lo dice). Además une las propuestas que piden lo mismo: la repetida queda
+  dentro de la otra en la Bandeja, con el motivo, y nada se acepta ni se descarta solo.
+- **Mac e iPhone/iPad: la oficina da por resuelto lo que ya hiciste.** Si escribes en un chat
+  que algo ya está hecho o en producción, la propuesta sale sola de la Bandeja (con sus
+  seguimientos). Solo cuentan tus mensajes. Al final de la Bandeja ves lo resuelto esta semana,
+  con lo que dijiste, y puedes devolverlo con un toque si la oficina se equivocó.
+- **Mac e iPhone/iPad: la oficina lee tu Gmail.** En «Fuentes de la oficina…» cada proyecto
+  puede tener remitentes o dominios (`persona@cliente.com`, `@cliente.com`) y etiquetas de
+  Gmail. Cada 20 minutos la oficina busca en tus buzones los correos de o para ellos, o con
+  esas etiquetas, y los trata como los chats: propone lo que sea trabajo del proyecto y da por
+  resuelto lo que tú respondas que ya está. Solo lee: no responde, no etiqueta ni archiva.
+  Usa la sesión de claude.ai del usuario de la oficina en el central (sus conectores de Gmail).
 - **iPhone/iPad: desbloqueo largo de la bóveda para la oficina.** Los secretos se pueden
   marcar como «de oficina» y, si todos los de una bóveda lo son, el iPhone puede dejarla
   desbloqueada 30 días (con Face ID) para que los agentes de la oficina trabajen sin ti. Con

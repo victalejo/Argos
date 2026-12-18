@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["proposals", "resolved", "note"],
+  "properties": {
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "title", "detail", "requested_by", "urgency", "confidence", "message_ids", "followup_of", "due", "suggested_reply"],
+        "properties": {
+          "kind": {"type": "string", "enum": ["task", "followup", "question"]},
+          "title": {"type": "string"},
+          "detail": {"type": "string"},
+          "requested_by": {"type": "string"},
+          "urgency": {"type": "string", "enum": ["low", "normal", "high"]},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "message_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+          "followup_of": {"type": ["string", "null"]},
+          "due": {"type": ["string", "null"]},
+          "suggested_reply": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "resolved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "message_ids", "reason", "confidence"],
+        "properties": {
+          "id": {"type": "string"},
+          "message_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+          "reason": {"type": "string"},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+        }
+      }
+    },
+    "note": {"type": "string"}
+  }
+}

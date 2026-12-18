@@ -64,6 +64,11 @@ struct GoldenParityTests {
         "memory-file",
         "session-context-script", "session-context-hook", "session-context-preview", "hooks-with-session-context",
         "work-script", "work-hub-script", "work-poll", "work-list",
+        "office-fetch-script", "office-round-script", "office-reception-prompt", "office-reception-schema",
+        "office-sources-read", "office-sources-write",
+        "office-coord-script", "office-coord-dedupe-prompt", "office-coord-dedupe-schema", "office-coord-daily-prompt",
+        "office-mail-script", "office-mail-prompt", "office-mail-schema", "office-mail-accounts-prompt",
+        "office-mail-accounts-schema",
     ]
 
     @Test func losPendientesDePortTienenGenerador() throws {

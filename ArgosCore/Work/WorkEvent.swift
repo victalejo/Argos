@@ -20,8 +20,19 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
         case taskCreated
         case taskUpdated
         case taskComment
-        /// Tipos de versiones más nuevas (propuestas, ejecuciones, respuestas…): se conservan
-        /// para la línea de tiempo pero el plegado de esta versión los ignora.
+        case proposalCreated
+        case proposalAccepted
+        case proposalRejected
+        /// Coordinación: una propuesta es la misma que otra (o que una tarea abierta).
+        case proposalMerged
+        /// Recepción: el dueño dijo en el chat que ya está hecha (sale de la Bandeja).
+        case proposalResolved
+        /// El usuario devuelve a la Bandeja una propuesta que la oficina dio por resuelta.
+        case proposalReopened
+        /// Coordinación: resumen del día de la oficina (sin tarea).
+        case officeSummary
+        /// Tipos de versiones más nuevas (ejecuciones, respuestas…): se conservan para la
+        /// línea de tiempo pero el plegado de esta versión los ignora.
         case other(String)
 
         init(rawValue: String) {
@@ -29,6 +40,13 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case "task.created": self = .taskCreated
             case "task.updated": self = .taskUpdated
             case "task.comment": self = .taskComment
+            case "proposal.created": self = .proposalCreated
+            case "proposal.accepted": self = .proposalAccepted
+            case "proposal.rejected": self = .proposalRejected
+            case "proposal.merged": self = .proposalMerged
+            case "proposal.resolved": self = .proposalResolved
+            case "proposal.reopened": self = .proposalReopened
+            case "office.summary": self = .officeSummary
             default: self = .other(rawValue)
             }
         }
@@ -38,6 +56,13 @@ struct WorkEvent: Identifiable, Equatable, Sendable {
             case .taskCreated: return "task.created"
             case .taskUpdated: return "task.updated"
             case .taskComment: return "task.comment"
+            case .proposalCreated: return "proposal.created"
+            case .proposalAccepted: return "proposal.accepted"
+            case .proposalRejected: return "proposal.rejected"
+            case .proposalMerged: return "proposal.merged"
+            case .proposalResolved: return "proposal.resolved"
+            case .proposalReopened: return "proposal.reopened"
+            case .officeSummary: return "office.summary"
             case .other(let value): return value
             }
         }

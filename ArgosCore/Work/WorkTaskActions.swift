@@ -22,8 +22,9 @@ struct WorkTaskDraft: Equatable, Sendable {
 
 enum WorkTaskActions {
 
-    /// `nil` si el título está vacío o no cabe.
-    static func create(_ draft: WorkTaskDraft, by actor: WorkEvent.Actor, now: Date = Date()) -> WorkEvent? {
+    /// `nil` si el título está vacío o no cabe. `id`: el de la tarea (al aceptar una propuesta,
+    /// el de la propuesta); sin él, uno nuevo.
+    static func create(_ draft: WorkTaskDraft, id: ULID? = nil, by actor: WorkEvent.Actor, now: Date = Date()) -> WorkEvent? {
         let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard WorkFold.isLine(title, limit: WorkFold.titleLimit) else { return nil }
         var data: [String: JSONValue] = ["title": .string(title), "state": .string(WorkTask.State.pending.rawValue),
@@ -35,7 +36,7 @@ enum WorkTaskActions {
         if let due = draft.due { data["due"] = value(due) }
         if let recurrence = draft.recurrence { data["recurrence"] = value(recurrence) }
         if let source = draft.source { data["source"] = value(source) }
-        return WorkEvent(ts: now, task: ULID(date: now), kind: .taskCreated, by: actor, data: data)
+        return WorkEvent(ts: now, task: id ?? ULID(date: now), kind: .taskCreated, by: actor, data: data)
     }
 
     /// Cambia el estado. Al cerrar una recurrente, crea también la siguiente.
@@ -114,12 +115,25 @@ enum WorkTaskActions {
         if let ref = source.ref { object["ref"] = .string(ref) }
         if let from = source.from { object["from"] = .string(from) }
         if let quote = source.quote { object["quote"] = .string(quote) }
+        if let chat = source.chat { object["chat"] = .string(chat) }
         return .object(object)
     }
 }
 
 /// Días de calendario de las tareas (lógica pura).
 enum WorkCalendar {
+
+    /// Zona de todas las tareas y de la oficina: la hora de Colombia, sea cual sea el huso del
+    /// dispositivo o del servidor (decisión del usuario). Las tareas guardan su zona, así que
+    /// las creadas antes con otra siguen venciendo a su hora.
+    static let zone: TimeZone = TimeZone(identifier: "America/Bogota") ?? TimeZone(secondsFromGMT: -5 * 3600) ?? .current
+
+    /// Calendario gregoriano en `zone`.
+    static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar
+    }
 
     /// `AAAA-MM-DD` de `date` en `zone`.
     static func day(of date: Date, in zone: TimeZone) -> String {

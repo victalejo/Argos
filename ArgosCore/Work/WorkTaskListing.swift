@@ -9,6 +9,8 @@
 import Foundation
 
 enum WorkTaskFilter: Hashable, Sendable {
+    /// Propuestas por aceptar (no son tareas: las lista `WorkInbox`).
+    case inbox
     /// Vencen hoy o ya vencieron, y las que están en marcha o bloqueadas.
     case today
     /// Todo lo abierto.
@@ -29,8 +31,10 @@ enum WorkTaskListing {
 
     static let doneLimit = 300
 
-    static func tasks(_ all: [WorkTask], filter: WorkTaskFilter, now: Date = Date(), zone: TimeZone = .current) -> [WorkTask] {
+    static func tasks(_ all: [WorkTask], filter: WorkTaskFilter, now: Date = Date(), zone: TimeZone = WorkCalendar.zone) -> [WorkTask] {
         switch filter {
+        case .inbox:
+            return []
         case .today:
             return all.filter { isForToday($0, now: now, zone: zone) }.sorted { byUrgency($0, $1, now: now) }
         case .open:

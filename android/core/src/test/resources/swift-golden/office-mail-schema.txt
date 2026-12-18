@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["messages", "note"],
+  "properties": {
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["account", "project", "message_id", "thread_id", "date", "from", "subject", "text"],
+        "properties": {
+          "account": {"type": "string"},
+          "project": {"type": "string"},
+          "message_id": {"type": "string"},
+          "thread_id": {"type": "string"},
+          "date": {"type": "string"},
+          "from": {"type": "string"},
+          "subject": {"type": "string"},
+          "text": {"type": "string"}
+        }
+      }
+    },
+    "note": {"type": "string"}
+  }
+}

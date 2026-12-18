@@ -35,6 +35,22 @@ struct WorkTaskForm: Equatable, Sendable {
         self.dueDate = now
     }
 
+    /// Formulario con un borrador ya rellenado (p. ej. una propuesta de la Bandeja).
+    init(draft: WorkTaskDraft, now: Date = Date()) {
+        title = draft.title
+        notes = draft.notes
+        projectID = draft.project?.id
+        priority = draft.priority
+        assignee = draft.assignee
+        source = draft.source
+        dueDate = now
+        if let due = draft.due, let deadline = WorkCalendar.deadline(of: due) {
+            hasDue = true
+            hasTime = due.time != nil
+            dueDate = deadline
+        }
+    }
+
     /// Formulario con los datos de una tarea existente.
     init(task: WorkTask, now: Date = Date()) {
         title = task.title
@@ -60,7 +76,7 @@ struct WorkTaskForm: Equatable, Sendable {
     var canSave: Bool { WorkFold.isLine(title.trimmingCharacters(in: .whitespacesAndNewlines), limit: WorkFold.titleLimit) }
 
     /// El borrador que se guarda. `projects`: los conocidos, para resolver `projectID`.
-    func draft(projects: [WorkTask.ProjectRef], zone: TimeZone = .current, now: Date = Date()) -> WorkTaskDraft {
+    func draft(projects: [WorkTask.ProjectRef], zone: TimeZone = WorkCalendar.zone, now: Date = Date()) -> WorkTaskDraft {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let clock = calendar.dateComponents([.hour, .minute], from: dueDate)

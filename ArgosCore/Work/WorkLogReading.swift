@@ -34,6 +34,8 @@ struct WorkLogStatus: Equatable, Sendable {
     var lastSync: Date?
     /// Último fallo de sincronización (texto del servidor, ya en una línea).
     var syncError: String?
+    /// En este servidor vive la oficina (su lector de WhatsApp y sus fuentes).
+    var hasOffice = false
 }
 
 enum WorkLogReading {
@@ -66,6 +68,7 @@ enum WorkLogReading {
     static func status(_ lines: [String]) -> WorkLogStatus? {
         var status: WorkLogStatus?
         var error: String?
+        var office = false
         for line in lines {
             if line.hasPrefix("ARGOS_WORK_STATUS ") {
                 let fields = line.dropFirst("ARGOS_WORK_STATUS ".count).split(separator: " ")
@@ -74,12 +77,15 @@ enum WorkLogReading {
                 else { continue }
                 status = WorkLogStatus(seq: seq, epoch: String(fields[4]), pending: pending, hubConfigured: hub == 1,
                                        lastSync: synced > 0 ? Date(timeIntervalSince1970: TimeInterval(synced)) : nil)
+            } else if line == "ARGOS_OFFICE_HERE" {
+                office = true
             } else if line.hasPrefix("ARGOS_WORK_SYNC_ERROR ") {
                 let text = String(line.dropFirst("ARGOS_WORK_SYNC_ERROR ".count).prefix(300))
                 error = text.unicodeScalars.contains { $0.value < 0x20 || $0.value == 0x7f } ? nil : text
             }
         }
         status?.syncError = error
+        status?.hasOffice = office
         return status
     }
 

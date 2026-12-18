@@ -97,6 +97,8 @@ private struct WorkTaskScheduleSection: View {
                 Text("Al marcarla como hecha se crea la siguiente.")
             }
         }
+        // Las fechas de las tareas van en hora de Colombia (`WorkCalendar.zone`).
+        .environment(\.timeZone, WorkCalendar.zone)
     }
 
     @ViewBuilder

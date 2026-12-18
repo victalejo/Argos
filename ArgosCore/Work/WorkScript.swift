@@ -43,9 +43,11 @@ enum WorkScript {
     static var statusCommand: String { "sh \"\(path)\" status" }
 
     /// Sección `work` del sondeo (cada pocos segundos): solo lee el estado y, si toca, lanza
-    /// una sincronización en segundo plano. Sin el script instalado no imprime nada.
+    /// una sincronización en segundo plano. Sin el script instalado no imprime nada. Además
+    /// dice si este servidor tiene la oficina (`ARGOS_OFFICE_HERE`, ver `OfficeReception`).
     static var pollCommand: String {
-        "f=\"\(path)\"; if [ -f \"$f\" ]; then sh \"$f\" poll; fi"
+        "f=\"\(path)\"; if [ -f \"$f\" ]; then sh \"$f\" poll; fi; "
+            + "if [ -f \"$HOME/\(OfficeFetchScript.installedRelativePath)\" ]; then echo ARGOS_OFFICE_HERE; fi"
     }
     static var hubKeyCommand: String { "sh \"\(path)\" hub-key" }
 
