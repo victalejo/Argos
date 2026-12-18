@@ -42,6 +42,14 @@ El detalle por commit vive en el historial git (Conventional Commits):
 - **Nueva tarea.** Qué hay que hacer, proyecto, quién la hace (tú o Claude Code), cuándo (sin
   fecha, una vez o se repite) y, si la hace Claude, lanzarla al crearla. ⌘↵ la crea.
 
+- **Oficina, de un vistazo.** Cada puesto (Recepción de WhatsApp y de Gmail, Coordinación y
+  Comunicación) dice cómo va y cuándo vuelve a pasar; arriba se avisa de lo que pide algo
+  (bóveda bloqueada, sesión de Gmail caducada, WhatsApp que no responde, un puesto que no pasa).
+  Debajo, los agentes que trabajan, el uso de Claude y lo último que hizo la oficina.
+- **Pausar la oficina.** «Pausar todo» detiene la lectura de correo, las propuestas, los
+  borradores y todos los envíos hasta que la reanudes; WhatsApp se sigue leyendo para no perder
+  mensajes y los agentes que ya trabajan siguen.
+
 ### Corregido
 - La respuesta sugerida de una propuesta ya no dice que Argos no envía respuestas.
 

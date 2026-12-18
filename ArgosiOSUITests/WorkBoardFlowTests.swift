@@ -88,6 +88,11 @@ final class WorkBoardFlowTests: XCTestCase {
         app.tabBars.buttons["Bandeja"].tap()
         XCTAssertTrue(app.navigationBars["Bandeja"].waitForExistence(timeout: 10), "No se abrió la Bandeja")
         snapshot("tareas-6-bandeja", app)
+
+        // Oficina: sin oficina en este servidor, lo dice.
+        app.tabBars.buttons["Oficina"].tap()
+        XCTAssertTrue(app.navigationBars["Oficina"].waitForExistence(timeout: 10), "No se abrió la Oficina")
+        snapshot("tareas-7-oficina", app)
     }
 
     private func element(containing text: String, in app: XCUIApplication) -> XCUIElement {

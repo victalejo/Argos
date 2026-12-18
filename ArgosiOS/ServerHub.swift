@@ -196,6 +196,11 @@ final class ServerHub {
 
     // MARK: - Sesiones
 
+    /// Uso de Claude en un servidor ya abierto (no abre ninguno).
+    func claudeLimits(for serverID: Server.ID) -> ClaudeLimitsStatus? {
+        viewModels[serverID]?.claudeLimits
+    }
+
     func viewModel(for server: Server) -> SessionsViewModel {
         if let existing = viewModels[server.id] { return existing }
         let viewModel = SessionsViewModel(service: server.makeService())
