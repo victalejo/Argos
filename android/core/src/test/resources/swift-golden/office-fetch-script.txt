@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# argos-office-fetch 6
+# argos-office-fetch 7
 """Argos office: WhatsApp intake from WAHA and task replies (Argos 3.0).
 
 Runs as the server user that can reach the WAHA container (docker group), never as the
@@ -20,6 +20,10 @@ or stores it.
                                       the last pass of each office post
   argos-office-fetch pause [device]   pause the office; prints ARGOS_OFFICE_PAUSED
   argos-office-fetch resume           resume it; prints ARGOS_OFFICE_RESUMED
+  argos-office-fetch notify           the owner's notices (cron, every 5 minutes); prints
+                                      ARGOS_OFFICE_NOTIFY <policy 0|1> <items> <summary 0|1> <failed>
+  argos-office-fetch notify-test      a test message to the notices chat; prints
+                                      ARGOS_OFFICE_NOTIFY_TEST ok|none|failed
 
 Pause: $(dirname ARGOS_OFFICE_INBOX)/paused. While it exists the office posts (they run as the
 office user) neither read mail, propose, draft nor send, and nothing goes out from here either
@@ -53,6 +57,17 @@ it), and not removed (policy.removed). For each chat and project the newest one 
 The chat must still be one the task's project listens to. At most 10 messages per run and 3
 tries per message; an event the log could not take is kept in state/unrecorded and retried.
 
+Notices (trust.notify, policy.set signed like trust.reply; the newest one not removed counts):
+the owner's own chat (a person, never a group), fixed in the signed policy. One message per run
+groups what is new since the policy and in the last 24 hours, each item once (a marker in
+state/notices/): replies waiting for approval (not those a trust.reply policy sends alone),
+blocked tasks, secrets an agent asked for (vault.requested, reported by each node's argos-work)
+and office trouble (vault locked, mail login expired, a post failing 3 passes in a row). With
+"summary": true, also a summary at 8:00 and 19:00 (Colombia, UTC-5): what came in and got done
+since the last one, what is due today and what waits for the owner. Notices carry titles and
+links to argos.victalejo.dev (they open the exact screen in Argos), never secrets or message
+text. They also go out while the office is paused: they only reach the owner.
+
 Config: ~/.config/argos/office/sources.json, written by the Argos apps:
   {"v": 1,
    "whatsapp": {"session": "default", "chats": [{"id": "...@g.us", "name": "...", "project": "<uuid>"}]},
@@ -81,9 +96,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-VERSION = "argos-office-fetch 6"
+VERSION = "argos-office-fetch 7"
 BASE = os.path.expanduser("~/.config/argos/office")
 SOURCES = os.path.join(BASE, "sources.json")
 STATE_DIR = os.path.join(BASE, "state")
@@ -129,6 +144,21 @@ LABEL_BAD = re.compile(r'[\x00-\x1f\x7f"\\]')
 GMAIL_ID = re.compile(r"^[A-Za-z0-9_-]{6,128}$")
 ADDRESS = re.compile(r"^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$")
 ORDER = re.compile(r"^[0-9A-HJKMNP-TV-Z]{26}\.json$")
+NOTICES = os.path.join(STATE_DIR, "notices")
+NOTIFY_STATE = os.path.join(STATE_DIR, "notify.json")
+NOTIFY_STATUS = os.path.join(STATE_DIR, "notify-status.json")
+LINKS = "https://argos.victalejo.dev/a/"
+NOTIFY_HOURS = 24
+NOTIFY_MAX = 8
+NOTICE_KEEP_DAYS = 14
+SUMMARY_SLOTS = (8, 19)
+SUMMARY_GRACE_HOURS = 3
+BOGOTA = timezone(timedelta(hours=-5))  # Colombia has no daylight saving time
+OWNER_CHAT = re.compile(r"^[1-9][0-9]{6,15}@c\.us$")
+REQUEST_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}\.[0-9]{1,10}$")
+WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+POSTS = {"round": "Recepción", "gmail": "Recepción de correo", "coord": "Coordinación", "reply": "Comunicación",
+         "gmail-send": "Comunicación"}
 
 
 def utcnow():
@@ -868,6 +898,326 @@ def cmd_auto():
     return 0
 
 
+def notify_policy(events):
+    """The trust.notify policy in force: signed by a device registered with this user, not
+    removed, the newest one."""
+    found, removed = {}, set()
+    for e in events:
+        d = e.get("data") if isinstance(e.get("data"), dict) else {}
+        if e["kind"] == "policy.removed" and isinstance(d.get("policy"), str):
+            removed.add(d["policy"])
+        if e["kind"] != "policy.set" or d.get("type") != "trust.notify" or not isinstance(d.get("body"), str):
+            continue
+        try:
+            raw = base64.b64decode(d["body"], validate=True)
+            body = json.loads(raw.decode("utf-8")) if len(raw) <= 16384 else None
+        except ValueError:
+            continue
+        if not isinstance(body, dict):
+            continue
+        pid, chat, key = body.get("policy"), body.get("chat"), body.get("key")
+        created = iso_ms(body.get("created"))
+        sig = SIG_RE.match(e.get("sig") if isinstance(e.get("sig"), str) else "")
+        if (body.get("v") != 1 or body.get("type") != "trust.notify" or not isinstance(pid, str)
+                or not ULID_RE.match(pid) or d.get("policy") != pid or e["task"] != pid or pid in found
+                or not isinstance(chat, str) or not OWNER_CHAT.match(chat) or not isinstance(body.get("summary"), bool)
+                or created is None or not isinstance(key, str) or not KEY_RE.match(key) or not sig
+                or sig.group(1) != key):
+            continue
+        try:
+            signature = base64.b64decode(sig.group(2), validate=True)
+        except ValueError:
+            continue
+        if verified(raw, key, signature):
+            found[pid] = {"id": pid, "chat": chat, "summary": body["summary"], "created": created}
+    live = [p for p in found.values() if p["id"] not in removed]
+    return max(live, key=lambda p: (p["created"], p["id"])) if live else None
+
+
+def notice_fold(events):
+    """Tasks and proposals as the notices need them (same rules as the apps)."""
+    tasks, proposals, secrets = {}, {}, []
+    for e in events:
+        d = e.get("data") if isinstance(e.get("data"), dict) else {}
+        k, ms = e["kind"], ts_ms(e["ts"])
+        if k == "vault.requested":
+            if REQUEST_RE.match(str(d.get("request", ""))) and str(d.get("name", "")) == str(d["request"]).split(".")[0]:
+                p = d.get("project")
+                secrets.append({"id": e["id"], "ms": ms, "request": d["request"], "name": d["name"],
+                                "project": p.upper() if isinstance(p, str) and UUID.match(p) else None})
+            continue
+        if k.startswith("proposal."):
+            p = proposals.setdefault(e["task"], {"open": False, "created_ms": None})
+            if k == "proposal.created" and p["created_ms"] is None:
+                p["open"], p["created_ms"] = True, ms
+            elif k in ("proposal.accepted", "proposal.rejected", "proposal.merged", "proposal.resolved"):
+                p["open"] = False
+            elif k == "proposal.reopened" and p["created_ms"] is not None:
+                p["open"] = True
+            continue
+        t = tasks.setdefault(e["task"], {"created": False, "created_ms": None, "title": "", "state": "pending",
+                                         "project": None, "due": None, "source": None, "blocked": None,
+                                         "done_ms": None, "reply": None, "draft": None, "draft_ms": None})
+        if k in ("task.created", "task.updated"):
+            if k == "task.created" and not t["created"]:
+                t["created"], t["created_ms"] = True, ms
+            if is_text(d.get("title"), 500):
+                t["title"] = " ".join(d["title"].split())
+            if isinstance(d.get("state"), str) and d["state"] != t["state"]:
+                t["state"] = d["state"]
+                t["blocked"] = e["id"] if d["state"] == "blocked" else None
+                t["done_ms"] = ms if d["state"] == "done" else None
+            if "project" in d:
+                p = d["project"]
+                t["project"] = p["id"].upper() if isinstance(p, dict) and UUID.match(str(p.get("id", ""))) else None
+            if "due" in d:
+                due = d["due"]
+                t["due"] = due.get("day") if isinstance(due, dict) and isinstance(due.get("day"), str) else None
+            if "source" in d:
+                t["source"] = d["source"] if isinstance(d["source"], dict) else None
+        elif k == "reply.requested":
+            t["reply"] = "requested"
+        elif k == "reply.drafted":
+            if is_text(d.get("text"), REPLY_LIMIT) and t["reply"] in (None, "requested", "drafted", "failed"):
+                t["reply"], t["draft"], t["draft_ms"] = "drafted", e["id"], ms
+        elif k == "reply.dismissed":
+            if t["reply"] in (None, "requested", "drafted", "failed"):
+                t["reply"] = "dismissed"
+        elif k == "reply.queued":
+            t["reply"] = "queued"
+        elif k == "reply.failed":
+            if t["reply"] == "queued":
+                t["reply"] = "failed"
+        elif k == "reply.sent":
+            t["reply"] = "sent"
+    return tasks, proposals, secrets
+
+
+def notice_line(label, text, link):
+    return "*%s* %s\n%s%s" % (label, short(text, 200), LINKS, link)
+
+
+def project_label(projects, pid):
+    p = projects.get(pid) if pid else None
+    name = p.get("name") if isinstance(p, dict) else None
+    return " (%s)" % short(name, 60) if isinstance(name, str) and name.strip() else ""
+
+
+def link_part(text):
+    return urllib.parse.quote(text, safe="")
+
+
+def office_trouble(state):
+    """Office trouble worth a notice: (key, text), with each failing post counted per distinct pass."""
+    out, errors = [], state.setdefault("errors", {})
+    if not os.path.isdir(STATUS_DIR):
+        return out
+    seen = set()
+    for name in sorted(os.listdir(STATUS_DIR))[:40]:
+        m = STATUS_RE.match(name)
+        v = small_json(os.path.join(STATUS_DIR, name)) if m else None
+        if v is None or m.group(1) not in POSTS:
+            continue
+        post, st, at = m.group(1), v.get("state"), v.get("at") if isinstance(v.get("at"), str) else ""
+        seen.add(post)
+        if st == "locked":
+            out.append(("locked", "La bóveda de la oficina está bloqueada: las rondas esperan."))
+        elif st == "login":
+            out.append(("login", "La sesión de Gmail de la oficina caducó."))
+        if st == "error":
+            e = errors.get(post) if isinstance(errors.get(post), dict) else {"at": "", "n": 0}
+            if e.get("at") != at:
+                e = {"at": at, "n": int(e.get("n", 0)) + 1}
+            errors[post] = e
+            if e["n"] >= 3:
+                out.append(("error-" + post, "%s falla desde hace varias pasadas." % POSTS[post]))
+        else:
+            errors.pop(post, None)
+    for post in list(errors):
+        if post not in seen:
+            errors.pop(post, None)
+    return out
+
+
+def notice_items(events, policy, state, now_ms):
+    """New items for the owner: (marker, line), oldest first."""
+    since = max(policy["created"], now_ms - NOTIFY_HOURS * 3600 * 1000)
+    tasks, _, secrets = notice_fold(events)
+    _, _, projects = load_sources()
+    autos = reply_policies(events)
+    items = []
+    for task, t in tasks.items():
+        if not t["created"] or not ULID_RE.match(task):
+            continue
+        title = t["title"] or "una tarea"
+        where = project_label(projects, t["project"])
+        source = t["source"] or {}
+        chat = chat_of(source) if source.get("kind") == "whatsapp" else ""
+        auto = autos.get((t["project"], chat))
+        if (t["reply"] == "drafted" and t["state"] == "done" and (t["draft_ms"] or 0) >= since
+                and not (auto and auto["auto"])):
+            items.append((t["draft_ms"], "reply-" + t["draft"],
+                          notice_line("Respuesta lista:", title + where, "respuesta/" + task)))
+        if t["state"] == "blocked" and t["blocked"]:
+            ms = ts_ms_of_id(t["blocked"])
+            if ms is not None and ms >= since:
+                items.append((ms, "blocked-" + t["blocked"], notice_line("Bloqueada:", title + where, "tarea/" + task)))
+    for sec in secrets:
+        if (sec["ms"] or 0) < since:
+            continue
+        p = projects.get(sec["project"]) if sec["project"] else None
+        node = p.get("node") if isinstance(p, dict) and isinstance(p.get("node"), str) else ""
+        node = node if 0 < len(node) <= 64 and all(31 < ord(c) != 127 for c in node) and "/" not in node else ""
+        link = "secreto/" + (link_part(node) + "/" if node else "") + sec["request"]
+        items.append((sec["ms"], "vault-" + sec["id"],
+                      notice_line("Secreto:", sec["name"] + project_label(projects, sec["project"]), link)))
+    for key, text in office_trouble(state):
+        items.append((now_ms, "office-" + key, notice_line("Oficina:", text, "oficina")))
+    items.sort(key=lambda i: (i[0] or 0, i[1]))
+    return [(os.path.join(NOTICES, re.sub(r"[^A-Za-z0-9_-]", "_", key)[:80]), line) for _, key, line in items]
+
+
+def ts_ms_of_id(eid):
+    """Milliseconds inside a ULID (the event's own clock)."""
+    if not ULID_RE.match(eid or ""):
+        return None
+    ms = 0
+    for c in eid[:10]:
+        ms = ms * 32 + CROCKFORD.index(c)
+    return ms
+
+
+def summary_text(events, now_local, since_ms, now_ms):
+    tasks, proposals, _ = notice_fold(events)
+    autos = reply_policies(events)
+    came = {i for i, p in proposals.items() if p["created_ms"] and p["created_ms"] >= since_ms}
+    came |= {i for i, t in tasks.items() if t["created_ms"] and t["created_ms"] >= since_ms}
+    done = sum(1 for t in tasks.values() if t["created"] and t["state"] == "done" and (t["done_ms"] or 0) >= since_ms)
+    today = now_local.strftime("%Y-%m-%d")
+    due = sum(1 for t in tasks.values() if t["created"] and t["state"] not in ("done", "dropped") and t["due"] == today)
+    waiting = sum(1 for p in proposals.values() if p["open"])
+    for t in tasks.values():
+        if not t["created"]:
+            continue
+        source = t["source"] or {}
+        auto = autos.get((t["project"], chat_of(source) if source.get("kind") == "whatsapp" else ""))
+        if t["state"] in ("blocked", "review"):
+            waiting += 1
+        elif t["reply"] == "drafted" and t["state"] == "done" and not (auto and auto["auto"]):
+            waiting += 1
+    head = "Resumen" if now_local.hour < 14 else "Cierre"
+    lines = ["*%s del %s %d*" % (head, WEEKDAYS[now_local.weekday()], now_local.day),
+             "Entraron %d · se hicieron %d · vencen hoy %d · esperan tu respuesta %d" % (len(came), done, due, waiting)]
+    if os.path.exists(PAUSED):
+        lines.append("La oficina está en pausa.")
+    lines.append(LINKS + "hoy")
+    return "\n".join(lines)
+
+
+def send_notice(policy, text):
+    session, _, _ = load_sources()
+    base, key = waha_endpoint()
+    return message_id(api(base, key, "/api/sendText", body={"session": session, "chatId": policy["chat"], "text": text},
+                          timeout=15))
+
+
+def notify_status(state, message, sent):
+    old = small_json(NOTIFY_STATUS) or {}
+    out = {"at": utcnow().isoformat(), "state": state, "message": message,
+           "sent": utcnow().isoformat() if sent else text_or_none(old.get("sent"), 40)}
+    write_atomic(NOTIFY_STATUS, out, 0o600)
+
+
+def notify_now():
+    """Now, in seconds; ARGOS_OFFICE_NOTIFY_NOW (epoch seconds) replaces it in the tests."""
+    value = os.environ.get("ARGOS_OFFICE_NOTIFY_NOW", "")
+    return int(value) if value.isdigit() else time.time()
+
+
+def cmd_notify():
+    os.makedirs(NOTICES, mode=0o700, exist_ok=True)
+    lock = open(os.path.join(STATE_DIR, "notify.lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    events = read_events()
+    policy = notify_policy(events)
+    if policy is None:
+        print("ARGOS_OFFICE_NOTIFY 0 0 0 0")
+        return 0
+    state = read_json(NOTIFY_STATE, {})
+    state = state if isinstance(state, dict) else {}
+    now = notify_now()
+    now_ms = int(now * 1000)
+    items = notice_items(events, policy, state, now_ms)
+    fresh = [(m, line) for m, line in items if not os.path.exists(m)]
+    sent_items = summary = failed = 0
+    if fresh:
+        shown = fresh[:NOTIFY_MAX]
+        n = len(fresh)
+        head = "*Te necesita 1 cosa*" if n == 1 else "*Te necesitan %d cosas*" % n
+        text = "\n\n".join([head] + [line for _, line in shown])
+        if n > len(shown):
+            text += "\n\nY %d más en la Bandeja:\n%sbandeja" % (n - len(shown), LINKS)
+        try:
+            send_notice(policy, text)
+            for m, _ in fresh:
+                with open(m, "w") as f:
+                    f.write(str(now_ms))
+            sent_items = n
+        except Exception as e:  # noqa: BLE001 - retried on the next run
+            failed += 1
+            notify_status("error", "no se pudo enviar: " + type(e).__name__, False)
+    # Office trouble that went away can be notified again if it comes back.
+    current = {m for m, _ in items}
+    for name in os.listdir(NOTICES):
+        path = os.path.join(NOTICES, name)
+        if name.startswith("office-") and path not in current:
+            os.unlink(path)
+        elif os.path.getmtime(path) < now - NOTICE_KEEP_DAYS * 86400:
+            os.unlink(path)
+    if policy["summary"]:
+        now_local = datetime.fromtimestamp(now, BOGOTA)
+        for hour in SUMMARY_SLOTS:
+            slot = now_local.replace(hour=hour, minute=0, second=0, microsecond=0)
+            tag = slot.strftime("%Y-%m-%dT%H")
+            if not slot <= now_local < slot + timedelta(hours=SUMMARY_GRACE_HOURS) or state.get("summary") == tag:
+                continue
+            last = state.get("summary_ms") if isinstance(state.get("summary_ms"), int) else 0
+            since = max(last, now_ms - NOTIFY_HOURS * 3600 * 1000, policy["created"])
+            try:
+                send_notice(policy, summary_text(events, now_local, since, now_ms))
+                state["summary"], state["summary_ms"] = tag, now_ms
+                summary = 1
+            except Exception as e:  # noqa: BLE001 - retried on the next run while in its window
+                failed += 1
+                notify_status("error", "no se pudo enviar el resumen: " + type(e).__name__, False)
+    write_atomic(NOTIFY_STATE, state, 0o600)
+    if not failed:
+        notify_status("ok", "", bool(sent_items or summary))
+    print(f"ARGOS_OFFICE_NOTIFY 1 {sent_items} {summary} {failed}")
+    return 0
+
+
+def cmd_notify_test():
+    policy = notify_policy(read_events())
+    if policy is None:
+        sync_quietly(True)
+        policy = notify_policy(read_events())
+    if policy is None:
+        print("ARGOS_OFFICE_NOTIFY_TEST none")
+        return 1
+    text = ("*Argos · avisos*\nListo: los avisos de tu oficina llegarán a este chat.\n%shoy\n\n"
+            "Este chat solo avisa. Lo que respondas aquí no llega a la oficina: las acciones se hacen en Argos." % LINKS)
+    try:
+        send_notice(policy, text)
+    except Exception as e:  # noqa: BLE001 - the app shows that it failed
+        notify_status("error", "no se pudo enviar la prueba: " + type(e).__name__, False)
+        print("ARGOS_OFFICE_NOTIFY_TEST failed")
+        return 1
+    notify_status("ok", "", True)
+    print("ARGOS_OFFICE_NOTIFY_TEST ok")
+    return 0
+
+
 def small_json(path, limit=16384):
     """A small JSON object from a file, or None (missing, too big or not an object)."""
     try:
@@ -941,6 +1291,10 @@ def main(argv):
             return cmd_fetch()
         if len(argv) >= 2 and argv[1] == "auto":
             return cmd_auto()
+        if len(argv) >= 2 and argv[1] == "notify":
+            return cmd_notify()
+        if len(argv) >= 2 and argv[1] == "notify-test":
+            return cmd_notify_test()
         if len(argv) >= 2 and argv[1] == "sessions":
             return cmd_sessions()
         if len(argv) >= 2 and argv[1] == "list-chats":

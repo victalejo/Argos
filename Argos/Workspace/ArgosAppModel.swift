@@ -81,6 +81,8 @@ final class ArgosAppModel {
     var projectExtraTabs: [SessionHandle: ProjectTab] = [:]
     /// ⌘N: la lista de tareas a la vista abre el formulario y lo vuelve a poner en false.
     var newTaskRequested = false
+    /// Detalle que pidió un enlace de los avisos; la lista de tareas a la vista lo abre y lo vacía.
+    var linkOpenRequest: WorkBoardOpen?
     /// Hoja del Doctor pedida desde un menú (contextual o Ayuda).
     var doctorTarget: ServerSheetTarget?
     /// Hoja «Bóveda de secretos» pedida desde un menú o desde la bandeja.

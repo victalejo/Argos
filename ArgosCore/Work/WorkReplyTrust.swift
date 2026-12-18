@@ -189,11 +189,13 @@ extension WorkTrustSigning {
 }
 
 /// Registro de la clave de este dispositivo en el usuario del central que lee WhatsApp: ahí
-/// se verifican las políticas `trust.reply`. Por stdin a `sh -s`, todo en base64. Imprime
-/// `ARGOS_WORK_KEY_READY <clave> <1|0>` (1 si su `argos-office-fetch` ya sabe enviar solo).
+/// se verifican las políticas `trust.reply` y `trust.notify`. Por stdin a `sh -s`, todo en
+/// base64. Imprime `ARGOS_WORK_KEY_READY <clave> <1|0>` (1 si su `argos-office-fetch` ya tiene
+/// `capability`: `cmd_auto` para enviar solo, `cmd_notify` para los avisos).
 enum WorkReplyTrustKey {
 
-    static func registerScript(signer: any WorkSigner, device: String, deviceName: String, now: Date = Date()) -> String {
+    static func registerScript(signer: any WorkSigner, device: String, deviceName: String, now: Date = Date(),
+                               capability: String = "cmd_auto") -> String {
         let keys = "$HOME/\(WorkLaunchTemplate.keysRelativePath)"
         func b64(_ text: String) -> String { ShellQuoting.singleQuoted(Data(text.utf8).base64EncodedString()) }
         let info = "device=\(clean(device))\nname=\(clean(deviceName))\nadded=\(ISO8601DateFormatter().string(from: now))\n"
@@ -205,7 +207,7 @@ enum WorkReplyTrustKey {
             "mkdir -p \"$k\" || exit 1",
             "printf '%s' \(b64(signer.publicKeyPEM)) | base64 -d > \"$k/\(key).pem.tmp\" && mv -f \"$k/\(key).pem.tmp\" \"$k/\(key).pem\" || exit 1",
             "[ -f \"$k/\(key).info\" ] || printf '%s' \(b64(info)) | base64 -d > \"$k/\(key).info\"",
-            "a=0; grep -qs '^def cmd_auto' \"$HOME/\(OfficeFetchScript.installedRelativePath)\" && a=1",
+            "a=0; grep -qs '^def \(capability.filter { $0.isLetter || $0 == "_" })' \"$HOME/\(OfficeFetchScript.installedRelativePath)\" && a=1",
             "echo \"ARGOS_WORK_KEY_READY \(key) $a\"",
         ].joined(separator: "\n") + "\n"
     }

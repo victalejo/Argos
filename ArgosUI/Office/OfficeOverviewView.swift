@@ -248,12 +248,17 @@ struct OfficeOverviewView: View {
                 Label("Motores", systemImage: "cpu")
             }
             NavigationLink {
+                OfficeNoticesView(store: store, office: office(), officeServerName: officeServerName)
+            } label: {
+                Label("Avisos", systemImage: "bell.badge")
+            }
+            NavigationLink {
                 WorkTrustOverview(store: store, projects: projects, hubCandidates: hubCandidates)
             } label: {
                 Label("Confianza", systemImage: "checkmark.shield")
             }
         } footer: {
-            Text("Qué escucha la oficina, qué CLI hay en cada servidor y lo que se hace sin preguntarte.")
+            Text("Qué escucha la oficina, qué CLI hay en cada servidor, cómo te avisa y lo que se hace sin preguntarte.")
         }
     }
     #endif

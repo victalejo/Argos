@@ -32,6 +32,8 @@ final class WorkLogStore {
     private(set) var sourcePolicies: [WorkSourceTrust] = []
     /// Políticas firmadas de respuestas (`trust.reply`), también las quitadas.
     private(set) var replyPolicies: [WorkReplyTrust] = []
+    /// Políticas firmadas de avisos (`trust.notify`), también las quitadas.
+    private(set) var notifyPolicies: [WorkNotifyTrust] = []
     /// Estado del log en cada servidor según el último sondeo (`nil` = sin `argos-work`).
     private(set) var statuses: [UUID: WorkLogStatus] = [:]
     /// Eventos escritos en este dispositivo que ningún servidor ha confirmado aún.
@@ -208,6 +210,9 @@ final class WorkLogStore {
     }
 
     /// La política con la que la oficina responde sola (o acusa recibo) en ese chat y proyecto.
+    /// A dónde manda la oficina los avisos (la política vigente).
+    var notifyTrust: WorkNotifyTrust? { WorkTrustFold.activeNotify(notifyPolicies) }
+
     func replyTrust(for source: WorkTask.Source?, project: UUID?) -> WorkReplyTrust? {
         WorkTrustFold.covering(source, project: project, policies: replyPolicies)
     }
@@ -307,6 +312,8 @@ final class WorkLogStore {
         if foldedSources != sourcePolicies { sourcePolicies = foldedSources }
         let foldedReplies = WorkTrustFold.replyPolicies(from: all)
         if foldedReplies != replyPolicies { replyPolicies = foldedReplies }
+        let foldedNotify = WorkTrustFold.notifyPolicies(from: all)
+        if foldedNotify != notifyPolicies { notifyPolicies = foldedNotify }
     }
 
     // MARK: - Copia en el dispositivo

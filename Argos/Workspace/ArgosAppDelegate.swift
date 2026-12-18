@@ -57,6 +57,11 @@ final class ArgosAppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// Enlaces `argos://` de los avisos (la página web los abre desde el navegador).
+    func application(_ application: NSApplication, open urls: [URL]) {
+        urls.forEach(model.open)
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         switch termination.shouldTerminate() {
         case .cancel: return .terminateCancel

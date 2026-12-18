@@ -1,8 +1,8 @@
 #!/bin/sh
-# argos-work 6
+# argos-work 7
 # Log de trabajo de Argos 3.0 en este servidor. Lo instala y reescribe Argos: no lo edites.
-# Incluye todo lo de argos-work 1, argos-work 2, argos-work 3, argos-work 4 y argos-work 5: una
-# app que instala una de esas versiones la da por instalada y no la pisa.
+# Incluye todo lo de argos-work 1, argos-work 2, argos-work 3, argos-work 4, argos-work 5 y
+# argos-work 6: una app que instala una de esas versiones la da por instalada y no la pisa.
 # Evento = una linea "<aaaa-mm>/<ulid> <json>"; un archivo por evento, nunca se reescribe.
 #   argos-work append               eventos por stdin; los nuevos quedan tambien por subir
 #   argos-work list <cursor> [max]  "E <seq> <ruta> <json>" por evento y ARGOS_WORK_CURSOR <seq> <epoca>
@@ -27,6 +27,10 @@
 #     propuestas de trabajo nuevas de un chat de confianza (policy.set "trust.source": chat por su
 #     id, proyecto y plantilla firmados; el texto sale de la propuesta). Lo llaman sync (tras bajar
 #     lo nuevo) y, sin central, poll. Necesita python3 y openssl.
+#   argos-work vault                anota en el log cada secreto que un agente pidio aqui y espera
+#     aprobacion (vault.requested: nombre, accion, id de la peticion y el proyecto de la carpeta,
+#     nunca el valor), una vez por peticion mientras siga pendiente; el central avisa al dueno.
+#     Lo llaman sync y, sin central, poll (como mucho cada 30 s). Necesita python3.
 set -u
 set -f
 umask 077
@@ -46,7 +50,9 @@ held_log=
 held_sync=
 held_runs=
 held_launch=
+held_vault=
 TASKS=$HOME/.config/argos/tasks
+VREQ=$HOME/.config/argos/vault/requests
 
 # Con set -f no hay comodines: los temporales derivados se nombran uno a uno.
 rmtmp() {
@@ -60,6 +66,7 @@ cleanup() {
   [ -n "$held_sync" ] && rmdir "$W/sync-lock" 2>/dev/null
   [ -n "$held_runs" ] && rmdir "$W/runs-lock" 2>/dev/null
   [ -n "$held_launch" ] && rmdir "$W/launch-lock" 2>/dev/null
+  [ -n "$held_vault" ] && rmdir "$W/vault-lock" 2>/dev/null
   return 0
 }
 trap cleanup EXIT
@@ -272,6 +279,7 @@ cmd_sync() {
   find "$W/." ! -name . -prune -type f -name 'tmp.*' -mtime +0 -exec rm -f -- {} + 2>/dev/null || true
   got=0
   sh "$0" runs > /dev/null 2>&1 || true
+  sh "$0" vault > /dev/null 2>&1 || true
   push_outbox
   total=$pushed
   if ! pull_hub; then
@@ -305,8 +313,8 @@ cmd_status() {
 cmd_poll() {
   cmd_status
   if [ "$hubset" != 1 ]; then
-    if runs_due || launch_due; then
-      nohup sh -c 'sh "$1" runs; sh "$1" launch' argos-work "$0" < /dev/null > /dev/null 2>&1 &
+    if runs_due || launch_due || vault_due; then
+      nohup sh -c 'sh "$1" runs; sh "$1" launch; sh "$1" vault' argos-work "$0" < /dev/null > /dev/null 2>&1 &
     fi
     return 0
   fi
@@ -380,6 +388,14 @@ launch_due() {
   la=$(cat "$W/launch/last-attempt" 2>/dev/null)
   case $la in ''|*[!0-9]*) la=0 ;; esac
   [ $(( $(date +%s) - la )) -ge 30 ]
+}
+
+# Sin central, el sondeo mira las peticiones de secretos como mucho cada 30 s.
+vault_due() {
+  [ -d "$VREQ" ] || return 1
+  va=$(cat "$W/vault/last-attempt" 2>/dev/null)
+  case $va in ''|*[!0-9]*) va=0 ;; esac
+  [ $(( $(date +%s) - va )) -ge 30 ]
 }
 
 # Ejecuciones de tareas (Argos 3.0, fase 3). El despachador de encargos de la 2.x no se toca
@@ -1694,6 +1710,127 @@ ARGOS_WORK_LAUNCH
   rm -f "$W/launch/last-error"
 }
 
+# Peticiones de secretos (Argos 3.0, fase 6e): ver la cabecera. vault/reported.json guarda las ya
+# anotadas; una peticion que se resuelve (la app la aprueba o la quita) sale de ahi y, si vuelve,
+# se anota otra vez. Las de mas de un dia al instalar esta version no se anotan.
+cmd_vault() {
+  [ $# -eq 0 ] || fail 64 'vault no lleva argumentos'
+  [ -d "$VREQ" ] || [ -f "$W/vault/reported.json" ] || return 0
+  mkdir -p "$W/vault" || return 0
+  take "$W/vault-lock" 1 || return 0
+  held_vault=1
+  date +%s > "$W/vault/last-attempt"
+  command -v python3 > /dev/null 2>&1 || return 0
+  newtmp
+  to=
+  command -v timeout > /dev/null 2>&1 && to='timeout 60'
+  if ! $to python3 -I - "$W" "$VREQ" "$HOME" > "$tmp" 2> "$W/vault/last-error" <<'ARGOS_WORK_VAULT'
+import json, os, re, sys, time
+
+W, R, HOME = sys.argv[1], sys.argv[2], sys.argv[3]
+NOW = time.time()
+B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+NAME = re.compile(r'^[A-Za-z][A-Za-z0-9_]{0,63}$')
+REQ = re.compile(r'^([A-Za-z][A-Za-z0-9_]{0,63})\.([0-9]{1,10})$')
+UUID = re.compile(r'^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$')
+FRESH = 86400
+
+
+def ulid(ms):
+    t, x = '', ms
+    for _ in range(10):
+        t, x = B32[x % 32] + t, x // 32
+    r, s = int.from_bytes(os.urandom(10), 'big'), ''
+    for _ in range(16):
+        s, r = B32[r % 32] + s, r // 32
+    return t + s
+
+
+# Carpetas de los proyectos de este servidor (projects.json, el que escriben las apps).
+def projects():
+    try:
+        with open(os.path.join(HOME, '.config/argos/projects.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+    except (OSError, ValueError):
+        return []
+    out = []
+    for p in doc.get('projects', []) if isinstance(doc, dict) else []:
+        if not isinstance(p, dict) or not UUID.match(str(p.get('id', ''))) or not isinstance(p.get('path'), str):
+            continue
+        path = os.path.realpath(os.path.expanduser(p['path']))
+        if path != '/':
+            out.append((path, p['id'].upper()))
+    return sorted(out, key=lambda x: -len(x[0]))
+
+
+state_path = os.path.join(W, 'vault', 'reported.json')
+try:
+    with open(state_path) as f:
+        reported = json.load(f)
+    if not isinstance(reported, dict):
+        reported = {}
+    first = False
+except (OSError, ValueError):
+    reported, first = {}, not os.path.exists(state_path)
+
+try:
+    names = sorted(os.listdir(R))[:500]
+except OSError:
+    names = []
+roots, lines, alive = None, [], {}
+clock = [int(NOW * 1000)]
+for name in names:
+    m = REQ.match(name)
+    path = os.path.join(R, name)
+    if not m or os.path.islink(path) or not os.path.isfile(path):
+        continue
+    try:
+        with open(path, 'rb') as f:
+            fields = f.read(8192).decode('utf-8', 'replace').rstrip('\n').split('\t')
+    except OSError:
+        continue
+    if len(fields) < 5 or fields[0] != name or fields[1] != m.group(1) or not fields[3].isdigit():
+        continue
+    if name in reported:
+        alive[name] = reported[name]
+        continue
+    alive[name] = int(NOW)
+    if first and NOW - int(fields[3]) > FRESH:
+        continue
+    action = fields[2] if fields[2] in ('exec', 'pipe', 'write') else 'exec'
+    data = {'request': name, 'name': m.group(1), 'action': action}
+    if roots is None:
+        roots = projects()
+    here = fields[4]
+    for root, pid in roots:
+        if here == root or here.startswith(root + '/'):
+            data['project'] = pid
+            break
+    clock[0] += 1
+    ms = clock[0]
+    sec = ms // 1000
+    ts = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime(sec)) + '.%03dZ' % (ms % 1000)
+    eid = ulid(ms)
+    ev = {'v': 1, 'id': eid, 'ts': ts, 'task': ulid(ms), 'kind': 'vault.requested',
+          'by': {'kind': 'worker', 'id': 'argos-work'}, 'data': data}
+    lines.append(time.strftime('%Y-%m', time.gmtime(sec)) + '/' + eid + ' '
+                 + json.dumps(ev, ensure_ascii=False, separators=(',', ':')))
+
+with open(state_path + '.new', 'w') as f:
+    json.dump(alive, f)
+sys.stdout.write(''.join(line + '\n' for line in lines))
+ARGOS_WORK_VAULT
+  then
+    rm -f "$W/vault/reported.json.new"
+    return 0
+  fi
+  if [ -s "$tmp" ]; then
+    sh "$0" append < "$tmp" | grep -q '^ARGOS_WORK_APPENDED ' || return 0
+  fi
+  mv -f "$W/vault/reported.json.new" "$W/vault/reported.json"
+  rm -f "$W/vault/last-error"
+}
+
 verb=${1:-}
 [ $# -gt 0 ] && shift
 case $verb in
@@ -1706,5 +1843,6 @@ case $verb in
   hub-set) cmd_hub_set "$@" ;;
   runs) cmd_runs "$@" ;;
   launch) cmd_launch "$@" ;;
-  *) fail 64 'uso: argos-work append|list|sync|status|poll|hub-key|hub-set|runs|launch' ;;
+  vault) cmd_vault "$@" ;;
+  *) fail 64 'uso: argos-work append|list|sync|status|poll|hub-key|hub-set|runs|launch|vault' ;;
 esac

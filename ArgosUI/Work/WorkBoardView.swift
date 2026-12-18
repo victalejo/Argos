@@ -20,6 +20,8 @@ struct WorkBoardView: View {
     let replier: () -> (any WorkTransport)?
     /// Vista pedida desde fuera (p. ej. un aviso); se aplica y se vacía.
     @Binding var filterRequest: WorkTaskFilter?
+    /// Detalle pedido desde fuera (un enlace de los avisos); se abre y se vacía.
+    @Binding var openRequest: WorkBoardOpen?
     /// Con false la vista es fija (la elige la barra lateral o la pestaña): sin selector arriba.
     let showsFilterBar: Bool
     /// Con la vista fija, vistas entre las que se puede pasar con un selector corto
@@ -45,6 +47,7 @@ struct WorkBoardView: View {
 
     init(store: WorkLogStore, projects: [WorkTask.ProjectRef], filter: WorkTaskFilter = .today,
          filterRequest: Binding<WorkTaskFilter?> = .constant(nil),
+         openRequest: Binding<WorkBoardOpen?> = .constant(nil),
          showsFilterBar: Bool = true,
          choices: [WorkTaskFilter] = [],
          createRequest: Binding<Bool> = .constant(false),
@@ -61,6 +64,7 @@ struct WorkBoardView: View {
         self.launcher = launcher
         self.replier = replier
         _filterRequest = filterRequest
+        _openRequest = openRequest
         self.showsFilterBar = showsFilterBar
         self.choices = choices
         _createRequest = createRequest
@@ -101,6 +105,11 @@ struct WorkBoardView: View {
             path = NavigationPath()
             filterRequest = nil
         }
+        .onChange(of: openRequest, initial: true) { (_: WorkBoardOpen?, request: WorkBoardOpen?) in
+            guard let request else { return }
+            open(request)
+            openRequest = nil
+        }
         .sheet(isPresented: hubSheetBinding) {
             WorkHubSetupView(candidates: settingUpHub ?? [])
         }
@@ -114,6 +123,27 @@ struct WorkBoardView: View {
                            }) { form in
                 store.create(form.draft(projects: projects))
             }
+        }
+    }
+
+    /// Un enlace de los avisos: en la Bandeja del Mac se elige su fila (si sigue ahí); si no,
+    /// se navega a su detalle.
+    private func open(_ request: WorkBoardOpen) {
+        path = NavigationPath()
+        #if os(macOS)
+        if filter == .inbox {
+            inboxFilter = .all
+            let ids = Set(WorkInboxEntry.open(store: store, attention: attention, filter: .all).map(\.id))
+            if let match = request.inboxEntryIDs.first(where: { ids.contains($0) }) {
+                inboxSelection = match
+                return
+            }
+        }
+        #endif
+        switch request {
+        case .proposal(let id): path.append(WorkProposalRoute(id: id))
+        case .reply(let id): path.append(WorkReplyRoute(id: id))
+        case .task(let id): path.append(id)
         }
     }
 
