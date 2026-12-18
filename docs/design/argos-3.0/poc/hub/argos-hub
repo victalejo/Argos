@@ -1,0 +1,112 @@
+#!/bin/sh
+# argos-hub 1
+# Central of Argos 3.0 (proof of concept). It only runs as the forced command of the node
+# keys in ~argos-hub/.ssh/authorized_keys, one line per node:
+#   restrict,command="/usr/local/lib/argos/argos-hub <node>" ssh-ed25519 AAAA… argos-node:<node>
+# `restrict` turns off pty, port, agent and X11 forwarding and ~/.ssh/rc. The script is owned
+# by root, so the account cannot change its own forced command. The verb comes from
+# SSH_ORIGINAL_COMMAND:
+#   ping               -> ARGOS_HUB_PONG <version> <last seq>
+#   push               stdin: "<yyyy-mm>/<ulid> <json>" per line
+#                      -> ARGOS_HUB_PUSHED <new> <duplicates> <rejected>
+#   pull <cursor> [n]  -> "E <seq> <yyyy-mm>/<ulid> <json>" per event, then ARGOS_HUB_CURSOR <seq>
+# Events are immutable: an existing path is a duplicate and is never overwritten. The hub
+# only checks size, path and one-line shape; readers validate the JSON like any server data.
+set -u
+set -f
+umask 077
+LC_ALL=C
+export LC_ALL
+
+VERSION=1
+MAX_LINE=65536
+MAX_PUSH=1048576
+MAX_PULL=500
+W=$HOME/.config/argos/work
+EV=$W/events
+HUB=$W/hub
+
+fail() { code=$1; shift; printf 'ARGOS_HUB_ERROR %s\n' "$*" >&2; audit "error $*"; exit "$code"; }
+audit() { printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${node:-?}" "$1" >> "$HUB/audit.log" 2>/dev/null; }
+
+node=${1:-}
+mkdir -p "$EV" "$HUB" || exit 1
+case $node in ''|*[!A-Za-z0-9._-]*) node=; fail 64 'bad node name in authorized_keys' ;; esac
+[ -f "$W/v" ] || printf '%s\n' "$VERSION" > "$W/v"
+touch "$HUB/index"
+
+last_seq() { awk 'END { print NR }' "$HUB/index"; }
+
+cmd_ping() {
+  [ $# -eq 0 ] || fail 64 'ping takes no arguments'
+  printf 'ARGOS_HUB_PONG %s %s\n' "$VERSION" "$(last_seq)"
+  audit ping
+}
+
+cmd_push() {
+  [ $# -eq 0 ] || fail 64 'push takes no arguments'
+  tmp=$(mktemp "$HUB/push.XXXXXX") || fail 1 'no temporary file'
+  trap 'rm -f "$tmp"' EXIT
+  head -c "$((MAX_PUSH + 1))" > "$tmp"
+  [ "$(wc -c < "$tmp")" -le "$MAX_PUSH" ] || fail 65 "push larger than $MAX_PUSH bytes"
+  exec 8>"$HUB/lock"
+  flock -w 30 8 || fail 75 'hub busy'
+  seq=$(last_seq)
+  now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  new=0 dup=0 bad=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    path=${line%% *}
+    json=${line#* }
+    id=${path#*/}
+    if [ "$path" = "$line" ] || [ "${#line}" -gt "$MAX_LINE" ]; then bad=$((bad + 1)); continue; fi
+    case $path in [0-9][0-9][0-9][0-9]-[01][0-9]/*) ;; *) bad=$((bad + 1)); continue ;; esac
+    case $id in *[!0-9A-HJKMNP-TV-Z]*) bad=$((bad + 1)); continue ;; esac
+    [ "${#id}" -eq 26 ] || { bad=$((bad + 1)); continue; }
+    case $json in '{'*'}') ;; *) bad=$((bad + 1)); continue ;; esac
+    if printf '%s' "$json" | grep -q '[[:cntrl:]]'; then bad=$((bad + 1)); continue; fi
+    f=$EV/$path.json
+    if [ -e "$f" ]; then dup=$((dup + 1)); continue; fi
+    mkdir -p "${f%/*}" || fail 1 'cannot create event folder'
+    printf '%s\n' "$json" > "$f.tmp" && mv -f "$f.tmp" "$f" || fail 1 'cannot write event'
+    seq=$((seq + 1))
+    printf '%s\t%s\t%s\t%s\n' "$seq" "$path" "$node" "$now" >> "$HUB/index"
+    new=$((new + 1))
+  done < "$tmp"
+  printf 'ARGOS_HUB_PUSHED %s %s %s\n' "$new" "$dup" "$bad"
+  audit "push new=$new dup=$dup bad=$bad"
+}
+
+cmd_pull() {
+  [ $# -ge 1 ] && [ $# -le 2 ] || fail 64 'usage: pull <cursor> [max]'
+  cur=$1
+  max=${2:-$MAX_PULL}
+  case $cur in *[!0-9]*) fail 64 'bad cursor' ;; esac
+  case $max in *[!0-9]*) fail 64 'bad max' ;; esac
+  { [ "$max" -ge 1 ] && [ "$max" -le "$MAX_PULL" ]; } || max=$MAX_PULL
+  total=$(last_seq)
+  [ "$cur" -le "$total" ] || { printf 'ARGOS_HUB_RESET %s\n' "$total"; audit "pull reset $cur>$total"; return 0; }
+  last=$cur
+  sent=0
+  awk -F '\t' -v c="$cur" -v m="$max" '$1 + 0 > c + 0 { print $1 "\t" $2; if (++n >= m) exit }' "$HUB/index" > "$HUB/pull.$$"
+  while IFS='	' read -r s p; do
+    f=$EV/$p.json
+    [ -f "$f" ] && printf 'E %s %s %s\n' "$s" "$p" "$(cat "$f")" && sent=$((sent + 1))
+    last=$s
+  done < "$HUB/pull.$$"
+  rm -f "$HUB/pull.$$"
+  printf 'ARGOS_HUB_CURSOR %s\n' "$last"
+  audit "pull from=$cur sent=$sent"
+}
+
+cmd=${SSH_ORIGINAL_COMMAND:-}
+case $cmd in *[!a-z0-9\ ]*) fail 64 'only ping, push and pull are allowed' ;; esac
+# shellcheck disable=SC2086 # split on purpose; globbing is off (set -f)
+set -- $cmd
+verb=${1:-}
+[ $# -gt 0 ] && shift
+case $verb in
+  ping) cmd_ping "$@" ;;
+  push) cmd_push "$@" ;;
+  pull) cmd_pull "$@" ;;
+  *) fail 64 'only ping, push and pull are allowed' ;;
+esac
