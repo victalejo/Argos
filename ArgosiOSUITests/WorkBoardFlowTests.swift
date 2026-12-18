@@ -59,7 +59,7 @@ final class WorkBoardFlowTests: XCTestCase {
         titleField.tap()
         titleField.typeText(title)
         snapshot("tareas-2-editor", app)
-        app.buttons["Crear"].tap()
+        app.buttons["Crear tarea"].tap()
 
         // En Pendientes y entregada al servidor (desaparece el aviso de cambios sin entregar).
         app.buttons["Pendientes"].tap()

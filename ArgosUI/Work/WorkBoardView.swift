@@ -108,7 +108,10 @@ struct WorkBoardView: View {
             WorkTrustedDevicesView(candidates: trustedDevices ?? [])
         }
         .sheet(isPresented: $creating) {
-            WorkTaskEditor(form: WorkTaskForm(projectID: filterProjectID), isNew: true, projects: projects) { form in
+            WorkTaskEditor(form: WorkTaskForm(projectID: filterProjectID), isNew: true, projects: projects,
+                           onSaveAndLaunch: { (form: WorkTaskForm) in
+                               if let id = store.create(form.draft(projects: projects)) { path.append(WorkLaunchRoute(id: id)) }
+                           }) { form in
                 store.create(form.draft(projects: projects))
             }
         }
