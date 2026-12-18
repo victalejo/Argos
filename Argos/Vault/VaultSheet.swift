@@ -78,7 +78,7 @@ struct VaultSheet: View {
 }
 
 /// La bóveda de UN servidor (su modelo vive aquí; `.id` lo rehace al cambiar de servidor).
-private struct VaultServerPane: View {
+struct VaultServerPane: View {
     let option: VaultServerOption
     @State private var model: VaultSheetModel
 

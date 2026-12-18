@@ -60,11 +60,11 @@ struct ArgosApp: App {
 
             // Menú «Pestañas»: ⌘T nueva ventana/conversación, ⌘W cerrar, ⌘1…⌘9,
             // ⌘⇧[ ⌘⇧] y ⌘⌥1…3 para lanzar agentes. También quita "Nueva ventana" (⌘N)
-            // por defecto (⌘N es "Nuevo proyecto").
+            // por defecto (⌘N es «Nueva tarea» y ⇧⌘N, «Nuevo proyecto»).
             TabCommands()
 
-            // Menú Visualización → «Tareas» (⇧⌘L): la ventana de tareas de Argos 3.0.
-            WorkCommands()
+            // Menú Visualización → Hoy (⇧⌘L), Bandeja, Pendientes…, y «Nueva tarea» (⌘N).
+            WorkCommands(model: appDelegate.model)
 
             // Menú «Terminal»: buscar en el historial (⌘F, ⌘G, ⇧⌘G), copiar la salida del
             // último comando (⌥⌘C) y las marcas de prompt del servidor.
@@ -148,19 +148,6 @@ struct ArgosApp: App {
             AttentionMenuBarLabel(model: appDelegate.model)
         }
         .menuBarExtraStyle(.menu)
-
-        // Tareas de Argos 3.0: las mismas en todos los dispositivos (log de trabajo).
-        Window("Tareas", id: WorkCommands.windowID) {
-            WorkBoardView(store: appDelegate.model.workLog, projects: appDelegate.model.workProjects,
-                          filterRequest: Binding<WorkTaskFilter?>(get: { appDelegate.model.workFilterRequest },
-                                                                  set: { appDelegate.model.workFilterRequest = $0 }),
-                          hubCandidates: { appDelegate.model.workHubCandidates() },
-                          launcher: { (task: WorkTask) in appDelegate.model.workLaunchTarget(for: task) },
-                          replier: { () -> (any WorkTransport)? in appDelegate.model.officeReplyTransport() })
-                .preferredColorScheme(colorScheme)
-                .tint(ArgosTheme.controlAccent)
-        }
-        .defaultSize(width: 760, height: 780)
 
         // Vista previa integrada de un puerto reenviado (una ventana por puerto).
         WindowGroup("Vista previa", id: PortPreviewWindow.id, for: PortPreviewTarget.self) { $target in

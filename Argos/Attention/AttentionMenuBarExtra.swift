@@ -2,7 +2,7 @@
 //  AttentionMenuBarExtra.swift
 //  Argos
 //
-//  Extra de la barra de menús: campana con el número de pendientes y la lista agrupada
+//  Extra de la barra de menús: el ojo de Argos (con punto si algo te espera) y la lista agrupada
 //  por servidor. Elegir un elemento abre la ventana en ese proyecto y ventana (también con
 //  la ventana cerrada). Se oculta en Ajustes → Avisos o desde el propio menú.
 //
@@ -15,11 +15,9 @@ struct AttentionMenuBarLabel: View {
 
     var body: some View {
         let count = model.attentionItems.count
-        HStack(spacing: 3) {
-            Image(systemName: count > 0 ? "bell.badge.fill" : "bell")
-            if count > 0 { Text("\(count)") }
-        }
-        .accessibilityElement(children: .ignore)
+        // El ojo de Argos; con algo esperando, su punto naranja (el número va en el menú).
+        Image(nsImage: ArgosMenuBarGlyph.image(count > 0 ? .attention : .normal))
+            .accessibilityElement(children: .ignore)
         .accessibilityLabel("Argos: \(AttentionText.summary(count: count))")
     }
 }

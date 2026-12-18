@@ -2,19 +2,27 @@
 //  WorkCommands.swift
 //  Argos
 //
-//  Menú Visualización → «Tareas» (⇧⌘L): abre la ventana de tareas de Argos 3.0.
+//  Menú Visualización → las vistas de la oficina (Hoy ⇧⌘L, Bandeja, Pendientes, Oficina,
+//  Confianza) y «Nueva tarea» (⌘N), todo en la ventana de Argos.
 //
 
 import SwiftUI
 
 struct WorkCommands: Commands {
-    static let windowID = "argos-work"
-    @Environment(\.openWindow) private var openWindow
+    let model: ArgosAppModel
 
     var body: some Commands {
         CommandGroup(after: .sidebar) {
-            Button("Tareas") { openWindow(id: Self.windowID) }
-                .keyboardShortcut("l", modifiers: [.command, .shift])
+            Button("Nueva tarea") { model.requestNewTask() }
+                .keyboardShortcut("n", modifiers: .command)
+            ForEach(MainDestination.views, id: \.self) { (view: MainDestination) in
+                if view == .today {
+                    Button(view.title) { model.show(view) }
+                        .keyboardShortcut("l", modifiers: [.command, .shift])
+                } else {
+                    Button(view.title) { model.show(view) }
+                }
+            }
         }
     }
 }

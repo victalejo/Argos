@@ -2,11 +2,12 @@
 //  SessionsColumn.swift
 //  Argos
 //
-//  Columna central: proyectos (carpetas con sesión tmux efímera) y sesiones sueltas
-//  de TODOS los servidores, agrupados por servidor y grupo. Lo que se ve de cada
-//  servidor (búsqueda, filtro, plegados) lo calcula `VisibleProjectListing`. El sondeo
-//  de avisos, sesiones y puertos ya no vive aquí: lo hace `WorkspacePoller` desde el
-//  modelo de la app.
+//  Barra lateral de la ventana: arriba las vistas de la oficina (Hoy, Bandeja, Pendientes,
+//  Oficina, Confianza) y debajo los proyectos (carpetas con sesión tmux efímera) y
+//  sesiones sueltas de TODOS los servidores, agrupados por servidor y grupo. Lo que se ve
+//  de cada servidor (búsqueda, filtro, plegados) lo calcula `VisibleProjectListing`. El
+//  sondeo de avisos, sesiones y puertos ya no vive aquí: lo hace `WorkspacePoller` desde
+//  el modelo de la app.
 //
 
 import AppKit
@@ -14,7 +15,7 @@ import SwiftUI
 
 struct SessionsColumn: View {
     @Bindable var model: ArgosAppModel
-    @Environment(\.openWindow) private var openWindow
+    let onServerRequest: (ServerSidebarRequest) -> Void
 
     @State private var projectForm: ProjectFormRequest?
     @State private var projectConfirmation: ProjectConfirmation?
@@ -36,7 +37,8 @@ struct SessionsColumn: View {
     private var terminalStore: TerminalSessionStore { model.terminalStore }
 
     var body: some View {
-        List(selection: $model.selectedSession) {
+        List(selection: selection) {
+            SidebarNavSection(model: model)
             ForEach(servers) { server in
                 Section {
                     if let vm = vms[server.id], !isServerHidden(server) {
@@ -57,8 +59,7 @@ struct SessionsColumn: View {
                             projectSync: $projectSync,
                             onBroadcast: { presentBroadcast(preselecting: [$0]) },
                             onOpenTasks: { (project: Project) in
-                                model.workFilterRequest = .project(project.id)
-                                openWindow(id: WorkCommands.windowID)
+                                model.open(project, on: server.id, tab: .tasks)
                             },
                             onOpenSources: officeSourcesAction(server)
                         )
@@ -70,16 +71,15 @@ struct SessionsColumn: View {
                         terminalStore: terminalStore,
                         onNewProject: { projectForm = .new(server) },
                         onImport: { importServer = server },
-                        onStopBackground: { projectConfirmation = .stopBackground(server, $0) }
+                        onStopBackground: { projectConfirmation = .stopBackground(server, $0) },
+                        onServerRequest: onServerRequest
                     )
                 }
             }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
-        .background(Color(nsColor: .controlBackgroundColor))
+        .listStyle(.sidebar)
         .safeAreaInset(edge: .top, spacing: 0) { header }
-        .safeAreaInset(edge: .bottom, spacing: 0) { WorkspaceFooter() }
+        .safeAreaInset(edge: .bottom, spacing: 0) { AddServerButtons(onRequest: onServerRequest) }
         .background {
             Button("Buscar proyectos y sesiones") { searchFocused = true }
                 .keyboardShortcut("f", modifiers: .command)
@@ -93,8 +93,7 @@ struct SessionsColumn: View {
             projectSync = request
             model.requestedSync = nil
         }
-        .navigationTitle("Proyectos")
-        .navigationSplitViewColumnWidth(min: 280, ideal: 330)
+        .navigationSplitViewColumnWidth(min: 260, ideal: 310, max: 420)
         .toolbar { toolbarContent }
         .modifier(projectSheets)
         .modifier(sessionSheets)
@@ -131,16 +130,30 @@ struct SessionsColumn: View {
         }
     }
 
+    /// Lo que elige la barra lateral: una vista de la oficina o un proyecto (que también
+    /// fija el servidor activo, como antes).
+    private var selection: Binding<MainDestination?> {
+        Binding<MainDestination?>(
+            get: { model.destination },
+            set: { (newValue: MainDestination?) in
+                guard let newValue else { return }
+                if let handle = newValue.session {
+                    model.selectedServerID = handle.serverID
+                    model.selectedSession = handle
+                } else {
+                    model.destination = newValue
+                }
+            }
+        )
+    }
+
     private var header: some View {
         WorkspaceHeader(
             searchText: $searchText,
             statusFilter: $statusFilter,
             searchFocused: $searchFocused,
-            projectCount: servers.reduce(0) { $0 + (vms[$1.id]?.projectListing.entries.count ?? 0) },
-            runningCount: servers.reduce(0) { $0 + (vms[$1.id]?.sessions.count ?? 0) },
             statusCounts: statusCounts,
-            canCreateProject: !(activeVM?.isWorking ?? true),
-            onNewProject: { if let server = activeServer { projectForm = .new(server) } },
+            onQuickSwitch: { QuickSwitcher.shared.present() },
             onSubmitSearch: openFirstSearchResult
         )
     }
@@ -217,8 +230,8 @@ struct SessionsColumn: View {
             } label: {
                 Label("Nuevo proyecto", systemImage: "folder.badge.plus")
             }
-            .keyboardShortcut("n", modifiers: .command)
-            .help(activeServer.map { "Crear un proyecto en \($0.name) (⌘N)" } ?? "Selecciona un servidor en la barra lateral")
+            .keyboardShortcut("n", modifiers: [.command, .shift])
+            .help(activeServer.map { "Crear un proyecto en \($0.name) (⇧⌘N)" } ?? "Abre un proyecto de un servidor conectado")
             .disabled(activeVM?.isWorking ?? true)
         }
         ToolbarItem(placement: .primaryAction) {
@@ -234,7 +247,7 @@ struct SessionsColumn: View {
                 Label("Recursos del servidor", systemImage: "gauge.with.dots.needle.33percent")
             }
             .keyboardShortcut("i", modifiers: [.command, .option])
-            .help(activeServer.map { "CPU, memoria y disco de \($0.name) (⌥⌘I)" } ?? "Selecciona un servidor en la barra lateral")
+            .help(activeServer.map { "CPU, memoria y disco de \($0.name) (⌥⌘I)" } ?? "Abre un proyecto de un servidor conectado")
             .disabled(activeVM == nil)
             .popover(isPresented: $isShowingResources, arrowEdge: .bottom) {
                 if let server = activeServer, let vm = activeVM {

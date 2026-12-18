@@ -2,8 +2,9 @@
 //  ContentView.swift
 //  Argos
 //
-//  La ventana (única) de la app: NavigationSplitView de 3 columnas —
-//  servidores → proyectos y sesiones de TODOS los servidores → terminal en vivo.
+//  La ventana (única) de la app: NavigationSplitView de 2 columnas — barra lateral (Hoy,
+//  Bandeja, Pendientes, Oficina, Confianza y los proyectos de TODOS los servidores) → lo
+//  elegido (una vista de la oficina o el proyecto con sus pestañas).
 //  No es dueña de nada: observa `ArgosAppModel`, que vive en el delegado de la app y
 //  sobrevive a cerrar y reabrir la ventana. Aquí solo están las hojas y confirmaciones.
 //
@@ -33,6 +34,8 @@ struct ContentView: View {
 
     /// Último servidor seleccionado (persistido entre arranques).
     @SceneStorage("selectedServerID") private var persistedServerID = ""
+    /// Última vista de la oficina elegida (Hoy, Bandeja…); un proyecto no se recuerda.
+    @SceneStorage("destination") private var persistedDestination = ""
 
     var body: some View {
         workspace
@@ -50,13 +53,7 @@ struct ContentView: View {
 
     private var workspace: some View {
         NavigationSplitView {
-            ServerSidebar(model: model, onRequest: handle)
-        } content: {
-            if model.store.servers.isEmpty {
-                FirstServerView { serverFormMode = .add }
-            } else {
-                SessionsColumn(model: model)
-            }
+            SessionsColumn(model: model, onServerRequest: handle)
         } detail: {
             detail
         }
@@ -67,7 +64,13 @@ struct ContentView: View {
             if model.selectedServerID == nil {
                 model.selectedServerID = restoredServerID() ?? model.store.servers.first?.id
             }
+            if model.selectedSession == nil, let saved = MainDestination(storageName: persistedDestination) {
+                model.destination = saved
+            }
             model.loadSelectedIfNeeded()
+        }
+        .onChange(of: model.destination) { (_: MainDestination, destination: MainDestination) in
+            if let name = destination.storageName { persistedDestination = name }
         }
         .onChange(of: model.selectedSession) { _, handle in model.didSelect(handle) }
         .toolbar {
@@ -98,8 +101,31 @@ struct ContentView: View {
 
     @ViewBuilder
     private var detail: some View {
-        if let handle = model.selectedSession,
-           let vm = model.vms[handle.serverID],
+        if model.store.servers.isEmpty {
+            FirstServerView { serverFormMode = .add }
+        } else {
+            switch model.destination {
+            case .session(let handle):
+                sessionDetail(handle)
+            case .office:
+                OfficeOverviewView(
+                    store: model.workLog,
+                    projects: model.workProjects,
+                    officeServerName: model.workLog.officeServerID.flatMap { model.store.server(withID: $0)?.name },
+                    office: { model.officeReplyTransport() },
+                    hubCandidates: { model.workHubCandidates() }
+                )
+            case .trust:
+                WorkTrustOverview(store: model.workLog, projects: model.workProjects)
+            case .today, .inbox, .pending:
+                WorkListDetail(model: model, destination: model.destination)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sessionDetail(_ handle: SessionHandle) -> some View {
+        if let vm = model.vms[handle.serverID],
            vm.session(withID: handle.sessionID) != nil || vm.project(forSession: handle.sessionID) != nil {
             ProjectDetailView(model: model, handle: handle, vm: vm)
         } else {

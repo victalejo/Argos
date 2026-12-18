@@ -3,8 +3,8 @@
 //  ArgosiOSUITests
 //
 //  Tareas (Argos 3.0) en el iPhone contra un servidor REAL: alta por enlace de «Enviar al
-//  iPhone», crear una tarea, verla entregada al servidor, abrirla, cerrarla y encontrarla en
-//  Hechas. Deja capturas como adjuntos.
+//  iPhone», crear una tarea en la pestaña Hoy, verla entregada al servidor, abrirla, cerrarla
+//  y encontrarla en Hechas. Deja capturas como adjuntos.
 //
 //  Necesita un servidor en el entorno del runner (si falta, se salta). Con el sshd de pruebas
 //  (`scripts/sshd-test-start.sh`) y un enlace hecho para él:
@@ -46,11 +46,11 @@ final class WorkBoardFlowTests: XCTestCase {
         sleep(3)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        // Tareas: vacío, nueva tarea.
-        let entry = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Tareas")).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10), "No está la entrada «Tareas»:\n\(app.debugDescription)")
-        entry.tap()
-        XCTAssertTrue(app.navigationBars["Tareas"].waitForExistence(timeout: 10))
+        // Pestaña Hoy: vacío, nueva tarea.
+        let today = app.tabBars.buttons["Hoy"]
+        XCTAssertTrue(today.waitForExistence(timeout: 10), "No está la pestaña «Hoy»:\n\(app.debugDescription)")
+        today.tap()
+        XCTAssertTrue(app.navigationBars["Hoy"].waitForExistence(timeout: 10))
         snapshot("tareas-1-hoy", app)
 
         app.buttons["Nueva tarea"].firstMatch.tap()

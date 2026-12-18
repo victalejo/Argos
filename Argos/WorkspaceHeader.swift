@@ -2,8 +2,8 @@
 //  WorkspaceHeader.swift
 //  Argos
 //
-//  Cabecera de la columna central: título, recuentos, búsqueda (⌘F) y filtros por
-//  estado; y el pie con la pista de uso.
+//  Cabecera de la barra lateral: la marca, el cambiador rápido (⌘K), la búsqueda de
+//  proyectos (⌘F) y el filtro por estado.
 //
 
 import SwiftUI
@@ -12,58 +12,42 @@ struct WorkspaceHeader: View {
     @Binding var searchText: String
     @Binding var statusFilter: ProjectStatusFilter
     var searchFocused: FocusState<Bool>.Binding
-    let projectCount: Int
-    let runningCount: Int
     /// Proyectos (y sesiones sueltas) por filtro, en los servidores cargados.
     let statusCounts: [ProjectStatusFilter: Int]
-    let canCreateProject: Bool
-    let onNewProject: () -> Void
+    let onQuickSwitch: () -> Void
     /// Intro en la búsqueda: abre el primer resultado visible (si lo hay).
     let onSubmitSearch: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            titleRow
-            HStack(spacing: 14) {
-                Label("\(projectCount) proyectos", systemImage: "folder")
-                Label("\(runningCount) en marcha", systemImage: "bolt.fill")
-                    .foregroundStyle(.teal)
+        VStack(alignment: .leading, spacing: 10) {
+            brandRow
+            HStack(spacing: 6) {
+                searchField
+                filterMenu
             }
-            .font(.system(size: 10, weight: .medium))
-            .foregroundStyle(.secondary)
-            .monospacedDigit()
-            searchField
-            statusFilterBar
         }
-        .padding(18)
-        .background(Color(nsColor: .controlBackgroundColor))
-        .overlay(alignment: .bottom) { Divider() }
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
     }
 
-    private var titleRow: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("ESPACIO DE TRABAJO")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .tracking(1.5)
-                    .foregroundStyle(.secondary)
-                Text("Proyectos")
-                    .font(.system(size: 25, weight: .bold, design: .rounded))
+    private var brandRow: some View {
+        HStack(spacing: 7) {
+            ArgosGlyph(size: 18)
+                .foregroundStyle(ArgosTheme.controlAccent)
+            Text(verbatim: "Argos")
+                .font(.system(size: 14, weight: .semibold))
+            Spacer(minLength: 4)
+            Button(action: onQuickSwitch) {
+                KeyboardHint(keys: "⌘ K")
             }
-            Spacer()
-            Button(action: onNewProject) {
-                Image(systemName: "plus")
-                    .font(.system(size: 13, weight: .semibold))
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.roundedRectangle(radius: 9))
-            .disabled(!canCreateProject)
-            .help("Nuevo proyecto (⌘N)")
-            .accessibilityLabel("Nuevo proyecto")
+            .buttonStyle(.plain)
+            .help("Buscar una sesión en todos tus servidores (⌘K)")
+            .accessibilityLabel("Cambiar de sesión")
         }
+        .padding(.horizontal, 4)
     }
 
     private var searchField: some View {
@@ -71,7 +55,7 @@ struct WorkspaceHeader: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.secondary)
-            TextField("Buscar proyectos o sesiones…", text: $searchText)
+            TextField("Buscar proyectos…", text: $searchText)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12))
                 .focused(searchFocused)
@@ -103,7 +87,7 @@ struct WorkspaceHeader: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(10)
+        .padding(.horizontal, 9).padding(.vertical, 6)
         .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
         .overlay {
             RoundedRectangle(cornerRadius: 10)
@@ -112,57 +96,26 @@ struct WorkspaceHeader: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: searchFocused.wrappedValue)
     }
 
-    /// Botones para filtrar por estado (con su número). Pulsar el activo vuelve a «Todos».
-    private var statusFilterBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(ProjectStatusFilter.allCases) { option in
-                    filterButton(option, count: statusCounts[option] ?? 0)
+    /// Filtro por estado en un menú (con su número); el activo se marca y tiñe el icono.
+    private var filterMenu: some View {
+        Menu {
+            Picker("Mostrar", selection: $statusFilter) {
+                ForEach(ProjectStatusFilter.allCases) { (option: ProjectStatusFilter) in
+                    Label("\(option.title) (\(statusCounts[option] ?? 0))", systemImage: option.systemImage)
+                        .tag(option)
                 }
             }
-        }
-    }
-
-    private func filterButton(_ option: ProjectStatusFilter, count: Int) -> some View {
-        let isOn = statusFilter == option
-        return Button {
-            statusFilter = (isOn && option != .all) ? .all : option
+            .pickerStyle(.inline)
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: option.systemImage)
-                Text(option.title)
-                Text("\(count)")
-                    .monospacedDigit()
-                    .foregroundStyle(isOn ? Color.white.opacity(0.8) : Color.secondary)
-            }
-            .font(.system(size: 10, weight: .medium))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .foregroundStyle(isOn ? Color.white : Color.primary)
-            .background(isOn ? Color.accentColor : Color.primary.opacity(0.06), in: Capsule())
+            Image(systemName: statusFilter == .all
+                  ? "line.3.horizontal.decrease.circle"
+                  : "line.3.horizontal.decrease.circle.fill")
+                .foregroundStyle(statusFilter == .all ? Color.secondary : ArgosTheme.controlAccent)
         }
-        .buttonStyle(.plain)
-        .help(option.help)
-        .accessibilityLabel("\(option.title), \(count)")
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-
-/// Pie de la columna central.
-struct WorkspaceFooter: View {
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "cursorarrow")
-            Text("Selecciona para abrir · Clic derecho para más")
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-            Spacer(minLength: 0)
-        }
-        .font(.system(size: 10))
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 11)
-        .background(Color(nsColor: .controlBackgroundColor))
-        .overlay(alignment: .top) { Divider() }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(statusFilter == .all ? "Filtrar por estado" : "Filtro: \(statusFilter.title)")
+        .accessibilityLabel("Filtrar por estado")
     }
 }

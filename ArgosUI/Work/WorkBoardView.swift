@@ -18,8 +18,17 @@ struct WorkBoardView: View {
     let launcher: (WorkTask) -> WorkTaskLaunchTarget?
     /// Conexión con el central de la oficina, para enviar respuestas (nil si no está en este dispositivo).
     let replier: () -> (any WorkTransport)?
-    /// Vista pedida desde fuera (p. ej. «Tareas del proyecto» en el Mac); se aplica y se vacía.
+    /// Vista pedida desde fuera (p. ej. un aviso); se aplica y se vacía.
     @Binding var filterRequest: WorkTaskFilter?
+    /// Con false la vista es fija (la elige la barra lateral o la pestaña): sin selector arriba.
+    let showsFilterBar: Bool
+    /// Con la vista fija, vistas entre las que se puede pasar con un selector corto
+    /// (Pendientes · Hechas en el Mac; Hoy · Pendientes · Hechas en la pestaña Hoy del iPhone).
+    let choices: [WorkTaskFilter]
+    /// «Nueva tarea» pedida desde fuera (⌘N en el Mac); se abre el formulario y se vacía.
+    @Binding var createRequest: Bool
+    /// Ir a la Bandeja desde los avisos de arriba cuando la vista es fija (la Bandeja es otra vista).
+    let onOpenInbox: (() -> Void)?
     @State private var filter: WorkTaskFilter
     @State private var creating = false
     @State private var settingUpHub: [WorkHubCandidate]?
@@ -28,6 +37,10 @@ struct WorkBoardView: View {
 
     init(store: WorkLogStore, projects: [WorkTask.ProjectRef], filter: WorkTaskFilter = .today,
          filterRequest: Binding<WorkTaskFilter?> = .constant(nil),
+         showsFilterBar: Bool = true,
+         choices: [WorkTaskFilter] = [],
+         createRequest: Binding<Bool> = .constant(false),
+         onOpenInbox: (() -> Void)? = nil,
          hubCandidates: @escaping () -> [WorkHubCandidate],
          launcher: @escaping (WorkTask) -> WorkTaskLaunchTarget? = { _ in nil },
          replier: @escaping () -> (any WorkTransport)? = { nil }) {
@@ -37,13 +50,17 @@ struct WorkBoardView: View {
         self.launcher = launcher
         self.replier = replier
         _filterRequest = filterRequest
+        self.showsFilterBar = showsFilterBar
+        self.choices = choices
+        _createRequest = createRequest
+        self.onOpenInbox = onOpenInbox
         _filter = State(initialValue: filter)
     }
 
     var body: some View {
         NavigationStack(path: $path) {
             list
-                .navigationTitle(Text("Tareas"))
+                .navigationTitle(title)
                 .navigationDestination(for: ULID.self) { (id: ULID) in
                     WorkTaskDetailView(store: store, taskID: id, projects: projects, launcher: launcher, replier: replier)
                 }
@@ -62,7 +79,12 @@ struct WorkBoardView: View {
                                         onOpenTask: { (taskID: ULID) in path.append(taskID) })
                 }
                 .toolbar { toolbar }
-                .safeAreaInset(edge: .top, spacing: 0) { header }
+                .safeAreaInset(edge: .top, spacing: 0) { if showsHeader { header } }
+        }
+        .onChange(of: createRequest, initial: true) { (_: Bool, requested: Bool) in
+            guard requested else { return }
+            creating = true
+            createRequest = false
         }
         .onChange(of: filterRequest, initial: true) { (_: WorkTaskFilter?, request: WorkTaskFilter?) in
             guard let request else { return }
@@ -106,18 +128,48 @@ struct WorkBoardView: View {
         return nil
     }
 
+    private var title: Text {
+        guard !showsFilterBar else { return Text("Tareas") }
+        switch filter {
+        case .inbox: return Text("Bandeja")
+        case .today: return Text("Hoy")
+        case .open: return Text("Pendientes")
+        case .done: return Text("Hechas")
+        case .project(let id): return Text(projects.first { $0.id == id }?.name ?? String(localized: "Tareas"))
+        }
+    }
+
+    /// Con la vista fija, la cabecera solo aparece si tiene algo que decir.
+    private var showsHeader: Bool {
+        showsFilterBar || showsChoices || showsInboxBanners || WorkSyncNotice.isVisible(store)
+    }
+
+    private var showsChoices: Bool {
+        !showsFilterBar && choices.count > 1
+    }
+
+    private var showsInboxBanners: Bool {
+        filter != .inbox && (!store.inbox.isEmpty || readyReplies > 0)
+    }
+
+    private func openInbox() {
+        if let onOpenInbox { onOpenInbox() } else { filter = .inbox }
+    }
+
     private var header: some View {
         VStack(spacing: 8) {
-            WorkFilterBar(filter: $filter, projects: projects)
+            if showsFilterBar {
+                WorkFilterBar(filter: $filter, projects: projects)
+            } else if showsChoices {
+                WorkChoicePicker(filter: $filter, choices: choices)
+            }
             if filter != .inbox && !store.inbox.isEmpty {
-                WorkInboxBanner(text: Text("\(store.inbox.count) propuestas esperan en la Bandeja"), symbol: "tray.full") {
-                    filter = .inbox
-                }
+                WorkInboxBanner(text: Text("\(store.inbox.count) propuestas esperan en la Bandeja"), symbol: "tray.full",
+                                onOpen: openInbox)
             }
             if filter != .inbox && readyReplies > 0 {
-                WorkInboxBanner(text: Text("\(readyReplies) respuestas por enviar en la Bandeja"), symbol: "arrowshape.turn.up.left") {
-                    filter = .inbox
-                }
+                WorkInboxBanner(text: Text("\(readyReplies) respuestas por enviar en la Bandeja"), symbol: "arrowshape.turn.up.left",
+                                onOpen: openInbox)
             }
             WorkSyncNotice(store: store, onSetUpHub: openHubSetup)
         }
@@ -134,8 +186,14 @@ struct WorkBoardView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
+            #if os(macOS)
+            // En el Mac, ⌘N es del menú (abre la lista de tareas que toque y llega por `createRequest`).
+            Button { creating = true } label: { Label("Nueva tarea", systemImage: "plus") }
+                .help("Nueva tarea (⌘N)")
+            #else
             Button { creating = true } label: { Label("Nueva tarea", systemImage: "plus") }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+            #endif
         }
         ToolbarItem(placement: .secondaryAction) {
             Button("Configurar central…", action: openHubSetup)
@@ -292,10 +350,44 @@ private struct WorkFilterBar: View {
     }
 }
 
+/// Selector corto entre vistas fijas (p. ej. Pendientes · Hechas).
+private struct WorkChoicePicker: View {
+    @Binding var filter: WorkTaskFilter
+    let choices: [WorkTaskFilter]
+
+    var body: some View {
+        Picker("Vista", selection: $filter) {
+            ForEach(choices, id: \.self) { (choice: WorkTaskFilter) in
+                Text(Self.title(choice)).tag(choice)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    static func title(_ filter: WorkTaskFilter) -> String {
+        switch filter {
+        case .inbox: return String(localized: "Bandeja")
+        case .today: return String(localized: "Hoy")
+        case .open: return String(localized: "Pendientes")
+        case .done: return String(localized: "Hechas")
+        case .project: return String(localized: "Proyecto")
+        }
+    }
+}
+
 /// Avisos de sincronización: lo que falta por entregar, fallos y el central sin configurar.
-private struct WorkSyncNotice: View {
+struct WorkSyncNotice: View {
     let store: WorkLogStore
     let onSetUpHub: () -> Void
+
+    /// ¿Hay algo que avisar? (para no dejar una barra vacía).
+    static func isVisible(_ store: WorkLogStore) -> Bool {
+        store.lastError != nil || store.statuses.values.contains { $0.syncError != nil }
+            || store.unsentCount > 0 || (!store.statuses.isEmpty && !store.hasHub)
+    }
 
     var body: some View {
         if let error = store.lastError {
