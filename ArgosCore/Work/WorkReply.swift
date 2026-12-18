@@ -3,14 +3,17 @@
 //  ArgosCore
 //
 //  La respuesta a quien pidió una tarea (Argos 3.0, fase 4). Cuando una tarea que llegó por
-//  WhatsApp queda hecha, Comunicación (un puesto de la oficina) redacta un borrador
-//  (`reply.drafted`); el usuario lo envía tal cual o editado, pide otro con una indicación
-//  (`reply.requested`) o decide no responder (`reply.dismissed`). Lo envía el central, que
-//  toma el destino de la tarea y nunca del borrador, y lo apunta (`reply.sent`). Lógica pura.
+//  WhatsApp o por correo queda hecha, Comunicación (un puesto de la oficina) redacta un
+//  borrador (`reply.drafted`); el usuario lo envía tal cual o editado, pide otro con una
+//  indicación (`reply.requested`) o decide no responder (`reply.dismissed`). El central toma
+//  el destino de la tarea y nunca del borrador. Por WhatsApp lo envía él mismo y lo apunta
+//  (`reply.sent`); por correo lo deja en la cola de la oficina (`reply.queued`), que lo envía
+//  desde el buzón donde llegó y apunta `reply.sent`, o `reply.failed` si no pudo. Lógica pura.
 //
 //  Cada petición abre un ciclo nuevo; enviar o no responder lo cierran, y un borrador que
-//  llega a un ciclo cerrado se ignora. El script que envía (`argos-office-fetch reply`) pliega
-//  con las mismas reglas para saber cuál es el borrador vigente.
+//  llega a un ciclo cerrado se ignora. Encolar cierra el ciclo y un fallo lo reabre para que
+//  el usuario reintente, pida otro o no responda. Los scripts que envían
+//  (`argos-office-fetch reply`) y redactan (`argos-office-reply`) pliegan con las mismas reglas.
 //
 
 import Foundation
@@ -22,14 +25,26 @@ struct WorkReply: Hashable, Sendable {
         case requested(hint: String?)
         /// Hay un borrador esperando al usuario.
         case drafted
+        /// En la cola de la oficina (correo): sale en unos minutos.
+        case queued(at: Date, text: String)
+        /// La oficina no la pudo enviar (`reason`: código de `reply.failed`); el borrador sigue.
+        case failed(at: Date, reason: String)
         case sent(at: Date, text: String)
         case dismissed(at: Date)
 
         /// Espera algo del usuario o de Comunicación (sale en la Bandeja).
         var isPending: Bool {
             switch self {
-            case .requested, .drafted: return true
-            case .sent, .dismissed: return false
+            case .requested, .drafted, .failed: return true
+            case .queued, .sent, .dismissed: return false
+            }
+        }
+
+        /// Se puede enviar el borrador (o reintentarlo).
+        var canSend: Bool {
+            switch self {
+            case .drafted, .failed: return true
+            case .requested, .queued, .sent, .dismissed: return false
             }
         }
     }
@@ -52,6 +67,7 @@ enum WorkReplyFold {
     /// Tope del texto de un borrador o de lo enviado (WhatsApp admite mucho más).
     static let textLimit = 4_000
     static let hintLimit = 500
+    static let reasonLimit = 64
 
     /// Aplica un evento `reply.*` de la tarea, en orden `(ts, id)`.
     static func apply(_ event: WorkEvent, to reply: inout WorkReply?) {
@@ -75,6 +91,14 @@ enum WorkReplyFold {
             guard let text = data["text"]?.stringValue, WorkFold.isText(text, limit: textLimit) else { return }
             reply = WorkReply(status: .sent(at: event.ts, text: text), draft: reply?.draft,
                               automatic: data["auto"]?.stringValue.flatMap(ULID.init) != nil)
+        case .replyQueued:
+            // También un hecho: la oficina la enviará pase lo que pase en el log.
+            guard let text = data["text"]?.stringValue, WorkFold.isText(text, limit: textLimit) else { return }
+            reply = WorkReply(status: .queued(at: event.ts, text: text), draft: reply?.draft)
+        case .replyFailed:
+            guard let current = reply, case .queued = current.status else { return }
+            let reason = data["reason"]?.stringValue.flatMap { WorkFold.isLine($0, limit: reasonLimit) ? $0 : nil }
+            reply = WorkReply(status: .failed(at: event.ts, reason: reason ?? "error"), draft: current.draft)
         default:
             return
         }
@@ -108,9 +132,9 @@ struct WorkReplyItem: Identifiable, Hashable, Sendable {
 enum WorkReplies {
 
     /// Canales por los que el central sabe responder.
-    static let channels: Set<String> = ["whatsapp"]
+    static let channels: Set<String> = ["whatsapp", "gmail"]
 
-    /// La tarea se puede responder: vino de un chat de WhatsApp y está hecha.
+    /// La tarea se puede responder: vino de un chat de WhatsApp o de un correo y está hecha.
     static func canReply(_ task: WorkTask) -> Bool {
         task.state == .done && task.source.map { channels.contains($0.kind) } == true
     }

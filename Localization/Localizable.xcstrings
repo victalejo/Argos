@@ -9641,34 +9641,34 @@
         }
       }
     },
-    "Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Nada se envía sin que lo apruebes." : {
+    "Comunicación las redacta cuando una tarea de WhatsApp o de correo queda hecha. Nada se envía sin que lo apruebes." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Communication drafts them when a WhatsApp task is done. Nothing is sent until you approve it."
+            "value" : "Communication drafts them when a WhatsApp or email task is done. Nothing is sent until you approve it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Nada se envía sin que lo apruebes."
+            "value" : "Comunicación las redacta cuando una tarea de WhatsApp o de correo queda hecha. Nada se envía sin que lo apruebes."
           }
         }
       }
     },
-    "Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar." : {
+    "Comunicación las redacta cuando una tarea de WhatsApp o de correo queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Communication drafts them when a WhatsApp task is done. Only those for chats you answer without asking go out without your approval."
+            "value" : "Communication drafts them when a WhatsApp or email task is done. Only replies to the chats you answer without asking go out without your approval."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar."
+            "value" : "Comunicación las redacta cuando una tarea de WhatsApp o de correo queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar."
           }
         }
       }
@@ -9685,6 +9685,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comunicación redacta un mensaje para el chat de origen y tú lo revisas antes de enviarlo."
+          }
+        }
+      }
+    },
+    "Comunicación redacta una respuesta al correo de origen y tú la revisas antes de enviarla." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communication drafts a reply to the original email and you review it before it's sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación redacta una respuesta al correo de origen y tú la revisas antes de enviarla."
           }
         }
       }
@@ -14665,6 +14681,22 @@
         }
       }
     },
+    "El proyecto ya no lee correo, y solo se responde a lo que lee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project no longer reads email, and replies only go to what it reads."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proyecto ya no lee correo, y solo se responde a lo que lee."
+          }
+        }
+      }
+    },
     "El puerto %@ no es válido (debe estar entre 1 y 65535)." : {
       "localizations" : {
         "en" : {
@@ -16245,6 +16277,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En cola"
+          }
+        }
+      }
+    },
+    "En cola desde las %@, para salir desde %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queued at %1$@, to be sent from %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cola desde las %1$@, para salir desde %2$@."
           }
         }
       }
@@ -18009,18 +18057,18 @@
         }
       }
     },
-    "Esta tarea no llegó por un chat de WhatsApp." : {
+    "Esta tarea no llegó por WhatsApp ni por correo." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This task didn’t come from a WhatsApp chat."
+            "value" : "This task didn't come in by WhatsApp or email."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta tarea no llegó por un chat de WhatsApp."
+            "value" : "Esta tarea no llegó por WhatsApp ni por correo."
           }
         }
       }
@@ -19062,6 +19110,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GitHub"
+          }
+        }
+      }
+    },
+    "Gmail no pudo enviarla." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail couldn't send it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail no pudo enviarla."
           }
         }
       }
@@ -21994,6 +22058,22 @@
         }
       }
     },
+    "La oficina llegó al límite de uso de la suscripción. Reintenta más tarde." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office hit the subscription's usage limit. Try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La oficina llegó al límite de uso de la suscripción. Reintenta más tarde."
+          }
+        }
+      }
+    },
     "La oficina los lee cada 20 minutos y deja en la Bandeja lo que parezca trabajo de este proyecto. Cada chat escucha para un solo proyecto." : {
       "localizations" : {
         "en" : {
@@ -22006,6 +22086,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La oficina los lee cada 20 minutos y deja en la Bandeja lo que parezca trabajo de este proyecto. Cada chat escucha para un solo proyecto."
+          }
+        }
+      }
+    },
+    "La oficina no pudo enviarla en 24 horas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office couldn't send it within 24 hours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La oficina no pudo enviarla en 24 horas."
+          }
+        }
+      }
+    },
+    "La oficina no tiene acceso al buzón donde llegó el correo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office has no access to the mailbox the email came to."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La oficina no tiene acceso al buzón donde llegó el correo."
           }
         }
       }
@@ -22134,6 +22246,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La salida del comando remoto es demasiado grande."
+          }
+        }
+      }
+    },
+    "La sesión de claude.ai de la oficina caducó: haz /login con el usuario de la oficina y reintenta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office's claude.ai session expired: run /login as the office user and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sesión de claude.ai de la oficina caducó: haz /login con el usuario de la oficina y reintenta."
           }
         }
       }
@@ -26810,6 +26938,22 @@
         }
       }
     },
+    "No se pudo enviar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Send"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo enviar"
+          }
+        }
+      }
+    },
     "No se pudo enviar %@" : {
       "localizations" : {
         "en" : {
@@ -26838,6 +26982,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo enviar el encargo: %@"
+          }
+        }
+      }
+    },
+    "No se pudo enviar: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send it: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo enviar: %@"
           }
         }
       }
@@ -27962,6 +28122,22 @@
         }
       }
     },
+    "No se sabe en qué buzón llegó este correo: respóndelo desde Gmail." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's not known which mailbox this email came to: reply from Gmail."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se sabe en qué buzón llegó este correo: respóndelo desde Gmail."
+          }
+        }
+      }
+    },
     "No se sabe en qué carpeta trabajar" : {
       "localizations" : {
         "en" : {
@@ -27974,6 +28150,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se sabe en qué carpeta trabajar"
+          }
+        }
+      }
+    },
+    "No se sabe si salió: mira el hilo en Gmail antes de reintentar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's not known whether it went out: check the thread in Gmail before retrying."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se sabe si salió: mira el hilo en Gmail antes de reintentar."
           }
         }
       }
@@ -33722,6 +33914,38 @@
         }
       }
     },
+    "Sale desde tu correo %@ en el mismo hilo, solo a quien lo envió y con tu firma de Gmail. La oficina la envía en uno o dos minutos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It goes from your mailbox %@ in the same thread, only to the sender and with your Gmail signature. The office sends it within a minute or two."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sale desde tu correo %@ en el mismo hilo, solo a quien lo envió y con tu firma de Gmail. La oficina la envía en uno o dos minutos."
+          }
+        }
+      }
+    },
+    "Sale desde tu correo en el mismo hilo, solo a quien lo envió y con tu firma de Gmail. La oficina la envía en uno o dos minutos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It goes from your mailbox in the same thread, only to the sender and with your Gmail signature. The office sends it within a minute or two."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sale desde tu correo en el mismo hilo, solo a quien lo envió y con tu firma de Gmail. La oficina la envía en uno o dos minutos."
+          }
+        }
+      }
+    },
     "Salir" : {
       "localizations" : {
         "en" : {
@@ -34342,6 +34566,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se ejecuta el instalador oficial de Anthropic en el servidor. Tarda menos de un minuto."
+          }
+        }
+      }
+    },
+    "Se enviará en unos minutos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending in a Few Minutes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se enviará en unos minutos"
+          }
+        }
+      }
+    },
+    "Se enviará en unos minutos desde tu correo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will be sent from your mailbox in a few minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se enviará en unos minutos desde tu correo."
           }
         }
       }
@@ -39135,22 +39391,6 @@
         }
       }
     },
-    "WhatsApp no pudo enviarla: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WhatsApp couldn’t send it: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WhatsApp no pudo enviarla: %@"
-          }
-        }
-      }
-    },
     "Widgets y pantalla de bloqueo" : {
       "localizations" : {
         "en" : {
@@ -39179,6 +39419,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Worktrees del repositorio"
+          }
+        }
+      }
+    },
+    "Ya está en cola: la oficina la envía en unos minutos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's already queued: the office sends it in a few minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está en cola: la oficina la envía en unos minutos."
           }
         }
       }

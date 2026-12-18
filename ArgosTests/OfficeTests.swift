@@ -304,6 +304,7 @@ struct OfficeTests {
             try """
             #!/bin/sh
             [ "$1" = mcp ] && { cat "$HOME/mcp-list.txt" 2>/dev/null; exit 0; }
+            [ -f "$HOME/fake-send.sh" ] && exec sh "$HOME/fake-send.sh" "$@"
             printf '%s\\n' "$@" > "$HOME/claude-args.txt"
             cat > "$HOME/claude-prompt.txt"
             echo x >> "$HOME/claude-calls"
@@ -784,7 +785,7 @@ struct OfficeTests {
         let menu = try #require(proposals.first { $0.title == "Traducir el menú" })
         #expect(menu.source == WorkTask.Source(kind: "gmail", ref: "gm:msg000001", from: "Lina Pérez",
                                                 quote: "Necesitamos el menú en inglés", chat: "Cambio de logo",
-                                                chatID: "gm:thr000001"))
+                                                chatID: "gm:thr000001", account: "owner@example.com"))
         #expect(menu.createdBy == WorkEvent.Actor(kind: "office", id: "recepcion-gmail"))
         let invoice = try #require(proposals.first { $0.title == "Enviar la factura" })
         #expect(invoice.source?.kind == "whatsapp")

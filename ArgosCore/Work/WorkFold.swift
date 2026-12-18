@@ -34,7 +34,7 @@ enum WorkFold {
                 drafts[taskID, default: Draft()].comment(event)
             case .runRequested, .runStarted, .runFinished:
                 drafts[taskID, default: Draft()].run(event)
-            case .replyDrafted, .replyRequested, .replyDismissed, .replySent:
+            case .replyDrafted, .replyRequested, .replyDismissed, .replySent, .replyQueued, .replyFailed:
                 // No cuenta como cambio de la tarea (no la sube en las listas).
                 WorkReplyFold.apply(event, to: &drafts[taskID, default: Draft()].reply)
             case .replyAcked:
@@ -186,14 +186,15 @@ enum WorkFold {
               let ref = optionalLine(value["ref"], limit: 256),
               let from = optionalLine(value["from"], limit: shortLimit),
               let chat = optionalLine(value["chat"], limit: shortLimit),
-              let chatID = optionalLine(value["chat_id"], limit: 256)
+              let chatID = optionalLine(value["chat_id"], limit: 256),
+              let account = optionalLine(value["account"], limit: 254)
         else { return nil }
         var quote: String?
         if let raw = value["quote"], raw != .null {
             guard let text = raw.stringValue, isText(text, limit: quoteLimit) else { return nil }
             quote = text
         }
-        return WorkTask.Source(kind: kind, ref: ref, from: from, quote: quote, chat: chat, chatID: chatID)
+        return WorkTask.Source(kind: kind, ref: ref, from: from, quote: quote, chat: chat, chatID: chatID, account: account)
     }
 
     /// `AAAA-MM-DD` de un día que existe.

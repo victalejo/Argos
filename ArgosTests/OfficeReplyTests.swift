@@ -130,7 +130,12 @@ extension OfficeTests {
         let server: Process
         let port: Int
 
-        init(chats: [String: WorkTask.ProjectRef]) throws {
+        /// La bandeja de la oficina (`ARGOS_OFFICE_INBOX`): la cola de correo va a su lado.
+        let inbox: URL?
+
+        init(chats: [String: WorkTask.ProjectRef], mail: [(WorkTask.ProjectRef, OfficeSources.Mail)] = [],
+             inbox: URL? = nil) throws {
+            self.inbox = inbox
             home = try LocalShell.makeTemporaryDirectory()
             let work = try LocalShell.run(WorkScript.installCommand, home: home)
             #expect(work.exitCode == 0, "\(work.stderr)")
@@ -138,8 +143,19 @@ extension OfficeTests {
             try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
             try OfficeFetchScript.source.write(to: script, atomically: true, encoding: .utf8)
             var sources = OfficeSources()
+            var projects: [UUID: (WorkTask.ProjectRef, [WhatsAppChat], OfficeSources.Mail)] = [:]
             for (chat, project) in chats {
-                sources.set(project: project, about: "", chats: [WhatsAppChat(id: chat, name: "Grupo", isGroup: true)])
+                var entry = projects[project.id] ?? (project, [], OfficeSources.Mail())
+                entry.1.append(WhatsAppChat(id: chat, name: "Grupo", isGroup: true))
+                projects[project.id] = entry
+            }
+            for (project, settings) in mail {
+                var entry = projects[project.id] ?? (project, [], OfficeSources.Mail())
+                entry.2 = settings
+                projects[project.id] = entry
+            }
+            for (project, selected, settings) in projects.values {
+                sources.set(project: project, about: "", chats: selected, mail: settings)
             }
             try sources.encoded().write(to: home.appendingPathComponent(OfficeSources.relativePath), atomically: true, encoding: .utf8)
 
@@ -206,8 +222,9 @@ extension OfficeTests {
         """#
 
         var transport: any WorkTransport {
-            PrefixedTransport(base: LocalWorkTransport(home: home),
-                              prefix: "export PATH=\(ShellQuoting.singleQuoted(home.path + "/bin")):\"$PATH\" ARGOS_OFFICE_WAHA_PORT=\(port) no_proxy='*';")
+            let office = inbox.map { " ARGOS_OFFICE_INBOX=\(ShellQuoting.singleQuoted($0.path))" } ?? ""
+            return PrefixedTransport(base: LocalWorkTransport(home: home),
+                                     prefix: "export PATH=\(ShellQuoting.singleQuoted(home.path + "/bin")):\"$PATH\" ARGOS_OFFICE_WAHA_PORT=\(port)\(office) no_proxy='*';")
         }
 
         func append(_ events: [WorkEvent]) async throws {

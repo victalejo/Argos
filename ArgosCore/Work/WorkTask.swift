@@ -59,6 +59,8 @@ struct WorkTask: Identifiable, Hashable, Sendable {
         /// Id estable del chat (WhatsApp): lo que nombra una política `trust.source`, porque el
         /// nombre lo puede cambiar cualquiera del grupo.
         var chatID: String? = nil
+        /// Buzón donde llegó (correo): desde él sale la respuesta.
+        var account: String? = nil
     }
 
     struct Comment: Hashable, Sendable {

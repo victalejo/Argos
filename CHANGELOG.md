@@ -93,6 +93,12 @@ El detalle por commit vive en el historial git (Conventional Commits):
   firmada y la comprueba el servidor que lee WhatsApp con las claves de tus dispositivos, así
   que nadie más puede activarlo. Solo cubre lo que llega desde ese momento, y quitarlo es un
   toque.
+- **Mac e iPhone/iPad: responder también a los correos.** Cuando una tarea que llegó por Gmail
+  queda hecha, Comunicación redacta la respuesta con tono de correo y la revisas como las de
+  WhatsApp. Al enviarla, la oficina la manda en uno o dos minutos desde el buzón donde llegó, en
+  el mismo hilo, solo a quien la envió y con tu firma de Gmail; mientras tanto ves «Se enviará en
+  unos minutos». La oficina solo puede enviar exactamente el texto que aprobaste. Si no puede
+  enviarla, la respuesta vuelve a la Bandeja con el motivo para que la reintentes.
 - **Tareas: la siguiente repetición también cuando la cierra un agente.** Si un agente
   termina y comprueba una tarea recurrente, el servidor crea la siguiente repetición, como
   cuando la cierras tú.

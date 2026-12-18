@@ -69,7 +69,7 @@ struct GoldenParityTests {
         "office-coord-script", "office-coord-dedupe-prompt", "office-coord-dedupe-schema", "office-coord-daily-prompt",
         "office-coord-followups-prompt", "office-coord-followups-schema",
         "office-mail-script", "office-mail-prompt", "office-mail-schema", "office-mail-accounts-prompt",
-        "office-mail-accounts-schema",
+        "office-mail-accounts-schema", "office-mail-send-prompt",
         "office-reply-script", "office-reply-prompt", "office-reply-schema",
     ]
 

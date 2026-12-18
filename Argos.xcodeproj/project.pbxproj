@@ -410,6 +410,7 @@
 		3C6982D78955F7859F465502 /* ProjectRequestAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05AACC486427C50D8AD1A64B /* ProjectRequestAlert.swift */; };
 		3C74ECDF6A572F88E8C7E390 /* AgentSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CDA2F7A46539F313AF1F5E0 /* AgentSettingsView.swift */; };
 		3C7E81F804BFDD06CD0332A9 /* ProjectRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 410C22953E31B83A9B58B822 /* ProjectRow.swift */; };
+		3C9A59F5ACEE68802CBD16F3 /* OfficeMailReplyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3131F250FDB8F38A8ADFCC37 /* OfficeMailReplyTests.swift */; };
 		3CA3BC203DB5A8BC7C603E28 /* TmuxSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A3BD8E282B642B7EA3FBD64 /* TmuxSession.swift */; };
 		3CA3C153800E15D2D842A935 /* SSHDirectoryAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB3483CAFD1FEEA9BA3E5327 /* SSHDirectoryAccess.swift */; };
 		3CA7ACB2972ACF819791353E /* GitStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 528E0503344321946C760884 /* GitStatus.swift */; };
@@ -1827,6 +1828,7 @@
 		306D20FCB4B399C70A82CA1E /* SSHDirectoryGrant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHDirectoryGrant.swift; sourceTree = "<group>"; };
 		30C128CCC348EEBDF1F43469 /* OfficeSourcesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeSourcesModel.swift; sourceTree = "<group>"; };
 		312EBBC25390B3DE089BC353 /* TerminalQueryReplyFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalQueryReplyFilterTests.swift; sourceTree = "<group>"; };
+		3131F250FDB8F38A8ADFCC37 /* OfficeMailReplyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeMailReplyTests.swift; sourceTree = "<group>"; };
 		31478770C50593A133719071 /* TerminalWheelAccumulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalWheelAccumulator.swift; sourceTree = "<group>"; };
 		31AB1694BFBB72CBD1ADDDA4 /* RemoteTimeout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTimeout.swift; sourceTree = "<group>"; };
 		3230E234CB1021C1C552CE98 /* CodingAgentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodingAgentTests.swift; sourceTree = "<group>"; };
@@ -3150,6 +3152,7 @@
 				AA9B6F05D9AC4A310A0E606F /* MacSyncStoreTests.swift */,
 				DC724DB505B98A68667B540E /* MockSSHService.swift */,
 				D3C9A324E23D84401CA9697D /* NoticesAndLockTests.swift */,
+				3131F250FDB8F38A8ADFCC37 /* OfficeMailReplyTests.swift */,
 				CBE487EF6A01AFA3E5F7E9FD /* OfficeReplyTests.swift */,
 				9F44DE6B9E9F2808404B18C0 /* OfficeTests.swift */,
 				49119A65513715F8CB843F4F /* PersistentAgentTests.swift */,
@@ -5547,6 +5550,7 @@
 				55917C7666AB96F1EC18447C /* MacSyncStoreTests.swift in Sources */,
 				DE3BDF69942A527B06CEE36F /* MockSSHService.swift in Sources */,
 				8D84ABD43BEE770B7FD72FDA /* NoticesAndLockTests.swift in Sources */,
+				3C9A59F5ACEE68802CBD16F3 /* OfficeMailReplyTests.swift in Sources */,
 				27236D57361EE105BCF6C923 /* OfficeReplyTests.swift in Sources */,
 				D8D565DC19FB921C37799370 /* OfficeTests.swift in Sources */,
 				C55B46018E7A511296ECDE50 /* PTYSizeTests.swift in Sources */,

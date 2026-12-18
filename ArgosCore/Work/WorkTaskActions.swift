@@ -117,6 +117,7 @@ enum WorkTaskActions {
         if let quote = source.quote { object["quote"] = .string(quote) }
         if let chat = source.chat { object["chat"] = .string(chat) }
         if let chatID = source.chatID { object["chat_id"] = .string(chatID) }
+        if let account = source.account { object["account"] = .string(account) }
         return .object(object)
     }
 }

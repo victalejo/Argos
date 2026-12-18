@@ -34,6 +34,7 @@ extension GoldenCatalog {
             "office-mail-schema": OfficeMail.schema,
             "office-mail-accounts-prompt": OfficeMail.accountsPrompt,
             "office-mail-accounts-schema": OfficeMail.accountsSchema,
+            "office-mail-send-prompt": OfficeMail.sendPrompt,
             "office-reply-script": OfficeReplyScript.source,
             "office-reply-prompt": OfficeCommunication.prompt,
             "office-reply-schema": OfficeCommunication.schema,

@@ -5,8 +5,9 @@
 //  Respuestas a quien pidió una tarea (Mac e iPhone/iPad, Argos 3.0 fase 4): «Respuestas por
 //  enviar» arriba de la Bandeja, el detalle con el borrador editable (Enviar, Pedir otra, No
 //  responder) y lo que se respondió en el detalle de la tarea. Nada sale sin que el usuario
-//  pulse Enviar (lo envía el central, `OfficeReplyClient`, desde el WhatsApp del dueño),
-//  salvo en los chats con una política `trust.reply` firmada (`WorkReplyTrustView`).
+//  pulse Enviar (lo envía el central, `OfficeReplyClient`, desde el WhatsApp del dueño; un
+//  correo lo deja en la cola de la oficina, que responde desde el buzón donde llegó), salvo en
+//  los chats con una política `trust.reply` firmada (`WorkReplyTrustView`).
 //
 
 import SwiftUI
@@ -37,9 +38,9 @@ struct WorkReplySection: View {
             Text("Respuestas por enviar")
         } footer: {
             if store.replyPolicies.contains(where: { (policy: WorkReplyTrust) -> Bool in !policy.removed && policy.auto }) {
-                Text("Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar.")
+                Text("Comunicación las redacta cuando una tarea de WhatsApp o de correo queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar.")
             } else {
-                Text("Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Nada se envía sin que lo apruebes.")
+                Text("Comunicación las redacta cuando una tarea de WhatsApp o de correo queda hecha. Nada se envía sin que lo apruebes.")
             }
         }
     }
@@ -79,6 +80,10 @@ struct WorkReplyRow: View {
             Label("Comunicación está redactando otra", systemImage: "ellipsis.bubble")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        } else if case .failed = item.reply.status {
+            Label("No se pudo enviar", systemImage: "exclamationmark.triangle")
+                .font(.caption)
+                .foregroundStyle(.orange)
         } else if let draft = item.reply.draft {
             Text(draft.text)
                 .font(.caption)
@@ -126,8 +131,9 @@ struct WorkReplyDetailView: View {
         Form {
             WorkReplyOrigin(task: task)
             switch reply.status {
-            case .drafted: editor(task)
+            case .drafted, .failed: editor(task, reply)
             case .requested: WorkReplyWaiting(previous: reply.draft?.text, onDismiss: { store.dismissReply(for: task) })
+            case .queued(let at, let text): WorkReplyQueued(at: at, text: text, account: task.source?.account)
             case .sent, .dismissed: WorkReplyOutcome(reply: reply, onRequest: { askingAnother = true })
             }
             if WorkReplyTrustOffer.applies(to: task) {
@@ -152,12 +158,16 @@ struct WorkReplyDetailView: View {
         }
     }
 
-    private func editor(_ task: WorkTask) -> some View {
+    private func editor(_ task: WorkTask, _ reply: WorkReply) -> some View {
         Section {
+            if case .failed(_, let reason) = reply.status {
+                Label(WorkReplyFailure.text(reason), systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
             TextField("Respuesta", text: $model.text, axis: .vertical)
                 .lineLimit(3...14)
             Button { send() } label: {
-                Label(model.sending ? "Enviando…" : "Enviar", systemImage: "paperplane")
+                Label(sendTitle(reply), systemImage: "paperplane")
             }
             .disabled(!model.canSend)
             Button { askingAnother = true } label: { Label("Pedir otra…", systemImage: "arrow.clockwise") }
@@ -169,8 +179,14 @@ struct WorkReplyDetailView: View {
         } header: {
             Text(model.isEdited ? "Borrador de Comunicación (editado)" : "Borrador de Comunicación")
         } footer: {
-            WorkReplyFooter(chat: task.source?.chat, error: model.error, unavailable: unavailable, tooLong: model.isTooLong)
+            WorkReplyFooter(source: task.source, error: model.error, unavailable: unavailable, tooLong: model.isTooLong)
         }
+    }
+
+    private func sendTitle(_ reply: WorkReply) -> String {
+        if model.sending { return String(localized: "Enviando…") }
+        if case .failed = reply.status { return String(localized: "Reintentar") }
+        return String(localized: "Enviar")
     }
 
     private func send() {
@@ -205,7 +221,7 @@ private struct WorkReplyOrigin: View {
 }
 
 private struct WorkReplyFooter: View {
-    let chat: String?
+    let source: WorkTask.Source?
     let error: String?
     let unavailable: Bool
     let tooLong: Bool
@@ -221,10 +237,58 @@ private struct WorkReplyFooter: View {
             if tooLong {
                 Text("Es demasiado larga para enviarla.").foregroundStyle(.orange)
             }
-            if let chat {
-                Text("Sale desde tu WhatsApp al chat «\(chat)», como respuesta a su mensaje.")
+            destination
+        }
+    }
+
+    @ViewBuilder
+    private var destination: some View {
+        if source?.kind == "gmail" {
+            if let account = source?.account {
+                Text("Sale desde tu correo \(account) en el mismo hilo, solo a quien lo envió y con tu firma de Gmail. La oficina la envía en uno o dos minutos.")
             } else {
-                Text("Sale desde tu WhatsApp al chat de origen, como respuesta a su mensaje.")
+                Text("Sale desde tu correo en el mismo hilo, solo a quien lo envió y con tu firma de Gmail. La oficina la envía en uno o dos minutos.")
+            }
+        } else if let chat = source?.chat {
+            Text("Sale desde tu WhatsApp al chat «\(chat)», como respuesta a su mensaje.")
+        } else {
+            Text("Sale desde tu WhatsApp al chat de origen, como respuesta a su mensaje.")
+        }
+    }
+}
+
+/// Por qué la oficina no pudo enviar una respuesta en cola (código de `reply.failed`).
+enum WorkReplyFailure {
+    static func text(_ reason: String) -> String {
+        switch reason {
+        case "expired": return String(localized: "La oficina no pudo enviarla en 24 horas.")
+        case "unknown": return String(localized: "No se sabe si salió: mira el hilo en Gmail antes de reintentar.")
+        case "mailbox": return String(localized: "La oficina no tiene acceso al buzón donde llegó el correo.")
+        case "login": return String(localized: "La sesión de claude.ai de la oficina caducó: haz /login con el usuario de la oficina y reintenta.")
+        case "limit": return String(localized: "La oficina llegó al límite de uso de la suscripción. Reintenta más tarde.")
+        default: return String(localized: "Gmail no pudo enviarla.")
+        }
+    }
+}
+
+/// En la cola de la oficina (correo): sale en unos minutos.
+private struct WorkReplyQueued: View {
+    let at: Date
+    let text: String
+    let account: String?
+
+    var body: some View {
+        Section {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Se enviará en unos minutos desde tu correo.")
+            }
+            Text(text).foregroundStyle(.secondary).textSelection(.enabled)
+        } header: {
+            Text("Respuesta")
+        } footer: {
+            if let account {
+                Text("En cola desde las \(at.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: WorkCalendar.zone))), para salir desde \(account).")
             }
         }
     }
@@ -268,7 +332,7 @@ private struct WorkReplyOutcome: View {
             case .dismissed:
                 Text("Decidiste no responder.").foregroundStyle(.secondary)
                 Button(action: onRequest) { Label("Redactar respuesta…", systemImage: "arrowshape.turn.up.left") }
-            case .drafted, .requested:
+            case .drafted, .requested, .queued, .failed:
                 EmptyView()
             }
         } header: {
@@ -277,7 +341,7 @@ private struct WorkReplyOutcome: View {
     }
 }
 
-/// En el detalle de una tarea de WhatsApp hecha: su respuesta, o pedir una.
+/// En el detalle de una tarea de WhatsApp o de correo hecha: su respuesta, o pedir una.
 struct WorkTaskReplySection: View {
     let task: WorkTask
     let onRequest: () -> Void
@@ -294,6 +358,15 @@ struct WorkTaskReplySection: View {
             case .requested?:
                 Label("Comunicación está redactando la respuesta", systemImage: "ellipsis.bubble")
                     .foregroundStyle(.secondary)
+            case .queued?:
+                NavigationLink(value: WorkReplyRoute(id: task.id)) {
+                    Label("Se enviará en unos minutos", systemImage: "paperplane.circle")
+                }
+            case .failed?:
+                NavigationLink(value: WorkReplyRoute(id: task.id)) {
+                    Label("No se pudo enviar", systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                }
             case .sent?, .dismissed?:
                 NavigationLink(value: WorkReplyRoute(id: task.id)) {
                     Label(sentLabel, systemImage: "checkmark.bubble")
@@ -303,7 +376,11 @@ struct WorkTaskReplySection: View {
             Text("Respuesta a quien la pidió")
         } footer: {
             if task.reply == nil {
-                Text("Comunicación redacta un mensaje para el chat de origen y tú lo revisas antes de enviarlo.")
+                if task.source?.kind == "gmail" {
+                    Text("Comunicación redacta una respuesta al correo de origen y tú la revisas antes de enviarla.")
+                } else {
+                    Text("Comunicación redacta un mensaje para el chat de origen y tú lo revisas antes de enviarlo.")
+                }
             }
         }
     }
