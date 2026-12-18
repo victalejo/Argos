@@ -130,6 +130,9 @@ final class WorkLogStore {
             }
             cursors[serverID] = cursor
             save()
+            // El servidor vuelve a responder: un fallo anterior ya no vale. Con cambios por
+            // entregar se deja, porque solo una entrega que salga bien dice que llegaron.
+            if unsent.isEmpty { lastError = nil }
         } catch {
             Log.store.error("Log de trabajo: no se pudo leer: \(error.userMessage, privacy: .public)")
             lastError = error.userMessage

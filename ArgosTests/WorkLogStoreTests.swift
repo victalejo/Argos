@@ -32,6 +32,29 @@ struct LocalWorkTransport: WorkTransport {
     }
 }
 
+/// Como `LocalWorkTransport`, pero la primera lectura del log falla (servidor que no responde).
+final class FlakyListTransport: WorkTransport, @unchecked Sendable {
+    private let base: LocalWorkTransport
+    private let lock = NSLock()
+    private var failed = false
+
+    init(home: URL) { base = LocalWorkTransport(home: home) }
+
+    func runWorkCommand(_ command: String) async throws -> WorkCommandOutput {
+        let fail: Bool = lock.withLock {
+            guard !failed, command.contains(" list ") else { return false }
+            failed = true
+            return true
+        }
+        if fail { throw WorkLogError.failed("sin respuesta") }
+        return try await base.runWorkCommand(command)
+    }
+
+    func runWorkCommand(_ command: String, input: Data) async throws -> String {
+        try await base.runWorkCommand(command, input: input)
+    }
+}
+
 @MainActor
 @Suite("Log de trabajo: almacén del dispositivo", .serialized)
 struct WorkLogStoreTests {
@@ -72,6 +95,46 @@ struct WorkLogStoreTests {
         await other.absorb(status: try await status(home), serverID: server, client: client)
         await store.absorb(status: try await status(home), serverID: server, client: client)
         #expect(store.task(id)?.state == .done)
+    }
+
+    @Test("Un fallo al leer el log no se queda pegado: la siguiente lectura buena lo quita")
+    func readErrorClears() async throws {
+        let home = try LocalShell.makeTemporaryDirectory()
+        defer { LocalShell.remove(home) }
+        let server = UUID()
+        let writer = WorkLogStore(actor: phone, fileURL: nil)
+        writer.create(WorkTaskDraft(title: "Llamar a Lina"))
+        await writer.absorb(status: nil, serverID: server, client: WorkLogClient(transport: LocalWorkTransport(home: home)))
+
+        let store = WorkLogStore(actor: mac, fileURL: nil)
+        let client = WorkLogClient(transport: FlakyListTransport(home: home))
+        await store.absorb(status: try await status(home), serverID: server, client: client)
+        #expect(store.lastError != nil)
+        #expect(store.tasks.isEmpty)
+        await store.absorb(status: try await status(home), serverID: server, client: client)
+        #expect(store.lastError == nil)
+        #expect(store.tasks.map(\.title) == ["Llamar a Lina"])
+    }
+
+    @Test("Con stdin abierto (como el canal SSH, que no lo cierra) la entrega responde en seguida")
+    func appendWithOpenStdin() throws {
+        let home = try LocalShell.makeTemporaryDirectory()
+        defer { LocalShell.remove(home) }
+        let event = try #require(WorkTaskActions.create(WorkTaskDraft(title: "Llamar a Lina"), by: mac))
+        let lines = try WorkScript.appendLine(event) + "\n"
+        let command = SSHService.boundedInput("\(WorkScript.installCommand) && \(WorkScript.appendCommand)",
+                                             byteCount: lines.utf8.count)
+        // Quien escribe deja stdin abierto 30 s (como el canal hasta tener la respuesta).
+        let script = """
+        f="$HOME/stdin.fifo"; mkfifo "$f"
+        ( printf '%s' \(ShellQuoting.singleQuoted(lines)); exec sleep 30 ) > "$f" & w=$!
+        { \(command); } < "$f"; kill "$w" 2>/dev/null
+        """
+        let clock = SuspendingClock()
+        let start = clock.now
+        let result = try LocalShell.run(script, home: home)
+        #expect(result.stdout.contains("ARGOS_WORK_APPENDED 1 0 0"), "salida: \(result.stdout) \(result.stderr)")
+        #expect(start.duration(to: clock.now) < .seconds(10))
     }
 
     @Test("La copia local conserva tareas, cursores y lo pendiente")

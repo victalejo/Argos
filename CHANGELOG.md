@@ -52,6 +52,14 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ### Corregido
 - La respuesta sugerida de una propuesta ya no dice que Argos no envía respuestas.
+- Las tareas creadas en el Mac o en el iPhone llegan al servidor en seguida: antes tardaban
+  casi un minuto y quedaba el aviso «El servidor no respondió a tiempo». Lo mismo al guardar
+  las fuentes de la oficina.
+- En el iPhone y el iPad, Hoy, Bandeja y Oficina se actualizan aunque no tengas abierta la lista
+  de proyectos de un servidor.
+- Un error al leer las tareas ya no se queda en pantalla cuando el servidor vuelve a responder.
+- Los puntos de restauración y la revisión de encargos ya no dejan procesos `sleep` en el
+  servidor.
 
 ## [3.0.0] - 2026-12-17
 
