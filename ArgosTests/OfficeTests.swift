@@ -14,12 +14,12 @@ import Testing
 @Suite("Oficina: fuentes y recepción de WhatsApp", .serialized)
 struct OfficeTests {
 
-    private static let hasJQ = FileManager.default.isExecutableFile(atPath: "/usr/bin/jq")
-    private static let hasPython = FileManager.default.isExecutableFile(atPath: "/usr/bin/python3")
+    static let hasJQ = FileManager.default.isExecutableFile(atPath: "/usr/bin/jq")
+    static let hasPython = FileManager.default.isExecutableFile(atPath: "/usr/bin/python3")
 
-    private let pamela = WorkTask.ProjectRef(id: UUID(uuidString: "B79DF7D0-DF6C-41B6-8C74-B06ED45CA2F0")!,
+    let pamela = WorkTask.ProjectRef(id: UUID(uuidString: "B79DF7D0-DF6C-41B6-8C74-B06ED45CA2F0")!,
                                              node: "dev-pro", name: "pamela")
-    private let other = WorkTask.ProjectRef(id: UUID(uuidString: "0C8E2A4B-1111-4222-8333-944455556666")!,
+    let other = WorkTask.ProjectRef(id: UUID(uuidString: "0C8E2A4B-1111-4222-8333-944455556666")!,
                                             node: "vic", name: "otro")
 
     // MARK: - Fuentes
@@ -190,7 +190,7 @@ struct OfficeTests {
         let crontab = try Self.fakeCrontab(in: home)
         for _ in 0..<2 {
             for command in [OfficeReception.fetchInstallCommand, OfficeReception.roundInstallCommand, OfficeCoordination.installCommand,
-                            OfficeMail.installCommand] {
+                            OfficeMail.installCommand, OfficeCommunication.installCommand] {
                 let result = try LocalShell.run("ARGOS_OFFICE_CRONTAB=\(ShellQuoting.singleQuoted(crontab.path)) \(command)", home: home)
                 #expect(result.exitCode == 0, "\(result.stderr)")
                 #expect(result.stdout.contains("ARGOS_OFFICE_INSTALLED"))
@@ -201,19 +201,23 @@ struct OfficeTests {
         #expect(table.components(separatedBy: "# argos-office-round").count == 2)
         #expect(table.components(separatedBy: "# argos-office-coord").count == 2)
         #expect(table.components(separatedBy: "# argos-office-gmail").count == 2)
+        #expect(table.components(separatedBy: "# argos-office-reply").count == 2)
         #expect(table.contains("other job"))
         for (path, mode) in [(OfficeFetchScript.installedRelativePath, 0o700), (OfficeRoundScript.installedRelativePath, 0o700),
                              ("\(OfficeReception.directory)/prompts/reception.md", 0o600),
                              ("\(OfficeReception.directory)/schemas/reception.json", 0o600),
                              (OfficeMailScript.installedRelativePath, 0o700),
-                             ("\(OfficeReception.directory)/prompts/gmail.md", 0o600)] {
+                             ("\(OfficeReception.directory)/prompts/gmail.md", 0o600),
+                             (OfficeReplyScript.installedRelativePath, 0o700),
+                             ("\(OfficeReception.directory)/prompts/reply.md", 0o600)] {
             let attributes = try FileManager.default.attributesOfItem(atPath: home.appendingPathComponent(path).path)
             #expect(attributes[.posixPermissions] as? Int == mode, "\(path)")
         }
         let prompt = try String(contentsOf: home.appendingPathComponent("\(OfficeReception.directory)/prompts/reception.md"), encoding: .utf8)
         #expect(prompt == OfficeReception.prompt)
         #expect((try? JSONSerialization.jsonObject(with: Data(OfficeReception.schema.utf8))) != nil)
-        for schema in [OfficeMail.schema, OfficeMail.accountsSchema, OfficeCoordination.dedupeSchema, OfficeCoordination.followupsSchema] {
+        for schema in [OfficeMail.schema, OfficeMail.accountsSchema, OfficeCoordination.dedupeSchema, OfficeCoordination.followupsSchema,
+                       OfficeCommunication.schema] {
             #expect((try? JSONSerialization.jsonObject(with: Data(schema.utf8))) != nil)
         }
     }
@@ -278,7 +282,7 @@ struct OfficeTests {
     /// Un `$HOME` de la oficina con `argos-work`, la ronda instalada, una bandeja y los
     /// simulados de `claude` (responde `claude-out.json` y guarda lo que recibió) y
     /// `argos-secret` (con `locked` presente responde como una bóveda bloqueada).
-    private final class Office {
+    final class Office {
         let home: URL
         let inbox: URL
 
@@ -289,7 +293,8 @@ struct OfficeTests {
             let work = try LocalShell.run(WorkScript.installCommand, home: home)
             #expect(work.exitCode == 0, "\(work.stderr)")
             let crontab = try OfficeTests.fakeCrontab(in: home)
-            for command in [OfficeReception.roundInstallCommand, OfficeCoordination.installCommand, OfficeMail.installCommand] {
+            for command in [OfficeReception.roundInstallCommand, OfficeCoordination.installCommand, OfficeMail.installCommand,
+                            OfficeCommunication.installCommand] {
                 let installed = try LocalShell.run("ARGOS_OFFICE_CRONTAB=\(ShellQuoting.singleQuoted(crontab.path)) \(command)", home: home)
                 #expect(installed.exitCode == 0, "\(installed.stderr)")
             }

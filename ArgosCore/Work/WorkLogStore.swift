@@ -22,6 +22,8 @@ final class WorkLogStore {
     private(set) var inbox: [WorkInboxItem] = []
     /// Lo que la oficina dio por resuelto en la última semana (se puede devolver a la Bandeja).
     private(set) var resolved: [WorkProposal] = []
+    /// Respuestas por enviar (o que Comunicación está redactando), la más reciente primero.
+    private(set) var replies: [WorkReplyItem] = []
     /// Resúmenes del día de la oficina, del más reciente al más antiguo.
     private(set) var summaries: [WorkSummary] = []
     /// Políticas firmadas (`trust.task`), también las quitadas.
@@ -194,6 +196,16 @@ final class WorkLogStore {
         record([WorkTrustSigning.removal(policy, by: actor)])
     }
 
+    /// Pide a Comunicación (otra) respuesta para quien pidió la tarea.
+    func requestReply(for task: WorkTask, hint: String? = nil) {
+        record([WorkReplies.request(for: task, hint: hint, by: actor)])
+    }
+
+    /// No responder a quien pidió la tarea.
+    func dismissReply(for task: WorkTask) {
+        record([WorkReplies.dismiss(task, by: actor)])
+    }
+
     /// Guarda en local, repliega y entrega en cuanto haya un servidor.
     func record(_ fresh: [WorkEvent]) {
         guard !fresh.isEmpty else { return }
@@ -264,6 +276,8 @@ final class WorkLogStore {
         if items != inbox { inbox = items }
         let recentlyResolved = WorkInbox.resolved(proposals: foldedProposals)
         if recentlyResolved != resolved { resolved = recentlyResolved }
+        let pendingReplies = WorkReplies.items(tasks: folded)
+        if pendingReplies != replies { replies = pendingReplies }
         let foldedSummaries = WorkSummaryFold.summaries(from: all)
         if foldedSummaries != summaries { summaries = foldedSummaries }
         let foldedPolicies = WorkTrustFold.policies(from: all)

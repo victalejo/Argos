@@ -4,8 +4,8 @@
 //
 //  Una tarea de Argos 3.0: trabajo pendiente de un proyecto, con su estado y su origen. Es
 //  el resultado de plegar los eventos del log (`WorkFold`), nunca algo que se edite en sitio.
-//  Las ejecuciones con agentes (`runs`) salen de los eventos `run.*` del mismo log; motor,
-//  lanzamiento programado y firmas llegan después como claves nuevas.
+//  Las ejecuciones con agentes (`runs`) salen de los eventos `run.*` del mismo log y la
+//  respuesta a quien la pidió (`reply`), de los `reply.*`.
 //
 
 import Foundation
@@ -85,4 +85,6 @@ struct WorkTask: Identifiable, Hashable, Sendable {
     var comments: [Comment]
     /// Ejecuciones con agentes, de la más antigua a la más reciente.
     var runs: [WorkRun] = []
+    /// Respuesta a quien la pidió (`reply.*`), si Comunicación o el usuario la empezaron.
+    var reply: WorkReply? = nil
 }

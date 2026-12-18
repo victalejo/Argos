@@ -304,6 +304,12 @@ final class ArgosAppModel {
                                    transport: transport)
     }
 
+    /// Conexión con el servidor de la oficina (el que lee WhatsApp), para enviar respuestas.
+    func officeReplyTransport() -> (any WorkTransport)? {
+        guard let officeID = workLog.officeServerID else { return nil }
+        return vms[officeID]?.service as? any WorkTransport
+    }
+
     /// Servidor del proyecto de la tarea (por su nodo) y su conexión, para lanzarla con un agente.
     func workLaunchTarget(for task: WorkTask) -> WorkTaskLaunchTarget? {
         guard let node = task.project?.node, let server = store.servers.first(where: { $0.name == node }),

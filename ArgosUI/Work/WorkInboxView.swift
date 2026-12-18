@@ -2,9 +2,10 @@
 //  WorkInboxView.swift
 //  ArgosUI
 //
-//  La Bandeja (Mac e iPhone/iPad): las propuestas que la oficina sacó de chats y correos.
-//  Nada es una tarea hasta que el usuario la acepta (tal cual o editada) o la descarta. Al
-//  final, lo que la oficina dio por resuelto esta semana, para devolverlo si se equivocó.
+//  La Bandeja (Mac e iPhone/iPad): arriba, las respuestas por enviar a quien pidió una tarea
+//  ya hecha; después, las propuestas que la oficina sacó de chats y correos. Nada es una tarea
+//  hasta que el usuario la acepta (tal cual o editada) o la descarta. Al final, lo que la
+//  oficina dio por resuelto esta semana, para devolverlo si se equivocó.
 //
 
 import SwiftUI
@@ -24,28 +25,39 @@ struct WorkInboxList: View {
 
     var body: some View {
         List {
-            ForEach(store.inbox) { (item: WorkInboxItem) in
-                NavigationLink(value: WorkProposalRoute(id: item.id)) {
-                    WorkProposalRow(item: item)
+            if !store.replies.isEmpty {
+                WorkReplySection(store: store)
+                if !store.inbox.isEmpty {
+                    Section("Propuestas") { proposals }
                 }
-                .swipeActions(edge: .leading) {
-                    if WorkProposalStyle.canAcceptDirectly(item) {
-                        Button("Aceptar", systemImage: "checkmark") { store.accept(item) }
-                            .tint(.green)
-                    }
-                }
-                .swipeActions(edge: .trailing) {
-                    Button("Descartar", systemImage: "xmark", role: .destructive) { store.reject(item) }
-                }
-                .contextMenu {
-                    if WorkProposalStyle.canAcceptDirectly(item) {
-                        Button("Aceptar", systemImage: "checkmark") { store.accept(item) }
-                    }
-                    Button("Descartar", systemImage: "xmark", role: .destructive) { store.reject(item) }
-                }
+            } else {
+                proposals
             }
             if !store.resolved.isEmpty {
                 resolvedSection
+            }
+        }
+    }
+
+    private var proposals: some View {
+        ForEach(store.inbox) { (item: WorkInboxItem) in
+            NavigationLink(value: WorkProposalRoute(id: item.id)) {
+                WorkProposalRow(item: item)
+            }
+            .swipeActions(edge: .leading) {
+                if WorkProposalStyle.canAcceptDirectly(item) {
+                    Button("Aceptar", systemImage: "checkmark") { store.accept(item) }
+                        .tint(.green)
+                }
+            }
+            .swipeActions(edge: .trailing) {
+                Button("Descartar", systemImage: "xmark", role: .destructive) { store.reject(item) }
+            }
+            .contextMenu {
+                if WorkProposalStyle.canAcceptDirectly(item) {
+                    Button("Aceptar", systemImage: "checkmark") { store.accept(item) }
+                }
+                Button("Descartar", systemImage: "xmark", role: .destructive) { store.reject(item) }
             }
         }
     }

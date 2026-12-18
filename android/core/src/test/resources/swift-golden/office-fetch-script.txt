@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# argos-office-fetch 1
-"""Argos office: WhatsApp intake from WAHA (Argos 3.0).
+# argos-office-fetch 3
+"""Argos office: WhatsApp intake from WAHA and task replies (Argos 3.0).
 
 Runs as the server user that can reach the WAHA container (docker group), never as the
 office user. Reads the WAHA API key from the container on each run and never prints, logs
@@ -10,6 +10,14 @@ or stores it.
   argos-office-fetch sessions         WAHA sessions and their state (JSON)
   argos-office-fetch list-chats [N]   id, kind and name of the N most recent chats (JSON, no content)
   argos-office-fetch export-mail      only refresh the mail sources for the office (see below)
+  argos-office-fetch reply <task>     send the reply of a done task (stdin: {"draft", "text",
+                                      "device"}); prints one ARGOS_WORK_REPLY_* line
+
+Replies (asked by the apps over SSH): the destination is the chat and message the task came
+from, read from this user's copy of the work log, never from the app or the draft, and only
+if that chat is still one the task's project listens to. The draft must be the current one
+of its reply cycle (same rules as the apps), each draft is sent at most once (a marker in
+state/replies/), and the sent text is recorded as reply.sent with argos-work.
 
 Config: ~/.config/argos/office/sources.json, written by the Argos apps:
   {"v": 1,
@@ -35,11 +43,12 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-VERSION = "argos-office-fetch 2"
+VERSION = "argos-office-fetch 3"
 BASE = os.path.expanduser("~/.config/argos/office")
 SOURCES = os.path.join(BASE, "sources.json")
 STATE_DIR = os.path.join(BASE, "state")
@@ -48,6 +57,15 @@ INBOX = os.environ.get("ARGOS_OFFICE_INBOX", "/srv/argos-office/inbox")
 STATUS = os.path.join(os.path.dirname(INBOX), "whatsapp-status.json")
 MAIL_SOURCES = os.path.join(os.path.dirname(INBOX), "mail-sources.json")
 CONTAINER = os.environ.get("ARGOS_OFFICE_WAHA_CONTAINER", "waha")
+WAHA_PORT = os.environ.get("ARGOS_OFFICE_WAHA_PORT", "3000")
+WORK = os.path.expanduser("~/.config/argos/bin/argos-work")
+EVENTS = os.path.expanduser("~/.config/argos/work/events")
+SENT = os.path.join(STATE_DIR, "replies")
+REPLY_LIMIT = 4000
+ULID_RE = re.compile(r"^[0-9A-HJKMNP-TV-Z]{26}$")
+MONTH_RE = re.compile(r"^[0-9]{4}-[01][0-9]$")
+TS_RE = re.compile(r"^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.([0-9]{1,9}))?Z$")
+CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 PAGE = 100
 MAX_PAGES = 20
 TEXT_LIMIT = 4000
@@ -161,13 +179,18 @@ def waha_endpoint():
     ip = next((n.get("IPAddress") for n in json.loads(nets).values() if n.get("IPAddress")), "")
     if not key or not ip:
         raise RuntimeError("WAHA container has no API key or IP")
-    return f"http://{ip}:3000", key
+    return f"http://{ip}:{WAHA_PORT}", key
 
 
-def api(base, key, path, params=None):
+def api(base, key, path, params=None, body=None, timeout=30):
     url = base + path + ("?" + urllib.parse.urlencode(params) if params else "")
-    req = urllib.request.Request(url, headers={"X-Api-Key": key, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    headers = {"X-Api-Key": key, "Accept": "application/json"}
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST" if body is not None else "GET")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
 
 
@@ -329,8 +352,237 @@ def cmd_list_chats(n):
     return 0
 
 
+# --- Replies ---------------------------------------------------------------------------
+
+class Refused(Exception):
+    """A reply that must not go out; the code is for the apps."""
+
+
+def ts_ms(ts):
+    m = TS_RE.match(ts) if isinstance(ts, str) else None
+    if not m:
+        return None
+    whole = datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    return int(whole.timestamp()) * 1000 + int((m.group(2) or "0")[:3].ljust(3, "0"))
+
+
+def is_text(value, limit):
+    return (isinstance(value, str) and value.strip() != "" and len(value) <= limit
+            and not any((ord(c) < 32 and c not in "\n\t") or ord(c) == 127 for c in value))
+
+
+def task_events(task):
+    """Events of one task from this user's work log, in fold order (ts, id)."""
+    out = []
+    try:
+        months = sorted(os.listdir(EVENTS))
+    except FileNotFoundError:
+        return out
+    for month in months:
+        folder = os.path.join(EVENTS, month)
+        if not MONTH_RE.match(month) or not os.path.isdir(folder):
+            continue
+        for name in os.listdir(folder):
+            if not name.endswith(".json"):
+                continue
+            try:
+                with open(os.path.join(folder, name), encoding="utf-8") as f:
+                    raw = f.read(70000)
+            except OSError:
+                continue
+            if task not in raw:
+                continue
+            try:
+                e = json.loads(raw)
+            except ValueError:
+                continue
+            if (isinstance(e, dict) and e.get("task") == task and isinstance(e.get("kind"), str)
+                    and isinstance(e.get("id"), str) and ts_ms(e.get("ts")) is not None):
+                out.append(e)
+    out.sort(key=lambda e: (ts_ms(e["ts"]), e["id"]))
+    return out
+
+
+def fold_task(events):
+    """State, project, source and reply cycle of a task, with the rules of the apps."""
+    task = {"created": False, "state": "pending", "project": None, "source": None}
+    reply = {"status": None, "draft": None, "texts": {}}
+    for e in events:
+        d = e.get("data") if isinstance(e.get("data"), dict) else {}
+        k = e["kind"]
+        if k in ("task.created", "task.updated"):
+            if k == "task.created":
+                task["created"] = True
+            if isinstance(d.get("state"), str):
+                task["state"] = d["state"]
+            if "project" in d:
+                p = d["project"]
+                if p is None:
+                    task["project"] = None
+                elif isinstance(p, dict) and isinstance(p.get("id"), str) and UUID.match(p["id"]):
+                    task["project"] = p["id"].upper()
+            if "source" in d:
+                s = d["source"]
+                if s is None:
+                    task["source"] = None
+                elif isinstance(s, dict) and isinstance(s.get("kind"), str):
+                    task["source"] = s
+        elif k == "reply.requested":
+            reply["status"] = "requested"
+        elif k == "reply.drafted":
+            if is_text(d.get("text"), REPLY_LIMIT) and reply["status"] in (None, "requested", "drafted"):
+                reply["status"] = "drafted"
+                reply["draft"] = e["id"]
+                reply["texts"][e["id"]] = d["text"]
+        elif k == "reply.dismissed":
+            if reply["status"] in (None, "requested", "drafted"):
+                reply["status"] = "dismissed"
+        elif k == "reply.sent":
+            if is_text(d.get("text"), REPLY_LIMIT):
+                reply["status"] = "sent"
+    return task, reply
+
+
+def chat_of(source):
+    """The chat a task came from: chat_id or, for older tasks, the one inside the message id."""
+    chat = source.get("chat_id")
+    if isinstance(chat, str) and chat:
+        return chat
+    ref = source.get("ref")
+    parts = ref.split("_") if isinstance(ref, str) else []
+    return parts[1] if len(parts) >= 3 and parts[0] in ("true", "false") else ""
+
+
+def new_ulid(ms):
+    t, x = "", ms
+    for _ in range(10):
+        t = CROCKFORD[x % 32] + t
+        x //= 32
+    r, rest = int.from_bytes(os.urandom(10), "big"), ""
+    for _ in range(16):
+        rest = CROCKFORD[r % 32] + rest
+        r //= 32
+    return t + rest
+
+
+def message_id(result):
+    """Id of the sent message in WAHA's answer (string or object, depending on the engine)."""
+    value = result.get("id") if isinstance(result, dict) else None
+    if isinstance(value, dict):
+        value = value.get("_serialized") or value.get("id")
+    if not isinstance(value, str) and isinstance(result, dict) and isinstance(result.get("key"), dict):
+        value = result["key"].get("id")
+    value = value if isinstance(value, str) else ""
+    return value if 0 < len(value) <= 256 and all(32 < ord(c) < 127 for c in value) else ""
+
+
+def sync_quietly(wait):
+    try:
+        p = subprocess.Popen(["sh", WORK, "sync"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=not wait)
+        if wait:  # the app gives up on the answer after 45 s; TERM lets argos-work free its locks
+            try:
+                p.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                p.terminate()
+    except OSError:
+        pass
+
+
+def cmd_reply(task):
+    if not ULID_RE.match(task):
+        raise Refused("bad-task")
+    try:
+        req = json.loads(sys.stdin.read(65536) or "{}")
+    except ValueError:
+        raise Refused("bad-request")
+    req = req if isinstance(req, dict) else {}
+    draft, text = req.get("draft"), req.get("text")
+    device = req.get("device") if isinstance(req.get("device"), str) else ""
+    if not isinstance(draft, str) or not ULID_RE.match(draft):
+        raise Refused("unknown-draft")
+    text = text.strip() if isinstance(text, str) else ""
+    if not is_text(text, REPLY_LIMIT):
+        raise Refused("bad-text")
+    os.makedirs(SENT, mode=0o700, exist_ok=True)
+    lock = open(os.path.join(STATE_DIR, "reply.lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    t, r = fold_task(task_events(task))
+    if not t["created"] or t["state"] != "done" or r["draft"] != draft:
+        sync_quietly(True)  # what the app wrote may not have come down yet
+        t, r = fold_task(task_events(task))
+    if not t["created"]:
+        raise Refused("unknown-task")
+    if t["state"] != "done":
+        raise Refused("not-done")
+    if r["status"] == "sent":
+        raise Refused("already-sent")
+    if r["status"] == "dismissed":
+        raise Refused("dismissed")
+    if draft not in r["texts"]:
+        raise Refused("unknown-draft")
+    if r["draft"] != draft or r["status"] != "drafted":
+        raise Refused("stale-draft")
+    source = t["source"] or {}
+    if source.get("kind") != "whatsapp":
+        raise Refused("not-whatsapp")
+    chat = chat_of(source)
+    session, chats, _ = load_sources()
+    if not chat or not any(c["id"] == chat and c["project"] == t["project"] for c in chats):
+        raise Refused("chat-not-listened")
+    marker = os.path.join(SENT, draft)
+    try:
+        fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        raise Refused("already-sent")
+    body = {"session": session, "chatId": chat, "text": text}
+    ref = source.get("ref")
+    if isinstance(ref, str) and re.match(r"^(true|false)_", ref) and chat_of({"ref": ref}) == chat:
+        body["reply_to"] = ref
+    try:
+        base, key = waha_endpoint()
+        sent = message_id(api(base, key, "/api/sendText", body=body, timeout=15))
+    except Exception as e:  # noqa: BLE001 - not sent: the marker goes so it can be retried
+        os.close(fd)
+        os.unlink(marker)
+        detail = f"HTTP {e.code}" if isinstance(e, urllib.error.HTTPError) else type(e).__name__
+        print(f"ARGOS_WORK_REPLY_FAILED {detail}")
+        return 1
+    os.write(fd, (sent or "?").encode())
+    os.close(fd)
+    ms = int(time.time() * 1000)
+    eid = new_ulid(ms)
+    ts = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(ms // 1000)) + ".%03dZ" % (ms % 1000)
+    data = {"channel": "whatsapp", "draft": draft, "text": text, "edited": text != r["texts"][draft].strip()}
+    if sent:
+        data["message"] = sent
+    if device and len(device) <= 128 and all(32 < ord(c) < 127 for c in device):
+        data["device"] = device
+    event = {"v": 1, "id": eid, "ts": ts, "task": task, "kind": "reply.sent",
+             "by": {"kind": "script", "id": "argos-office-fetch"}, "data": data}
+    line = time.strftime("%Y-%m", time.gmtime(ms // 1000)) + "/" + eid + " " + json.dumps(
+        event, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    # Already sent: if the log cannot take it now, the app records the same event.
+    try:
+        subprocess.run(["sh", WORK, "append"], input=line + "\n", text=True, capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    sync_quietly(False)
+    print("ARGOS_WORK_REPLY_SENT " + line)
+    return 0
+
+
 def main(argv):
     try:
+        if len(argv) >= 3 and argv[1] == "reply":
+            try:
+                return cmd_reply(argv[2])
+            except Refused as e:
+                print(f"ARGOS_WORK_REPLY_REFUSED {e}")
+                return 1
+            except Exception as e:  # noqa: BLE001 - the apps wait for one ARGOS_WORK_REPLY_ line
+                print(f"ARGOS_WORK_REPLY_FAILED {type(e).__name__}")
+                return 1
         if len(argv) >= 2 and argv[1] == "fetch":
             return cmd_fetch()
         if len(argv) >= 2 and argv[1] == "sessions":

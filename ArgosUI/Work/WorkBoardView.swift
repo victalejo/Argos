@@ -2,7 +2,7 @@
 //  WorkBoardView.swift
 //  ArgosUI
 //
-//  Las tareas de Argos 3.0 (Mac e iPhone/iPad): la Bandeja de propuestas, Hoy, Pendientes
+//  Las tareas de Argos 3.0 (Mac e iPhone/iPad): la Bandeja de propuestas y respuestas, Hoy, Pendientes
 //  (por proyecto), un proyecto y Hechas; crear, cerrar y abrir cada una. Las mismas tareas
 //  en todos los dispositivos: vienen del log de trabajo de los servidores (`WorkLogStore`).
 //
@@ -16,6 +16,8 @@ struct WorkBoardView: View {
     let hubCandidates: () -> [WorkHubCandidate]
     /// Servidor y conexión para lanzar una tarea con un agente (nil si no está en este dispositivo).
     let launcher: (WorkTask) -> WorkTaskLaunchTarget?
+    /// Conexión con el central de la oficina, para enviar respuestas (nil si no está en este dispositivo).
+    let replier: () -> (any WorkTransport)?
     /// Vista pedida desde fuera (p. ej. «Tareas del proyecto» en el Mac); se aplica y se vacía.
     @Binding var filterRequest: WorkTaskFilter?
     @State private var filter: WorkTaskFilter
@@ -27,11 +29,13 @@ struct WorkBoardView: View {
     init(store: WorkLogStore, projects: [WorkTask.ProjectRef], filter: WorkTaskFilter = .today,
          filterRequest: Binding<WorkTaskFilter?> = .constant(nil),
          hubCandidates: @escaping () -> [WorkHubCandidate],
-         launcher: @escaping (WorkTask) -> WorkTaskLaunchTarget? = { _ in nil }) {
+         launcher: @escaping (WorkTask) -> WorkTaskLaunchTarget? = { _ in nil },
+         replier: @escaping () -> (any WorkTransport)? = { nil }) {
         self.store = store
         self.projects = projects
         self.hubCandidates = hubCandidates
         self.launcher = launcher
+        self.replier = replier
         _filterRequest = filterRequest
         _filter = State(initialValue: filter)
     }
@@ -51,6 +55,10 @@ struct WorkBoardView: View {
                                            onAccepted: { (taskID: ULID) in openTask(taskID) },
                                            onAcceptedLaunch: { (taskID: ULID) in openTask(taskID, launch: true) },
                                            launcher: launcher)
+                }
+                .navigationDestination(for: WorkReplyRoute.self) { (route: WorkReplyRoute) in
+                    WorkReplyDetailView(store: store, taskID: route.id, replier: replier,
+                                        onOpenTask: { (taskID: ULID) in path.append(taskID) })
                 }
                 .toolbar { toolbar }
                 .safeAreaInset(edge: .top, spacing: 0) { header }
@@ -101,13 +109,25 @@ struct WorkBoardView: View {
         VStack(spacing: 8) {
             WorkFilterBar(filter: $filter, projects: projects)
             if filter != .inbox && !store.inbox.isEmpty {
-                WorkInboxBanner(count: store.inbox.count) { filter = .inbox }
+                WorkInboxBanner(text: Text("\(store.inbox.count) propuestas esperan en la Bandeja"), symbol: "tray.full") {
+                    filter = .inbox
+                }
+            }
+            if filter != .inbox && readyReplies > 0 {
+                WorkInboxBanner(text: Text("\(readyReplies) respuestas por enviar en la Bandeja"), symbol: "arrowshape.turn.up.left") {
+                    filter = .inbox
+                }
             }
             WorkSyncNotice(store: store, onSetUpHub: openHubSetup)
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
         .background(.bar)
+    }
+
+    /// Borradores que esperan al usuario (no los que Comunicación aún redacta).
+    private var readyReplies: Int {
+        store.replies.filter { (item: WorkReplyItem) -> Bool in item.reply.status == .drafted }.count
     }
 
     @ToolbarContentBuilder
@@ -127,7 +147,7 @@ struct WorkBoardView: View {
     @ViewBuilder
     private var list: some View {
         let tasks = WorkTaskListing.tasks(store.tasks, filter: filter)
-        if filter == .inbox && !(store.inbox.isEmpty && store.resolved.isEmpty) {
+        if filter == .inbox && !(store.inbox.isEmpty && store.resolved.isEmpty && store.replies.isEmpty) {
             WorkInboxList(store: store)
         } else if filter == .today, let summary = WorkSummaryFold.current(store.summaries) {
             todayWithSummary(summary, tasks: tasks)
@@ -183,7 +203,7 @@ struct WorkBoardView: View {
 
     private var emptyMessage: LocalizedStringKey {
         switch filter {
-        case .inbox: return "Aquí llega lo que la oficina saca de tus chats y correos. Nada se convierte en tarea hasta que lo aceptas."
+        case .inbox: return "Aquí llega lo que la oficina saca de tus chats y correos, y las respuestas por enviar. Nada se convierte en tarea ni se envía hasta que lo apruebas."
         case .today: return "Aquí aparecen las tareas que vencen hoy o ya vencieron, y las que están en marcha."
         case .open, .project: return "Crea una con el botón +. Se verá en todos tus dispositivos."
         case .done: return "Las tareas que cierres quedarán aquí."
@@ -191,14 +211,15 @@ struct WorkBoardView: View {
     }
 }
 
-/// Aviso de propuestas por revisar, fuera de la Bandeja.
+/// Aviso de propuestas o respuestas por revisar, fuera de la Bandeja.
 private struct WorkInboxBanner: View {
-    let count: Int
+    let text: Text
+    let symbol: String
     let onOpen: () -> Void
 
     var body: some View {
         Button(action: onOpen) {
-            Label { Text("\(count) propuestas esperan en la Bandeja") } icon: { Image(systemName: "tray.full") }
+            Label { text } icon: { Image(systemName: symbol) }
                 .font(.callout)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

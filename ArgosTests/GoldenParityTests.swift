@@ -70,6 +70,7 @@ struct GoldenParityTests {
         "office-coord-followups-prompt", "office-coord-followups-schema",
         "office-mail-script", "office-mail-prompt", "office-mail-schema", "office-mail-accounts-prompt",
         "office-mail-accounts-schema",
+        "office-reply-script", "office-reply-prompt", "office-reply-schema",
     ]
 
     @Test func losPendientesDePortTienenGenerador() throws {

@@ -2309,6 +2309,46 @@
         }
       }
     },
+    "%lld respuestas por enviar en la Bandeja" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reply to send in Inbox"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld replies to send in Inbox"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld respuesta por enviar en la Bandeja"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld respuestas por enviar en la Bandeja"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld resultados" : {
       "localizations" : {
         "en" : {
@@ -4633,18 +4673,18 @@
         }
       }
     },
-    "Aquí llega lo que la oficina saca de tus chats y correos. Nada se convierte en tarea hasta que lo aceptas." : {
+    "Aquí llega lo que la oficina saca de tus chats y correos, y las respuestas por enviar. Nada se convierte en tarea ni se envía hasta que lo apruebas." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What the office picks up from your chats and email lands here. Nothing becomes a task until you accept it."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aquí llega lo que la oficina saca de tus chats y correos. Nada se convierte en tarea hasta que lo aceptas."
+            "value" : "Aquí llega lo que la oficina saca de tus chats y correos, y las respuestas por enviar. Nada se convierte en tarea ni se envía hasta que lo apruebas."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the office picks up from your chats and email lands here, along with replies to send. Nothing becomes a task or gets sent until you approve it."
           }
         }
       }
@@ -5989,6 +6029,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Borrador"
+          }
+        }
+      }
+    },
+    "Borrador de Comunicación" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrador de Comunicación"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft from Communication"
+          }
+        }
+      }
+    },
+    "Borrador de Comunicación (editado)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrador de Comunicación (editado)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft from Communication (Edited)"
           }
         }
       }
@@ -9457,6 +9529,102 @@
         }
       }
     },
+    "Comunicación está redactando la respuesta" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación está redactando la respuesta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communication is drafting the reply"
+          }
+        }
+      }
+    },
+    "Comunicación está redactando otra" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación está redactando otra"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communication is drafting another one"
+          }
+        }
+      }
+    },
+    "Comunicación está redactando otra. Llegará en unos minutos." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación está redactando otra. Llegará en unos minutos."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communication is drafting another one. It will arrive in a few minutes."
+          }
+        }
+      }
+    },
+    "Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Nada se envía sin que lo apruebes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Nada se envía sin que lo apruebes."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communication drafts them when a WhatsApp task is done. Nothing is sent until you approve it."
+          }
+        }
+      }
+    },
+    "Comunicación redacta un mensaje para el chat de origen y tú lo revisas antes de enviarlo." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación redacta un mensaje para el chat de origen y tú lo revisas antes de enviarlo."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communication drafts a message for the chat it came from, and you review it before it’s sent."
+          }
+        }
+      }
+    },
+    "Comunicación redactará otra en unos minutos." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación redactará otra en unos minutos."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Communication will draft another one in a few minutes."
+          }
+        }
+      }
+    },
     "Con Argos abierto, los avisos son inmediatos. En segundo plano, iOS deja a Argos revisar tus servidores de vez en cuando (cada 15 minutos como pronto; la frecuencia la decide iOS según cómo uses la app). No hay servidor intermedio de Argos: sin él no hay notificaciones push, así que si cierras la app desde el selector de apps, desactivas la actualización en segundo plano o activas el modo de bajo consumo, los avisos esperan a que vuelvas a abrirla." : {
       "localizations" : {
         "en" : {
@@ -11501,6 +11669,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Decide qué puede hacer Claude sin preguntarte."
+          }
+        }
+      }
+    },
+    "Decidiste no responder." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decidiste no responder."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You decided not to reply."
           }
         }
       }
@@ -13633,6 +13817,22 @@
         }
       }
     },
+    "El central aún no tiene esta tarea como hecha. Espera un momento y vuelve a intentarlo." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El central aún no tiene esta tarea como hecha. Espera un momento y vuelve a intentarlo."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The hub doesn’t have this task as done yet. Wait a moment and try again."
+          }
+        }
+      }
+    },
     "El central guarda una copia de todas las tareas y los demás servidores se sincronizan con él por SSH, con una clave propia que solo puede subir y bajar tareas." : {
       "localizations" : {
         "en" : {
@@ -15057,6 +15257,22 @@
         }
       }
     },
+    "El texto está vacío o es demasiado largo." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto está vacío o es demasiado largo."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text is empty or too long."
+          }
+        }
+      }
+    },
     "El texto no es una clave privada SSH. %@" : {
       "localizations" : {
         "en" : {
@@ -16465,6 +16681,22 @@
         }
       }
     },
+    "Enviada" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviada"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent"
+          }
+        }
+      }
+    },
     "Enviado a Claude en «%@»." : {
       "localizations" : {
         "en" : {
@@ -16509,6 +16741,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviando %@: %lld de %lld archivos. Clic para ver."
+          }
+        }
+      }
+    },
+    "Enviando…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviando…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending…"
           }
         }
       }
@@ -16913,6 +17161,22 @@
         }
       }
     },
+    "Es demasiado larga para enviarla." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es demasiado larga para enviarla."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s too long to send."
+          }
+        }
+      }
+    },
     "Es un hook SessionStart en ~/.claude/settings.json (con copia en settings.json.argos-backup). Solo lee, tarda como mucho unos 3 segundos y solo da recuentos y nombres de rama: ni secretos ni textos del servidor." : {
       "localizations" : {
         "en" : {
@@ -17181,6 +17445,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escribe un secreto de la bóveda en el terminal, p. ej. cuando sudo pide la contraseña"
+          }
+        }
+      }
+    },
+    "Ese chat ya no está entre las fuentes del proyecto, y solo se responde a los chats que escucha." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese chat ya no está entre las fuentes del proyecto, y solo se responde a los chats que escucha."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That chat is no longer one of the project’s sources, and replies only go to chats it listens to."
           }
         }
       }
@@ -17473,6 +17753,22 @@
         }
       }
     },
+    "Esta respuesta ya se envió." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta respuesta ya se envió."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This reply was already sent."
+          }
+        }
+      }
+    },
     "Esta sesión no es un proyecto y no se pudo leer su carpeta. Conviértela en proyecto para fijarla." : {
       "localizations" : {
         "en" : {
@@ -17485,6 +17781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esta sesión no es un proyecto y no se pudo leer su carpeta. Conviértela en proyecto para fijarla."
+          }
+        }
+      }
+    },
+    "Esta tarea no llegó por un chat de WhatsApp." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta tarea no llegó por un chat de WhatsApp."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This task didn’t come from a WhatsApp chat."
           }
         }
       }
@@ -18994,6 +19306,22 @@
         }
       }
     },
+    "Hay un borrador más nuevo: revísalo antes de enviar." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay un borrador más nuevo: revísalo antes de enviar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s a newer draft: review it before sending."
+          }
+        }
+      }
+    },
     "Hay un token guardado" : {
       "localizations" : {
         "en" : {
@@ -19742,6 +20070,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indexando el proyecto…"
+          }
+        }
+      }
+    },
+    "Indicación (opcional)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicación (opcional)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hint (Optional)"
           }
         }
       }
@@ -21490,6 +21834,22 @@
         }
       }
     },
+    "La respuesta ya no está" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta ya no está"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Reply Is Gone"
+          }
+        }
+      }
+    },
     "La revisión automática no fue concluyente: no se subió (el commit queda en su rama)." : {
       "localizations" : {
         "en" : {
@@ -22462,6 +22822,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo que pida este chat en este proyecto se aceptará y lanzará sin pasar por la Bandeja."
+          }
+        }
+      }
+    },
+    "Lo que se hizo" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que se hizo"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What Was Done"
           }
         }
       }
@@ -24510,6 +24886,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No lanzar nada"
+          }
+        }
+      }
+    },
+    "No responder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No responder"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Reply"
           }
         }
       }
@@ -28786,6 +29178,22 @@
         }
       }
     },
+    "Para enviar, añade en este dispositivo el servidor de la oficina." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para enviar, añade en este dispositivo el servidor de la oficina."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To send, add the office server on this device."
+          }
+        }
+      }
+    },
     "Para importar hosts de ~/.ssh/config y usar las claves que referencia. Solo lectura." : {
       "localizations" : {
         "en" : {
@@ -29198,6 +29606,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pedir mi aprobación cada vez que un agente lo use"
+          }
+        }
+      }
+    },
+    "Pedir otra" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir otra"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask for Another"
+          }
+        }
+      }
+    },
+    "Pedir otra…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir otra…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask for Another…"
           }
         }
       }
@@ -30430,6 +30870,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Programar"
+          }
+        }
+      }
+    },
+    "Propuestas" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propuestas"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposals"
           }
         }
       }
@@ -31698,6 +32154,38 @@
         }
       }
     },
+    "Redactar respuesta" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redactar respuesta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft Reply"
+          }
+        }
+      }
+    },
+    "Redactar respuesta…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redactar respuesta…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft Reply…"
+          }
+        }
+      }
+    },
     "Reducir tamaño de fuente" : {
       "localizations" : {
         "en" : {
@@ -32098,6 +32586,70 @@
         }
       }
     },
+    "Responder otra vez…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder otra vez…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply Again…"
+          }
+        }
+      }
+    },
+    "Respondida" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respondida"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replied"
+          }
+        }
+      }
+    },
+    "Respuesta" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply"
+          }
+        }
+      }
+    },
+    "Respuesta a quien la pidió" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta a quien la pidió"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply to Whoever Asked"
+          }
+        }
+      }
+    },
     "Respuesta de gh no válida." : {
       "localizations" : {
         "en" : {
@@ -32142,6 +32694,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Respuesta sugerida"
+          }
+        }
+      }
+    },
+    "Respuestas por enviar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuestas por enviar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replies to Send"
           }
         }
       }
@@ -32562,6 +33130,22 @@
         }
       }
     },
+    "Revisar la respuesta" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar la respuesta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review Reply"
+          }
+        }
+      }
+    },
     "Revisión pendiente" : {
       "localizations" : {
         "en" : {
@@ -32670,6 +33254,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SERVIDORES"
+          }
+        }
+      }
+    },
+    "Sale desde tu WhatsApp al chat de origen, como respuesta a su mensaje." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sale desde tu WhatsApp al chat de origen, como respuesta a su mensaje."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It goes out from your WhatsApp to the chat it came from, as a reply to their message."
+          }
+        }
+      }
+    },
+    "Sale desde tu WhatsApp al chat «%@», como respuesta a su mensaje." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sale desde tu WhatsApp al chat «%@», como respuesta a su mensaje."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It goes out from your WhatsApp to the chat “%@”, as a reply to their message."
           }
         }
       }
@@ -33198,6 +33814,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se creará un agente nuevo de «%@» en %@, en modo «%@»: puede hacer cambios sin pedirte permiso. ¿Enviar el encargo?"
+          }
+        }
+      }
+    },
+    "Se decidió no responder esta tarea." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se decidió no responder esta tarea."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was decided not to reply to this task."
           }
         }
       }
@@ -34607,6 +35239,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin proyectos ni sesiones"
+          }
+        }
+      }
+    },
+    "Sin responder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin responder"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Replied"
           }
         }
       }
@@ -38003,6 +38651,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vuelve a lanzar los jobs fallidos"
+          }
+        }
+      }
+    },
+    "WhatsApp no pudo enviarla: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp no pudo enviarla: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp couldn’t send it: %@"
           }
         }
       }
@@ -42059,6 +42723,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Quitar «%@» de Argos?"
+          }
+        }
+      }
+    },
+    "¿Qué cambiarías?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué cambiarías?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What Would You Change?"
           }
         }
       }

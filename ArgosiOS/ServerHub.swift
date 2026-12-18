@@ -165,6 +165,12 @@ final class ServerHub {
                                    transport: transport)
     }
 
+    /// Conexión con el servidor de la oficina (el que lee WhatsApp), para enviar respuestas.
+    func officeReplyTransport() -> (any WorkTransport)? {
+        guard let officeID = workLog.officeServerID, let office = store.server(withID: officeID) else { return nil }
+        return viewModel(for: office).service as? any WorkTransport
+    }
+
     var workProjects: [WorkTask.ProjectRef] {
         WorkTaskListing.projectRefs(store.servers.compactMap { server in
             viewModels[server.id].map { (node: server.name, projects: $0.projects) }
