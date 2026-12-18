@@ -59,6 +59,12 @@ final class WorkLogStore {
 
     func task(_ id: ULID) -> WorkTask? { tasks.first { $0.id == id } }
 
+    /// Lo último que hizo la oficina (ver `OfficeActivity`). Lee `tasks` y `proposals`, que cambian
+    /// con cada evento nuevo: así la vista se entera.
+    func officeActivity(since: Date, limit: Int = 8) -> [OfficeActivityItem] {
+        OfficeActivity.recent(Array(events.values), tasks: tasks, proposals: proposals, since: since, limit: limit)
+    }
+
     func proposal(_ id: ULID) -> WorkProposal? { proposals.first { $0.id == id } }
 
     /// El elemento de la Bandeja de una propuesta abierta (`nil` si ya se aceptó o descartó,
@@ -124,6 +130,9 @@ final class WorkLogStore {
             }
             cursors[serverID] = cursor
             save()
+            // El servidor vuelve a responder: un fallo anterior ya no vale. Con cambios por
+            // entregar se deja, porque solo una entrega que salga bien dice que llegaron.
+            if unsent.isEmpty { lastError = nil }
         } catch {
             Log.store.error("Log de trabajo: no se pudo leer: \(error.userMessage, privacy: .public)")
             lastError = error.userMessage

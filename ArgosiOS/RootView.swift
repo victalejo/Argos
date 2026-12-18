@@ -116,7 +116,9 @@ struct RootView: View {
                 projects: hub.workProjects,
                 officeServerName: hub.workLog.officeServerID.flatMap { hub.store.server(withID: $0)?.name },
                 office: { hub.officeReplyTransport() },
-                hubCandidates: { hub.workHubCandidates() }
+                hubCandidates: { hub.workHubCandidates() },
+                limits: { hub.workLog.officeServerID.flatMap { hub.claudeLimits(for: $0) } },
+                onOpenInbox: { tab = .inbox }
             )
         }
     }

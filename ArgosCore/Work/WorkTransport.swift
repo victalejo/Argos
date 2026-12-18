@@ -33,10 +33,18 @@ extension SSHService: WorkTransport {
     }
 
     func runWorkCommand(_ command: String, input: Data) async throws -> String {
-        try RemoteCommandLimit.check(command)
+        let bounded = Self.boundedInput(command, byteCount: input.count)
+        try RemoteCommandLimit.check(bounded)
         return try await AgentStdinExchange.firstLine(
-            service: self, command: command, input: [UInt8](input), accept: { $0.hasPrefix("ARGOS_WORK_") }
+            service: self, command: bounded, input: [UInt8](input), accept: { $0.hasPrefix("ARGOS_WORK_") }
         )
+    }
+
+    /// El canal no cierra stdin hasta tener la respuesta: una orden que lee hasta el final
+    /// (`argos-work append`, las fuentes de la oficina) se quedaría esperando hasta el plazo.
+    /// `head -c` lee exactamente lo enviado y le da el final en cuanto llega.
+    static func boundedInput(_ command: String, byteCount: Int) -> String {
+        "head -c \(max(0, byteCount)) | { \(command); }"
     }
 }
 

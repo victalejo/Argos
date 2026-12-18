@@ -364,7 +364,7 @@ struct WorkAttentionRow: View {
 }
 
 /// Fila de «En marcha»: motor, tarea, dónde y desde cuándo.
-private struct WorkActiveRow: View {
+struct WorkActiveRow: View {
     let item: WorkActiveRun
     let now: Date
 

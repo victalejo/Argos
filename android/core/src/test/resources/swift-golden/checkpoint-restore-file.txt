@@ -33,10 +33,15 @@ cp_limited() {
   cp_secs=$(cp_left); [ "$1" -lt "$cp_secs" ] && cp_secs=$1; shift
   [ "$cp_secs" -gt 0 ] || { cp_expired=1; return 124; }
   "$@" & cp_job=$!
-  ( sleep "$cp_secs"; kill "$cp_job" 2>/dev/null ) >/dev/null 2>&1 &
+  # El vigilante se lleva su `sleep` al morir: si no, queda huérfano hasta que vence.
+  (
+    trap '\''kill "$cp_nap" 2>/dev/null; exit 0'\'' TERM
+    sleep "$cp_secs" & cp_nap=$!; wait "$cp_nap"
+    kill "$cp_job" 2>/dev/null
+  ) </dev/null >/dev/null 2>&1 &
   cp_killer=$!
   wait "$cp_job"; cp_rc=$?
-  kill "$cp_killer" 2>/dev/null
+  kill "$cp_killer" 2>/dev/null; wait "$cp_killer" 2>/dev/null
   [ "$cp_rc" -gt 128 ] && cp_expired=1
   return $cp_rc
 }

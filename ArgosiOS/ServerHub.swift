@@ -196,6 +196,11 @@ final class ServerHub {
 
     // MARK: - Sesiones
 
+    /// Uso de Claude en un servidor ya abierto (no abre ninguno).
+    func claudeLimits(for serverID: Server.ID) -> ClaudeLimitsStatus? {
+        viewModels[serverID]?.claudeLimits
+    }
+
     func viewModel(for server: Server) -> SessionsViewModel {
         if let existing = viewModels[server.id] { return existing }
         let viewModel = SessionsViewModel(service: server.makeService())
@@ -297,6 +302,13 @@ final class ServerHub {
                             transitions, serverID: server.id, focus: self.terminalFocus
                         )
                         AgentNotifier.shared.postClaude(notices, server: server)
+                        // Memoria, límites, presupuestos, peticiones y el log de trabajo (que
+                        // entrega las tareas y trae lo de la oficina) también fuera de la lista de
+                        // proyectos. El modelo las espacia (`memoryReadInterval`): la lista no
+                        // las repite.
+                        let budgetBlocks = await viewModel.refreshServerReadings()
+                        guard self.pollGeneration == generation else { return }
+                        AgentNotifier.shared.postBudget(budgetBlocks, server: server, projects: viewModel.projects)
                     }
                 }
                 for poll in polls { await poll.value }

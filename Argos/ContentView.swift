@@ -113,7 +113,9 @@ struct ContentView: View {
                     projects: model.workProjects,
                     officeServerName: model.workLog.officeServerID.flatMap { model.store.server(withID: $0)?.name },
                     office: { model.officeReplyTransport() },
-                    hubCandidates: { model.workHubCandidates() }
+                    hubCandidates: { model.workHubCandidates() },
+                    limits: { model.workLog.officeServerID.flatMap { model.vms[$0]?.claudeLimits } },
+                    onOpenInbox: { model.destination = .inbox }
                 )
             case .trust:
                 WorkTrustOverview(store: model.workLog, projects: model.workProjects)
