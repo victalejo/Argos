@@ -382,7 +382,7 @@ struct ServerSessionsSection: View {
             sync: syncCenter.job(forProject: project.id),
             onOpenSync: { reopenSync(for: project) }
         )
-        .tag(handle)
+        .tag(MainDestination.session(handle))
         .contextMenu {
             if entry.isRunning {
                 if connection == .live || connection == .connecting || connection == .error {
@@ -510,7 +510,7 @@ struct ServerSessionsSection: View {
             displayName: displayName,
             claude: vm.claudeActivity.activity(forSession: session.name)
         )
-            .tag(handle)
+            .tag(MainDestination.session(handle))
             .contextMenu {
                 if state == .live || state == .connecting || state == .error {
                     Button("Desconectar (dormir)") {

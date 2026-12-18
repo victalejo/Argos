@@ -42,7 +42,7 @@ struct ArgosiOSApp: App {
             RootView()
                 .environment(hub)
                 .environment(lock)
-                .tint(.indigo)
+                .tint(Color.accentColor)
                 // Bloqueada, o con el bloqueo activo fuera de primer plano (selector de
                 // apps): se tapa todo, también las hojas y alertas abiertas.
                 .onChange(of: coverState, initial: true) { _, state in

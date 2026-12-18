@@ -6,6 +6,26 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Cambiado
+- **Mac: una sola barra lateral.** Arriba, Hoy, Bandeja (con lo que te espera), Pendientes,
+  Oficina y Confianza; debajo, los proyectos de todos tus servidores, cada servidor con su
+  estado y su menú (editar, enviar al iPhone, Doctor, bóveda…) en la cabecera. Desaparece la
+  columna de servidores y la ventana «Tareas»: todo se abre en la ventana de Argos. ⌘N crea
+  una tarea (en un proyecto, con el proyecto ya puesto) y «Nuevo proyecto» pasa a ⇧⌘N; ⇧⌘L
+  lleva a Hoy.
+- **Mac: cada proyecto con sus pestañas.** Tareas · Agentes · Terminal · Archivos · Cambios ·
+  Secretos · Memoria. Las sesiones sueltas mantienen las de siempre.
+- **iPhone/iPad: pestañas Hoy · Bandeja · Proyectos · Oficina.** Hoy pasa entre Hoy,
+  Pendientes y Hechas; Bandeja lleva el número de lo que espera; Proyectos es la navegación
+  de siempre (los avisos, Spotlight y los enlaces llevan allí).
+- **Confianza (Mac e iPhone/iPad).** Todo lo que se hace sin preguntarte en una sola lista:
+  chats que se lanzan solos, respuestas sin borrador o con acuse y tareas que se lanzan solas,
+  con el dispositivo que firmó cada regla y cómo quitarla.
+- **Oficina (Mac e iPhone/iPad).** El estado del central y de la oficina y qué escucha cada
+  proyecto, en una pantalla.
+- **Nueva imagen.** Acento turquesa en botones y enlaces, y el ojo de Argos en la barra de
+  menús: con un punto naranja cuando algo te espera.
+
 ## [3.0.0] - 2026-12-17
 
 ### Añadido

@@ -15,6 +15,8 @@ struct ServerSectionHeader: View {
     let onNewProject: () -> Void
     let onImport: () -> Void
     let onStopBackground: ([Project]) -> Void
+    /// Editar, Doctor, bóveda… del servidor (lo resuelve la ventana con sus hojas).
+    let onServerRequest: (ServerSidebarRequest) -> Void
 
     @State private var collapsedGroups = CollapsedSessionGroups.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,9 +34,7 @@ struct ServerSectionHeader: View {
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(.secondary)
                         .rotationEffect(.degrees(isCollapsed ? 0 : 90))
-                    Image(systemName: "server.rack")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
+                    ServerStatusDot(server: server, connectionState: vm?.state)
                     Text(server.name)
                         .font(.system(size: 12, weight: .semibold))
                         .textCase(nil)
@@ -53,11 +53,10 @@ struct ServerSectionHeader: View {
             if let vm, vm.isWorking {
                 ProgressView().controlSize(.mini)
             }
-            if let vm, case .loaded = vm.state {
-                serverMenu(vm)
-            }
+            serverMenu(vm)
         }
         .padding(.vertical, 5)
+        .contextMenu { ServerActionsMenu(server: server, isConnected: vm != nil, onRequest: onServerRequest) }
     }
 
     /// Con el servidor plegado: cuántos proyectos oculta y el aviso de Claude más urgente.
@@ -76,23 +75,34 @@ struct ServerSectionHeader: View {
         }
     }
 
-    /// Acciones de proyectos del servidor (crear, importar, liberar memoria).
-    private func serverMenu(_ vm: SessionsViewModel) -> some View {
-        let background = backgroundProjects(vm)
-        return Menu {
-            Button("Nuevo proyecto…", action: onNewProject)
-            Button("Importar sesiones como proyectos…", action: onImport)
-                .disabled(vm.projectListing.looseSessions.isEmpty)
-            Divider()
-            Button("Detener proyectos en segundo plano (\(background.count))…") { onStopBackground(background) }
-                .disabled(background.isEmpty)
+    /// Acciones de proyectos del servidor (crear, importar, liberar memoria) y, debajo, las
+    /// del propio servidor (editar, enviar al iPhone, Doctor, bóveda…).
+    private func serverMenu(_ vm: SessionsViewModel?) -> some View {
+        Menu {
+            if let vm, case .loaded = vm.state {
+                projectActions(vm)
+                Divider()
+            }
+            ServerActionsMenu(server: server, isConnected: vm != nil, onRequest: onServerRequest)
         } label: {
             Image(systemName: "ellipsis.circle")
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Acciones de proyectos en \(server.name)")
+        .help("Opciones de \(server.name)")
+        .accessibilityLabel("Opciones del servidor \(server.name)")
+    }
+
+    @ViewBuilder
+    private func projectActions(_ vm: SessionsViewModel) -> some View {
+        let background = backgroundProjects(vm)
+        Button("Nuevo proyecto…", action: onNewProject)
+        Button("Importar sesiones como proyectos…", action: onImport)
+            .disabled(vm.projectListing.looseSessions.isEmpty)
+        Divider()
+        Button("Detener proyectos en segundo plano (\(background.count))…") { onStopBackground(background) }
+            .disabled(background.isEmpty)
     }
 
     /// Proyectos que corren sin estar abiertos en ningún terminal (ni de Argos ni de

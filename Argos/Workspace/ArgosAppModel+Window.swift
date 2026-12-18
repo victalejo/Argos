@@ -28,6 +28,38 @@ extension ArgosAppModel {
         }
     }
 
+    /// Lleva la ventana a una vista de la oficina (Hoy, Bandeja, Pendientes…).
+    func show(_ view: MainDestination) {
+        showMainWindow()
+        destination = view
+    }
+
+    /// Abre un proyecto en una de sus pestañas (Tareas, Secretos, Memoria o un modo de siempre).
+    func open(_ project: Project, on serverID: Server.ID, tab: ProjectTab) {
+        let handle = SessionHandle(serverID: serverID, sessionID: project.sessionName)
+        showMainWindow()
+        if let mode = tab.detailMode {
+            open(handle, mode: mode)
+        } else {
+            selectedServerID = serverID
+            projectExtraTabs[handle] = tab
+            selectedSession = handle
+            didSelect(handle)
+        }
+    }
+
+    /// «Nueva tarea» (⌘N): la abre la lista de tareas a la vista; en un proyecto, su
+    /// pestaña Tareas (con el proyecto ya puesto); en otra vista, Hoy.
+    func requestNewTask() {
+        showMainWindow()
+        if let handle = destination.session, vms[handle.serverID]?.project(forSession: handle.sessionID) != nil {
+            projectExtraTabs[handle] = .tasks
+        } else if destination.taskFilter == nil {
+            destination = .today
+        }
+        newTaskRequested = true
+    }
+
     /// Cambiador rápido (⌘K): con la ventana delante.
     func presentQuickSwitcher() {
         showMainWindow()
@@ -68,6 +100,7 @@ extension ArgosAppModel {
     func open(_ handle: SessionHandle, mode: DetailMode) {
         selectedServerID = handle.serverID
         detailModes[handle] = mode
+        projectExtraTabs[handle] = nil
         selectedSession = handle
         didSelect(handle)
     }

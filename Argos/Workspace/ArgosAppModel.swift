@@ -63,6 +63,7 @@ final class ArgosAppModel {
     /// Ajustes (`DetailModePreferences`). Quien pide un modo concreto (avisos, atajos) lo pone ANTES en `detailModes`.
     var selectedSession: SessionHandle? {
         didSet {
+            if let handle = selectedSession { destination = .session(handle) }
             guard let handle = selectedSession, detailModes[handle] == nil else { return }
             detailModes[handle] = DetailModePreferences.initialMode(
                 serverID: handle.serverID,
@@ -73,6 +74,13 @@ final class ArgosAppModel {
         }
     }
     var detailModes: [SessionHandle: DetailMode] = [:]
+    /// Lo que muestra la ventana: una vista de la oficina o el proyecto elegido en la barra lateral.
+    var destination: MainDestination = .today
+    /// Pestañas de la oficina abiertas en un proyecto (Tareas, Secretos, Memoria); sin entrada,
+    /// manda el modo de siempre (`detailModes`), que es lo que piden los avisos.
+    var projectExtraTabs: [SessionHandle: ProjectTab] = [:]
+    /// ⌘N: la lista de tareas a la vista abre el formulario y lo vuelve a poner en false.
+    var newTaskRequested = false
     /// Hoja del Doctor pedida desde un menú (contextual o Ayuda).
     var doctorTarget: ServerSheetTarget?
     /// Hoja «Bóveda de secretos» pedida desde un menú o desde la bandeja.
@@ -284,9 +292,6 @@ final class ArgosAppModel {
         attentionInbox.forget(serverID: id)
         workLog.forget(serverID: id)
     }
-
-    /// Vista que debe mostrar la ventana de Tareas al abrirse (la consume `WorkBoardView`).
-    var workFilterRequest: WorkTaskFilter?
 
     /// Proyectos de los servidores cargados, para las tareas.
     var workProjects: [WorkTask.ProjectRef] {

@@ -243,6 +243,8 @@ targets:
         PRODUCT_NAME: Argos
         PRODUCT_BUNDLE_IDENTIFIER: com.iaportafolio.argos
         GENERATE_INFOPLIST_FILE: "YES"
+        # Acento de Argos 3.0 (turquesa #0E7490), el mismo que en el Mac.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         INFOPLIST_KEY_CFBundleDisplayName: Argos
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools

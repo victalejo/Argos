@@ -2,11 +2,13 @@
 //  ProjectDetailView.swift
 //  Argos
 //
-//  Columna 3 de un proyecto o sesión: cabecera (nombre, servidor, modo y «Puertos») y el
-//  panel del modo elegido (Terminal · Archivos · Cambios · Agente). Los paneles abiertos
-//  se conservan al cambiar de modo (`DetailPanelStack`).
+//  Un proyecto o sesión: cabecera (nombre, servidor, pestañas y «Puertos») y el panel de la
+//  pestaña elegida (Tareas · Agentes · Terminal · Archivos · Cambios · Secretos · Memoria;
+//  una sesión suelta solo tiene las de siempre). Los paneles abiertos se conservan al
+//  cambiar de pestaña (`DetailPanelStack`); las de la oficina van encima, sin cerrarlos.
 //
 
+import AppKit
 import SwiftUI
 
 struct ProjectDetailView: View {
@@ -24,13 +26,25 @@ struct ProjectDetailView: View {
     }
     private var serverName: String { model.store.server(withID: handle.serverID)?.name ?? String(localized: "el servidor") }
     private var mode: DetailMode { model.detailModes[handle] ?? .terminal }
+    /// Tareas, Secretos o Memoria si están abiertas (solo en un proyecto).
+    private var extraTab: ProjectTab? { project == nil ? nil : model.projectExtraTabs[handle] }
 
     var body: some View {
         VStack(spacing: 0) {
             header
             Divider()
-            DetailPanelStack(mode: mode) { panel($0) }
-                .id(handle)
+            ZStack {
+                DetailPanelStack(mode: mode) { panel($0) }
+                    .id(handle)
+                    .opacity(extraTab == nil ? 1 : 0)
+                    .allowsHitTesting(extraTab == nil)
+                    .disabled(extraTab != nil)
+                    .accessibilityHidden(extraTab != nil)
+                if let extraTab, let project {
+                    officePanel(extraTab, project: project)
+                        .id("\(handle.serverID)-\(handle.sessionID)-\(String(describing: extraTab))")
+                }
+            }
         }
     }
 
@@ -69,36 +83,64 @@ struct ProjectDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Selector de modo + botón «Puertos» (reenvío de puertos del servidor).
+    /// Pestañas + botón «Puertos» (reenvío de puertos del servidor).
     private var modeControl: some View {
         HStack(spacing: 10) {
-            Picker("Modo de trabajo", selection: modeBinding) {
-                Label("Terminal", systemImage: "terminal").tag(DetailMode.terminal)
-                Label("Archivos", systemImage: "folder").tag(DetailMode.files)
-                Label("Cambios", systemImage: "arrow.triangle.branch").tag(DetailMode.changes)
-                Label("Agente", systemImage: "sparkles").tag(DetailMode.agent)
+            Picker("Pestaña", selection: tabBinding) {
+                ForEach(ProjectTab.visible(hasProject: project != nil), id: \.self) { (tab: ProjectTab) in
+                    Text(tab.title).tag(tab)
+                }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            .controlSize(.large)
             .help("Elige cómo trabajar en este proyecto")
             PortForwardsButton(service: vm.service, serverName: serverName)
                 .id(handle.serverID)
         }
     }
 
-    private var modeBinding: Binding<DetailMode> {
-        Binding(
-            get: { model.detailModes[handle] ?? .terminal },
-            set: { (mode: DetailMode) in
+    private var tabBinding: Binding<ProjectTab> {
+        Binding<ProjectTab>(
+            get: { extraTab ?? ProjectTab(mode) },
+            set: { (tab: ProjectTab) in
                 withAnimation(ArgosTheme.motion(reduceMotion: reduceMotion)) {
-                    model.detailModes[handle] = mode
+                    if let mode = tab.detailMode {
+                        model.projectExtraTabs[handle] = nil
+                        model.detailModes[handle] = mode
+                    } else {
+                        // El terminal oculto no debe seguir recibiendo el teclado.
+                        NSApp.keyWindow?.makeFirstResponder(nil)
+                        model.projectExtraTabs[handle] = tab
+                    }
                 }
                 // Solo lo que elige el usuario se recuerda (no los avisos ni los atajos).
-                DetailModePreferences.recordLastUsed(mode, serverID: handle.serverID, sessionName: handle.sessionID)
+                if let mode = tab.detailMode {
+                    DetailModePreferences.recordLastUsed(mode, serverID: handle.serverID, sessionName: handle.sessionID)
+                }
             }
         )
+    }
+
+    // MARK: - Pestañas de la oficina
+
+    @ViewBuilder
+    private func officePanel(_ tab: ProjectTab, project: Project) -> some View {
+        switch tab {
+        case .tasks:
+            WorkListDetail(model: model, projectID: project.id)
+        case .secrets:
+            if let option = model.vaultServerOptions.first(where: { $0.id == handle.serverID }) {
+                VaultServerPane(option: option)
+            } else {
+                ContentUnavailableView("Sin conexión", systemImage: "key",
+                                       description: Text("Conecta \(serverName) para ver su bóveda."))
+            }
+        case .memory:
+            ProjectMemoryPanel(service: vm.service, project: project)
+        case .agents, .terminal, .files, .changes:
+            EmptyView()
+        }
     }
 
     // MARK: - Paneles
@@ -154,6 +196,24 @@ struct ProjectDetailView: View {
             )
             .environment(\.savedPromptContext, promptContext)
             .id(handle)
+        }
+    }
+}
+
+/// La memoria del proyecto como pestaña: las mismas notas que en Encargos, a todo lo ancho.
+private struct ProjectMemoryPanel: View {
+    @State private var memory: ProjectMemoryModel
+
+    init(service: any SSHServicing, project: Project) {
+        _memory = State(initialValue: ProjectMemoryModel(service: service, project: project))
+    }
+
+    var body: some View {
+        ScrollView {
+            ProjectMemorySection(model: memory)
+                .frame(maxWidth: 720, alignment: .leading)
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

@@ -47,12 +47,19 @@ final class DemoServerFlowTests: XCTestCase {
         )
     }
 
+    /// Los servidores viven en la pestaña Proyectos (la app puede arrancar en Hoy).
+    private func showProjects() {
+        let tab = app.tabBars.buttons["Proyectos"]
+        if tab.waitForExistence(timeout: 10) { tab.tap() }
+    }
+
     func testAltaProyectosTerminalYSegundoPlano() throws {
         let demo = try demoAccount()
         app = XCUIApplication()
         // Los textos que buscan estos tests están en español (la app sigue el idioma del simulador).
         app.launchArguments += ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.launch()
+        showProjects()
 
         addServerIfNeeded(demo)
         snapshot("1-servidores")
@@ -114,6 +121,7 @@ final class DemoServerFlowTests: XCTestCase {
         // Los textos que buscan estos tests están en español (la app sigue el idioma del simulador).
         app.launchArguments += ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.launch()
+        showProjects()
         addServerIfNeeded(demo)
 
         app.staticTexts["demo"].firstMatch.tap()
@@ -161,6 +169,7 @@ final class DemoServerFlowTests: XCTestCase {
         // Los textos que buscan estos tests están en español (la app sigue el idioma del simulador).
         app.launchArguments += ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.launch()
+        showProjects()
         addServerIfNeeded(demo)
 
         app.staticTexts["demo"].firstMatch.tap()
@@ -194,6 +203,7 @@ final class DemoServerFlowTests: XCTestCase {
         // Los textos que buscan estos tests están en español (la app sigue el idioma del simulador).
         app.launchArguments += ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.launch()
+        showProjects()
         addServerIfNeeded(demo)
 
         app.staticTexts["demo"].firstMatch.tap()
