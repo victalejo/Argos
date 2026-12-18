@@ -305,6 +305,112 @@ extension OfficeTests {
     }
 }
 
+extension OfficeTests {
+
+    private func signed(_ policy: WorkReplyTrust, _ signer: any WorkSigner, at date: Date) throws -> WorkEvent {
+        try WorkTrustSigning.event(policy, signer: signer, by: Self.device, now: date)
+    }
+
+    private func autoRun(_ central: Central) async throws -> String {
+        let output = try await central.transport.runWorkCommand(
+            "python3 \"$HOME/\(OfficeFetchScript.installedRelativePath)\" auto")
+        #expect(output.exitCode == 0, "\(output.stderr)")
+        return output.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    @Test("Con una política firmada por un dispositivo registrado, el central acusa recibo y envía solo, una vez",
+          .enabled(if: OfficeTests.hasPython))
+    func centralSendsAlone() async throws {
+        let central = try Central(chats: ["1@g.us": pamela, "2@g.us": other])
+        let signer = WorkSoftwareSigner.generate()
+        let script = WorkReplyTrustKey.registerScript(signer: signer, device: "mac-test", deviceName: "Mac")
+        let ready = try await central.transport.runWorkCommand("sh -s", input: Data(script.utf8))
+        try WorkReplyTrustKey.check(ready, keyID: signer.keyID)
+        let stranger = WorkSoftwareSigner.generate()
+        let before = Date().addingTimeInterval(-2 * 3600)
+
+        func source(_ chat: String, _ project: WorkTask.ProjectRef) -> WorkTask.Source {
+            WorkTask.Source(kind: "whatsapp", ref: "false_\(chat)_3EB0ABC_57300@lid", chat: "Equipo", chatID: chat)
+        }
+        let trusted = try WorkReplyTrust.make(source: source("1@g.us", pamela), project: pamela.id, auto: true,
+                                              ack: "Recibido, ya lo reviso.", device: "mac-test", keyID: signer.keyID, now: before)
+        // Firmada por un dispositivo que no está registrado aquí: no vale.
+        let foreign = try WorkReplyTrust.make(source: source("2@g.us", other), project: other.id, auto: true,
+                                              ack: "Recibido", device: "otro", keyID: stranger.keyID, now: before)
+        // Firmada bien, pero con otro texto en el cuerpo: no vale.
+        let honest = try WorkReplyTrust.make(source: source("2@g.us", other), project: other.id, auto: false,
+                                             ack: "Recibido", device: "mac-test", keyID: signer.keyID, now: before)
+        let honestEvent = try signed(honest, signer, at: before)
+        var tamperedData = honestEvent.data
+        let forged = try WorkReplyTrust.make(source: source("2@g.us", other), project: other.id, auto: true,
+                                             ack: "Recibido", device: "mac-test", keyID: signer.keyID, now: before)
+        let forgedBody = String(decoding: try forged.payload(), as: UTF8.self)
+            .replacingOccurrences(of: forged.id.string, with: honest.id.string)
+        tamperedData["body"] = .string(Data(forgedBody.utf8).base64EncodedString())
+        let tampered = WorkEvent(ts: before, task: honest.id, kind: .policySet, by: Self.device, data: tamperedData, sig: honestEvent.sig)
+
+        let (open, openEvents) = try whatsAppTask("Cambiar el logo", project: pamela, doneMinutesAgo: nil)
+        let (done, doneEvents) = try whatsAppTask("Subir la tarifa", project: pamela)
+        let fresh = draft(done, "¡Listo, Lina! Ya subí la tarifa.")
+        let (stale, staleEvents) = try whatsAppTask("Arreglar el menú", project: pamela)
+        let old = draft(stale, "Listo", at: before.addingTimeInterval(-60))
+        let (otherOpen, otherOpenEvents) = try whatsAppTask("Otra cosa", project: other, chat: "2@g.us", doneMinutesAgo: nil)
+        let (otherDone, otherDoneEvents) = try whatsAppTask("Otra hecha", project: other, chat: "2@g.us")
+        let otherDraft = draft(otherDone, "Hecho")
+        let policies: [WorkEvent] = [try signed(trusted, signer, at: before), try signed(foreign, stranger, at: before), tampered]
+        var all: [WorkEvent] = policies
+        all += openEvents
+        all += doneEvents
+        all += staleEvents
+        all += otherOpenEvents
+        all += otherDoneEvents
+        all += [fresh, old, otherDraft]
+        try await central.append(all)
+
+        #expect(try await autoRun(central) == "ARGOS_OFFICE_AUTO 1 1 1 0")
+        let requests = central.requests.compactMap { $0["body"] as? [String: String] }
+        #expect(requests.count == 2)
+        #expect(requests.contains(["session": "default", "chatId": "1@g.us", "text": "Recibido, ya lo reviso.",
+                                   "reply_to": "false_1@g.us_3EB0ABC_57300@lid"]))
+        #expect(requests.contains(["session": "default", "chatId": "1@g.us", "text": "¡Listo, Lina! Ya subí la tarifa.",
+                                   "reply_to": "false_1@g.us_3EB0ABC_57300@lid"]))
+
+        let logged = try await central.events()
+        let ack = try #require(logged.first { $0.kind == .replyAcked })
+        #expect(ack.task == open && ack.data["policy"]?.stringValue == trusted.id.string)
+        #expect(ack.by == WorkEvent.Actor(kind: "script", id: "argos-office-fetch"))
+        let auto = try #require(logged.first { $0.kind == .replySent })
+        #expect(auto.task == done && auto.data["auto"]?.stringValue == trusted.id.string && auto.data["draft"]?.stringValue == fresh.id.string)
+        let tasks = WorkFold.tasks(from: logged)
+        #expect(tasks.first { $0.id == open }?.ack?.text == "Recibido, ya lo reviso.")
+        #expect(tasks.first { $0.id == done }?.reply?.automatic == true)
+        #expect(tasks.first { $0.id == stale }?.reply?.status == .drafted)
+
+        // Nada se repite; y lo enviado solo tampoco sale a mano.
+        #expect(try await autoRun(central) == "ARGOS_OFFICE_AUTO 1 0 0 0")
+        #expect(central.requests.count == 2)
+        await #expect(throws: OfficeReplyError.alreadySent) { try await central.send(done, draft: fresh.id, text: "Otra vez") }
+
+        // Si WAHA falla, se reintenta hasta 3 veces y luego se deja.
+        let (later, laterEvents) = try whatsAppTask("Cambiar la foto", project: pamela, doneMinutesAgo: nil)
+        try await central.append(laterEvents)
+        try Data().write(to: central.home.appendingPathComponent("waha-fail"))
+        for _ in 0..<3 { #expect(try await autoRun(central) == "ARGOS_OFFICE_AUTO 1 0 0 1") }
+        #expect(try await autoRun(central) == "ARGOS_OFFICE_AUTO 1 0 0 0")
+        try FileManager.default.removeItem(at: central.home.appendingPathComponent("waha-fail"))
+        #expect(try await autoRun(central) == "ARGOS_OFFICE_AUTO 1 0 0 0")
+        #expect(WorkFold.tasks(from: try await central.events()).first { $0.id == later }?.ack == nil)
+
+        // Quitada la política, nada sale solo.
+        try await central.append([WorkTrustSigning.removal(trusted, by: Self.device)])
+        let (last, lastEvents) = try whatsAppTask("Cambiar el horario", project: pamela, doneMinutesAgo: nil)
+        try await central.append(lastEvents)
+        #expect(try await autoRun(central) == "ARGOS_OFFICE_AUTO 0 0 0 0")
+        #expect(WorkFold.tasks(from: try await central.events()).first { $0.id == last }?.ack == nil)
+        #expect(central.requests.count == 5)
+    }
+}
+
 /// Antepone `prefix` (variables de entorno) a cada comando.
 private struct PrefixedTransport: WorkTransport {
     let base: LocalWorkTransport

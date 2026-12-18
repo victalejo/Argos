@@ -5,7 +5,8 @@
 //  Respuestas a quien pidió una tarea (Mac e iPhone/iPad, Argos 3.0 fase 4): «Respuestas por
 //  enviar» arriba de la Bandeja, el detalle con el borrador editable (Enviar, Pedir otra, No
 //  responder) y lo que se respondió en el detalle de la tarea. Nada sale sin que el usuario
-//  pulse Enviar: lo envía el central (`OfficeReplyClient`) desde el WhatsApp del dueño.
+//  pulse Enviar (lo envía el central, `OfficeReplyClient`, desde el WhatsApp del dueño),
+//  salvo en los chats con una política `trust.reply` firmada (`WorkReplyTrustView`).
 //
 
 import SwiftUI
@@ -23,7 +24,7 @@ struct WorkReplySection: View {
         Section {
             ForEach(store.replies) { (item: WorkReplyItem) in
                 NavigationLink(value: WorkReplyRoute(id: item.id)) {
-                    WorkReplyRow(item: item)
+                    WorkReplyRow(item: item, automatic: sendsAlone(item.task))
                 }
                 .swipeActions(edge: .trailing) {
                     Button("No responder", systemImage: "xmark", role: .destructive) { store.dismissReply(for: item.task) }
@@ -35,13 +36,23 @@ struct WorkReplySection: View {
         } header: {
             Text("Respuestas por enviar")
         } footer: {
-            Text("Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Nada se envía sin que lo apruebes.")
+            if store.replyPolicies.contains(where: { (policy: WorkReplyTrust) -> Bool in !policy.removed && policy.auto }) {
+                Text("Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Solo salen sin tu aprobación las de los chats que respondes sin preguntar.")
+            } else {
+                Text("Comunicación las redacta cuando una tarea de WhatsApp queda hecha. Nada se envía sin que lo apruebes.")
+            }
         }
+    }
+
+    private func sendsAlone(_ task: WorkTask) -> Bool {
+        store.replyTrust(for: task.source, project: task.project?.id)?.auto == true
     }
 }
 
 struct WorkReplyRow: View {
     let item: WorkReplyItem
+    /// Su chat responde sin preguntar: el borrador saldrá solo.
+    var automatic = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -73,6 +84,11 @@ struct WorkReplyRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+            if automatic {
+                Label("Saldrá sola en unos minutos", systemImage: "paperplane.circle")
+                    .font(.caption)
+                    .foregroundStyle(.tint)
+            }
         }
     }
 }
@@ -113,6 +129,9 @@ struct WorkReplyDetailView: View {
             case .drafted: editor(task)
             case .requested: WorkReplyWaiting(previous: reply.draft?.text, onDismiss: { store.dismissReply(for: task) })
             case .sent, .dismissed: WorkReplyOutcome(reply: reply, onRequest: { askingAnother = true })
+            }
+            if WorkReplyTrustOffer.applies(to: task) {
+                WorkReplyTrustOffer(store: store, task: task, replier: replier)
             }
             Section {
                 Button("Ver la tarea") { onOpenTask(task.id) }
@@ -241,8 +260,9 @@ private struct WorkReplyOutcome: View {
         Section {
             switch reply.status {
             case .sent(let at, let text):
-                LabeledContent("Enviada", value: at.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened,
-                                                                              timeZone: WorkCalendar.zone)))
+                LabeledContent(reply.automatic ? "Enviada sola" : "Enviada",
+                               value: at.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened,
+                                                                    timeZone: WorkCalendar.zone)))
                 Text(text).textSelection(.enabled)
                 Button(action: onRequest) { Label("Responder otra vez…", systemImage: "arrowshape.turn.up.left") }
             case .dismissed:

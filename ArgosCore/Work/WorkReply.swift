@@ -43,6 +43,8 @@ struct WorkReply: Hashable, Sendable {
     var status: Status
     /// El último borrador (en un ciclo nuevo, el del anterior: lo que no gustó).
     var draft: Draft?
+    /// Lo envió sola una política `trust.reply` (sin que nadie lo aprobara).
+    var automatic = false
 }
 
 enum WorkReplyFold {
@@ -71,10 +73,27 @@ enum WorkReplyFold {
         case .replySent:
             // Es un hecho: se apunta aunque el ciclo se hubiera cerrado aquí.
             guard let text = data["text"]?.stringValue, WorkFold.isText(text, limit: textLimit) else { return }
-            reply = WorkReply(status: .sent(at: event.ts, text: text), draft: reply?.draft)
+            reply = WorkReply(status: .sent(at: event.ts, text: text), draft: reply?.draft,
+                              automatic: data["auto"]?.stringValue.flatMap(ULID.init) != nil)
         default:
             return
         }
+    }
+}
+
+/// Acuse de recibo enviado por una política `trust.reply` al aceptar la tarea.
+struct WorkAck: Hashable, Sendable {
+    let text: String
+    let at: Date
+}
+
+extension WorkReplyFold {
+
+    /// El acuse de un `reply.acked` (el primero que se apunta es el que vale).
+    static func ack(_ event: WorkEvent) -> WorkAck? {
+        guard event.kind == .replyAcked, let text = event.data["text"]?.stringValue,
+              WorkFold.isText(text, limit: WorkReplyTrust.ackLimit) else { return nil }
+        return WorkAck(text: text, at: event.ts)
     }
 }
 

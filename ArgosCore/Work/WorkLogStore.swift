@@ -30,6 +30,8 @@ final class WorkLogStore {
     private(set) var policies: [WorkTaskTrust] = []
     /// Políticas firmadas de chats (`trust.source`), también las quitadas.
     private(set) var sourcePolicies: [WorkSourceTrust] = []
+    /// Políticas firmadas de respuestas (`trust.reply`), también las quitadas.
+    private(set) var replyPolicies: [WorkReplyTrust] = []
     /// Estado del log en cada servidor según el último sondeo (`nil` = sin `argos-work`).
     private(set) var statuses: [UUID: WorkLogStatus] = [:]
     /// Eventos escritos en este dispositivo que ningún servidor ha confirmado aún.
@@ -196,6 +198,16 @@ final class WorkLogStore {
         record([WorkTrustSigning.removal(policy, by: actor)])
     }
 
+    /// La política con la que la oficina responde sola (o acusa recibo) en ese chat y proyecto.
+    func replyTrust(for source: WorkTask.Source?, project: UUID?) -> WorkReplyTrust? {
+        WorkTrustFold.covering(source, project: project, policies: replyPolicies)
+    }
+
+    /// Las respuestas de ese chat vuelven a esperar al usuario (no hace falta firma).
+    func removeReplyTrust(_ policy: WorkReplyTrust) {
+        record([WorkTrustSigning.removal(policy, by: actor)])
+    }
+
     /// Pide a Comunicación (otra) respuesta para quien pidió la tarea.
     func requestReply(for task: WorkTask, hint: String? = nil) {
         record([WorkReplies.request(for: task, hint: hint, by: actor)])
@@ -284,6 +296,8 @@ final class WorkLogStore {
         if foldedPolicies != policies { policies = foldedPolicies }
         let foldedSources = WorkTrustFold.sourcePolicies(from: all)
         if foldedSources != sourcePolicies { sourcePolicies = foldedSources }
+        let foldedReplies = WorkTrustFold.replyPolicies(from: all)
+        if foldedReplies != replyPolicies { replyPolicies = foldedReplies }
     }
 
     // MARK: - Copia en el dispositivo
