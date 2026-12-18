@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-18
+
 ### Añadido
 - **Avisos por WhatsApp (Oficina → Avisos).** La oficina te escribe desde su número de
   WhatsApp cuando algo te necesita: una respuesta lista para aprobar, una tarea bloqueada, un
