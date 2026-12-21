@@ -57,25 +57,6 @@ extension SSHService {
         )
     }
 
-    /// Los binarios de esos motores, en el mismo orden, sin los que no están instalados. Sin
-    /// ninguno, el error del primero.
-    private func locateEngines(_ engines: [AgentEngine]) async throws -> [(engine: AgentEngine, path: String)] {
-        var located: [(engine: AgentEngine, path: String)] = []
-        var firstError: PersistentAgentError?
-        for engine in engines {
-            switch engine {
-            case .claude:
-                if let path = try await locateClaude() { located.append((engine, path)) }
-                else { firstError = firstError ?? .claudeMissing }
-            case .codex:
-                if let path = try await locateCodex() { located.append((engine, path)) }
-                else { firstError = firstError ?? .codexMissing }
-            }
-        }
-        guard !located.isEmpty else { throw firstError ?? PersistentAgentError.claudeMissing }
-        return located
-    }
-
     func listTasks() async throws -> [ClaudeTask] {
         let output = try await runChecked(
             RemoteTimeout.wrap(ClaudeTaskScript.listCommand),
@@ -103,5 +84,27 @@ extension SSHService {
             RemoteTimeout.wrap(ClaudeTaskScript.dispatchCommand([action, task.projectKey, task.folder])),
             failureMessage: String(localized: "No se pudo cambiar el encargo.")
         )
+    }
+}
+
+extension SSHServicing {
+
+    /// Los binarios de esos motores, en el mismo orden, sin los que no están instalados. Sin
+    /// ninguno, el error del primero.
+    func locateEngines(_ engines: [AgentEngine]) async throws -> [(engine: AgentEngine, path: String)] {
+        var located: [(engine: AgentEngine, path: String)] = []
+        var firstError: PersistentAgentError?
+        for engine in engines {
+            switch engine {
+            case .claude:
+                if let path = try await locateClaude() { located.append((engine, path)) }
+                else { firstError = firstError ?? .claudeMissing }
+            case .codex:
+                if let path = try await locateCodex() { located.append((engine, path)) }
+                else { firstError = firstError ?? .codexMissing }
+            }
+        }
+        guard !located.isEmpty else { throw firstError ?? PersistentAgentError.claudeMissing }
+        return located
     }
 }

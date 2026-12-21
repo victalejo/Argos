@@ -390,16 +390,16 @@
     },
     "%@ (automático)" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (automático)"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ (automatic)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (automático)"
           }
         }
       }
@@ -854,16 +854,16 @@
     },
     "%@ · %lld %% de cuota" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$lld %% de cuota"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %lld%% of quota"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld %% de cuota"
           }
         }
       }
@@ -4631,16 +4631,16 @@
     },
     "Al lanzarlo, el servidor elige entre los motores del proyecto el que tenga menos cuota gastada y esté libre, con su modelo por defecto." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al lanzarlo, el servidor elige entre los motores del proyecto el que tenga menos cuota gastada y esté libre, con su modelo por defecto."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "When it starts, the server picks the project engine that has used the least of its quota and is free, with its default model."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al lanzarlo, el servidor elige entre los motores del proyecto el que tenga menos cuota gastada y esté libre, con su modelo por defecto."
           }
         }
       }
@@ -5479,16 +5479,16 @@
     },
     "Automático" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automático"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
           }
         }
       }
@@ -9221,22 +9221,6 @@
         }
       }
     },
-    "Claude trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude works on the server, in its own worktree and branch, even if you close the app. When it finishes it commits and writes a summary."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen."
-          }
-        }
-      }
-    },
     "Claude trabajando" : {
       "localizations" : {
         "en" : {
@@ -10415,16 +10399,16 @@
     },
     "Con el uso de Codex en ese porcentaje (las ventanas de su plan), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Codex corte." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con el uso de Codex en ese porcentaje (las ventanas de su plan), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Codex corte."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "When Codex usage reaches that percentage (its plan’s windows), its new tasks wait and automatic ones go to another engine. “Don't hold” lets them run until Codex cuts off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el uso de Codex en ese porcentaje (las ventanas de su plan), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Codex corte."
           }
         }
       }
@@ -14973,6 +14957,22 @@
         }
       }
     },
+    "El agente trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El agente trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent works on the server, in its own worktree and branch, even if you close the app. When it finishes, it commits and writes a summary."
+          }
+        }
+      }
+    },
     "El agente trabaja en el servidor: puedes bloquear el iPhone o cerrar Argos y volver luego a ver qué hizo." : {
       "localizations" : {
         "en" : {
@@ -15839,16 +15839,16 @@
     },
     "El proyecto necesita al menos un motor." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proyecto necesita al menos un motor."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The project needs at least one engine."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proyecto necesita al menos un motor."
           }
         }
       }
@@ -19295,16 +19295,16 @@
     },
     "Espera: Codex pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores)." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espera: Codex pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores)."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting: Codex is over its usage hold. It starts on its own when its window resets (change the hold in Engines)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera: Codex pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores)."
           }
         }
       }
@@ -19359,16 +19359,16 @@
     },
     "Espera: ninguno de sus motores está libre (van por encima de su freno de uso, ocupados o sin sesión). Empezará solo con el primero que quede libre." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espera: ninguno de sus motores está libre (van por encima de su freno de uso, ocupados o sin sesión). Empezará solo con el primero que quede libre."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting: none of its engines is free (over their usage hold, busy or signed out). It starts on its own with the first one that frees up."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera: ninguno de sus motores está libre (van por encima de su freno de uso, ocupados o sin sesión). Empezará solo con el primero que quede libre."
           }
         }
       }
@@ -20511,16 +20511,16 @@
     },
     "Frenar encargos de %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frenar encargos de %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hold %@ tasks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frenar encargos de %@"
           }
         }
       }
@@ -25776,16 +25776,16 @@
     },
     "Los encargos en un agente aparte solo usan estos motores. Con más de uno, «Automático» reparte el trabajo según la cuota que le queda a cada uno." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los encargos en un agente aparte solo usan estos motores. Con más de uno, «Automático» reparte el trabajo según la cuota que le queda a cada uno."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tasks in a separate agent only use these engines. With more than one, “Automatic” shares the work out by how much quota each one has left."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los encargos en un agente aparte solo usan estos motores. Con más de uno, «Automático» reparte el trabajo según la cuota que le queda a cada uno."
           }
         }
       }
@@ -25808,16 +25808,16 @@
     },
     "Los motores del proyecto tienen en el servidor un formato que esta versión de Argos no entiende; no se han cambiado. Actualiza Argos." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los motores del proyecto tienen en el servidor un formato que esta versión de Argos no entiende; no se han cambiado. Actualiza Argos."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The project’s engines are stored on the server in a format this version of Argos doesn’t understand; they haven’t been changed. Update Argos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los motores del proyecto tienen en el servidor un formato que esta versión de Argos no entiende; no se han cambiado. Actualiza Argos."
           }
         }
       }
@@ -26864,16 +26864,16 @@
     },
     "Motor automático" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motor automático"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatic engine"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motor automático"
           }
         }
       }
@@ -26896,16 +26896,16 @@
     },
     "Motores del proyecto" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motores del proyecto"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Project engines"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motores del proyecto"
           }
         }
       }

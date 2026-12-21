@@ -78,13 +78,14 @@ enum WorkLaunchSigning {
 
     /// `run.requested` firmado (con la petición y la orden) y la tarea asignada a un agente. La
     /// tarea sigue pendiente: pasa a «en marcha» cuando el nodo lance el encargo.
+    /// `engine`: el de la plantilla (en automático, el primero; el nodo dice luego con cuál arrancó).
     static func events(order: WorkLaunchOrder, signer: any WorkSigner, by actor: WorkEvent.Actor,
-                       now: Date = Date()) throws -> [WorkEvent] {
+                       engine: AgentEngine = .claude, now: Date = Date()) throws -> [WorkEvent] {
         let payload = try order.payload()
         let signature = try signer.signature(for: payload)
         let data: [String: JSONValue] = [
             "run": .string(order.run.string), "node": .string(order.node), "push": .bool(order.push),
-            "engine": .string("claude"), "launch": .string(order.when.text),
+            "engine": .string(engine.rawValue), "launch": .string(order.when.text),
             "order": .string(payload.base64EncodedString()),
         ]
         return [

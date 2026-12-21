@@ -10,7 +10,7 @@
 
 import SwiftUI
 
-/// Hoja «Lanzar con agente»: cuándo, modelo y si sube a main tras el revisor.
+/// Hoja «Lanzar con agente»: cuándo, motor (o «Automático»), modelo y si sube a main tras el revisor.
 struct WorkTaskLaunchSheet: View {
     @State private var model: WorkTaskLaunchModel
     @Environment(\.dismiss) private var dismiss
@@ -39,11 +39,16 @@ struct WorkTaskLaunchSheet: View {
                 }
                 LabeledContent("Servidor", value: model.target.node)
             } footer: {
-                Text("Claude trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen.")
+                Text("El agente trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen.")
             }
             whenSection
             Section {
-                ClaudeTaskModelPicker(choice: $model.options.modelChoice)
+                Picker("Motor", selection: engineSelection) {
+                    ForEach(model.engineOptions, id: \.self) { (choice: EngineChoice) in
+                        Text(choice.title).tag(choice)
+                    }
+                }
+                engineNotes
                 Toggle("Subir a main si el revisor lo aprueba", isOn: $model.options.push)
             } footer: {
                 Text("Si el agente dice que la terminó y lo comprobó, la tarea queda hecha; si tiene dudas, queda por revisar.")
@@ -53,6 +58,30 @@ struct WorkTaskLaunchSheet: View {
             }
         }
         .formStyle(.grouped)
+        .task { await model.loadEngines() }
+    }
+
+    /// Con Claude, su modelo; si no, qué hará el servidor (cada motor con su modelo por defecto).
+    @ViewBuilder
+    private var engineNotes: some View {
+        let choice = model.currentEngineChoice
+        if choice == .engine(.claude) {
+            ClaudeTaskModelPicker(choice: $model.options.modelChoice)
+        } else {
+            if choice == .automatic {
+                caption("Al lanzarlo, el servidor elige entre los motores del proyecto el que tenga menos cuota gastada y esté libre, con su modelo por defecto.")
+            }
+            caption("Codex usa su modelo por defecto y no pregunta: con «Preguntar siempre» o «Solo planificar» en el proyecto, solo lee; con «Aceptar ediciones», solo escribe en su carpeta.")
+        }
+    }
+
+    private func caption(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var engineSelection: Binding<EngineChoice> {
+        Binding<EngineChoice>(get: { model.currentEngineChoice },
+                              set: { (choice: EngineChoice) in model.options.engineChoice = choice })
     }
 
     private enum When: Hashable {

@@ -15,6 +15,9 @@ enum WorkTaskLaunch {
     /// Lo que se elige al lanzar.
     struct Options: Equatable, Sendable {
         var push = true
+        /// Motor del encargo entre los que permite el proyecto (`ProjectEngines`).
+        var engineChoice = EngineChoice.automatic
+        /// Solo con Claude: en automático o con otro motor, cada uno usa su modelo por defecto.
         var modelChoice = ClaudeTaskModelChoice.default
         var permissionMode: ClaudeAgentCommand.PermissionMode = AgentPermissionPreferences.fallback
         /// `nil`: ahora, desde este dispositivo. Con hora: la lanza el nodo con una orden firmada.
@@ -59,13 +62,18 @@ enum WorkTaskLaunch {
     }
 
     /// La petición del encargo (sin tocar el servidor): agente aparte con worktree y rama
-    /// `argos/encargo-<id>`, commit siempre y push solo tras el revisor si se pidió.
-    static func request(for task: WorkTask, project: Project, run: ULID, options: Options) throws -> ClaudeTaskRequest {
+    /// `argos/encargo-<id>`, commit siempre y push solo tras el revisor si se pidió. `allowed`:
+    /// los motores que permite el proyecto (con más de uno y «Automático», elige el servidor).
+    static func request(for task: WorkTask, project: Project, run: ULID, options: Options,
+                        allowed: [AgentEngine] = AgentEngine.allCases) throws -> ClaudeTaskRequest {
         var request = ClaudeTaskRequest(prompt: prompt(for: task), session: project.sessionName, window: 0)
         request.target = ClaudeTaskRequest.agentTarget(projectPath: project.path, taskID: request.taskID)
         request.customTitle = agentTitle(task)
         request.permissionMode = options.permissionMode
-        request.modelChoice = options.modelChoice
+        let engines = options.engineChoice.candidates(allowed: allowed)
+        request.engine = engines[0]
+        request.engines = engines.count > 1 ? engines : []
+        request.modelChoice = engines == [.claude] ? options.modelChoice : .default
         request.commit = true
         request.push = options.push
         request.source = "work"
@@ -95,7 +103,7 @@ enum WorkTaskLaunch {
                        by actor: WorkEvent.Actor, now: Date = Date()) -> [WorkEvent] {
         var data: [String: JSONValue] = [
             "run": .string(run.string), "node": .string(node), "encargo": .string(request.taskID),
-            "push": .bool(request.push), "engine": .string("claude"),
+            "push": .bool(request.push), "engine": .string(request.engine.rawValue),
         ]
         if case .agent(_, _, let branch) = request.target { data["branch"] = .string(branch) }
         return [

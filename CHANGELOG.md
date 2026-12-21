@@ -11,9 +11,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
   defecto con «Motor: Automático»: al lanzarlo, el servidor elige entre Claude Code y Codex el
   que tenga menos cuota gastada y esté libre, para que las dos cuotas duren. En cada proyecto
   (Encargos → «Motores del proyecto») decides con qué motores puede trabajar, y puedes seguir
-  eligiendo uno a mano. Motores enseña cuánta cuota lleva gastada Codex y tiene un freno por
-  motor: con un motor por encima de su freno, sus encargos esperan y los automáticos van al
-  otro.
+  eligiendo uno a mano. Las tareas de la Oficina también: «Lanzar con agente» ofrece los
+  mismos motores, también al programarlas a una hora, al confiar en sus repeticiones o en un
+  chat, y la tarea dice con qué motor arrancó. Motores enseña cuánta cuota lleva gastada Codex
+  y tiene un freno por motor: con un motor por encima de su freno, sus encargos esperan y los
+  automáticos van al otro.
 - **Motores muestra todos los CLI de cada servidor.** Además de Claude Code, Oficina → Motores
   dice si están Codex, OpenCode y Muse Code, su versión y con qué sesión: Codex, si usa tu
   cuenta de ChatGPT o una clave de API (y si su aislamiento funciona en ese servidor); OpenCode,

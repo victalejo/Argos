@@ -118,6 +118,30 @@ suyo se queda sin cuota (3c).
 - **Compatibilidad**: `launch.sh` sigue siendo el de Claude (si el proyecto lo permite), así
   que un despachador anterior lanza Claude sin más.
 
+### Tareas de la oficina (paso 3b)
+
+«Lanzar con agente» (Oficina) tiene el mismo selector de motor, con las opciones que permite el
+proyecto y «Automático» por defecto.
+- **Ahora**: el encargo sale del dispositivo como los de Encargos (`WorkTaskLaunch.request`
+  con `allowed`), con los scripts de cada motor que tenga el servidor.
+- **A una hora, cada repetición y chats de confianza**: la plantilla que la app deja en el
+  nodo (`WorkLaunchTemplate`) lleva el primer motor en las plantillas base y cada uno de los
+  demás en `<motor>.launch.tpl`, `<motor>.meta.tpl` y `<motor>.send.tpl`. Solo entran los
+  motores que el nodo tiene instalados al preparar la plantilla. La variante cubre todas las
+  plantillas, así que lo firmado nombra también los motores. Con solo Claude la plantilla es
+  la de siempre y las políticas ya firmadas siguen valiendo.
+- **Nodo** (`argos-work 8`): deja en la cola `codex.launch.sh` y `codex.send.sh` junto a
+  los de base, y el despachador elige al lanzar. Sabe de qué motor es cada plantilla por el
+  `engine` de su meta (a Codex le pasa el texto también en `argos_b64`). Si falta una de las
+  tres plantillas de un motor, rechaza la orden con `no-template`; si cambió, con
+  `template-changed`.
+- **Qué motor fue**: `run.requested` dice el previsto (en automático, el primero) y
+  `run.started`, que escribe el nodo, el motor con el que arrancó (`engine` del meta del
+  encargo). En la app manda el de `run.started` aunque la petición se ordene después.
+- **Compatibilidad**: un `argos-work 7` ignora las plantillas de otros motores y lanza el de
+  base. Una app anterior no lee el `engine` de `run.started`. Al preparar el nodo, la app
+  instala la versión 8 y el despachador nuevo.
+
 ## Estado de cada CLI (investigado el 2026-12-16)
 
 Fuente: documentación oficial de cada proyecto, consultada el 2026-12-16. Lo marcado **(sin
