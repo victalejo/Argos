@@ -109,8 +109,8 @@ plegado.
 - **Los nodos llaman al central.** Nunca al revés, y nunca un nodo a otro. El central no
   necesita acceso a los servidores de proyectos. Si el central cae, cada nodo sigue con su
   copia y su `outbox`.
-- Cada nodo tiene una clave SSH propia que en el `authorized_keys` de `argos-hub@central`
-  lleva:
+- Cada nodo tiene una clave SSH propia que en el `authorized_keys` del usuario del central
+  (desde `argos-hub 2`; antes, de una cuenta `argos-hub`) lleva:
 
   ```
   command="~/.config/argos/bin/argos-hub",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA… argos-node:<servidor>

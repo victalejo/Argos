@@ -2,8 +2,8 @@
 //  WorkHubSetup.swift
 //  ArgosCore
 //
-//  Montar el central del log de trabajo (lógica pura): el script de root que crea la cuenta
-//  `argos-hub` y deja el script y las claves de los nodos, el nombre de cada nodo y la
+//  Montar el central del log de trabajo (lógica pura): el script que instala `argos-hub` con el
+//  usuario del central (sin root) y deja las claves de los nodos, el nombre de cada nodo y la
 //  elección de la host key del central que ve cada nodo (solo la que coincide con la huella
 //  que la app ya verificó por TOFU: el nodo nunca confía a ciegas).
 //
@@ -55,66 +55,71 @@ enum WorkHubSetup {
         return nil
     }
 
-    /// Script para root en el central: crea la cuenta, instala `argos-hub` (de root, 755) y
-    /// deja las claves de los nodos dados conservando las de otros nodos. Termina con
-    /// `ARGOS_WORK_HUB_READY [allowusers <lista>]` o `ARGOS_WORK_HUB_FAILED <código>`
-    /// (ver `RootReply`: los textos los pone la app, traducidos).
-    static func rootScript(authorizedKeys lines: [String], nodes: [String]) -> String {
+    /// Comando que imprime el `HOME` del usuario del central (la ruta del script va en sus
+    /// líneas de `authorized_keys`).
+    static let homeCommand = #"printf '%s\n' "$HOME""#
+
+    /// Ruta absoluta del script en el central, o `nil` si su `HOME` no es una ruta segura.
+    static func hubPath(home output: String) -> String? {
+        let home = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard home.count > 1, home.hasPrefix("/") else { return nil }
+        let path = (home.hasSuffix("/") ? String(home.dropLast()) : home) + "/" + WorkHubScript.relativeInstallPath
+        return WorkHubScript.isSafePath(path) ? path : nil
+    }
+
+    /// Script para el central, con el usuario de Argos (sin root): instala `argos-hub` en
+    /// `~/.config/argos/bin` y deja en `~/.ssh/authorized_keys` las claves de los nodos dados,
+    /// con el script como comando forzado. Del resto de `authorized_keys` no cambia ni un byte:
+    /// si al reescribirlo no quedara idéntico, no lo toca y falla. Guarda antes una copia en
+    /// `authorized_keys.argos-bak`. Termina con `ARGOS_WORK_HUB_READY` o
+    /// `ARGOS_WORK_HUB_FAILED <código>` (ver `InstallReply`: los textos los pone la app).
+    static func installScript(authorizedKeys lines: [String], nodes: [String]) -> String {
         let patterns = nodes
             .map { "-e \(ShellQuoting.singleQuoted("argos-node:\($0.replacingOccurrences(of: ".", with: "\\."))$"))" }
             .joined(separator: " ")
         let keep = patterns.isEmpty ? "cat \"$k\"" : "grep -v \(patterns) \"$k\""
-        let account = WorkHubScript.account
         return """
         #!/bin/sh
-        # Argos work hub: account \(account) whose only allowed command is argos-hub.
+        # Argos work hub: argos-hub runs as this user, only through the node keys below.
         set -u
         set -f
-        umask 022
-        fail() { echo "ARGOS_WORK_HUB_FAILED $1"; exit 1; }
-        [ "$(id -u)" = 0 ] || fail root
-        if ! id \(account) >/dev/null 2>&1; then
-          useradd --system --create-home --shell /bin/sh \(account) 2>/dev/null \\
-            || adduser --system --home /home/\(account) --shell /bin/sh \(account) >/dev/null 2>&1 \\
-            || fail account
-          usermod -p '*' \(account) 2>/dev/null || true
-        fi
-        h=$(getent passwd \(account) | cut -d: -f6)
-        [ -n "$h" ] && [ -d "$h" ] || fail home
-        mkdir -p /usr/local/lib/argos || fail install
-        cat > /usr/local/lib/argos/argos-hub.new <<'ARGOS_HUB_SCRIPT'
+        umask 077
+        fail() { [ -n "${k:-}" ] && rm -f -- "$k.argos-new" "$k.argos-a" "$k.argos-b"; echo "ARGOS_WORK_HUB_FAILED $1"; exit 1; }
+        b="$HOME/.config/argos/bin"
+        mkdir -p "$b" || fail install
+        cat > "$b/argos-hub.new" <<'ARGOS_HUB_SCRIPT'
         \(WorkHubScript.source)ARGOS_HUB_SCRIPT
-        chown root:root /usr/local/lib/argos/argos-hub.new && chmod 755 /usr/local/lib/argos/argos-hub.new \\
-          && mv -f /usr/local/lib/argos/argos-hub.new \(WorkHubScript.installPath) || fail install
-        mkdir -p "$h/.ssh" && chown root:root "$h/.ssh" && chmod 755 "$h/.ssh" || fail ssh
-        k="$h/.ssh/authorized_keys"
-        { if [ -f "$k" ]; then \(keep); fi
+        chmod 700 "$b/argos-hub.new" && mv -f "$b/argos-hub.new" "$b/argos-hub" || fail install
+        mkdir -p "$HOME/.config/argos/hub" && chmod 700 "$HOME/.config/argos/hub" || fail log
+        mkdir -p "$HOME/.ssh" && chmod go-w "$HOME/.ssh" || fail ssh
+        k="$HOME/.ssh/authorized_keys"
+        if [ ! -f "$k" ]; then : > "$k" && chmod 600 "$k" || fail keys; fi
+        [ -r "$k" ] || fail keys
+        { \(keep)
         cat <<'ARGOS_HUB_KEYS'
         \(lines.joined(separator: "\n"))
         ARGOS_HUB_KEYS
-        } > "$k.new" && chown root:root "$k.new" && chmod 644 "$k.new" && mv -f "$k.new" "$k" || fail keys
-        mkdir -p "$h/.config/argos/work" && chown -R \(account) "$h/.config" && chmod 700 "$h/.config/argos/work" || fail log
-        allow=
-        if command -v sshd >/dev/null 2>&1; then
-          allow=$(sshd -T 2>/dev/null | awk 'tolower($1) == "allowusers" { $1 = ""; print }')
-          if [ -n "$allow" ] && printf '%s\\n' $allow | grep -qx '\(account)'; then allow=; fi
-        fi
-        echo "ARGOS_WORK_HUB_READY${allow:+ allowusers$allow}"
+        } > "$k.argos-new" || fail keys
+        # Lo que no es de un nodo de Argos tiene que quedar exactamente igual.
+        grep -v ' argos-node:' "$k" > "$k.argos-a"; grep -v ' argos-node:' "$k.argos-new" > "$k.argos-b"
+        cmp -s "$k.argos-a" "$k.argos-b" || fail keys
+        cp -p "$k" "$k.argos-bak" || fail keys
+        chmod 600 "$k.argos-new" && mv -f "$k.argos-new" "$k" || fail keys
+        rm -f -- "$k.argos-a" "$k.argos-b"
+        echo "ARGOS_WORK_HUB_READY"
 
         """
     }
 
-    /// Respuesta del script de root.
-    enum RootReply: Equatable {
-        /// `allowUsers`: si sshd solo admite a ciertos usuarios y `argos-hub` no está entre ellos.
-        case ready(allowUsers: String?)
+    /// Respuesta del script del central.
+    enum InstallReply: Equatable {
+        case ready
         case failed(String)
 
-        init(_ line: String) {
-            if line.hasPrefix("ARGOS_WORK_HUB_READY") {
-                let rest = line.dropFirst("ARGOS_WORK_HUB_READY".count).trimmingCharacters(in: .whitespaces)
-                let list = rest.hasPrefix("allowusers") ? rest.dropFirst("allowusers".count).trimmingCharacters(in: .whitespaces) : ""
-                self = .ready(allowUsers: list.isEmpty ? nil : list)
+        init(_ output: String) {
+            let line = output.split(separator: "\n").last.map(String.init) ?? ""
+            if line == "ARGOS_WORK_HUB_READY" {
+                self = .ready
             } else if line.hasPrefix("ARGOS_WORK_HUB_FAILED ") {
                 self = .failed(String(line.dropFirst("ARGOS_WORK_HUB_FAILED ".count)))
             } else {
@@ -122,37 +127,19 @@ enum WorkHubSetup {
             }
         }
 
-        /// Texto para el usuario.
+        /// Texto para el usuario (`nil` si salió bien).
         var message: String? {
             switch self {
-            case .ready(let allowUsers?):
-                return String(localized: "El servidor SSH del central solo admite a: \(allowUsers). Añade \(WorkHubScript.account) a AllowUsers y recarga sshd.")
-            case .ready(nil):
+            case .ready:
                 return nil
             case .failed(let code):
                 switch code {
-                case "root": return String(localized: "El script del central necesita ejecutarse como root.")
-                case "account": return String(localized: "No se pudo crear la cuenta \(WorkHubScript.account) en el central.")
-                case "home": return String(localized: "La cuenta \(WorkHubScript.account) del central no tiene carpeta personal.")
-                case "install": return String(localized: "No se pudo instalar argos-hub en /usr/local/lib/argos.")
-                case "ssh", "keys": return String(localized: "No se pudieron guardar las claves de los servidores en el central.")
+                case "install": return String(localized: "No se pudo instalar argos-hub en el central.")
+                case "ssh", "keys": return String(localized: "No se pudieron guardar las claves de los servidores en el central. Su authorized_keys queda como estaba.")
                 case "log": return String(localized: "No se pudo preparar la carpeta de tareas del central.")
                 default: return String(localized: "El central respondió algo inesperado: \(code)")
                 }
             }
-        }
-    }
-
-    /// Cómo ejecutar el script de root en el central: `root` si ya lo somos, `sudo` si hay
-    /// sudo sin contraseña; si no imprime nada, el usuario lo ejecuta a mano.
-    static let rootAccessCommand = #"if [ "$(id -u)" = 0 ]; then echo root; elif sudo -n true 2>/dev/null; then echo sudo; fi"#
-
-    /// Comando que lee el script de root por stdin (nunca por argumentos).
-    static func rootRunCommand(access: String) -> String? {
-        switch access {
-        case "root": return "sh -s"
-        case "sudo": return "sudo -n sh -s"
-        default: return nil
         }
     }
 }

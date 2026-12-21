@@ -393,7 +393,7 @@ struct WorkLaunchTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: launchDir.path).count == 1)
 
         // Lista de dispositivos del nodo y quitar el de este.
-        let candidate = WorkHubCandidate(id: UUID(), name: "dev", host: "dev", port: 22, fingerprint: nil,
+        let candidate = WorkHubCandidate(id: UUID(), name: "dev", host: "dev", port: 22, user: "victor", fingerprint: nil,
                                          transport: LocalWorkTransport(home: home))
         let trusted = WorkTrustedDevicesModel(candidates: [candidate], currentKeyID: signer.keyID)
         await trusted.load()

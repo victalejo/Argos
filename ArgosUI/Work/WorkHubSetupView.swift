@@ -39,8 +39,6 @@ struct WorkHubSetupView: View {
             WorkHubChooseSection(model: model)
         case .working(let message):
             Section { ProgressView { Text(message) } }
-        case .needsRoot(let script):
-            WorkHubRootScriptSection(model: model, script: script)
         case .done:
             WorkHubResultSection(model: model)
         }
@@ -89,39 +87,10 @@ private struct WorkHubChooseSection: View {
     }
 }
 
-private struct WorkHubRootScriptSection: View {
-    let model: WorkHubSetupModel
-    let script: String
-
-    var body: some View {
-        Section {
-            Text("Tu usuario no puede usar sudo sin contraseña en el central. Ejecuta este script como root allí (por ejemplo, pégalo en `sudo sh` desde su terminal) y vuelve:")
-                .font(.callout)
-            ScrollView {
-                Text(script)
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(minHeight: 160, maxHeight: 260)
-            ShareLink(item: script) { Label("Compartir o copiar el script", systemImage: "square.and.arrow.up") }
-        }
-        Section {
-            Button("Ya lo ejecuté: conectar los servidores") { Task { await model.connectNodes() } }
-            Button("Volver") { model.reset() }
-        }
-    }
-}
-
 private struct WorkHubResultSection: View {
     let model: WorkHubSetupModel
 
     var body: some View {
-        if let warning = model.warning {
-            Section {
-                Label(warning, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-            }
-        }
         Section("Resultado") {
             ForEach(model.results) { result in
                 if let error = result.error {

@@ -3,8 +3,8 @@
 //  ArgosCore
 //
 //  Asistente «Configurar central» de las tareas: crea la clave de cada nodo, instala el
-//  central (con `sudo -n` si se puede; si no, da el script para pegarlo como root) y
-//  conecta cada nodo fijando la host key del central que coincide con la huella TOFU.
+//  central con el usuario de Argos en ese servidor (sin root) y conecta cada nodo fijando la
+//  host key del central que coincide con la huella TOFU.
 //
 
 import Foundation
@@ -15,6 +15,8 @@ struct WorkHubCandidate: Identifiable, Sendable {
     let name: String
     let host: String
     let port: Int
+    /// Usuario SSH con el que Argos entra: el central corre con él y los nodos entran con él.
+    let user: String
     /// Huella de su host key que la app ya verificó (`nil` si aún no se conectó).
     let fingerprint: String?
     let transport: any WorkTransport
@@ -27,8 +29,6 @@ final class WorkHubSetupModel {
     enum Step: Equatable {
         case choose
         case working(String)
-        /// Falta ejecutar el script como root en el central.
-        case needsRoot(script: String)
         case done
     }
 
@@ -47,7 +47,6 @@ final class WorkHubSetupModel {
     var nodeIDs: Set<UUID>
     private(set) var step = Step.choose
     private(set) var results: [NodeResult] = []
-    private(set) var warning: String?
     private(set) var error: String?
 
     init(candidates: [WorkHubCandidate], centralID: UUID? = nil) {
@@ -63,22 +62,27 @@ final class WorkHubSetupModel {
         central?.fingerprint != nil && !nodeIDs.isEmpty && !hubHost.isEmpty && (1...65_535).contains(hubPort)
     }
 
-    /// Paso 1: claves de los nodos y central (con sudo si se puede).
+    /// Paso 1: claves de los nodos e instalación del central.
     func prepare() async {
         guard let central, central.fingerprint != nil else {
             error = String(localized: "Abre antes el central en Argos para que su huella quede verificada.")
             return
         }
         error = nil
-        warning = nil
         let nodes = candidates.filter { nodeIDs.contains($0.id) }
         let names = WorkHubSetup.nodeNames(for: nodes.map(\.name))
+        step = .working(String(localized: "Instalando el central en \(central.name)…"))
+        guard let home = try? await central.transport.runWorkCommand(WorkHubSetup.homeCommand),
+              let hubPath = WorkHubSetup.hubPath(home: home.stdout) else {
+            fail(String(localized: "No se pudo leer la carpeta personal del usuario en el central."))
+            return
+        }
         var lines: [String] = []
         for (node, name) in zip(nodes, names) {
             step = .working(String(localized: "Preparando la clave de \(node.name)…"))
             do {
                 let key = try await publicKey(of: node)
-                guard let line = WorkHubScript.authorizedKeyLine(node: name, publicKey: key) else {
+                guard let line = WorkHubScript.authorizedKeyLine(node: name, publicKey: key, hubPath: hubPath) else {
                     throw WorkLogError.unexpected(String(key.prefix(120)))
                 }
                 lines.append(line)
@@ -87,21 +91,16 @@ final class WorkHubSetupModel {
                 return
             }
         }
-        let script = WorkHubSetup.rootScript(authorizedKeys: lines, nodes: names)
+        let script = WorkHubSetup.installScript(authorizedKeys: lines, nodes: names)
         step = .working(String(localized: "Instalando el central en \(central.name)…"))
-        guard let run = await rootRunCommand(central) else {
-            step = .needsRoot(script: script)
-            return
-        }
         do {
-            let reply = WorkHubSetup.RootReply(try await central.transport.runWorkCommand(run, input: Data(script.utf8)))
-            guard case .ready = reply else {
-                fail(reply.message ?? "")
+            let reply = WorkHubSetup.InstallReply(try await central.transport.runWorkCommand("sh -s", input: Data(script.utf8)))
+            if let message = reply.message {
+                fail(message)
                 return
             }
-            warning = reply.message
         } catch {
-            step = .needsRoot(script: script)
+            fail(String(localized: "\(central.name): \(error.userMessage)"))
             return
         }
         await connectNodes()
@@ -109,11 +108,11 @@ final class WorkHubSetupModel {
 
     /// Paso 2: cada nodo fija la host key del central y sincroniza.
     func connectNodes() async {
-        guard let fingerprint = central?.fingerprint else { return }
+        guard let central, let fingerprint = central.fingerprint else { return }
         var results: [NodeResult] = []
         for node in candidates where nodeIDs.contains(node.id) {
             step = .working(String(localized: "Conectando \(node.name) con el central…"))
-            results.append(await connect(node, fingerprint: fingerprint))
+            results.append(await connect(node, fingerprint: fingerprint, hubUser: central.user))
         }
         self.results = results
         step = .done
@@ -136,12 +135,7 @@ final class WorkHubSetupModel {
         return String(line)
     }
 
-    private func rootRunCommand(_ server: WorkHubCandidate) async -> String? {
-        guard let output = try? await server.transport.runWorkCommand(WorkHubSetup.rootAccessCommand) else { return nil }
-        return WorkHubSetup.rootRunCommand(access: output.stdout.trimmingCharacters(in: .whitespacesAndNewlines))
-    }
-
-    private func connect(_ node: WorkHubCandidate, fingerprint: String) async -> NodeResult {
+    private func connect(_ node: WorkHubCandidate, fingerprint: String, hubUser: String) async -> NodeResult {
         func result(error: String? = nil, note: String? = nil) -> NodeResult {
             NodeResult(id: node.id, name: node.name, error: error, note: note)
         }
@@ -150,7 +144,7 @@ final class WorkHubSetupModel {
             guard let key = WorkHubSetup.matchingKey(scanOutput: scan.stdout, fingerprint: fingerprint) else {
                 return result(error: String(localized: "No ve en \(hubHost) la misma host key que Argos verificó del central."))
             }
-            let command = "\(WorkScript.installCommand) && \(WorkScript.hubSetCommand(host: hubHost, port: hubPort, user: WorkHubScript.account))"
+            let command = "\(WorkScript.installCommand) && \(WorkScript.hubSetCommand(host: hubHost, port: hubPort, user: hubUser))"
             let reply = try await node.transport.runWorkCommand(command, input: Data((key + "\n").utf8))
             guard reply.hasPrefix("ARGOS_WORK_HUB_SET") else { return result(error: reply) }
             let note = reply.hasSuffix(" nocron")

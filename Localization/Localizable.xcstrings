@@ -3205,6 +3205,22 @@
         }
       }
     },
+    "Abrir bóveda" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir bóveda"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open vault"
+          }
+        }
+      }
+    },
     "Abrir con Face ID o el código" : {
       "localizations" : {
         "en" : {
@@ -5703,16 +5719,16 @@
     },
     "Añade un proveedor en ese servidor con «opencode auth login»." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade un proveedor en ese servidor con «opencode auth login»."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add a provider on that server with “opencode auth login”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade un proveedor en ese servidor con «opencode auth login»."
           }
         }
       }
@@ -6039,48 +6055,48 @@
     },
     "Aún no hace encargos: llegará con MiniMax y DeepSeek." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con MiniMax y DeepSeek."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doesn't take tasks yet: coming with MiniMax and DeepSeek."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hace encargos: llegará con MiniMax y DeepSeek."
           }
         }
       }
     },
     "Aún no hace encargos: llegará con tu cuenta de Meta." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doesn't take tasks yet: coming with your Meta account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta."
           }
         }
       }
     },
     "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doesn't take tasks yet: coming with your Meta account. Sign in with “muse login”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»."
           }
         }
       }
@@ -9977,22 +9993,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Compartir diagnóstico…"
-          }
-        }
-      }
-    },
-    "Compartir o copiar el script" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share or Copy the Script"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartir o copiar el script"
           }
         }
       }
@@ -16029,22 +16029,6 @@
         }
       }
     },
-    "El script del central necesita ejecutarse como root." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The hub script must run as root."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El script del central necesita ejecutarse como root."
-          }
-        }
-      }
-    },
     "El secreto «%@» no supera la verificación de integridad o se cifró con otra clave." : {
       "localizations" : {
         "en" : {
@@ -16073,22 +16057,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El servidor"
-          }
-        }
-      }
-    },
-    "El servidor SSH del central solo admite a: %@. Añade %@ a AllowUsers y recarga sshd." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The hub's SSH server only allows: %1$@. Add %2$@ to AllowUsers and reload sshd."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El servidor SSH del central solo admite a: %1$@. Añade %2$@ a AllowUsers y recarga sshd."
           }
         }
       }
@@ -20686,18 +20654,18 @@
         }
       }
     },
-    "Gmail y las reuniones esperan. Entra en el servidor con el usuario de la oficina y haz /login en Claude Code." : {
+    "Gmail y las reuniones esperan. Entra por SSH en el servidor de la oficina y haz /login en Claude Code." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gmail and meetings are waiting. Sign in to the server as the office user and run /login in Claude Code."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gmail y las reuniones esperan. Entra en el servidor con el usuario de la oficina y haz /login en Claude Code."
+            "value" : "Gmail y las reuniones esperan. Entra por SSH en el servidor de la oficina y haz /login en Claude Code."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail and meetings are waiting. Sign in to the office server over SSH and run /login in Claude Code."
           }
         }
       }
@@ -21072,16 +21040,16 @@
     },
     "Hace encargos en un agente aparte, con tu sesión de ChatGPT." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hace encargos en un agente aparte, con tu sesión de ChatGPT."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Takes tasks in a separate agent, with your ChatGPT sign-in."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace encargos en un agente aparte, con tu sesión de ChatGPT."
           }
         }
       }
@@ -22208,16 +22176,16 @@
     },
     "Inicia sesión en ese servidor con «codex login --device-auth»." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión en ese servidor con «codex login --device-auth»."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in on that server with “codex login --device-auth”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en ese servidor con «codex login --device-auth»."
           }
         }
       }
@@ -23550,22 +23518,6 @@
         }
       }
     },
-    "La cuenta %@ del central no tiene carpeta personal." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The hub account %@ has no home folder."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La cuenta %@ del central no tiene carpeta personal."
-          }
-        }
-      }
-    },
     "La detección de agentes no terminó." : {
       "localizations" : {
         "en" : {
@@ -24816,16 +24768,16 @@
     },
     "Le hace a Codex una pregunta corta en este servidor" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le hace a Codex una pregunta corta en este servidor"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Asks Codex a short question on this server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hace a Codex una pregunta corta en este servidor"
           }
         }
       }
@@ -25806,18 +25758,18 @@
         }
       }
     },
-    "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala desde la bóveda del servidor." : {
+    "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala; desde el iPhone puede quedarse abierta 30 días." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The posts cannot use their keys: rounds wait and no message is lost. Unlock it from the server's vault."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala desde la bóveda del servidor."
+            "value" : "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala; desde el iPhone puede quedarse abierta 30 días."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The posts can’t use their keys: rounds wait and no message is lost. Unlock it; from the iPhone it can stay open for 30 days."
           }
         }
       }
@@ -25920,16 +25872,16 @@
     },
     "Los trabajadores lanzan el binario oficial de cada motor con tu cuenta, en tus servidores." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los trabajadores lanzan el binario oficial de cada motor con tu cuenta, en tus servidores."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Workers launch each engine's official binary with your account, on your servers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los trabajadores lanzan el binario oficial de cada motor con tu cuenta, en tus servidores."
           }
         }
       }
@@ -28414,18 +28366,18 @@
         }
       }
     },
-    "No se pudieron guardar las claves de los servidores en el central." : {
+    "No se pudieron guardar las claves de los servidores en el central. Su authorized_keys queda como estaba." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't save the servers' keys on the hub."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron guardar las claves de los servidores en el central."
+            "value" : "No se pudieron guardar las claves de los servidores en el central. Su authorized_keys queda como estaba."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save the servers’ keys on the hub. Its authorized_keys is left as it was."
           }
         }
       }
@@ -29598,22 +29550,6 @@
         }
       }
     },
-    "No se pudo crear la cuenta %@ en el central." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't create the %@ account on the hub."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo crear la cuenta %@ en el central."
-          }
-        }
-      }
-    },
     "No se pudo crear ~/.tmux.conf. %@" : {
       "localizations" : {
         "en" : {
@@ -29918,18 +29854,18 @@
         }
       }
     },
-    "No se pudo instalar argos-hub en /usr/local/lib/argos." : {
+    "No se pudo instalar argos-hub en el central." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't install argos-hub in /usr/local/lib/argos."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo instalar argos-hub en /usr/local/lib/argos."
+            "value" : "No se pudo instalar argos-hub en el central."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t install argos-hub on the hub."
           }
         }
       }
@@ -30282,6 +30218,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo leer la carpeta"
+          }
+        }
+      }
+    },
+    "No se pudo leer la carpeta personal del usuario en el central." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer la carpeta personal del usuario en el central."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the user’s home folder on the hub."
           }
         }
       }
@@ -40689,16 +40641,16 @@
     },
     "Su aislamiento no funciona en este servidor: solo trabaja con «Todos los permisos»." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Su aislamiento no funciona en este servidor: solo trabaja con «Todos los permisos»."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Its sandbox doesn't work on this server: it only works with “All Permissions”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su aislamiento no funciona en este servidor: solo trabaja con «Todos los permisos»."
           }
         }
       }
@@ -42395,22 +42347,6 @@
         }
       }
     },
-    "Tu usuario no puede usar sudo sin contraseña en el central. Ejecuta este script como root allí (por ejemplo, pégalo en `sudo sh` desde su terminal) y vuelve:" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your user can't use sudo without a password on the hub. Run this script as root there (for example, paste it into `sudo sh` from its terminal) and come back:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu usuario no puede usar sudo sin contraseña en el central. Ejecuta este script como root allí (por ejemplo, pégalo en `sudo sh` desde su terminal) y vuelve:"
-          }
-        }
-      }
-    },
     "Turno con error" : {
       "localizations" : {
         "en" : {
@@ -43835,22 +43771,6 @@
         }
       }
     },
-    "Volver" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver"
-          }
-        }
-      }
-    },
     "Volver a buscar puertos" : {
       "localizations" : {
         "en" : {
@@ -44271,22 +44191,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ya hay %lld conversaciones abiertas"
-          }
-        }
-      }
-    },
-    "Ya lo ejecuté: conectar los servidores" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done — Connect the Servers"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya lo ejecuté: conectar los servidores"
           }
         }
       }
@@ -46357,16 +46261,16 @@
     },
     "instalado · %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "instalado · %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "installed · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "instalado · %@"
           }
         }
       }
@@ -46693,16 +46597,16 @@
     },
     "no lo dice" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no lo dice"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "doesn't say"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no lo dice"
           }
         }
       }
@@ -47309,16 +47213,16 @@
     },
     "sin proveedores" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sin proveedores"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "no providers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sin proveedores"
           }
         }
       }
@@ -48397,16 +48301,16 @@
     },
     "«Probar» le hace al motor una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Probar» le hace al motor una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "“Test” asks the engine a short question on that server, in a temporary folder: it uses very little of your subscription."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Probar» le hace al motor una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción."
           }
         }
       }

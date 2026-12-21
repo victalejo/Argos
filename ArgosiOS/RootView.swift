@@ -136,6 +136,12 @@ struct RootView: View {
         )
     }
 
+    /// «Abrir bóveda» del aviso de la oficina: la del servidor que la tiene.
+    private var openOfficeVault: (@MainActor () -> Void)? {
+        guard let id = hub.workLog.officeServerID, let server = hub.store.server(withID: id) else { return nil }
+        return { () -> Void in linkVault = server }
+    }
+
     private var officeTab: some View {
         NavigationStack {
             OfficeOverviewView(
@@ -149,6 +155,7 @@ struct RootView: View {
             )
         }
         .environment(\.connectServers, { hub.connectIdleServers() })
+        .environment(\.openOfficeVault, openOfficeVault)
     }
 
     /// Propuestas y respuestas por revisar.
