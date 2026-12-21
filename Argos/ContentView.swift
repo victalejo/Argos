@@ -51,12 +51,20 @@ struct ContentView: View {
             .projectRequestAlerts(model)
     }
 
+    /// «Conectar servidores» de Oficina, Fuentes y Avisos.
+    private var officeConnector: OfficeServerConnector {
+        OfficeServerConnector(
+            reach: { () -> OfficeServerReach in model.officeServerReach },
+            connect: { () -> Void in model.connectIdleServers() }
+        )
+    }
+
     private var workspace: some View {
         NavigationSplitView {
             SessionsColumn(model: model, onServerRequest: handle)
         } detail: {
             detail
-                .environment(\.connectServers, { model.connectIdleServers() })
+                .environment(\.connectServers, officeConnector)
         }
         .tint(ArgosTheme.controlAccent)
         .frame(minWidth: 1040, minHeight: 640)
