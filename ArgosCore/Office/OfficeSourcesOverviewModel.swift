@@ -3,7 +3,7 @@
 //  ArgosCore
 //
 //  «Fuentes» de toda la oficina (Argos 3.0, fase 6d): qué chats de WhatsApp escucha y para
-//  qué proyecto, y a qué proyecto va cada correo de Gmail y cada reunión de Google Meet (fase 7). Cada cambio de la tabla se guarda
+//  qué proyectos (uno o varios), y a qué proyecto va cada correo de Gmail y cada reunión de Google Meet (fase 7). Cada cambio de la tabla se guarda
 //  en seguida con la huella de lo leído: si otro dispositivo cambió las fuentes entretanto, no
 //  se pisa nada y se vuelven a leer.
 //
@@ -20,13 +20,13 @@ final class OfficeSourcesOverviewModel {
         case failed(String)
     }
 
-    /// Una fila de la tabla de WhatsApp: un chat y el proyecto para el que se escucha (`nil`:
-    /// no se escucha; solo aparecen así los que trae la búsqueda).
+    /// Una fila de la tabla de WhatsApp: un chat y los proyectos para los que se escucha, el
+    /// principal primero (vacía: no se escucha; solo aparecen así los que trae la búsqueda).
     struct ChatRow: Identifiable, Hashable, Sendable {
         let id: String
         let name: String
         let isGroup: Bool
-        let project: UUID?
+        let projects: [UUID]
     }
 
     /// Una regla de Gmail: un remitente (o dominio) o una etiqueta, y su proyecto.
@@ -94,19 +94,19 @@ final class OfficeSourcesOverviewModel {
     func chatRows(matching search: String) -> [ChatRow] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         var rows = sources.chats.map { (chat: OfficeSources.Chat) -> ChatRow in
-            ChatRow(id: chat.id, name: chat.name, isGroup: chat.id.hasSuffix("@g.us"), project: chat.project)
+            ChatRow(id: chat.id, name: chat.name, isGroup: chat.id.hasSuffix("@g.us"), projects: chat.projects)
         }
         if !query.isEmpty {
             rows = rows.filter { $0.name.localizedStandardContains(query) }
             if case .ready(let list) = sessionChats {
                 let listened = Set(sources.chats.map(\.id))
                 rows += list.filter { !listened.contains($0.id) && $0.name.localizedStandardContains(query) }
-                    .map { ChatRow(id: $0.id, name: $0.name, isGroup: $0.isGroup, project: nil) }
+                    .map { ChatRow(id: $0.id, name: $0.name, isGroup: $0.isGroup, projects: []) }
             }
         }
         return rows.sorted { (a: ChatRow, b: ChatRow) -> Bool in
-            if (a.project == nil) != (b.project == nil) { return a.project != nil }
-            let projectA = projectName(a.project) ?? "", projectB = projectName(b.project) ?? ""
+            if a.projects.isEmpty != b.projects.isEmpty { return !a.projects.isEmpty }
+            let projectA = projectName(a.projects.first) ?? "", projectB = projectName(b.projects.first) ?? ""
             if projectA != projectB { return projectA.localizedStandardCompare(projectB) == .orderedAscending }
             return a.name.localizedStandardCompare(b.name) == .orderedAscending
         }
@@ -146,12 +146,22 @@ final class OfficeSourcesOverviewModel {
 
     // MARK: - Cambios
 
-    /// Cambia el proyecto de un chat, o deja de escucharlo (`nil`).
-    func assign(_ row: ChatRow, to project: UUID?) async {
-        guard row.project != project else { return }
-        let ref = project.flatMap { id in projects.first { $0.id == id } }
-        guard project == nil || ref != nil else { return }
-        await change { $0.assign(chatID: row.id, name: row.name, to: ref) }
+    /// Escucha o deja de escuchar un chat para un proyecto; los demás proyectos del chat no
+    /// cambian. Solo se añaden proyectos que están en la app.
+    func set(_ row: ChatRow, project id: UUID, listening: Bool) async {
+        guard row.projects.contains(id) != listening else { return }
+        if listening {
+            guard let ref = projects.first(where: { $0.id == id }) else { return }
+            await change { $0.listen(chatID: row.id, name: row.name, for: ref) }
+        } else {
+            await change { $0.stopListening(chatID: row.id, for: id) }
+        }
+    }
+
+    /// Deja de escuchar un chat para todos sus proyectos.
+    func stopListening(_ row: ChatRow) async {
+        guard !row.projects.isEmpty else { return }
+        await change { $0.stopListening(chatID: row.id) }
     }
 
     /// Añade una regla de Gmail. Devuelve el texto que no vale (vacío si se guardó).

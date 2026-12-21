@@ -404,6 +404,22 @@
         }
       }
     },
+    "%@ (por confirmar)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (to confirm)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (por confirmar)"
+          }
+        }
+      }
+    },
     "%@ CI fallidos" : {
       "localizations" : {
         "en" : {
@@ -848,6 +864,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · no se subió: decide si subirlo igualmente o pedir el arreglo"
+          }
+        }
+      }
+    },
+    "%@ · por confirmar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · to confirm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · por confirmar"
           }
         }
       }
@@ -4389,22 +4421,6 @@
         }
       }
     },
-    "Ahora escucha para «%@»" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Now listening for “%@”"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora escucha para «%@»"
-          }
-        }
-      }
-    },
     "Ahora mismo Claude no recibiría nada en este proyecto." : {
       "localizations" : {
         "en" : {
@@ -5703,16 +5719,16 @@
     },
     "Añade un proveedor en ese servidor con «opencode auth login»." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade un proveedor en ese servidor con «opencode auth login»."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add a provider on that server with “opencode auth login”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade un proveedor en ese servidor con «opencode auth login»."
           }
         }
       }
@@ -6039,48 +6055,48 @@
     },
     "Aún no hace encargos: llegará con MiniMax y DeepSeek." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con MiniMax y DeepSeek."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doesn't take tasks yet: coming with MiniMax and DeepSeek."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hace encargos: llegará con MiniMax y DeepSeek."
           }
         }
       }
     },
     "Aún no hace encargos: llegará con tu cuenta de Meta." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doesn't take tasks yet: coming with your Meta account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta."
           }
         }
       }
     },
     "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doesn't take tasks yet: coming with your Meta account. Sign in with “muse login”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»."
           }
         }
       }
@@ -11145,6 +11161,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirmar"
+          }
+        }
+      }
+    },
+    "Confirmar proyecto y aceptar…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm Project and Accept…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar proyecto y aceptar…"
           }
         }
       }
@@ -21072,16 +21104,16 @@
     },
     "Hace encargos en un agente aparte, con tu sesión de ChatGPT." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hace encargos en un agente aparte, con tu sesión de ChatGPT."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Takes tasks in a separate agent, with your ChatGPT sign-in."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace encargos en un agente aparte, con tu sesión de ChatGPT."
           }
         }
       }
@@ -22208,16 +22240,16 @@
     },
     "Inicia sesión en ese servidor con «codex login --device-auth»." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión en ese servidor con «codex login --device-auth»."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in on that server with “codex login --device-auth”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en ese servidor con «codex login --device-auth»."
           }
         }
       }
@@ -24816,16 +24848,16 @@
     },
     "Le hace a Codex una pregunta corta en este servidor" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le hace a Codex una pregunta corta en este servidor"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Asks Codex a short question on this server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hace a Codex una pregunta corta en este servidor"
           }
         }
       }
@@ -25920,16 +25952,16 @@
     },
     "Los trabajadores lanzan el binario oficial de cada motor con tu cuenta, en tus servidores." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los trabajadores lanzan el binario oficial de cada motor con tu cuenta, en tus servidores."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Workers launch each engine's official binary with your account, on your servers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los trabajadores lanzan el binario oficial de cada motor con tu cuenta, en tus servidores."
           }
         }
       }
@@ -40689,16 +40721,16 @@
     },
     "Su aislamiento no funciona en este servidor: solo trabaja con «Todos los permisos»." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Su aislamiento no funciona en este servidor: solo trabaja con «Todos los permisos»."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Its sandbox doesn't work on this server: it only works with “All Permissions”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su aislamiento no funciona en este servidor: solo trabaja con «Todos los permisos»."
           }
         }
       }
@@ -41019,6 +41051,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tamaño de fuente original"
+          }
+        }
+      }
+    },
+    "También escucha para %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also listening for %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También escucha para %@"
           }
         }
       }
@@ -46357,16 +46405,16 @@
     },
     "instalado · %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "instalado · %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "installed · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "instalado · %@"
           }
         }
       }
@@ -46693,16 +46741,16 @@
     },
     "no lo dice" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no lo dice"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "doesn't say"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no lo dice"
           }
         }
       }
@@ -47309,16 +47357,16 @@
     },
     "sin proveedores" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sin proveedores"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "no providers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sin proveedores"
           }
         }
       }
@@ -48397,16 +48445,16 @@
     },
     "«Probar» le hace al motor una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Probar» le hace al motor una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "“Test” asks the engine a short question on that server, in a temporary folder: it uses very little of your subscription."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Probar» le hace al motor una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción."
           }
         }
       }

@@ -20,12 +20,12 @@ import Foundation
 enum OfficeFetchScript {
 
     /// Súbela con CADA cambio de `source`: la instalación no reescribe la misma versión.
-    static let version = "argos-office-fetch 8"
+    static let version = "argos-office-fetch 10"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-fetch"
 
     static let source: String = #"""
 #!/usr/bin/env python3
-# argos-office-fetch 8
+# argos-office-fetch 10
 """Argos office: WhatsApp intake from WAHA and task replies (Argos 3.0).
 
 Runs as the server user that can reach the WAHA container (docker group), never as the
@@ -96,10 +96,15 @@ text. They also go out while the office is paused: they only reach the owner.
 
 Config: ~/.config/argos/office/sources.json, written by the Argos apps:
   {"v": 1,
-   "whatsapp": {"session": "default", "chats": [{"id": "...@g.us", "name": "...", "project": "<uuid>"}]},
+   "whatsapp": {"session": "default", "chats": [{"id": "...@g.us", "name": "...", "project": "<uuid>",
+                                                 "projects": ["<uuid>", "<uuid>"]}]},
    "projects": {"<uuid>": {"name": "...", "node": "...", "about": "...",
                             "mail": {"senders": ["a@b.com", "@b.com"], "labels": ["..."]},
                             "meet": {"attendees": ["a@b.com", "@b.com"], "titles": ["..."]}}}}
+
+A chat can listen for several projects: "project" is the main one (older readers only know
+it) and "projects", when present and containing it, the whole list. Each message carries the
+main "project" and all of them in "projects"; the reception picks one per proposal.
 
 Writes one batch per round with the new messages to $ARGOS_OFFICE_INBOX/wa-<UTC>.json
 (readable by the office group) and only then advances the per-chat cursor, so a crash can
@@ -125,7 +130,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-VERSION = "argos-office-fetch 8"
+VERSION = "argos-office-fetch 10"
 BASE = os.path.expanduser("~/.config/argos/office")
 SOURCES = os.path.join(BASE, "sources.json")
 STATE_DIR = os.path.join(BASE, "state")
@@ -224,7 +229,8 @@ def short(value, limit):
 
 
 def load_sources():
-    """Chats and projects from sources.json; anything malformed is skipped."""
+    """Chats and projects from sources.json; anything malformed is skipped. One entry per chat
+    and project it listens for, the main project first."""
     raw = read_json(SOURCES, {})
     raw = raw if isinstance(raw, dict) else {}
     wa = raw.get("whatsapp") if isinstance(raw.get("whatsapp"), dict) else {}
@@ -243,8 +249,13 @@ def load_sources():
         if not isinstance(chat, dict) or not isinstance(chat.get("id"), str) or not chat["id"]:
             continue
         project = str(chat.get("project") or "").upper()
-        if project in projects:
-            chats.append({"id": chat["id"], "name": short(chat.get("name"), 120), "project": project})
+        more = [str(p).upper() for p in chat.get("projects") if isinstance(p, str)] \
+            if isinstance(chat.get("projects"), list) else []
+        # A writer that only knows "project" moved the chat if the list no longer has it.
+        ids = [project] + (more if project in more else [])
+        for p in dict.fromkeys(ids):
+            if p in projects and not any(c["id"] == chat["id"] and c["project"] == p for c in chats):
+                chats.append({"id": chat["id"], "name": short(chat.get("name"), 120), "project": p})
     session = wa.get("session") if isinstance(wa.get("session"), str) and wa.get("session") else "default"
     return session, chats, projects
 
@@ -346,7 +357,8 @@ def normalize(m, chat):
         "time": datetime.fromtimestamp(ts, timezone.utc).isoformat(),
         "chat_id": chat["id"],
         "chat": chat["name"],
-        "project": chat["project"],
+        "project": chat["projects"][0],
+        "projects": list(chat["projects"]),
         "from_me": bool(m.get("fromMe")),
         "sender": "yo" if m.get("fromMe") else sender_of(m),
         "text": text_of(m),
@@ -410,8 +422,13 @@ def cmd_fetch():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         return 0
-    session, chats, projects = load_sources()
+    session, pairs, projects = load_sources()
     export_mail(projects)
+    # WAHA is read once per chat, whatever the number of projects that listen to it.
+    chats = {}
+    for c in pairs:
+        chats.setdefault(c["id"], {"id": c["id"], "name": c["name"], "projects": []})["projects"].append(c["project"])
+    chats = list(chats.values())
     since = int(time.time() - BACKFILL_HOURS * 3600)
     cursor = read_json(CURSOR, {})
     status = {"at": utcnow().isoformat(), "version": VERSION, "ok": True, "chats": len(chats),
@@ -441,7 +458,7 @@ def cmd_fetch():
         new_cursor[chat["id"]] = cur
     if messages:
         messages.sort(key=lambda x: (x["ts"], x["chat_id"], x["id"] or ""))
-        used = sorted({m["project"] for m in messages})
+        used = sorted({p for m in messages for p in m["projects"]})
         name = "wa-" + utcnow().strftime("%Y%m%dT%H%M%SZ") + ".json"
         write_atomic(os.path.join(INBOX, name), {
             "source": "whatsapp", "session": session, "fetched_at": utcnow().isoformat(),

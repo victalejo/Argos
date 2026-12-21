@@ -121,6 +121,48 @@ extension OfficeTests {
         #expect(metrics.contains("\"kind\":\"reply\""))
     }
 
+    // MARK: - Lectura de WhatsApp
+
+    @Test("Un chat de dos proyectos se lee una vez de WAHA y sus mensajes llevan los dos",
+          .enabled(if: OfficeTests.hasPython))
+    func fetchSharedChat() async throws {
+        let shared = try LocalShell.makeTemporaryDirectory()
+        defer { LocalShell.remove(shared) }
+        let inbox = shared.appendingPathComponent("inbox")
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let central = try Central(chats: ["1@g.us": pamela, "2@g.us": other], inbox: inbox)
+        let file = central.home.appendingPathComponent(OfficeSources.relativePath)
+        var sources = OfficeSources(json: try String(contentsOf: file, encoding: .utf8))
+        sources.listen(chatID: "1@g.us", name: "Grupo", for: other)
+        try sources.encoded().write(to: file, atomically: true, encoding: .utf8)
+        let ts = Int(Date().timeIntervalSince1970) - 60
+        let messages: [String: Any] = [
+            "1@g.us": [["id": "false_1@g.us_AAA", "timestamp": ts, "fromMe": false, "body": "Logo y precios", "_data": ["notifyName": "Lina"]]],
+            "2@g.us": [["id": "false_2@g.us_BBB", "timestamp": ts, "fromMe": false, "body": "Solo del otro", "_data": ["notifyName": "Ana"]]],
+        ]
+        try JSONSerialization.data(withJSONObject: messages).write(to: central.home.appendingPathComponent("waha-messages.json"))
+
+        let output = try await central.transport.runWorkCommand("python3 \"$HOME/\(OfficeFetchScript.installedRelativePath)\" fetch")
+        #expect(output.exitCode == 0, "\(output.stderr)")
+
+        let name = try #require(try FileManager.default.contentsOfDirectory(atPath: inbox.path).first { $0.hasPrefix("wa-") })
+        let batch = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: inbox.appendingPathComponent(name))) as? [String: Any])
+        let list = try #require(batch["messages"] as? [[String: Any]])
+        #expect(list.count == 2)
+        let both = try #require(list.first { $0["id"] as? String == "false_1@g.us_AAA" })
+        #expect(both["project"] as? String == pamela.id.uuidString)
+        #expect(both["projects"] as? [String] == [pamela.id.uuidString, other.id.uuidString])
+        #expect(list.first { $0["id"] as? String == "false_2@g.us_BBB" }?["projects"] as? [String] == [other.id.uuidString])
+        let keys = (batch["projects"] as? [String: Any]).map { Set($0.keys) } ?? []
+        #expect(keys == [pamela.id.uuidString, other.id.uuidString])
+        // Una lectura por chat, aunque lo escuchen dos proyectos.
+        let gets = ((try? String(contentsOf: central.home.appendingPathComponent("waha-get.ndjson"), encoding: .utf8)) ?? "")
+            .split(separator: "\n")
+        #expect(gets.filter { $0.contains("/chats/1%40g.us/") }.count == 1)
+        let status = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: shared.appendingPathComponent("whatsapp-status.json"))) as? [String: Any])
+        #expect(status["chats"] as? Int == 2)
+    }
+
     // MARK: - Envío desde el central
 
     /// Un central con `argos-work`, el lector instalado, las fuentes de `pamela` y un WAHA
@@ -193,13 +235,35 @@ extension OfficeTests {
             LocalShell.remove(home)
         }
 
-        /// WAHA simulado: guarda cada envío y responde como GOWS (o 500 si existe `waha-fail`).
+        /// WAHA simulado: guarda cada envío y responde como GOWS (o 500 si existe `waha-fail`). Al
+        /// leer, la sesión está en marcha y cada chat devuelve sus mensajes de `waha-messages.json`
+        /// (cada lectura queda en `waha-get.ndjson`).
         static let waha = #"""
-        import http.server, json, os, sys
+        import http.server, json, os, sys, urllib.parse
         port_file, log_file, home = sys.argv[1], sys.argv[2], sys.argv[3]
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *args):
                 pass
+            def do_GET(self):
+                path = urllib.parse.urlsplit(self.path).path
+                if path.startswith("/api/sessions/"):
+                    out = {"status": "WORKING"}
+                else:
+                    with open(os.path.join(home, "waha-get.ndjson"), "a") as f:
+                        f.write(json.dumps({"path": path}) + "\n")
+                    try:
+                        with open(os.path.join(home, "waha-messages.json")) as f:
+                            by_chat = json.load(f)
+                    except OSError:
+                        by_chat = {}
+                    chat = urllib.parse.unquote(path.split("/chats/")[1].split("/")[0]) if "/chats/" in path else ""
+                    out = by_chat.get(chat, [])
+                data = json.dumps(out).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
                 with open(log_file, "a") as f:

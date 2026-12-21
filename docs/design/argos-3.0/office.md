@@ -99,6 +99,21 @@ Un mensaje suelto («y lo otro también») no se entiende solo. El lote incluye,
 abiertas** del proyecto, para que la recepción pueda proponer «comentario en la tarea X» en
 vez de duplicarla.
 
+### Un chat, varios proyectos
+
+Una persona o un grupo puede hablar de varios proyectos, así que un chat (o un remitente de
+Gmail) puede escuchar para más de uno. En `sources.json` cada chat guarda su lista en
+`projects` (aditiva, solo con dos o más) y el primero sigue en `project`, que es lo único que
+leen las versiones anteriores. Si `projects` no contiene `project`, una versión anterior movió
+el chat y manda `project`.
+
+WAHA se lee **una vez por chat** y cada mensaje lleva sus proyectos posibles; un correo que
+encaja en dos proyectos forma un solo mensaje con los dos. La recepción elige el proyecto de
+cada propuesta entre los de sus mensajes (dos tareas de dos proyectos son dos propuestas). Si
+duda, o elige uno que no está entre ellos, la propuesta va al más probable marcada **«por
+confirmar»** (`project_unsure`): la Bandeja no la deja aceptar de un toque y el editor trae ese
+proyecto para confirmarlo o cambiarlo. Con un solo proyecto posible no hay nada que confirmar.
+
 ## Coordinación
 
 Coordinación trabaja por eventos, no por reloj. La despiertan:

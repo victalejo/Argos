@@ -2,8 +2,8 @@
 //  OfficeSourcesOverviewTests.swift
 //  ArgosTests
 //
-//  Fuentes de toda la oficina (fase 6d): cambiar el proyecto de un chat, dejar de escucharlo y
-//  las reglas de Gmail, sin tocar lo demás de cada proyecto; y el modelo de la tabla contra el
+//  Fuentes de toda la oficina (fase 6d): escuchar un chat para uno o varios proyectos, dejar de
+//  escucharlo y las reglas de Gmail, sin tocar lo demás de cada proyecto; y el modelo de la tabla contra el
 //  `sources.json` real en un `$HOME` temporal, también cuando otro dispositivo escribió antes.
 //
 
@@ -26,23 +26,30 @@ struct OfficeSourcesOverviewTests {
         return sources
     }
 
-    @Test("Asignar un chat lo mueve de proyecto; quitarlo deja el proyecto solo si no le queda nada")
-    func assign() {
+    @Test("Un chat escucha para varios proyectos; quitarlo de uno deja el proyecto solo si no le queda nada")
+    func listen() {
         var sources = base()
-        sources.assign(chatID: contacto.id, name: contacto.name, to: tienda)
-        #expect(sources.project(listening: contacto.id) == tienda.id)
-        #expect(sources.projects[pedidos.id] == nil, "sin chats, correo ni descripción deja de aparecer")
+        sources.listen(chatID: contacto.id, name: contacto.name, for: tienda)
+        #expect(sources.projects(listening: contacto.id) == [pedidos.id, tienda.id], "se suma: el primero sigue siendo el principal")
+        sources.listen(chatID: contacto.id, name: contacto.name, for: tienda)
+        #expect(sources.projects(listening: contacto.id) == [pedidos.id, tienda.id], "sin repetir")
         #expect(sources.projects[tienda.id]?.about == "La tienda", "lo demás del proyecto no cambia")
         #expect(sources.projects[tienda.id]?.mail.senders == ["@tienda.example.com"])
 
-        sources.assign(chatID: grupo.id, name: grupo.name, to: nil)
-        sources.assign(chatID: contacto.id, name: contacto.name, to: nil)
+        sources.stopListening(chatID: contacto.id, for: pedidos.id)
+        #expect(sources.projects(listening: contacto.id) == [tienda.id], "el siguiente pasa a principal")
+        #expect(sources.projects[pedidos.id] == nil, "sin chats, correo ni descripción deja de aparecer")
+
+        sources.stopListening(chatID: grupo.id)
+        sources.stopListening(chatID: contacto.id)
         #expect(sources.chats.isEmpty)
         #expect(sources.projects[tienda.id] != nil, "conserva su descripción y su correo")
 
-        sources.assign(chatID: "999@g.us", name: "Nuevo", to: pedidos)
+        sources.listen(chatID: "999@g.us", name: "Nuevo", for: pedidos)
         #expect(sources.projects[pedidos.id]?.name == "App de pedidos")
         #expect(sources.projects[pedidos.id]?.node == "dev")
+        sources.stopListening(chatID: "no-existe")
+        #expect(sources.chats.map(\.id) == ["999@g.us"])
     }
 
     @Test("El correo de un proyecto se fija sin tocar sus chats ni su descripción")
@@ -50,10 +57,10 @@ struct OfficeSourcesOverviewTests {
         var sources = base()
         sources.setMail(OfficeSources.Mail(labels: ["pedidos"]), for: pedidos)
         #expect(sources.projects[pedidos.id]?.mail.labels == ["pedidos"])
-        #expect(sources.project(listening: contacto.id) == pedidos.id)
+        #expect(sources.projects(listening: contacto.id) == [pedidos.id])
         sources.setMail(OfficeSources.Mail(), for: tienda)
         #expect(sources.projects[tienda.id]?.about == "La tienda")
-        sources.assign(chatID: contacto.id, name: contacto.name, to: nil)
+        sources.stopListening(chatID: contacto.id)
         sources.setMail(OfficeSources.Mail(), for: pedidos)
         #expect(sources.projects[pedidos.id] == nil)
 
@@ -62,7 +69,7 @@ struct OfficeSourcesOverviewTests {
     }
 
     @MainActor
-    @Test("La tabla: chats por proyecto, cambiar uno, reglas de Gmail y un cambio de otro dispositivo")
+    @Test("La tabla: chats por proyecto, varios proyectos por chat, reglas de Gmail y un cambio de otro dispositivo")
     func model() async throws {
         let home = try LocalShell.makeTemporaryDirectory()
         defer { LocalShell.remove(home) }
@@ -78,9 +85,16 @@ struct OfficeSourcesOverviewTests {
         #expect(model.chatRows(matching: "equipo").map(\.id) == [grupo.id])
 
         let laura = try #require(model.chatRows(matching: "Laura").first)
-        await model.assign(laura, to: tienda.id)
+        #expect(laura.projects == [pedidos.id])
+        await model.set(laura, project: tienda.id, listening: true)
         #expect(model.saveError == nil)
-        #expect(try await client.read().sources.project(listening: contacto.id) == tienda.id)
+        #expect(try await client.read().sources.projects(listening: contacto.id) == [pedidos.id, tienda.id])
+        #expect(model.chatRows(matching: "Laura").first?.projects == [pedidos.id, tienda.id])
+        let both = try #require(model.chatRows(matching: "Laura").first)
+        await model.set(both, project: pedidos.id, listening: false)
+        #expect(try await client.read().sources.projects(listening: contacto.id) == [tienda.id])
+        await model.set(both, project: UUID(), listening: true)
+        #expect(try await client.read().sources.projects(listening: contacto.id) == [tienda.id], "un proyecto que no está en la app no se añade")
 
         #expect(await model.addMailRule(project: pedidos.id, kind: .sender, text: "ventas@pedidos.example.com, sin-arroba") == ["sin-arroba"])
         #expect(model.mailRules.allSatisfy { $0.project != pedidos.id }, "si algo no vale, no se guarda nada")
@@ -91,13 +105,13 @@ struct OfficeSourcesOverviewTests {
         #expect(try await client.read().sources.projects[pedidos.id]?.mail.labels == ["pedidos"])
 
         var other = try await client.read()
-        other.sources.assign(chatID: "222@g.us", name: "Proveedores", to: pedidos)
+        other.sources.listen(chatID: "222@g.us", name: "Proveedores", for: pedidos)
         _ = try await client.write(other.sources, expected: other.fingerprint)
         let row = try #require(model.chatRows(matching: "Laura").first)
-        await model.assign(row, to: nil)
+        await model.stopListening(row)
         #expect(model.saveError != nil, "otro dispositivo escribió antes: no se pisa")
         #expect(model.chatRows(matching: "Proveedores").count == 1, "se vuelven a leer")
-        #expect(try await client.read().sources.project(listening: contacto.id) == tienda.id)
+        #expect(try await client.read().sources.projects(listening: contacto.id) == [tienda.id])
     }
 }
 

@@ -51,6 +51,9 @@ struct WorkProposal: Identifiable, Hashable, Sendable {
     var mergedReason: String?
     /// Seguridad de la oficina en que es trabajo real (0…1).
     var confidence: Double?
+    /// La fuente escucha para varios proyectos y la Recepción no supo de cuál es: `project` es
+    /// el más probable y el dueño lo confirma al aceptarla (no se acepta sin abrirla).
+    var projectUnsure = false
     var createdAt: Date
     var createdBy: WorkEvent.Actor
     var status: Status
@@ -127,6 +130,7 @@ enum WorkProposalFold {
         if let raw = data["followup_of"]?.stringValue, let target = ULID(raw), target != id { proposal.followupOf = target }
         if kind == .followup && proposal.followupOf == nil { proposal.kind = .task }
         if let number = number(data["confidence"]), (0...1).contains(number) { proposal.confidence = number }
+        proposal.projectUnsure = proposal.project != nil && data["project_unsure"]?.boolValue == true
         return proposal
     }
 

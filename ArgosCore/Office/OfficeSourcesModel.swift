@@ -130,10 +130,12 @@ final class OfficeSourcesModel {
         selected.removeAll { $0.id == chat.id }
     }
 
-    /// Nombre del otro proyecto que ya escucha este chat (al elegirlo aquí, deja de hacerlo).
-    func otherProject(of chat: WhatsAppChat) -> String? {
-        guard let snapshot, let owner = snapshot.sources.project(listening: chat.id), owner != project.id else { return nil }
-        return snapshot.sources.projects[owner]?.name
+    /// Los otros proyectos que también escuchan este chat (siguen haciéndolo si se elige aquí).
+    func otherProjects(of chat: WhatsAppChat) -> [String] {
+        guard let snapshot else { return [] }
+        return snapshot.sources.projects(listening: chat.id)
+            .filter { $0 != project.id }
+            .compactMap { snapshot.sources.projects[$0]?.name }
     }
 
     /// Guarda. `true` si quedó guardado.

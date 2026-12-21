@@ -1,5 +1,5 @@
 #!/bin/sh
-# argos-office-gmail 3
+# argos-office-gmail 4
 # Argos 3.0: lectura de Gmail de la oficina (cron a los 1, 21 y 41 minutos, antes de cada ronda).
 #   argos-office-gmail            una pasada (si toca: OFFICE_GMAIL_EVERY_MINUTES)
 #   argos-office-gmail accounts   vuelve a averiguar la direccion de cada buzon
@@ -466,7 +466,11 @@ jq -c --slurpfile p "$work/projects.json" --slurpfile acc "$STATE/gmail-accounts
         chat: (.subject // "(sin asunto)" | line(200)), project: (.project | ascii_upcase), from_me: $me,
         sender: (if $me then "yo" else ($from | sub("\\s*<[^>]*>\\s*$"; "") | gsub("^\"|\"$"; "") | if . == "" then $from else . end) end),
         text: (.text | text(4000)), account: $accounts[.account]}]
-  | unique_by(.id) | sort_by(.ts, .id)
+  # Un correo de varios proyectos llega una vez por proyecto: va una vez, con todos (el primero
+  # es el principal) y la Recepcion elige el de cada propuesta.
+  | group_by(.id)
+  | map(.[0] + {projects: (reduce (.[] | .project) as $x ([]; if index($x) == null then . + [$x] else . end))})
+  | sort_by(.ts, .id)
 ' "$work/so.json" > "$work/messages.json" 2> "$work/jq-err.txt" || {
   set_status error "no se pudieron validar los correos: $(head -c 300 "$work/jq-err.txt" | tr '\n' ' ')"
   exit 1
@@ -483,7 +487,7 @@ batch=
 if [ "$count" -gt 0 ]; then
   batch=gm-$(date -u +%Y%m%dT%H%M%SZ).json
   jq -c --slurpfile p "$work/projects.json" '
-    (map(.project) | unique) as $used
+    (map(.projects[]) | unique) as $used
     | {source: "gmail", fetched_at: (now | todate),
        projects: ($p[0] | map(select(.id as $i | $used | index($i))) | map({key: .id, value: {name, node, about}}) | from_entries),
        messages: .}
