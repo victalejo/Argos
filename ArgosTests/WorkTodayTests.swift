@@ -120,15 +120,17 @@ struct WorkInboxFilterTests {
     func filters() {
         let whatsapp = proposal(kind: "whatsapp")
         let gmail = proposal(kind: "gmail")
+        let meeting = proposal(kind: "meet")
         let fromAgent = proposal(kind: "agent")
         let reply = WorkNeed.reply(WorkReplyItem(task: task(.done, kind: "whatsapp"), reply: WorkReply(status: .drafted, draft: nil)))
         let blocked = WorkNeed.blocked(task(.blocked, kind: nil))
         let review = WorkNeed.review(task(.review, kind: "gmail"))
-        let all = [whatsapp, gmail, fromAgent, reply, blocked, review]
+        let all = [whatsapp, gmail, meeting, fromAgent, reply, blocked, review]
         func ids(_ filter: WorkInboxFilter) -> [String] { all.filter(filter.matches).map(\.id) }
         #expect(ids(.all).count == all.count)
         #expect(ids(.whatsapp) == [whatsapp.id, reply.id])
         #expect(ids(.gmail) == [gmail.id, review.id])
+        #expect(ids(.meet) == [meeting.id])
         #expect(ids(.agents) == [fromAgent.id, review.id])
         #expect(ids(.replies) == [reply.id])
         #expect(ids(.blocked) == [blocked.id])

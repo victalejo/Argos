@@ -1,0 +1,35 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meetings", "note"],
+  "properties": {
+    "meetings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "read", "summary", "details", "steps"],
+        "properties": {
+          "id": {"type": "string"},
+          "read": {"type": "boolean"},
+          "summary": {"type": "string"},
+          "details": {"type": "string"},
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["text", "owner", "owner_email"],
+              "properties": {
+                "text": {"type": "string"},
+                "owner": {"type": "string"},
+                "owner_email": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "note": {"type": "string"}
+  }
+}

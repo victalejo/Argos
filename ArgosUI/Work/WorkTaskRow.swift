@@ -155,6 +155,7 @@ enum WorkTaskStyle {
         switch kind {
         case "whatsapp": return "WhatsApp"
         case "gmail": return "Gmail"
+        case "meet": return String(localized: "Reunión")
         case "recurrence": return String(localized: "Repetición")
         case "agent": return String(localized: "Agente")
         default: return kind

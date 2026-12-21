@@ -5,6 +5,7 @@
 //  «Fuentes» (Mac e iPhone/iPad, Argos 3.0 fase 6d): qué escucha la oficina y a qué proyecto
 //  va cada cosa. WhatsApp: los chats que se escuchan, con su proyecto en un menú (y la búsqueda
 //  para añadir uno de la sesión). Gmail: las reglas de remitentes y etiquetas de cada proyecto.
+//  Reuniones de Meet: las palabras del título y los asistentes de cada proyecto (fase 7).
 //  Cada cambio se guarda en seguida; la lógica está en `OfficeSourcesOverviewModel`.
 //
 
@@ -15,6 +16,7 @@ struct OfficeSourcesOverview: View {
     @State private var model: OfficeSourcesOverviewModel?
     @State private var search = ""
     @State private var addingRule = false
+    @State private var addingMeetRule = false
 
     init(projects: [WorkTask.ProjectRef], officeServerName: String?, office: (any WorkTransport)?) {
         self.officeServerName = officeServerName
@@ -68,11 +70,17 @@ struct OfficeSourcesOverview: View {
             }
             OfficeWhatsAppSourcesSection(model: model, search: $search)
             OfficeMailSourcesSection(model: model) { addingRule = true }
+            OfficeMeetSourcesSection(model: model) { addingMeetRule = true }
         }
         .formStyle(.grouped)
         .sheet(isPresented: $addingRule) {
             OfficeMailRuleSheet(projects: model.projects) { (project: UUID, kind: OfficeSourcesOverviewModel.MailRule.Kind, text: String) in
                 await model.addMailRule(project: project, kind: kind, text: text)
+            }
+        }
+        .sheet(isPresented: $addingMeetRule) {
+            OfficeMeetRuleSheet(projects: model.projects) { (project: UUID, kind: OfficeSourcesOverviewModel.MeetRule.Kind, text: String) in
+                await model.addMeetRule(project: project, kind: kind, text: text)
             }
         }
     }
@@ -314,6 +322,137 @@ private struct OfficeMailRuleSheet: View {
 
     private var placeholder: String {
         kind == .sender ? String(localized: "persona@cliente.com o @cliente.com") : String(localized: "Nombre de la etiqueta")
+    }
+
+    private func add() {
+        guard let project else { return }
+        saving = true
+        Task {
+            let rejected = await onAdd(project, kind, text)
+            saving = false
+            if rejected.isEmpty {
+                dismiss()
+            } else {
+                invalid = rejected
+            }
+        }
+    }
+}
+
+/// Reuniones de Meet: a qué proyecto va cada palabra del título o asistente.
+private struct OfficeMeetSourcesSection: View {
+    let model: OfficeSourcesOverviewModel
+    let onAdd: () -> Void
+
+    var body: some View {
+        Section {
+            let rules = model.meetRules
+            if rules.isEmpty {
+                Text("Ningún proyecto tiene reuniones todavía.").foregroundStyle(.secondary)
+            }
+            ForEach(rules) { (rule: OfficeSourcesOverviewModel.MeetRule) in
+                HStack(spacing: 10) {
+                    Image(systemName: rule.kind == .title ? "text.quote" : "person.2")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22)
+                    Text(ruleText(rule))
+                    Spacer(minLength: 8)
+                    Text(model.projectName(rule.project) ?? "").foregroundStyle(.secondary)
+                    Button {
+                        Task { await model.removeMeetRule(rule) }
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(model.saving)
+                    .accessibilityLabel("Quitar la regla")
+                }
+            }
+            Button("Añadir regla…", systemImage: "plus", action: onAdd)
+                .disabled(model.projects.isEmpty || model.saving)
+        } header: {
+            Text("Reuniones de Meet · a qué proyecto va")
+        } footer: {
+            Text("Al terminar una reunión con notas de Gemini, la oficina las lee si su título tiene una de estas palabras o si va alguno de estos asistentes. El título manda sobre los asistentes y, entre dos títulos, la frase más larga.")
+        }
+    }
+
+    private func ruleText(_ rule: OfficeSourcesOverviewModel.MeetRule) -> String {
+        switch rule.kind {
+        case .title: return String(localized: "Título con «\(rule.value)»")
+        case .attendee: return String(localized: "Con \(rule.value)")
+        }
+    }
+}
+
+/// Añadir una regla de reuniones: proyecto, tipo y valor.
+private struct OfficeMeetRuleSheet: View {
+    let projects: [WorkTask.ProjectRef]
+    let onAdd: (UUID, OfficeSourcesOverviewModel.MeetRule.Kind, String) async -> [String]
+    @Environment(\.dismiss) private var dismiss
+    @State private var project: UUID?
+    @State private var kind = OfficeSourcesOverviewModel.MeetRule.Kind.title
+    @State private var text = ""
+    @State private var invalid: [String] = []
+    @State private var saving = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker("Proyecto", selection: $project) {
+                    Text("Elige uno").tag(UUID?.none)
+                    ForEach(projects, id: \.id) { (project: WorkTask.ProjectRef) in
+                        Text(project.name).tag(UUID?.some(project.id))
+                    }
+                }
+                Picker("Tipo", selection: $kind) {
+                    Text("Título").tag(OfficeSourcesOverviewModel.MeetRule.Kind.title)
+                    Text("Asistente").tag(OfficeSourcesOverviewModel.MeetRule.Kind.attendee)
+                }
+                .pickerStyle(.segmented)
+                Section {
+                    TextField(placeholder, text: $text)
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        #endif
+                } footer: {
+                    footer
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Nueva regla de reuniones")
+            .toolbar { toolbar }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 300)
+        #endif
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if !invalid.isEmpty {
+            Text(String(localized: "No vale: \(invalid.joined(separator: ", "))")).foregroundStyle(.red)
+        } else if kind == .title {
+            Text("Una palabra o frase del título, sin distinguir mayúsculas. Varias, separadas por comas.")
+        } else {
+            Text("Una dirección o un dominio. Varios, separados por comas. No uses tu propio dominio: casaría con todas.")
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancelar") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Añadir") { add() }
+                .disabled(project == nil || text.trimmingCharacters(in: .whitespaces).isEmpty || saving)
+        }
+    }
+
+    private var placeholder: String {
+        kind == .title ? String(localized: "Seguimiento semanal") : String(localized: "persona@cliente.com o @cliente.com")
     }
 
     private func add() {

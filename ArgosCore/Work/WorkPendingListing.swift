@@ -12,7 +12,7 @@ import Foundation
 struct WorkPendingFilter: Hashable, Sendable {
     /// De dónde salió la tarea.
     enum Origin: String, CaseIterable, Identifiable, Sendable {
-        case manual, whatsapp, gmail, agent, recurrence
+        case manual, whatsapp, gmail, meet, agent, recurrence
         var id: String { rawValue }
     }
 
@@ -41,6 +41,7 @@ struct WorkPendingFilter: Hashable, Sendable {
         switch task.source?.kind {
         case "whatsapp"?: return .whatsapp
         case "gmail"?: return .gmail
+        case "meet"?: return .meet
         case "agent"?: return .agent
         case "recurrence"?: return .recurrence
         default: return .manual

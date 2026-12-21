@@ -58,6 +58,7 @@ struct OfficeStatusTests {
         let now = date("2025-12-17T19:46:30Z")
         #expect(OfficePost.receptionWhatsApp.nextPass(after: now) == date("2025-12-17T20:05:00Z"))
         #expect(OfficePost.receptionMail.nextPass(after: now) == date("2025-12-17T20:01:00Z"))
+        #expect(OfficePost.receptionMeet.nextPass(after: now) == date("2025-12-17T20:03:00Z"))
         #expect(OfficePost.coordination.nextPass(after: now) == date("2025-12-17T19:55:00Z"))
         #expect(OfficePost.communication.nextPass(after: now) == date("2025-12-17T19:47:00Z"))
         #expect(OfficePost.receptionWhatsApp.staleAfter == TimeInterval(70 * 60))
@@ -85,7 +86,7 @@ struct OfficeStatusTests {
             "gmail-send": pass("error", 2 * 24 * 60),
         ])
         let (posts, problems) = OfficeOverview.evaluate(busy, now: now)
-        #expect(posts.map(\.health) == [.ok, .login, .locked, .ok])
+        #expect(posts.map(\.health) == [.ok, .login, .unknown, .locked, .ok])
         #expect(posts[0].detail == "3 mensajes")
         #expect(posts[0].lastPass == now.addingTimeInterval(-5 * 60))
         #expect(posts[0].nextPass == date("2025-12-17T20:05:00Z"))
@@ -95,7 +96,7 @@ struct OfficeStatusTests {
         let down = OfficeStatusReading.WhatsApp(at: now, ok: false, chats: 2, messages: 0, errors: ["waha: WORKING no"])
         let quiet = reading(folder: false, whatsapp: down, ["round": pass("ok", 5), "coord": pass("ok", 3 * 60)])
         let (quietPosts, quietProblems) = OfficeOverview.evaluate(quiet, now: now)
-        #expect(quietPosts.map(\.health) == [.error, .unknown, .stale, .unknown])
+        #expect(quietPosts.map(\.health) == [.error, .unknown, .unknown, .stale, .unknown])
         #expect(quietPosts[0].detail == "waha: WORKING no")
         #expect(quietProblems == [.whatsAppDown("waha: WORKING no"),
                                   .stale(.coordination, since: now.addingTimeInterval(-3 * 3600)), .noStatusFolder])
@@ -104,6 +105,11 @@ struct OfficeStatusTests {
         let (pausedPosts, pausedProblems) = OfficeOverview.evaluate(reading(paused: true, ["coord": pass("ok", 3 * 60)]), now: now)
         #expect(pausedPosts.allSatisfy { $0.health == .paused })
         #expect(pausedProblems == [.paused(since: nil)])
+
+        // La lectura de reuniones usa la misma sesión de claude.ai que Gmail: el mismo aviso.
+        let (meetPosts, meetProblems) = OfficeOverview.evaluate(reading(["meet": pass("login", 4)]), now: now)
+        #expect(meetPosts.first { $0.post == .receptionMeet }?.health == .login)
+        #expect(meetProblems == [.mailLogin])
     }
 
     @Test("La actividad cuenta lo que hizo la oficina y lo que terminaron los agentes, lo último primero")

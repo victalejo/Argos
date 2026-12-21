@@ -106,16 +106,17 @@ struct OfficeStatusReading: Equatable, Sendable {
 
 /// Un puesto de la oficina, como lo enseña la pantalla Oficina.
 enum OfficePost: String, CaseIterable, Identifiable, Sendable {
-    case receptionWhatsApp, receptionMail, coordination, communication
+    case receptionWhatsApp, receptionMail, receptionMeet, coordination, communication
 
     var id: String { rawValue }
 
     /// Los minutos de cada hora en que pasa (su línea de cron; ver `OfficeReception`,
-    /// `OfficeMail`, `OfficeCoordination` y `OfficeCommunication`).
+    /// `OfficeMail`, `OfficeMeet`, `OfficeCoordination` y `OfficeCommunication`).
     var minutes: [Int] {
         switch self {
         case .receptionWhatsApp: return [5, 25, 45]
         case .receptionMail: return [1, 21, 41]
+        case .receptionMeet: return [3, 23, 43]
         case .coordination: return [0, 15, 35, 55]
         case .communication: return Array(stride(from: 2, to: 60, by: 5))
         }
@@ -126,6 +127,7 @@ enum OfficePost: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .receptionWhatsApp: return ["round"]
         case .receptionMail: return ["gmail"]
+        case .receptionMeet: return ["meet"]
         case .coordination: return ["coord"]
         case .communication: return ["reply", "gmail-send"]
         }
@@ -184,7 +186,7 @@ enum OfficeProblem: Equatable, Identifiable, Sendable {
     case paused(since: Date?)
     /// La bóveda de la oficina está bloqueada: las rondas esperan.
     case vaultLocked
-    /// La sesión de claude.ai de la oficina (la de Gmail) caducó.
+    /// La sesión de claude.ai de la oficina (la de Gmail y las reuniones) caducó.
     case mailLogin
     /// El lector de WhatsApp no llega a WAHA.
     case whatsAppDown(String)
@@ -213,7 +215,9 @@ enum OfficeOverview {
         var problems: [OfficeProblem] = []
         if reading.isPaused { problems.append(.paused(since: reading.pausedAt)) }
         if posts.contains(where: { $0.health == .locked }) { problems.append(.vaultLocked) }
-        if posts.contains(where: { $0.post == .receptionMail && $0.health == .login }) { problems.append(.mailLogin) }
+        if posts.contains(where: { [.receptionMail, .receptionMeet].contains($0.post) && $0.health == .login }) {
+            problems.append(.mailLogin)
+        }
         if let whatsapp = reading.whatsapp, !whatsapp.ok, let first = whatsapp.errors.first {
             problems.append(.whatsAppDown(first))
         }
