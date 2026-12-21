@@ -60,6 +60,8 @@ enum ClaudeTaskReason: String, Equatable, Sendable {
     case reviewWait = "review-wait"
     /// El proyecto pasó su presupuesto (`ClaudeProjectBudget`): sigue en cola hasta que se libere.
     case budget
+    /// Su motor ya trabaja en otro encargo del servidor (Codex: uno a la vez).
+    case engine
 
     var text: String {
         switch self {
@@ -82,6 +84,7 @@ enum ClaudeTaskReason: String, Equatable, Sendable {
         case .pushing: return String(localized: "Subiendo (push) sin la aprobación del revisor…")
         case .reviewWait: return String(localized: "Espera: el revisor tiene bloqueado un encargo anterior de esta ventana. Resuélvelo y empezará solo.")
         case .budget: return String(localized: "Pausado por el presupuesto del proyecto: empezará solo cuando se libere.")
+        case .engine: return String(localized: "Espera: Codex ya trabaja en otro encargo de este servidor (va uno a la vez).")
         }
     }
 }
@@ -124,6 +127,8 @@ struct ClaudeTask: Identifiable, Equatable, Sendable {
     var modelChoice: ClaudeTaskModelChoice = .default
     /// Aviso del despachador sobre el modelo en la terminal (no se cambió o no se restauró).
     var modelNote: ClaudeTaskModelNote?
+    /// Motor del encargo; `nil` si es uno que esta versión no conoce.
+    var engine: AgentEngine? = .claude
 
     var id: String { "\(projectKey)/\(folder)" }
     var sequence: Int { Int(folder.prefix { $0.isNumber }) ?? 0 }
@@ -191,6 +196,7 @@ struct ClaudeTask: Identifiable, Equatable, Sendable {
             task.session = meta["session"].map { String($0.prefix(200)) }
             task.checkCommand = meta["check"].map { String($0.prefix(1024)) }.flatMap { $0.isEmpty ? nil : $0 }
             task.maxMinutes = meta["max_minutes"].flatMap(Int.init)
+            task.engine = AgentEngine(storedValue: meta["engine"]?.trimmingCharacters(in: .whitespaces))
             task.review = fields["review"].flatMap(ClaudeTaskReview.parse)
             task.reviewedVerdict = fields["reviewed"].map { String($0.trimmingCharacters(in: .whitespaces).prefix(16)) }
             return task
@@ -234,6 +240,8 @@ struct ClaudeTaskRequest: Equatable, Sendable {
     var reuseWorktree = false
     /// Claves extra del `meta` (p. ej. `fixes`, `check`, `claude`), en orden alfabético.
     var extraMeta: [String: String] = [:]
+    /// Con qué CLI trabaja (solo en agente; la terminal es siempre la de Claude).
+    var engine = AgentEngine.claude
 
     /// Título: primera línea con texto, recortada.
     var title: String {
@@ -257,6 +265,7 @@ struct ClaudeTaskRequest: Equatable, Sendable {
             ]
         case .agent(let id, let worktree, let branch):
             lines += ["target=agent", "agent=\(clean(id))", "branch=\(clean(branch))", "dir=\(clean(worktree))"]
+            if let engine = engine.storedValue { lines.append("engine=\(engine)") }
         }
         // `push=0` siempre: un despachador viejo (que reinstala una app publicada) no sube
         // nada; el nuevo sube con `review_push=1`, y solo tras el revisor automático.

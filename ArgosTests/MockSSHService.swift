@@ -399,6 +399,7 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
 
     /// Ruta que devuelve `locateClaude` (nil simula "no instalado").
     var claudePath: String? = "/usr/bin/claude"
+    var codexPath: String? = "/usr/bin/codex"
     // Lo del agente SÍ se usa en paralelo: cada pestaña del panel ejecuta su `runAgentExec`
     // en su propia tarea (fuera del hilo principal) y todas registran a la vez. Sin
     // cerrojo, varias pestañas escribiendo en los mismos arrays era una carrera de datos
@@ -437,6 +438,7 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
     var agentScriptOutput: (String) throws -> String = { _ in "" }
 
     func locateClaude() async throws -> String? { claudePath }
+    func locateCodex() async throws -> String? { codexPath }
 
     var availableMemory: Int? = 8_000_000
     var killedAgentPIDs: [Int32] { withAgentState { $0.killedPIDs } }

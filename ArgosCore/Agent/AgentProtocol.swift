@@ -97,6 +97,9 @@ enum AgentProtocol {
         case "rate_limit_event":
             return .rateLimit
 
+        case "item.started", "item.completed":
+            return CodexEvents.event(type: type, item: object["item"]?.objectValue)
+
         default:
             return .ignored(type: type, subtype: object["subtype"]?.stringValue)
         }
@@ -183,6 +186,21 @@ enum AgentProtocol {
                 "role": .string("user"),
                 "content": .string(text)
             ])
+        ]))
+    }
+
+    /// El mensaje de usuario para el agente de ese motor. Codex lo recibe un script de
+    /// shell (`CodexAgentScript`): el texto va además en base64 (`argos_b64`) para que no
+    /// tenga que interpretar JSON. Para Claude es la línea de siempre.
+    static func encodeUserMessage(text: String, engine: AgentEngine) -> String {
+        guard engine == .codex else { return encodeUserMessage(text: text) }
+        return encodeLine(.object([
+            "type": .string("user"),
+            "message": .object([
+                "role": .string("user"),
+                "content": .string(text)
+            ]),
+            "argos_b64": .string(Data(text.utf8).base64EncodedString())
         ]))
     }
 

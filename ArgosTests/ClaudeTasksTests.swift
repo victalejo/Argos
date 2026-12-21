@@ -84,7 +84,7 @@ struct ClaudeTaskParsingTests {
 
         let scripts = try ClaudeTaskAgentScripts.make(
             request: request, agentID: agentID, worktree: worktree, branch: branch,
-            projectPath: "/srv/repos/app", claudePath: "/usr/local/bin/claude"
+            projectPath: "/srv/repos/app", enginePath: "/usr/local/bin/claude"
         )
         #expect(scripts.launch.contains("worktree add"))
         #expect(scripts.launch.contains("--permission-mode acceptEdits"))
@@ -94,7 +94,7 @@ struct ClaudeTaskParsingTests {
         var long = request
         long.prompt = String(repeating: "x", count: ClaudeTaskAgentScripts.maxPromptBytes + 1)
         #expect(throws: ClaudeTaskAgentError.promptTooLong) {
-            try ClaudeTaskAgentScripts.make(request: long, agentID: agentID, worktree: worktree, branch: branch, projectPath: "/srv", claudePath: "c")
+            try ClaudeTaskAgentScripts.make(request: long, agentID: agentID, worktree: worktree, branch: branch, projectPath: "/srv", enginePath: "c")
         }
     }
 

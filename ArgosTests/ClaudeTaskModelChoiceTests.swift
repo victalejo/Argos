@@ -74,7 +74,7 @@ struct ClaudeTaskModelChoiceTests {
         request.modelChoice = ClaudeTaskModelChoice(model: .opus, effort: .max)
         let scripts = try ClaudeTaskAgentScripts.make(
             request: request, agentID: "11111111-2222-4333-8444-555555555555", worktree: "/srv/w",
-            branch: "argos/encargo-x", projectPath: "/srv/app", claudePath: "/usr/bin/claude"
+            branch: "argos/encargo-x", projectPath: "/srv/app", enginePath: "/usr/bin/claude"
         )
         #expect(scripts.launch.contains("--model opus --effort max"))
 

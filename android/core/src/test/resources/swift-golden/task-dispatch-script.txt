@@ -79,10 +79,11 @@ brake_top() {
   echo 85
 }
 
-# Frenos de uso y de memoria. Imprime el motivo si no se debe lanzar.
+# Frenos de uso y de memoria. Imprime el motivo si no se debe lanzar. $1 = motor del
+# encargo: el uso de Claude no frena a Codex.
 blocked() {
   top=$(brake_top)
-  if [ "$top" != off ] && [ -f "$limits" ] && grep -qs 'argos-claude-limits' "$HOME/.claude/settings.json"; then
+  if [ "$1" != codex ] && [ "$top" != off ] && [ -f "$limits" ] && grep -qs 'argos-claude-limits' "$HOME/.claude/settings.json"; then
     u=$(LC_ALL=C awk -v now="$(date +%s)" -v top="$top" '
       { while (match($0, /"used_percentage":[0-9.]+,"resets_at":[0-9]+/)) {
           r = substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH)
@@ -455,11 +456,23 @@ launch() {
 }
 
 # Encargo en un agente persistente (en su worktree): la app dejó preparados
-# `launch.sh` (crea el worktree y arranca claude headless; el token, vacío, va por
-# stdin) y `send.sh` (entrega el encargo por la FIFO del agente).
+# `launch.sh` (crea el worktree y arranca el agente headless de su motor; el token,
+# vacío, va por stdin) y `send.sh` (entrega el encargo por la FIFO del agente).
+# Codex: uno a la vez en el servidor (dos procesos con la misma sesión de ChatGPT
+# pueden estropearla al renovar el token). $1 = motor, $2 = el encargo que se lanza.
+engine_busy() {
+  [ "$1" = codex ] || return 1
+  for o in "$base"/*/[0-9]*-*; do
+    [ -d "$o" ] && [ "$o" != "$2" ] && [ "$(state "$o")" = running ] && [ "$(meta "$o" engine)" = codex ] && return 0
+  done
+  return 1
+}
+
 launch_agent() {
   t=$1
-  why=$(blocked) && { put "$t" reason "$why"; return 1; }
+  eng=$(meta "$t" engine)
+  why=$(blocked "$eng") && { put "$t" reason "$why"; return 1; }
+  engine_busy "$eng" "$t" && { put "$t" reason engine; return 1; }
   [ -f "$t/launch.sh" ] && [ -f "$t/send.sh" ] || { put "$t" reason "agent"; return 1; }
   if ! printf '\n' | sh "$t/launch.sh" > "$t/launch.out" 2>&1; then put "$t" reason "agent"; return 1; fi
   sleep 2
@@ -475,8 +488,10 @@ advance() {
   p=$1
   lock "$p" || return 0
   if ! first_in "$p" running >/dev/null; then
-    # Pausado por el límite de uso: se reanuda solo cuando ya no hay freno.
-    if t=$(first_in "$p" paused) && [ "$(cat "$t/reason" 2>/dev/null)" = limit ] && ! blocked >/dev/null; then
+    # Pausado por el límite de uso de Claude: se reanuda solo cuando ya no hay freno (el
+    # de Codex no se ve desde aquí: espera a que lo reintentes).
+    if t=$(first_in "$p" paused) && [ "$(cat "$t/reason" 2>/dev/null)" = limit ] \
+      && [ "$(meta "$t" engine)" != codex ] && ! blocked >/dev/null; then
       put "$t" state pending
     fi
     if t=$(first_in "$p" pending); then

@@ -32,6 +32,8 @@ final class ClaudeTasksModel {
     var inAgent = false
     /// Modelo y esfuerzo del encargo (por defecto, los de Claude Code).
     var modelChoice = ClaudeTaskModelChoice.default
+    /// Con qué CLI trabaja el agente aparte (la terminal es siempre la de Claude).
+    var engine = AgentEngine.claude
 
     /// Ventanas del proyecto con Claude (índice → estado), para elegir dónde.
     let claudeWindows: [Int: ClaudeActivity]
@@ -121,6 +123,8 @@ final class ClaudeTasksModel {
         if inAgent {
             request.target = ClaudeTaskRequest.agentTarget(projectPath: project.path, taskID: request.taskID)
             request.permissionMode = AgentPermissionPreferences.effectiveMode(serverID: serverID, workingDirectory: project.path)
+            request.engine = engine
+            if engine != .claude { request.modelChoice = .default }
         }
         await perform {
             try await self.service.enqueueTask(request, projectPath: self.project.path)
