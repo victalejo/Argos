@@ -141,18 +141,28 @@ final class PersistentAgentSession {
         hibernation: PersistentAgentHibernation,
         claudePath knownPath: String? = nil
     ) async throws -> Bool {
-        let located: String?
-        if let knownPath { located = knownPath } else { located = try await service.locateClaude() }
-        guard let claudePath = located else {
-            throw PersistentAgentError.claudeMissing
+        let command: String
+        switch meta.resolvedEngine {
+        case .claude:
+            let located: String?
+            if let knownPath { located = knownPath } else { located = try await service.locateClaude() }
+            guard let claudePath = located else {
+                throw PersistentAgentError.claudeMissing
+            }
+            let invocation = ClaudeAgentCommand.persistent(
+                claudePath: claudePath, sessionID: id, resume: resume, permissionMode: meta.resolvedPermissionMode,
+                modelChoice: meta.modelChoice
+            )
+            command = try PersistentAgentScript.launch(
+                id: id, meta: meta, claudeInvocation: invocation, hibernation: hibernation
+            )
+        case .codex:
+            // Reanudar no cambia nada: el script sigue el hilo de Codex guardado en la carpeta.
+            guard let codexPath = try await service.locateCodex() else { throw PersistentAgentError.codexMissing }
+            command = try CodexAgentScript.launch(id: id, meta: meta, codexPath: codexPath, hibernation: hibernation)
+        case nil:
+            throw PersistentAgentError.unknownEngine
         }
-        let invocation = ClaudeAgentCommand.persistent(
-            claudePath: claudePath, sessionID: id, resume: resume, permissionMode: meta.resolvedPermissionMode,
-            modelChoice: meta.modelChoice
-        )
-        let command = try PersistentAgentScript.launch(
-            id: id, meta: meta, claudeInvocation: invocation, hibernation: hibernation
-        )
         // El token va por stdin (primera línea), nunca en la línea de comandos.
         let reply = try await AgentStdinExchange.firstLine(
             service: service, command: command, input: ClaudeAgentCommand.tokenLine(oauthToken),
@@ -356,17 +366,22 @@ final class PersistentAgentSession {
             if let resumeGuard, !resumeGuard(meta) { return .needsResumeConfirmation }
             guard await resume() else { return .failed }
         }
-        var sent = await write(AgentProtocol.encodeUserMessage(text: text), answering: nil)
+        var sent = await write(userLine(text), answering: nil)
         if !sent, !isAlive, await refreshInfo(), meta.isHibernated {
             // Lo hibernó el vigilante mientras mirabas: se reanuda y se reintenta.
             if meta.resumeRequiresConfirmation && !confirmedResume { return .needsResumeConfirmation }
             if let resumeGuard, !resumeGuard(meta) { return .needsResumeConfirmation }
             if await resume() {
-                sent = await write(AgentProtocol.encodeUserMessage(text: text), answering: nil)
+                sent = await write(userLine(text), answering: nil)
             }
         }
         if sent, state.status != .working { state.status = .working }
         return sent ? .sent : .failed
+    }
+
+    /// El mensaje en el formato del motor del agente (Claude si no se conoce).
+    private func userLine(_ text: String) -> String {
+        AgentProtocol.encodeUserMessage(text: text, engine: meta.resolvedEngine ?? .claude)
     }
 
     /// El permiso pendiente solo se retira si la respuesta LLEGÓ al agente: si el envío

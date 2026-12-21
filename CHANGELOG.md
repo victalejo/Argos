@@ -12,6 +12,19 @@ El detalle por commit vive en el historial git (Conventional Commits):
   reunión como origen. Eliges qué reuniones son de cada proyecto en Fuentes (palabras del
   título o asistentes). Usa la misma sesión de claude.ai que Gmail, solo lee y no entra a las
   reuniones. Nueva pestaña «Reuniones» en la Bandeja y origen «Reunión» en Pendientes.
+- **Motores muestra todos los CLI de cada servidor.** Además de Claude Code, Oficina → Motores
+  dice si están Codex, OpenCode y Muse Code, su versión y con qué sesión: Codex, si usa tu
+  cuenta de ChatGPT o una clave de API (y si su aislamiento funciona en ese servidor); OpenCode,
+  qué proveedores tiene configurados (solo sus nombres). Codex tiene su «Probar», como Claude.
+  Solo lee: no instala nada ni escribe en el servidor.
+- **Codex como motor de encargos.** Al encargar algo «en un agente aparte» eliges el motor:
+  Claude Code o Codex (el `codex` de tu servidor, con tu sesión de ChatGPT). El agente de
+  Codex trabaja en su rama como el de Claude, se sigue en Agentes con sus comandos, cambios
+  de archivos y respuesta, y al acabar avisa igual. Codex no pregunta: con «Todos los
+  permisos» en el proyecto actúa libre; con «Aceptar ediciones», solo escribe en su carpeta;
+  con «Preguntar siempre» o «Solo planificar», solo lee. Va un encargo de Codex a la vez por
+  servidor y el freno de uso de Claude no lo detiene. Fuera de «Todos los permisos», Codex
+  necesita su aislamiento en el servidor (en Linux, `bubblewrap`): sin él, sus comandos fallan.
 
 ## [3.2.0] - 2026-12-21
 

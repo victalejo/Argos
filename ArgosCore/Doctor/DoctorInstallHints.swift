@@ -26,4 +26,7 @@ enum DoctorInstallHints {
 
     /// Instalador oficial de Claude Code (script de instalación nativo).
     static let claudeInstall = "curl -fsSL https://claude.ai/install.sh | bash"
+
+    /// Paquete oficial de Codex en npm.
+    static let codexInstall = "npm install -g @openai/codex"
 }

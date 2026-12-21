@@ -5701,6 +5701,22 @@
         }
       }
     },
+    "Añade un proveedor en ese servidor con «opencode auth login»." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade un proveedor en ese servidor con «opencode auth login»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a provider on that server with “opencode auth login”."
+          }
+        }
+      }
+    },
     "Añade un servidor con SSH y tmux para ver sus proyectos y sesiones." : {
       "localizations" : {
         "en" : {
@@ -6017,6 +6033,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aún no existe: se crea al añadir el primer proyecto."
+          }
+        }
+      }
+    },
+    "Aún no hace encargos: llegará con MiniMax y DeepSeek." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hace encargos: llegará con MiniMax y DeepSeek."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doesn't take tasks yet: coming with MiniMax and DeepSeek."
+          }
+        }
+      }
+    },
+    "Aún no hace encargos: llegará con tu cuenta de Meta." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doesn't take tasks yet: coming with your Meta account."
+          }
+        }
+      }
+    },
+    "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doesn't take tasks yet: coming with your Meta account. Sign in with “muse login”."
           }
         }
       }
@@ -9457,6 +9521,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clonar y crear"
+          }
+        }
+      }
+    },
+    "Codex no está instalado en el servidor (no se encontró el comando «codex»)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex isn't installed on the server (the “codex” command wasn't found)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex no está instalado en el servidor (no se encontró el comando «codex»)."
+          }
+        }
+      }
+    },
+    "Codex usa su modelo por defecto y no pregunta: con «Preguntar siempre» o «Solo planificar» en el proyecto, solo lee; con «Aceptar ediciones», solo escribe en su carpeta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex uses its default model and doesn't ask: with “Always Ask” or “Plan Only” in the project, it only reads; with “Accept Edits”, it only writes in its own folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex usa su modelo por defecto y no pregunta: con «Preguntar siempre» o «Solo planificar» en el proyecto, solo lee; con «Aceptar ediciones», solo escribe en su carpeta."
           }
         }
       }
@@ -19165,6 +19261,22 @@
         }
       }
     },
+    "Espera: Codex ya trabaja en otro encargo de este servidor (va uno a la vez)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting: Codex is already working on another task on this server (one at a time)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera: Codex ya trabaja en otro encargo de este servidor (va uno a la vez)."
+          }
+        }
+      }
+    },
     "Espera: el revisor tiene bloqueado un encargo anterior de esta ventana. Resuélvelo y empezará solo." : {
       "localizations" : {
         "en" : {
@@ -19385,6 +19497,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este Mac no tiene la copia de %@. Envíalo al servidor desde el Mac donde lo tienes."
+          }
+        }
+      }
+    },
+    "Este agente usa un motor que esta versión de Argos no conoce: actualiza la app para seguir con él." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This agent uses an engine this version of Argos doesn't know: update the app to continue with it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este agente usa un motor que esta versión de Argos no conoce: actualiza la app para seguir con él."
           }
         }
       }
@@ -20942,6 +21070,22 @@
         }
       }
     },
+    "Hace encargos en un agente aparte, con tu sesión de ChatGPT." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace encargos en un agente aparte, con tu sesión de ChatGPT."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes tasks in a separate agent, with your ChatGPT sign-in."
+          }
+        }
+      }
+    },
     "Hace falta confirmar con Face ID, Touch ID o el código de este dispositivo." : {
       "localizations" : {
         "en" : {
@@ -22058,6 +22202,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inicia sesión en ese servidor con «claude auth login»."
+          }
+        }
+      }
+    },
+    "Inicia sesión en ese servidor con «codex login --device-auth»." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en ese servidor con «codex login --device-auth»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in on that server with “codex login --device-auth”."
           }
         }
       }
@@ -24654,6 +24814,22 @@
         }
       }
     },
+    "Le hace a Codex una pregunta corta en este servidor" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hace a Codex una pregunta corta en este servidor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks Codex a short question on this server"
+          }
+        }
+      }
+    },
     "Lee el correo con herramientas de solo lectura y propone. No envía ni crea borradores." : {
       "localizations" : {
         "en" : {
@@ -25742,18 +25918,18 @@
         }
       }
     },
-    "Los trabajadores lanzan el binario oficial de Claude Code con tu cuenta, en tus servidores." : {
+    "Los trabajadores lanzan el binario oficial de cada motor con tu cuenta, en tus servidores." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Workers launch the official Claude Code binary with your account, on your servers."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los trabajadores lanzan el binario oficial de Claude Code con tu cuenta, en tus servidores."
+            "value" : "Los trabajadores lanzan el binario oficial de cada motor con tu cuenta, en tus servidores."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workers launch each engine's official binary with your account, on your servers."
           }
         }
       }
@@ -26618,6 +26794,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Motivo (opcional)"
+          }
+        }
+      }
+    },
+    "Motor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engine"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motor"
           }
         }
       }
@@ -40495,6 +40687,22 @@
         }
       }
     },
+    "Su aislamiento no funciona en este servidor: solo trabaja con «Todos los permisos»." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su aislamiento no funciona en este servidor: solo trabaja con «Todos los permisos»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its sandbox doesn't work on this server: it only works with “All Permissions”."
+          }
+        }
+      }
+    },
     "Sube antes los commits pendientes (Push)." : {
       "localizations" : {
         "en" : {
@@ -46147,6 +46355,22 @@
         }
       }
     },
+    "instalado · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "instalado · %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "installed · %@"
+          }
+        }
+      }
+    },
     "la firma no es válida" : {
       "localizations" : {
         "en" : {
@@ -46463,6 +46687,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "no instalado"
+          }
+        }
+      }
+    },
+    "no lo dice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no lo dice"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "doesn't say"
           }
         }
       }
@@ -47063,6 +47303,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sin probar"
+          }
+        }
+      }
+    },
+    "sin proveedores" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sin proveedores"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no providers"
           }
         }
       }
@@ -48139,18 +48395,18 @@
         }
       }
     },
-    "«Probar» le hace a Claude una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción." : {
+    "«Probar» le hace al motor una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Test” asks Claude a short question on that server, in a temporary folder: it uses very little of your subscription."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Probar» le hace a Claude una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción."
+            "value" : "«Probar» le hace al motor una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Test” asks the engine a short question on that server, in a temporary folder: it uses very little of your subscription."
           }
         }
       }

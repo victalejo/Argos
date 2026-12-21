@@ -6,7 +6,8 @@
 //  encolar con las mismas piezas que el panel de agentes (`PersistentAgentScript`,
 //  `ClaudeAgentCommand`, `GitWorktreeCommands`) y el despachador del servidor solo los
 //  ejecuta cuando le toca, aunque la app esté cerrada:
-//   - `launch.sh`: crea el worktree con su rama y arranca claude headless en él.
+//   - `launch.sh`: crea el worktree con su rama y arranca en él el agente headless de su
+//     motor (claude, o el script de Codex de `CodexAgentScript`).
 //   - `send.sh`: entrega el encargo por la FIFO del agente (en base64, sin shell).
 //
 
@@ -33,13 +34,14 @@ enum ClaudeTaskAgentScripts {
     /// Por debajo del tope de una línea en la FIFO, con margen para el JSON.
     static let maxPromptBytes = 12 * 1024
 
+    /// `enginePath`: el binario del motor del encargo (`claude` o `codex`).
     static func make(
         request: ClaudeTaskRequest,
         agentID: String,
         worktree: String,
         branch: String,
         projectPath: String,
-        claudePath: String,
+        enginePath: String,
         now: Date = Date()
     ) throws -> Scripts {
         guard request.prompt.utf8.count <= maxPromptBytes else { throw ClaudeTaskAgentError.promptTooLong }
@@ -49,19 +51,29 @@ enum ClaudeTaskAgentScripts {
             : GitWorktreeCommands.add(GitWorktreeRequest(
                 repository: projectPath, branch: branch, createsBranch: true, base: "HEAD", path: worktree
             ))
+        let codex = request.engine == .codex
         let meta = PersistentAgentMeta(
             workingDirectory: worktree, title: request.title, createdAt: now,
             permissionMode: request.permissionMode.rawValue,
-            model: request.modelChoice.model?.rawValue, effort: request.modelChoice.effort?.rawValue
+            // El modelo y el esfuerzo de la lista son de Claude: Codex usa los suyos.
+            model: codex ? nil : request.modelChoice.model?.rawValue,
+            effort: codex ? nil : request.modelChoice.effort?.rawValue,
+            engine: request.engine.storedValue
         )
-        let invocation = ClaudeAgentCommand.persistent(
-            claudePath: claudePath, sessionID: agentID, resume: false, permissionMode: request.permissionMode,
-            modelChoice: request.modelChoice
-        )
+        let launcher: String
+        if codex {
+            launcher = try CodexAgentScript.launch(id: agentID, meta: meta, codexPath: enginePath)
+        } else {
+            let invocation = ClaudeAgentCommand.persistent(
+                claudePath: enginePath, sessionID: agentID, resume: false, permissionMode: request.permissionMode,
+                modelChoice: request.modelChoice
+            )
+            launcher = try PersistentAgentScript.launch(id: agentID, meta: meta, claudeInvocation: invocation)
+        }
         // El worktree, sin tocar stdin: el lanzador lee de ahí la línea del token (vacía).
-        let launch = "\(worktreeCommand) </dev/null >/dev/null 2>&1 || exit 1\n"
-            + (try PersistentAgentScript.launch(id: agentID, meta: meta, claudeInvocation: invocation)) + "\n"
-        let send = PersistentAgentScript.send(id: agentID, line: AgentProtocol.encodeUserMessage(text: request.prompt)) + "\n"
+        let launch = "\(worktreeCommand) </dev/null >/dev/null 2>&1 || exit 1\n" + launcher + "\n"
+        let line = AgentProtocol.encodeUserMessage(text: request.prompt, engine: request.engine)
+        let send = PersistentAgentScript.send(id: agentID, line: line) + "\n"
         return Scripts(launch: launch, send: send)
     }
 }

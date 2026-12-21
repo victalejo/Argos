@@ -264,15 +264,16 @@ struct ClaudeBudgetDispatcherTests {
             try write(lines.joined(separator: "\n") + "\n", ".config/argos/usage/ledger.tsv")
         }
 
-        func enqueue(_ id: String) throws {
+        func enqueue(_ id: String, project: String = "proyecto", engine: AgentEngine = .claude) throws {
             var request = ClaudeTaskRequest(prompt: "Encargo \(id)", session: "proj", window: 0)
             request.target = .agent(id: "11111111-2222-4333-8444-55555555555\(id.count)", worktree: home.path, branch: "argos/encargo-\(id)")
+            request.engine = engine
             let incoming = tasks.appendingPathComponent("incoming")
             try "Encargo \(id)".write(to: incoming.appendingPathComponent("\(id).prompt"), atomically: true, encoding: .utf8)
             try request.metaText(directory: home.path).write(to: incoming.appendingPathComponent("\(id).meta"), atomically: true, encoding: .utf8)
             try "read -r token; echo \(id) >> \"$HOME/launched\"\n".write(to: incoming.appendingPathComponent("\(id).launch.sh"), atomically: true, encoding: .utf8)
             try "true\n".write(to: incoming.appendingPathComponent("\(id).send.sh"), atomically: true, encoding: .utf8)
-            try sh("sh \"$HOME/.config/argos/tasks/dispatch.sh\" enqueue proyecto \(id)")
+            try sh("sh \"$HOME/.config/argos/tasks/dispatch.sh\" enqueue \(project) \(id)")
         }
 
         func list() throws -> [ClaudeTask] { ClaudeTask.parse(listOutput: try sh(ClaudeTaskScript.listCommand)) }

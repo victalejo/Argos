@@ -46,8 +46,13 @@ struct PersistentAgentMeta: Codable, Equatable, Sendable {
     /// conserva. Texto, aditivo y validado contra la lista al leerlo (`modelChoice`).
     var model: String? = nil
     var effort: String? = nil
+    /// Motor del agente (`AgentEngine.storedValue`): sin clave, Claude. Aditivo.
+    var engine: String? = nil
 
     var modelChoice: ClaudeTaskModelChoice { ClaudeTaskModelChoice(modelText: model, effortText: effort) }
+
+    /// `nil` si es un motor que esta versión no conoce: no se reanuda con otro.
+    var resolvedEngine: AgentEngine? { AgentEngine(storedValue: engine) }
 
     /// Hibernado (parado por inactividad): escribirle lo reanuda solo.
     var isHibernated: Bool { hibernatedAt != nil }

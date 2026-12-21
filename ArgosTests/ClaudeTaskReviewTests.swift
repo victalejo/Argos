@@ -132,7 +132,7 @@ struct ClaudeTaskReviewFixTests {
 
         let scripts = try ClaudeTaskAgentScripts.make(
             request: request, agentID: id, worktree: worktree, branch: branch,
-            projectPath: "/srv/app", claudePath: "/usr/local/bin/claude"
+            projectPath: "/srv/app", enginePath: "/usr/local/bin/claude"
         )
         #expect(!scripts.launch.contains("worktree add"), "no crea otro worktree")
         #expect(scripts.launch.contains("[ -d '/srv/app-encargo-ccc' ]"))

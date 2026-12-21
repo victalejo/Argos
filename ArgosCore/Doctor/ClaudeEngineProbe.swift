@@ -223,7 +223,7 @@ struct ClaudeEngineSummary: Equatable, Sendable {
         return String(localized: "Suscripción (\(label))")
     }
 
-    private static func headless(_ test: ClaudeEngineTest?) -> (text: String, tone: Tone) {
+    static func headless(_ test: ClaudeEngineTest?) -> (text: String, tone: Tone) {
         guard let test else { return (String(localized: "sin probar"), .neutral) }
         let when = test.at.formatted(date: .abbreviated, time: .shortened)
         return test.ok ? (String(localized: "probado · \(when)"), .ok) : (String(localized: "falló · \(when)"), .problem)
