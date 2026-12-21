@@ -83,6 +83,7 @@ ser **ventanas**: con todo apagado, la oficina sigue trabajando.
 | [secrets.md](secrets.md) | Secretos: quién usa cuáles, aprobar desde el iPhone y concesiones previas |
 | [terms.md](terms.md) | Términos de uso de cada motor para usarlo sin nadie al teclado |
 | [poc.md](poc.md) | La prueba de concepto que valida las incógnitas antes de construir |
+| [meetings.md](meetings.md) | Reuniones de Google Meet: notas de Gemini (7a) y, más adelante, el bot (7b–7d) |
 
 ## Decisiones del usuario (2026-12-16)
 
@@ -119,6 +120,7 @@ básico esté probado.
 | 4 | Comunicación: respuestas como borrador y luego automáticas por contacto | Se cierra el ciclo con el cliente |
 | 5 | Más motores: Codex, opencode, Grok, Muse Code, Hermes, Antigravity | Repartir por motor y por coste |
 | 6 | Memoria global, espera instantánea, mover el central y canal de avisos | Pulido |
+| 7 | Reuniones de Google Meet ([meetings.md](meetings.md)): 7a notas de Gemini → propuestas; 7b–7d escuchar, responder y hablar con un bot de Vexa autoalojado | Las reuniones también dejan tareas |
 
 ## Decisiones del 2026-12-16 (segunda ronda)
 

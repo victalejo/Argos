@@ -7,6 +7,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ## [Unreleased]
 
 ### Añadido
+- **Tareas desde las reuniones de Google Meet.** Cuando termina una reunión con notas de
+  Gemini, la oficina las lee y propone en la Bandeja los próximos pasos que te tocan, con la
+  reunión como origen. Eliges qué reuniones son de cada proyecto en Fuentes (palabras del
+  título o asistentes). Usa la misma sesión de claude.ai que Gmail, solo lee y no entra a las
+  reuniones. Nueva pestaña «Reuniones» en la Bandeja y origen «Reunión» en Pendientes.
 - **Motores muestra todos los CLI de cada servidor.** Además de Claude Code, Oficina → Motores
   dice si están Codex, OpenCode y Muse Code, su versión y con qué sesión: Codex, si usa tu
   cuenta de ChatGPT o una clave de API (y si su aislamiento funciona en ese servidor); OpenCode,

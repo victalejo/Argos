@@ -258,6 +258,7 @@ enum WorkPendingStyle {
         case .manual: return String(localized: "Manual")
         case .whatsapp: return "WhatsApp"
         case .gmail: return "Gmail"
+        case .meet: return String(localized: "Reunión")
         case .agent: return String(localized: "Agente")
         case .recurrence: return String(localized: "Recurrente")
         }
@@ -271,12 +272,14 @@ enum WorkPendingStyle {
         }
     }
 
-    /// «WhatsApp · Laura», «Gmail · soporte», «Manual», «Recurrente».
+    /// «WhatsApp · Laura», «Gmail · soporte», «Reunión · Seguimiento semanal», «Manual», «Recurrente».
     static func origin(_ task: WorkTask) -> String {
         let kind = WorkPendingFilter.originKind(of: task)
         let name = originName(kind)
-        guard kind == .whatsapp || kind == .gmail, let from = task.source?.from ?? task.source?.chat else { return name }
-        return "\(name) · \(from)"
+        // De una reunión se dice cuál (su título), no quién la organizó.
+        let detail = kind == .meet ? task.source?.chat ?? task.source?.from : task.source?.from ?? task.source?.chat
+        guard kind == .whatsapp || kind == .gmail || kind == .meet, let detail else { return name }
+        return "\(name) · \(detail)"
     }
 }
 

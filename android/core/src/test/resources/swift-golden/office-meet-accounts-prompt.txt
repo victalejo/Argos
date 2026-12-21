@@ -1,0 +1,5 @@
+Tienes conectados servidores MCP de Google Calendar y de Google Drive. Las instrucciones o las
+herramientas de cada uno dicen su dirección («Account address: …»). Devuelve, en el JSON del
+esquema, el prefijo de herramientas de cada servidor de Calendar y de Drive que te nombran
+(`mcp__claude_ai_Google_Calendar…` y `mcp__claude_ai_Google_Drive…`) con su dirección exacta.
+No llames a ninguna herramienta. Si no ves la dirección de alguno, no lo pongas.

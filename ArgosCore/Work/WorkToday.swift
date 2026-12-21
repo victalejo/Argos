@@ -132,7 +132,7 @@ enum WorkToday {
 
 /// Las pestañas de la Bandeja: todo lo que te espera, por canal o por tipo.
 enum WorkInboxFilter: String, CaseIterable, Identifiable, Sendable {
-    case all, whatsapp, gmail, agents, replies, blocked
+    case all, whatsapp, gmail, meet, agents, replies, blocked
 
     var id: String { rawValue }
 
@@ -144,6 +144,7 @@ enum WorkInboxFilter: String, CaseIterable, Identifiable, Sendable {
         case .all: return true
         case .whatsapp: return need.channel == "whatsapp"
         case .gmail: return need.channel == "gmail"
+        case .meet: return need.channel == "meet"
         case .agents:
             if case .review = need { return true }
             return need.channel == "agent"

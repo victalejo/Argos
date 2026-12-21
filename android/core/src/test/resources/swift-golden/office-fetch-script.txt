@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# argos-office-fetch 7
+# argos-office-fetch 8
 """Argos office: WhatsApp intake from WAHA and task replies (Argos 3.0).
 
 Runs as the server user that can reach the WAHA container (docker group), never as the
@@ -9,7 +9,7 @@ or stores it.
   argos-office-fetch fetch            one round (cron, every 20 minutes)
   argos-office-fetch sessions         WAHA sessions and their state (JSON)
   argos-office-fetch list-chats [N]   id, kind and name of the N most recent chats (JSON, no content)
-  argos-office-fetch export-mail      only refresh the mail sources for the office (see below)
+  argos-office-fetch export-mail      only refresh the mail and meeting sources for the office (see below)
   argos-office-fetch reply <task>     send the reply of a done task, or queue it for the office
                                       if it came by mail (stdin: {"draft", "text", "device"});
                                       prints one ARGOS_WORK_REPLY_* line
@@ -72,16 +72,17 @@ Config: ~/.config/argos/office/sources.json, written by the Argos apps:
   {"v": 1,
    "whatsapp": {"session": "default", "chats": [{"id": "...@g.us", "name": "...", "project": "<uuid>"}]},
    "projects": {"<uuid>": {"name": "...", "node": "...", "about": "...",
-                            "mail": {"senders": ["a@b.com", "@b.com"], "labels": ["..."]}}}}
+                            "mail": {"senders": ["a@b.com", "@b.com"], "labels": ["..."]},
+                            "meet": {"attendees": ["a@b.com", "@b.com"], "titles": ["..."]}}}}
 
 Writes one batch per round with the new messages to $ARGOS_OFFICE_INBOX/wa-<UTC>.json
 (readable by the office group) and only then advances the per-chat cursor, so a crash can
 repeat a batch but never lose one (the office dedupes by message id).
 
-Every run (and export-mail) also copies the mail settings of each project to
-$(dirname ARGOS_OFFICE_INBOX)/mail-sources.json for argos-office-gmail, which runs as the
-office user and cannot read this HOME. Senders and labels are re-validated here and there:
-they end up inside a Gmail search.
+Every run (and export-mail) also copies the mail and meeting settings of each project to
+$(dirname ARGOS_OFFICE_INBOX)/mail-sources.json for argos-office-gmail and argos-office-meet,
+which run as the office user and cannot read this HOME. Senders, labels, attendees and title
+words are re-validated here and there: they end up inside a Gmail search or a prompt.
 """
 
 import base64
@@ -98,7 +99,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-VERSION = "argos-office-fetch 7"
+VERSION = "argos-office-fetch 8"
 BASE = os.path.expanduser("~/.config/argos/office")
 SOURCES = os.path.join(BASE, "sources.json")
 STATE_DIR = os.path.join(BASE, "state")
@@ -157,8 +158,8 @@ BOGOTA = timezone(timedelta(hours=-5))  # Colombia has no daylight saving time
 OWNER_CHAT = re.compile(r"^[1-9][0-9]{6,15}@c\.us$")
 REQUEST_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}\.[0-9]{1,10}$")
 WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
-POSTS = {"round": "Recepción", "gmail": "Recepción de correo", "coord": "Coordinación", "reply": "Comunicación",
-         "gmail-send": "Comunicación"}
+POSTS = {"round": "Recepción", "gmail": "Recepción de correo", "meet": "Recepción de reuniones",
+         "coord": "Coordinación", "reply": "Comunicación", "gmail-send": "Comunicación"}
 
 
 def utcnow():
@@ -209,6 +210,7 @@ def load_sources():
                 "node": short(value.get("node"), 64),
                 "about": short(value.get("about"), ABOUT_LIMIT),
                 "mail": mail_of(value.get("mail")),
+                "meet": meet_of(value.get("meet")),
             }
     chats = []
     for chat in wa.get("chats") or []:
@@ -236,10 +238,26 @@ def mail_of(value):
     return {"senders": senders[:50], "labels": labels[:20]}
 
 
+def meet_of(value):
+    """Attendees (addresses or domains) and title words of a project's meetings, as the apps check them."""
+    value = value if isinstance(value, dict) else {}
+    attendees, titles = [], []
+    for a in value.get("attendees") or []:
+        a = a.strip().lower() if isinstance(a, str) else ""
+        if SENDER.match(a) and a not in attendees:
+            attendees.append(a)
+    for word in value.get("titles") or []:
+        word = word.strip() if isinstance(word, str) else ""
+        if word and len(word) <= 100 and not LABEL_BAD.search(word) and word not in titles:
+            titles.append(word)
+    return {"attendees": attendees[:50], "titles": titles[:20]}
+
+
 def export_mail(projects):
-    """Projects with mail settings, for the office (group-readable, without the chats)."""
-    out = {p: {"name": v["name"], "node": v["node"], "about": v["about"], "mail": v["mail"]}
-           for p, v in projects.items() if v["mail"]["senders"] or v["mail"]["labels"]}
+    """Projects with mail or meeting settings, for the office (group-readable, without the chats)."""
+    out = {p: {"name": v["name"], "node": v["node"], "about": v["about"], "mail": v["mail"], "meet": v["meet"]}
+           for p, v in projects.items()
+           if v["mail"]["senders"] or v["mail"]["labels"] or v["meet"]["attendees"] or v["meet"]["titles"]}
     try:
         write_atomic(MAIL_SOURCES, {"v": 1, "at": utcnow().isoformat(), "projects": out}, 0o640)
     except OSError as e:
@@ -1023,7 +1041,7 @@ def office_trouble(state):
         if st == "locked":
             out.append(("locked", "La bóveda de la oficina está bloqueada: las rondas esperan."))
         elif st == "login":
-            out.append(("login", "La sesión de Gmail de la oficina caducó."))
+            out.append(("login", "La sesión de claude.ai de la oficina caducó: Gmail y las reuniones esperan."))
         if st == "error":
             e = errors.get(post) if isinstance(errors.get(post), dict) else {"at": "", "n": 0}
             if e.get("at") != at:

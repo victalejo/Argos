@@ -3,8 +3,8 @@
 //  ArgosUI
 //
 //  «Fuentes de la oficina» de un proyecto (Mac e iPhone/iPad): qué es el proyecto, para que
-//  la Recepción solo proponga lo suyo, qué chats de WhatsApp escucha y qué correos de Gmail
-//  son suyos. Los chats se eligen de la sesión de WhatsApp del central por su nombre; nunca se
+//  la Recepción solo proponga lo suyo, qué chats de WhatsApp escucha y qué correos de Gmail y
+//  reuniones de Google Meet son suyos. Los chats se eligen de la sesión de WhatsApp del central por su nombre; nunca se
 //  muestran mensajes aquí.
 //
 
@@ -53,6 +53,7 @@ struct OfficeSourcesView: View {
             OfficeAboutSection(model: model)
             OfficeChatsSection(model: model)
             OfficeMailSection(model: model)
+            OfficeMeetSection(model: model)
             if let error = model.saveError {
                 Section { Text(error).foregroundStyle(.red) }
             }
@@ -166,6 +167,39 @@ private struct OfficeMailSection: View {
             Text("La oficina lee tus buzones de Gmail cada 20 minutos y toma los correos de o para estos remitentes, o con estas etiquetas. Separa con comas.")
         } else {
             Text("No se guardará: \(model.invalidMail.joined(separator: ", "))").foregroundStyle(.orange)
+        }
+    }
+}
+
+/// Reuniones de Google Meet del proyecto: asistentes (o sus dominios) y palabras del título.
+private struct OfficeMeetSection: View {
+    @Bindable var model: OfficeSourcesModel
+
+    var body: some View {
+        Section {
+            TextField("Palabras del título: Seguimiento, Profile360", text: $model.titlesText, axis: .vertical)
+                .lineLimit(1...3)
+                .autocorrectionDisabled()
+            TextField("Asistentes: persona@cliente.com, @cliente.com", text: $model.attendeesText, axis: .vertical)
+                .lineLimit(1...4)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                .keyboardType(.emailAddress)
+                #endif
+        } header: {
+            Text("Reuniones de Google Meet")
+        } footer: {
+            footer
+        }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if model.invalidMeet.isEmpty {
+            Text("Cuando termina una reunión con estas palabras en el título o con estos asistentes, la oficina lee sus notas de Gemini y propone lo que te toca. Solo las reuniones con notas de Gemini. No uses tu propio dominio: casaría con todas.")
+        } else {
+            Text("No se guardará: \(model.invalidMeet.joined(separator: ", "))").foregroundStyle(.orange)
         }
     }
 }
