@@ -26,6 +26,13 @@ El detalle por commit vive en el historial git (Conventional Commits):
   servidor y el freno de uso de Claude no lo detiene. Fuera de «Todos los permisos», Codex
   necesita su aislamiento en el servidor (en Linux, `bubblewrap`): sin él, sus comandos fallan.
 
+### Corregido
+- **«Conectar servidores» en Oficina ya no se queda sin hacer nada.** Con todos tus servidores
+  conectados y ninguno con la oficina, el botón no tenía nada que conectar. Ahora Oficina,
+  Fuentes y Avisos lo explican: si la oficina está en uno de tus servidores con otro usuario
+  (por ejemplo, lo añadiste con el usuario de la oficina en vez del tuyo), añade ese servidor
+  otra vez con ese usuario. Mientras se conectan, lo dicen.
+
 ## [3.2.0] - 2026-12-21
 
 ### Añadido

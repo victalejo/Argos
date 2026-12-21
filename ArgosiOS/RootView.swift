@@ -136,6 +136,14 @@ struct RootView: View {
         )
     }
 
+    /// «Conectar servidores» de Oficina, Fuentes y Avisos.
+    private var officeConnector: OfficeServerConnector {
+        OfficeServerConnector(
+            reach: { () -> OfficeServerReach in hub.officeServerReach },
+            connect: { () -> Void in hub.connectIdleServers() }
+        )
+    }
+
     private var officeTab: some View {
         NavigationStack {
             OfficeOverviewView(
@@ -148,7 +156,7 @@ struct RootView: View {
                 onOpenInbox: { tab = .inbox }
             )
         }
-        .environment(\.connectServers, { hub.connectIdleServers() })
+        .environment(\.connectServers, officeConnector)
     }
 
     /// Propuestas y respuestas por revisar.
