@@ -233,13 +233,17 @@ struct OfficeMeetTests {
         #expect(run.exitCode == 0, "\(run.stderr)")
         #expect(office.calls == 4)
 
-        // Paso 1: solo listar eventos; lo demás denegado, Drive incluido.
+        // Paso 1: solo listar eventos (y leer con Read solo una respuesta larga que Claude Code
+        // guardó aparte); lo demás denegado, Drive incluido.
         let list = office.args(step: "meet-list")
+        let listSession = try #require(list.firstIndex(of: "--session-id").map { list[$0 + 1] })
+        #expect(UUID(uuidString: listSession) != nil && listSession == listSession.lowercased())
+        let results = "Read(~/.claude/projects/*/\(listSession)/tool-results/**)"
         #expect(list.firstIndex(of: "--permission-mode").map { list[$0 + 1] } == "dontAsk")
-        #expect(list.firstIndex(of: "--tools").map { list[$0 + 1] } == "")
+        #expect(list.firstIndex(of: "--tools").map { list[$0 + 1] } == "Read")
         let listAllowed = try #require(list.firstIndex(of: "--allowedTools"))
         let listDenied = try #require(list.firstIndex(of: "--disallowedTools"))
-        #expect(Array(list[(listAllowed + 1)..<listDenied]) == ["\(calendar)__list_events", "\(otherCalendar)__list_events"])
+        #expect(Array(list[(listAllowed + 1)..<listDenied]) == ["\(calendar)__list_events", "\(otherCalendar)__list_events", results])
         for tool in ["\(drive)__read_file_content", "\(calendar)__create_event", "\(otherCalendar)__update_event",
                      "\(drive)__search_files", "mcp__claude_ai_Gmail", "mcp__claude_ai_Google_Docs", "mcp__plugin_small-business_google-drive"] {
             #expect(list.contains(tool), "\(tool)")
@@ -252,7 +256,15 @@ struct OfficeMeetTests {
         let read = office.args(step: "meet-read")
         let readAllowed = try #require(read.firstIndex(of: "--allowedTools"))
         let readDenied = try #require(read.firstIndex(of: "--disallowedTools"))
-        #expect(Array(read[(readAllowed + 1)..<readDenied]) == ["\(drive)__read_file_content"])
+        #expect(read.firstIndex(of: "--tools").map { read[$0 + 1] } == "Read")
+        // Los dos pasos corren desde una carpeta vacía (fuera de $HOME, Read no abre nada sin permiso).
+        for step in ["meet-list", "meet-read"] {
+            let cwd = office.text("claude-cwd-\(step).txt").split(separator: "\n").map(String.init)
+            #expect(cwd.count == 1 && cwd.first?.hasSuffix("/cwd") == true, "\(step): \(cwd)")
+        }
+        let readSession = try #require(read.firstIndex(of: "--session-id").map { read[$0 + 1] })
+        #expect(readSession != listSession)
+        #expect(Array(read[(readAllowed + 1)..<readDenied]) == ["\(drive)__read_file_content", "Read(~/.claude/projects/*/\(readSession)/tool-results/**)"])
         #expect(read.contains("\(calendar)__list_events"))
         #expect(read.contains("\(drive)__download_file_content"))
         let readPrompt = office.text("claude-prompt-meet-read.txt")

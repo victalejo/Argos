@@ -30,6 +30,8 @@ documentos, no cambias nada y no decides qué es trabajo: eso lo hacen otros des
   - tienen en `attachments` algún documento de notas o transcripción de Meet: su `title` es
     «Notas de Gemini» o «Notes by Gemini», o contiene «Transcripción» o «Transcript», y su
     `fileUrl` es un documento de Google (`https://docs.google.com/document/d/<id>/…`).
+- Si una respuesta llega guardada en un archivo porque es larga, léela entera con `Read` (por
+  partes si hace falta). `Read` solo sirve para eso: no abras ningún otro archivo.
 
 ## Cada evento
 
@@ -99,12 +101,15 @@ decides qué es trabajo: eso lo hace la Recepción después.
 - Son las «Notas de Gemini» de Meet: una parte de notas (Resumen, Detalles y Próximos pasos
   sugeridos) y, a veces, una transcripción. Copia de las notas; la transcripción solo sirve
   para entender un paso que no se entienda solo.
+- Un documento largo llega guardado en un archivo: léelo con `Read` (por partes si hace falta)
+  hasta el final de los Próximos pasos. `Read` solo sirve para eso: no abras ningún otro archivo.
 
 ## Cada reunión
 
 - `id`: el `id` de la reunión tal cual.
-- `read`: `true` si pudiste leer al menos uno de sus documentos; `false` si ninguno (no
-  existe, sin permiso o falló), y entonces lo demás vacío.
+- `read`: `true` si pudiste leer entera la parte de notas de al menos uno de sus documentos;
+  `false` si no (no existe, sin permiso, falló o solo viste un trozo), y entonces lo demás
+  vacío: se volverá a intentar.
 - `summary`: el Resumen tal cual, como mucho 3000 caracteres. "" si no lo hay o las notas
   dicen que no se generó.
 - `details`: los Detalles tal cual, como mucho 5000 caracteres. "" si no los hay.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# argos-office-meet 1
+# argos-office-meet 3
 # Argos 3.0 (fase 7a): lectura de las reuniones de Google Meet de la oficina (cron a los 3, 23 y
 # 43 minutos, antes de cada ronda de la Recepcion).
 #   argos-office-meet            una pasada (si toca: OFFICE_MEET_EVERY_MINUTES)
@@ -8,7 +8,8 @@
 # Claude Code con la sesion de claude.ai de la oficina, en dos pasos: listar las reuniones
 # terminadas de los calendarios (solo list_events) y leer las notas de Gemini de las que son de un
 # proyecto (solo read_file_content del Drive de la misma cuenta), con lista permitida y
-# --permission-mode dontAsk. El proyecto lo decide este script con las reglas de mail-sources.json
+# --permission-mode dontAsk; de las herramientas propias, solo Read de los resultados largos que
+# esa misma sesion guarda en un archivo (tool-results). El proyecto lo decide este script con las reglas de mail-sources.json
 # (palabras del titulo, asistentes o sus dominios); lo que devuelve el modelo se valida aqui y queda
 # en un lote mt-<UTC>.json para la ronda de la Recepcion.
 set -u
@@ -36,6 +37,13 @@ resolve_comment_thread search_files share_file trash_file update_file upload_fil
 CAL_RE='^claude\.ai Google Calendar( [0-9a-f]+)?$'
 DRIVE_RE='^claude\.ai Google Drive( [0-9a-f]+)?$'
 EMAIL_RE='^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$'
+# Cada ejecucion de Claude lleva un id de sesion nuevo y Read solo puede abrir las respuestas largas
+# de los conectores que esa misma sesion guardo aparte (nunca las de otra pasada de la oficina).
+new_session() {
+  od -An -N16 -tx1 /dev/urandom | tr -d ' \n' |
+    awk '{ print substr($0,1,8) "-" substr($0,9,4) "-4" substr($0,14,3) "-a" substr($0,18,3) "-" substr($0,21,12) }'
+}
+results_of() { printf 'Read(~/.claude/projects/*/%s/tool-results/**)' "$1"; }
 for v in "$EVERY" "$LOOKBACK_HOURS" "$SETTLE_MINUTES" "$MAX_MEETINGS"; do
   case $v in ''|*[!0-9]*) echo 'argos-office-meet: ajuste no numerico' >&2; exit 64 ;; esac
 done
@@ -61,6 +69,9 @@ cleanup() { [ -n "$work" ] && rm -rf "$work"; rmdir "$STATE/meet.lock" 2>/dev/nu
 trap cleanup EXIT
 trap 'exit 1' INT TERM HUP
 work=$(mktemp -d "$STATE/meet.XXXXXX") || exit 1
+# Claude corre desde una carpeta vacia: Claude Code deja leer sin permiso lo que cuelga de su
+# directorio de trabajo, y desde $HOME Read abriria cualquier archivo de la oficina.
+mkdir "$work/cwd" || exit 1
 
 now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 limited() { if command -v timeout > /dev/null 2>&1; then timeout "$@"; else shift; "$@"; fi; }
@@ -217,12 +228,13 @@ until=$((started - SETTLE_MINUTES * 60))
 allow=
 for p in $(jq -r '.[].prefijo' "$work/cals.json"); do allow="$allow ${p}__list_events"; done
 { cat "$work/deny"; for p in $(cat "$work/drives"); do echo "${p}__read_file_content"; done; } > "$work/list-deny"
-ENABLE_TOOL_SEARCH=false limited 900 "$CLAUDE" -p --model "$MODEL" --tools "" \
-  --no-session-persistence --permission-mode dontAsk --max-budget-usd "$BUDGET" \
+sid=$(new_session)
+(cd "$work/cwd" && ENABLE_TOOL_SEARCH=false limited 900 "$CLAUDE" -p --model "$MODEL" --tools Read \
+  --no-session-persistence --session-id "$sid" --permission-mode dontAsk --max-budget-usd "$BUDGET" \
   --system-prompt-file "$OFFICE/prompts/meet-list.md" \
   --json-schema "$(cat "$OFFICE/schemas/meet-list.json")" --output-format json \
-  --allowedTools $allow --disallowedTools $(cat "$work/list-deny") \
-  < "$work/list-prompt.txt" > "$work/list-out.json" 2> "$work/list-err.txt"
+  --allowedTools $allow "$(results_of "$sid")" --disallowedTools $(cat "$work/list-deny") \
+  < "$work/list-prompt.txt" > "$work/list-out.json" 2> "$work/list-err.txt")
 rc=$?
 [ -n "$DRY" ] || cp "$work/list-out.json" "$OFFICE/log/meet/l-$(date -u +%Y%m%dT%H%M%SZ).json" 2>/dev/null
 so=$(structured "$work/list-out.json")
@@ -314,12 +326,13 @@ fi
 allow=
 for d in $(jq -r '[.[].drive] | unique | .[]' "$work/to-read.json"); do allow="$allow ${d}__read_file_content"; done
 { cat "$work/deny"; for p in $(cat "$work/calendars"); do echo "${p}__list_events"; done; } > "$work/read-deny"
-ENABLE_TOOL_SEARCH=false limited 900 "$CLAUDE" -p --model "$MODEL" --tools "" \
-  --no-session-persistence --permission-mode dontAsk --max-budget-usd "$BUDGET" \
+sid=$(new_session)
+(cd "$work/cwd" && ENABLE_TOOL_SEARCH=false limited 900 "$CLAUDE" -p --model "$MODEL" --tools Read \
+  --no-session-persistence --session-id "$sid" --permission-mode dontAsk --max-budget-usd "$BUDGET" \
   --system-prompt-file "$OFFICE/prompts/meet-read.md" \
   --json-schema "$(cat "$OFFICE/schemas/meet-read.json")" --output-format json \
-  --allowedTools $allow --disallowedTools $(cat "$work/read-deny") \
-  < "$work/read-prompt.txt" > "$work/read-out.json" 2> "$work/read-err.txt"
+  --allowedTools $allow "$(results_of "$sid")" --disallowedTools $(cat "$work/read-deny") \
+  < "$work/read-prompt.txt" > "$work/read-out.json" 2> "$work/read-err.txt")
 rc=$?
 cp "$work/read-out.json" "$OFFICE/log/meet/r-$(date -u +%Y%m%dT%H%M%SZ).json" 2>/dev/null
 so=$(structured "$work/read-out.json")

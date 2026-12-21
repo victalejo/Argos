@@ -323,6 +323,7 @@ struct OfficeTests {
             if [ -n "$step" ]; then
               cp "$HOME/claude-args.txt" "$HOME/claude-args-$step.txt"
               cp "$HOME/claude-prompt.txt" "$HOME/claude-prompt-$step.txt"
+              { pwd; ls -A; } > "$HOME/claude-cwd-$step.txt"
               [ -f "$HOME/claude-out-$step.json" ] && exec cat "$HOME/claude-out-$step.json"
             fi
             cat "$HOME/claude-out.json"
