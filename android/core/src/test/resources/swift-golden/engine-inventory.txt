@@ -1,0 +1,86 @@
+sh -c 'has() { command -v "$1" >/dev/null 2>&1; }
+tmo() { n=$1; shift; if has timeout; then timeout "$n" "$@"; else "$@"; fi; }
+first() { for c in "$@"; do if [ -x "$c" ]; then printf '\''%s'\'' "$c"; return 0; fi; done; return 1; }
+cx= oc= mu=
+for s in "$SHELL" bash zsh sh; do
+  [ -n "$s" ] || continue
+  [ -n "$cx" ] && [ -n "$oc" ] && [ -n "$mu" ] && break
+  o=$(tmo 10 "$s" -lc '\''for b in codex opencode muse; do printf "ARGOS_CLI %s %s\n" "$b" "$(command -v "$b" 2>/dev/null)"; done'\'' 2>/dev/null </dev/null)
+  while read -r t b p; do
+    [ "$t" = ARGOS_CLI ] || continue
+    case $p in /*) ;; *) continue ;; esac
+    case $b in
+      codex) [ -n "$cx" ] || cx=$p ;;
+      opencode) [ -n "$oc" ] || oc=$p ;;
+      muse) [ -n "$mu" ] || mu=$p ;;
+    esac
+  done <<ARGOS_CLI_EOF
+$o
+ARGOS_CLI_EOF
+done
+[ -n "$cx" ] || cx=$(first "$HOME/.npm-global/bin/codex" "$HOME/.local/bin/codex" "$HOME/bin/codex" /usr/local/bin/codex /opt/homebrew/bin/codex /usr/bin/codex)
+[ -n "$oc" ] || oc=$(first "$HOME/.opencode/bin/opencode" "$HOME/.local/bin/opencode" "$HOME/.npm-global/bin/opencode" "$HOME/bin/opencode" /usr/local/bin/opencode /opt/homebrew/bin/opencode /usr/bin/opencode)
+[ -n "$mu" ] || mu=$(first "$HOME/.local/bin/muse" "$HOME/bin/muse" /usr/local/bin/muse /opt/homebrew/bin/muse /usr/bin/muse)
+e() { printf '\''ARGOS_ENGINES %s %s %s\n'\'' "$1" "$2" "$(printf '\''%s'\'' "$3" | LC_ALL=C tr -cd '\''A-Za-z0-9 ._()+-'\'' | cut -c1-160)"; }
+if [ -n "$cx" ]; then
+  e codex present yes
+  e codex version "$(tmo 15 "$cx" --version 2>/dev/null </dev/null | head -n 1)"
+  if [ -d "${CODEX_HOME:-$HOME/.codex}" ]; then
+    o=$(tmo 15 "$cx" login status 2>&1 </dev/null | head -n 5)
+    case $o in
+      *"Not logged in"*) e codex session none ;;
+      *ChatGPT*) e codex session chatgpt ;;
+      *"API key"*) e codex session apikey ;;
+    esac
+    if [ "$(uname -s 2>/dev/null)" = Linux ]; then
+      if tmo 15 "$cx" sandbox true >/dev/null 2>&1 </dev/null; then e codex sandbox yes; else e codex sandbox no; fi
+    fi
+  else
+    e codex session none
+  fi
+else
+  e codex present no
+fi
+if [ -n "$oc" ]; then
+  e opencode present yes
+  e opencode version "$(tmo 15 "$oc" --version 2>/dev/null </dev/null | head -n 1)"
+  if [ -d "${XDG_DATA_HOME:-$HOME/.local/share}/opencode" ]; then
+    sa=--standalone
+    if has pgrep && pgrep -u "$(id -u)" -f '\''opencode[ ]serve'\'' >/dev/null 2>&1; then sa=; fi
+    o=$(tmo 25 "$oc" auth list $sa --format json 2>/dev/null </dev/null | head -c 65536 | tr '\''\n\r\t'\'' '\''   '\'' | sed '\''s/^ *//'\'')
+    case $o in
+      '\''['\''*) e opencode providers "$(printf '\''%s\n'\'' "$o" | awk '\''{ s = s $0 } END {
+  n = length(s); d = 0; q = 0; x = 0; b = ""; k = ""; v = 0
+  for (i = 1; i <= n; i++) {
+    c = substr(s, i, 1)
+    if (q) {
+      if (x) { b = b c; x = 0 }
+      else if (c == "\\") x = 1
+      else if (c == "\"") { q = 0; if (v) { if (k == "id" && d == 2) print b; v = 0 } else k = b }
+      else b = b c
+      continue
+    }
+    if (c == "\"") { q = 1; b = "" }
+    else if (c == ":") v = 1
+    else if (c == "{" || c == "[") { d++; v = 0 }
+    else if (c == "}" || c == "]") d--
+    else if (c == ",") v = 0
+  }
+}'\'' | head -n 12 | tr '\''\n'\'' '\'' '\'')" ;;
+    esac
+  else
+    e opencode providers '\'''\''
+  fi
+else
+  e opencode present no
+fi
+if [ -n "$mu" ]; then
+  v=$(tmo 15 "$mu" --version 2>/dev/null </dev/null | head -n 1)
+  case $v in
+    '\'''\''|*'\''Muse Code'\''*) e muse present yes; e muse version "$v" ;;
+    *) e muse present no ;;
+  esac
+else
+  e muse present no
+fi
+echo ARGOS_ENGINES_END'

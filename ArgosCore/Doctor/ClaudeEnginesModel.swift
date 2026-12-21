@@ -2,10 +2,11 @@
 //  ClaudeEnginesModel.swift
 //  ArgosCore
 //
-//  La tabla de Motores: Claude Code en cada servidor conectado. Lee todos a la vez al abrir y
-//  prueba (`claude -p`) solo cuando se pide. El resultado de la última prueba se recuerda en el
-//  dispositivo, por servidor: el Doctor no escribe en el servidor. Lo único que se escribe allí
-//  es el freno de encargos por uso (`ClaudeLimitBrake`), cuando el usuario lo cambia.
+//  La tabla de Motores: Claude Code y los demás CLI (`EngineInventory`) en cada servidor
+//  conectado. Lee todos a la vez al abrir y prueba (`claude -p`, `codex exec`) solo cuando se
+//  pide. El resultado de la última prueba se recuerda en el dispositivo, por servidor y motor:
+//  el Doctor no escribe en el servidor. Lo único que se escribe allí es el freno de encargos
+//  por uso (`ClaudeLimitBrake`), cuando el usuario lo cambia.
 //
 
 import Foundation
@@ -27,8 +28,18 @@ final class ClaudeEnginesModel {
         var brake: ClaudeLimitBrake?
         var savingBrake = false
         var brakeError: String?
+        /// Los demás CLI; `nil` hasta leerlos.
+        var engines: [EngineCLI: EngineCLIStatus]?
+        var enginesError: String?
+        var codexTesting = false
+        var codexTest: ClaudeEngineTest?
 
         var summary: ClaudeEngineSummary { ClaudeEngineSummary(status: error == nil ? status : nil, test: test) }
+
+        func summary(for cli: EngineCLI) -> EngineCLISummary {
+            let status = enginesError == nil ? engines?[cli] : nil
+            return EngineCLISummary(cli: cli, status: status, test: cli == .codex ? codexTest : nil)
+        }
     }
 
     private(set) var servers: [Server]
@@ -37,11 +48,14 @@ final class ClaudeEnginesModel {
 
     init(candidates: [WorkHubCandidate], defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        servers = candidates.map { Server(id: $0.id, name: $0.name, test: Self.storedTest($0.id, in: defaults)) }
+        servers = candidates.map {
+            Server(id: $0.id, name: $0.name, test: Self.storedTest($0.id, in: defaults),
+                   codexTest: Self.storedTest($0.id, engine: EngineCLI.codex.rawValue, in: defaults))
+        }
         transports = Dictionary(candidates.map { ($0.id, $0.transport) }, uniquingKeysWith: { first, _ in first })
     }
 
-    var isTesting: Bool { servers.contains { $0.testing } }
+    var isTesting: Bool { servers.contains { $0.testing || $0.codexTesting } }
 
     func load() async {
         await withTaskGroup(of: Void.self) { group in
@@ -55,6 +69,13 @@ final class ClaudeEnginesModel {
         guard let transport = transports[id], let index = index(of: id), !servers[index].loading else { return }
         servers[index].loading = true
         defer { if let index = self.index(of: id) { servers[index].loading = false } }
+        async let claude: Void = readClaude(id, transport: transport)
+        async let engines: Void = readEngines(id, transport: transport)
+        async let brake: Void = readBrake(id, transport: transport)
+        _ = await (claude, engines, brake)
+    }
+
+    private func readClaude(_ id: UUID, transport: any WorkTransport) async {
         do {
             let output = try await transport.runWorkCommand(ClaudeEngineProbe.command)
             guard let i = self.index(of: id) else { return }
@@ -68,7 +89,22 @@ final class ClaudeEnginesModel {
             Log.store.error("Motores: no se pudo leer un servidor: \(error.userMessage, privacy: .private)")
             if let i = self.index(of: id) { servers[i].error = error.userMessage }
         }
-        await readBrake(id, transport: transport)
+    }
+
+    private func readEngines(_ id: UUID, transport: any WorkTransport) async {
+        do {
+            let output = try await transport.runWorkCommand(EngineInventory.command)
+            guard let i = index(of: id) else { return }
+            if let engines = EngineInventory.parse(output.stdout) {
+                servers[i].engines = engines
+                servers[i].enginesError = nil
+            } else {
+                servers[i].enginesError = String(localized: "La respuesta del servidor llegó cortada.")
+            }
+        } catch {
+            Log.store.error("Motores: no se pudieron leer los CLI de un servidor: \(error.userMessage, privacy: .private)")
+            if let i = index(of: id) { servers[i].enginesError = error.userMessage }
+        }
     }
 
     private func readBrake(_ id: UUID, transport: any WorkTransport) async {
@@ -131,12 +167,34 @@ final class ClaudeEnginesModel {
         }
     }
 
-    /// Prueba los servidores donde Claude Code tiene sesión.
+    /// Hace a Codex la pregunta corta de prueba en ese servidor y recuerda el resultado.
+    func testCodex(_ id: UUID) async {
+        guard let transport = transports[id], let index = index(of: id), !servers[index].codexTesting else { return }
+        servers[index].codexTesting = true
+        defer { if let index = self.index(of: id) { servers[index].codexTesting = false } }
+        do {
+            let output = try await transport.runWorkCommand(EngineInventory.codexTestCommand)
+            let result = ClaudeEngineProbe.parseTest(output.stdout)
+                ?? ClaudeEngineTest(ok: false, at: Date(), seconds: 0)
+            guard let i = self.index(of: id) else { return }
+            servers[i].codexTest = result
+            Self.store(result, for: id, engine: EngineCLI.codex.rawValue, in: defaults)
+        } catch {
+            Log.store.error("Motores: la prueba de Codex no terminó: \(error.userMessage, privacy: .private)")
+            if let i = self.index(of: id) { servers[i].enginesError = error.userMessage }
+        }
+    }
+
+    /// Prueba los servidores donde Claude Code o Codex tienen sesión.
     func testAll() async {
-        let ready = servers.filter { $0.status?.installed == true && $0.status?.loggedIn != false }.map(\.id)
+        let claude = servers.filter { $0.status?.installed == true && $0.status?.loggedIn != false }.map(\.id)
+        let codex = servers.filter { $0.summary(for: .codex).testable }.map(\.id)
         await withTaskGroup(of: Void.self) { group in
-            for id in ready {
+            for id in claude {
                 group.addTask { await self.test(id) }
+            }
+            for id in codex {
+                group.addTask { await self.testCodex(id) }
             }
         }
     }
@@ -147,15 +205,15 @@ final class ClaudeEnginesModel {
 
     // MARK: - Última prueba (en el dispositivo)
 
-    static func storageKey(_ id: UUID) -> String { "engines.claude.test.\(id.uuidString)" }
+    static func storageKey(_ id: UUID, engine: String = "claude") -> String { "engines.\(engine).test.\(id.uuidString)" }
 
-    static func storedTest(_ id: UUID, in defaults: UserDefaults) -> ClaudeEngineTest? {
-        guard let data = defaults.data(forKey: storageKey(id)) else { return nil }
+    static func storedTest(_ id: UUID, engine: String = "claude", in defaults: UserDefaults) -> ClaudeEngineTest? {
+        guard let data = defaults.data(forKey: storageKey(id, engine: engine)) else { return nil }
         return try? JSONDecoder().decode(ClaudeEngineTest.self, from: data)
     }
 
-    static func store(_ test: ClaudeEngineTest, for id: UUID, in defaults: UserDefaults) {
+    static func store(_ test: ClaudeEngineTest, for id: UUID, engine: String = "claude", in defaults: UserDefaults) {
         guard let data = try? JSONEncoder().encode(test) else { return }
-        defaults.set(data, forKey: storageKey(id))
+        defaults.set(data, forKey: storageKey(id, engine: engine))
     }
 }
