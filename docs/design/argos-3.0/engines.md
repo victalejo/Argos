@@ -68,6 +68,14 @@ se frena, a otro), 4) OpenCode y Muse, 5) revisión cruzada.
 - Despachador: el freno de uso de Claude no frena a Codex; un encargo de Codex a la vez por
   servidor (motivo `engine`), porque dos procesos con la misma sesión de ChatGPT pueden
   estropearla al renovar el token. Una pausa por límite de Codex espera a que se reintente.
+- Probado de verdad en dev-pro (codex-cli 0.178, sesión de ChatGPT) el 2026-12-21: dos
+  turnos en el mismo hilo, `result` y aviso al despachador en cada uno; con «Todos los
+  permisos» ejecuta comandos y crea archivos. `tool_call` (`tool: exec`) envuelve cada
+  comando y se ignora (dentro llega el `command_execution`).
+- **El sandbox de Codex necesita espacios de usuario sin privilegios.** En Ubuntu 24.04 con
+  `kernel.apparmor_restrict_unprivileged_userns=1` y sin `bwrap` (dev-pro), en `read-only`
+  y `workspace-write` cada comando falla sin salida: solo «Todos los permisos» trabaja.
+  Arreglo de servidor (sin hacer): `bubblewrap` con su perfil de AppArmor.
 - Pendiente: memoria del proyecto e instrucciones (AGENTS.md), modelo y esfuerzo propios,
   uso en el presupuesto, hooks de la bóveda (no existen en Codex: protegen el alcance, la
   aprobación y la auditoría).

@@ -50,6 +50,22 @@ struct CodexEventsTests {
         #expect(items.contains(.assistantText("Listo.")))
     }
 
+    /// Líneas reales de `codex exec --json` 0.178 (dev-pro, 2026-12-21).
+    @Test func lineasRealesDeCodex() {
+        // El envoltorio de cada comando: dentro llega el `command_execution` (no se duplica).
+        #expect(AgentProtocol.decode(line: #"{"type":"item.started","item":{"id":"item_1","type":"tool_call","tool":"exec"}}"#)
+            == .ignored(type: "item.started", subtype: "tool_call"))
+        // Sin sandbox utilizable en el servidor el comando falla sin código de salida.
+        let failed = #"{"type":"item.completed","item":{"id":"item_3","type":"command_execution","command":"/usr/bin/zsh -lc 'cat README.md'","aggregated_output":"","exit_code":null,"status":"failed"}}"#
+        #expect(AgentProtocol.decode(line: failed) == .user([.toolResult(toolUseID: "item_3", text: "", isError: true)]))
+        let ok = #"{"type":"item.completed","item":{"id":"item_3","type":"command_execution","command":"/usr/bin/zsh -lc 'cat README.md'","aggregated_output":"hola\n","exit_code":0,"status":"completed"}}"#
+        #expect(AgentProtocol.decode(line: ok) == .user([.toolResult(toolUseID: "item_3", text: "hola\n", isError: false)]))
+        let added = #"{"type":"item.completed","item":{"id":"item_4","type":"file_change","changes":[{"path":"/tmp/w/NOTAS.md","kind":"add"}],"status":"completed"}}"#
+        #expect(AgentProtocol.decode(line: added) == .assistant([.toolUse(id: "item_4-0", name: "Write", input: .object(["file_path": .string("/tmp/w/NOTAS.md")]))]))
+        let warning = #"{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Under-development features enabled: chronicle.","severity":"warning"}}"#
+        #expect(AgentProtocol.decode(line: warning) == .ignored(type: "item.completed", subtype: "error"))
+    }
+
     @Test func loQueNoSeEntiendeSeIgnora() {
         #expect(AgentProtocol.decode(line: #"{"type":"item.completed","item":{"id":"e","type":"error","message":"aviso"}}"#)
             == .ignored(type: "item.completed", subtype: "error"))
