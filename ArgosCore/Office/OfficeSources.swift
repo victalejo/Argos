@@ -46,6 +46,9 @@ struct OfficeSources: Equatable, Sendable {
         var attendees: [String] = []
         /// Palabras o frases del título (sin distinguir mayúsculas).
         var titles: [String] = []
+        /// El bot de reuniones entra a las del proyecto y las transcribe (fase 7b). Sin reglas no
+        /// hay reuniones del proyecto: no cuenta para `isEmpty`.
+        var bot = false
 
         var isEmpty: Bool { attendees.isEmpty && titles.isEmpty }
     }
@@ -106,7 +109,8 @@ struct OfficeSources: Equatable, Sendable {
             return items.compactMap(\.stringValue)
         }
         return Meet(attendees: OfficeMeetRules.attendees(list("attendees").joined(separator: "\n")).valid,
-                    titles: OfficeMeetRules.titles(list("titles").joined(separator: "\n")).valid)
+                    titles: OfficeMeetRules.titles(list("titles").joined(separator: "\n")).valid,
+                    bot: value?["bot"]?.boolValue == true)
     }
 
     private static func chat(_ value: JSONValue) -> Chat? {
@@ -222,6 +226,7 @@ struct OfficeSources: Equatable, Sendable {
                 var meet: [String: JSONValue] = { if case .object(let value)? = entry["meet"] { return value }; return [:] }()
                 meet["attendees"] = .array(project.meet.attendees.map(JSONValue.string))
                 meet["titles"] = .array(project.meet.titles.map(JSONValue.string))
+                meet["bot"] = project.meet.bot ? .bool(true) : nil
                 entry["meet"] = .object(meet)
             }
             list[id.uuidString] = .object(entry)

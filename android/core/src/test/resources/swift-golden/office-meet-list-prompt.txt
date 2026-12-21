@@ -18,6 +18,14 @@ documentos, no cambias nada y no decides qué es trabajo: eso lo hacen otros des
 - Si una respuesta llega guardada en un archivo porque es larga, léela entera con `Read` (por
   partes si hace falta). `Read` solo sirve para eso: no abras ningún otro archivo.
 
+## Reuniones que van a empezar
+
+Solo si la entrada trae `proximas`: llama también a `list_events` de cada calendario con
+`startTime` = `proximas.desde` y `endTime` = `proximas.hasta` (igual que arriba) y copia
+además los eventos con enlace de Meet, no cancelados, cuyo `start.dateTime` cae entre
+`proximas.desde` y `proximas.hasta`, **aunque no tengan notas** (entonces `notes: []`). Un
+evento que salga en las dos listas va una sola vez.
+
 ## Cada evento
 
 - `calendar`: el `prefijo` del calendario donde lo encontraste.
