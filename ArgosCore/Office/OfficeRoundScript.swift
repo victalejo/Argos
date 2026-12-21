@@ -3,13 +3,15 @@
 //  ArgosCore
 //
 //  `argos-office-round`: una ronda de la Recepción de la oficina (Argos 3.0, fase 2).
-//  Convierte los lotes que dejaron `argos-office-fetch` (WhatsApp, `wa-*`) y
-//  `argos-office-gmail` (Gmail, `gm-*`, en la bandeja propia de la oficina) en propuestas del log de
+//  Convierte los lotes que dejaron `argos-office-fetch` (WhatsApp, `wa-*`), `argos-office-gmail`
+//  (Gmail, `gm-*`) y `argos-office-meet` (reuniones de Meet, `mt-*`; estos dos en la bandeja
+//  propia de la oficina) en propuestas del log de
 //  trabajo (`proposal.created`, con `argos-work`), que llegan a todos los dispositivos por el
 //  central, y da por resueltas (`proposal.resolved`) las propuestas abiertas que el dueño dice
 //  en el chat o en un correo que ya están hechas: solo con SUS mensajes (`from_me`) del mismo proyecto, con
 //  confianza, y arrastrando sus seguimientos abiertos (el usuario puede devolverlas a la
-//  Bandeja). Corre con el usuario de la oficina (sin sudo, sin docker, solo lee la bandeja).
+//  Bandeja). Lo que se dice en una reunión no resuelve nada: son notas de Gemini, no palabras del
+//  dueño. Corre con el usuario de la oficina (sin sudo, sin docker, solo lee la bandeja).
 //
 //  El modelo corre sin herramientas, sin MCP y con tope de gasto: lo peor que puede hacer un
 //  mensaje malicioso es colar una propuesta falsa, que el usuario ve antes de que nada pase
@@ -24,15 +26,15 @@ import Foundation
 enum OfficeRoundScript {
 
     /// Súbela con CADA cambio de `source`, `OfficeScripts.receptionPrompt` o el esquema.
-    static let version = "argos-office-round 7"
+    static let version = "argos-office-round 8"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-round"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-round 7
+# argos-office-round 8
 # Argos 3.0: una ronda de la Recepcion de la oficina (cron, cada 20 minutos).
-# Convierte los lotes aun sin procesar (WhatsApp en la bandeja compartida, Gmail en la propia de
-# la oficina) en propuestas del log de trabajo
+# Convierte los lotes aun sin procesar (WhatsApp en la bandeja compartida; Gmail y reuniones de
+# Meet en la propia de la oficina) en propuestas del log de trabajo
 # (proposal.created, con argos-work) y da por resueltas las abiertas que el dueno dice en el
 # chat que ya estan hechas (proposal.resolved: solo sus mensajes, del mismo proyecto, con
 # confianza, con sus seguimientos). Una ejecucion de Claude Code sin herramientas, sin
@@ -103,10 +105,10 @@ stamp() {
 
 if paused; then set_status paused "en pausa: no se propone nada hasta que la reanudes"; exit 0; fi
 touch "$STATE/processed-batches" "$STATE/seen-ids"
-# Donde vive cada lote: los de Gmail en la bandeja de la oficina, los de WhatsApp en la compartida.
-batch_path() { case $1 in gm-*) echo "$MAILBOX/$1" ;; *) echo "$INBOX/$1" ;; esac; }
+# Donde vive cada lote: los de Gmail y reuniones en la bandeja de la oficina, los de WhatsApp en la compartida.
+batch_path() { case $1 in gm-*|mt-*) echo "$MAILBOX/$1" ;; *) echo "$INBOX/$1" ;; esac; }
 pending=$( { ls -1 "$INBOX" 2>/dev/null | grep -E '^wa-[0-9]{8}T[0-9]{6}Z\.json$'
-             ls -1 "$MAILBOX" 2>/dev/null | grep -E '^gm-[0-9]{8}T[0-9]{6}Z\.json$'; } | sort \
+             ls -1 "$MAILBOX" 2>/dev/null | grep -E '^(gm|mt)-[0-9]{8}T[0-9]{6}Z\.json$'; } | sort \
   | grep -vxF -f "$STATE/processed-batches" || true)
 [ -n "$pending" ] || { set_status idle "sin lotes nuevos"; exit 0; }
 printf '%s\n' $pending > "$work/batches"
@@ -114,7 +116,7 @@ round=r-$(date -u +%Y%m%dT%H%M%SZ)
 
 # Mensajes nuevos de todos los lotes pendientes, sin los que ya vio una ronda anterior.
 for b in $pending; do
-  jq -c '(if .source == "gmail" then "gmail" else "whatsapp" end) as $s | .messages[]? | objects | .source = $s' \
+  jq -c '(if .source == "gmail" or .source == "meet" then .source else "whatsapp" end) as $s | .messages[]? | objects | .source = $s' \
     "$(batch_path "$b")" 2>/dev/null
 done > "$work/all.ndjson"
 for b in $pending; do jq -c '.projects // {} | objects' "$(batch_path "$b")" 2>/dev/null; done \
@@ -226,7 +228,8 @@ rm -f "$STATE/failures"
 printf '%s' "$so" > "$work/so.json"
 
 # Resueltas: propuestas abiertas que el dueno da por hechas. Solo valen ids de las que vio el
-# modelo, con confianza y citando un mensaje SUYO (from_me) del mismo proyecto; sus
+# modelo, con confianza y citando un mensaje SUYO (from_me, de un chat o un correo: las notas de
+# una reunion no cuentan) del mismo proyecto; sus
 # seguimientos abiertos (en cadena; un ciclo no se repite) se resuelven con ellas.
 jq -c --slurpfile m "$work/messages.json" --slurpfile o "$work/open.json" --argjson min "$RESOLVE_MIN" '
   def line($n): tostring | gsub("[[:cntrl:]]"; " ") | .[:$n];
@@ -239,7 +242,8 @@ jq -c --slurpfile m "$work/messages.json" --slurpfile o "$work/open.json" --argj
      | select((.id | type) == "string" and $shown[.id] != null and $open[.id] != null)
      | select((.confidence | type) == "number" and .confidence >= $min and .confidence <= 1)
      | . as $r | $open[$r.id] as $prop
-     | [($r.message_ids // [])[]? | strings | $msgs[.] // empty | select(.from_me == true and .project == $prop.project)] as $refs
+     | [($r.message_ids // [])[]? | strings | $msgs[.] // empty
+        | select(.from_me == true and .project == $prop.project and .source != "meet")] as $refs
      | select(($refs | length) > 0)
      | {id: $r.id, reason: (($r.reason // "") | line(300)), quote: (($refs[0].text // "") | text(600)),
         ref: ($refs[0].id | line(256)), source: $refs[0].source}]

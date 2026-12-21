@@ -3,7 +3,7 @@
 //  ArgosCore
 //
 //  «Fuentes» de toda la oficina (Argos 3.0, fase 6d): qué chats de WhatsApp escucha y para
-//  qué proyecto, y a qué proyecto va cada correo de Gmail. Cada cambio de la tabla se guarda
+//  qué proyecto, y a qué proyecto va cada correo de Gmail y cada reunión de Google Meet (fase 7). Cada cambio de la tabla se guarda
 //  en seguida con la huella de lo leído: si otro dispositivo cambió las fuentes entretanto, no
 //  se pisa nada y se vuelven a leer.
 //
@@ -36,6 +36,15 @@ final class OfficeSourcesOverviewModel {
         let kind: Kind
         let value: String
         var id: String { "\(project.uuidString)|\(kind == .sender ? "s" : "l")|\(value)" }
+    }
+
+    /// Una regla de las reuniones: un asistente (o dominio) o una palabra del título, y su proyecto.
+    struct MeetRule: Identifiable, Hashable, Sendable {
+        enum Kind: Hashable, Sendable { case attendee, title }
+        let project: UUID
+        let kind: Kind
+        let value: String
+        var id: String { "\(project.uuidString)|\(kind == .attendee ? "a" : "t")|\(value)" }
     }
 
     let projects: [WorkTask.ProjectRef]
@@ -116,6 +125,19 @@ final class OfficeSourcesOverviewModel {
         }
     }
 
+    var meetRules: [MeetRule] {
+        sources.projects.flatMap { (entry: (key: UUID, value: OfficeSources.Project)) -> [MeetRule] in
+            entry.value.meet.attendees.map { MeetRule(project: entry.key, kind: .attendee, value: $0) }
+                + entry.value.meet.titles.map { MeetRule(project: entry.key, kind: .title, value: $0) }
+        }
+        .sorted { (a: MeetRule, b: MeetRule) -> Bool in
+            let projectA = projectName(a.project) ?? "", projectB = projectName(b.project) ?? ""
+            if projectA != projectB { return projectA.localizedStandardCompare(projectB) == .orderedAscending }
+            if a.kind != b.kind { return a.kind == .title }
+            return a.value < b.value
+        }
+    }
+
     /// El nombre de un proyecto: el de la app o, si ya no está, el que guardaron las fuentes.
     func projectName(_ id: UUID?) -> String? {
         guard let id else { return nil }
@@ -156,6 +178,32 @@ final class OfficeSourcesOverviewModel {
             ?? WorkTask.ProjectRef(id: rule.project, node: sources.projects[rule.project]?.node ?? "",
                                    name: sources.projects[rule.project]?.name ?? "")
         await change { $0.setMail(mail, for: ref) }
+    }
+
+    /// Añade una regla de las reuniones. Devuelve el texto que no vale (vacío si se guardó).
+    func addMeetRule(project id: UUID, kind: MeetRule.Kind, text: String) async -> [String] {
+        guard let project = projects.first(where: { $0.id == id }) else { return [] }
+        let parsed = kind == .attendee ? OfficeMeetRules.attendees(text) : OfficeMeetRules.titles(text)
+        guard parsed.invalid.isEmpty, !parsed.valid.isEmpty else { return parsed.invalid }
+        var meet = sources.projects[id]?.meet ?? OfficeSources.Meet()
+        switch kind {
+        case .attendee: meet.attendees = Array(Self.merged(meet.attendees, parsed.valid).prefix(OfficeMeetRules.attendeesLimit))
+        case .title: meet.titles = Array(Self.merged(meet.titles, parsed.valid).prefix(OfficeMeetRules.titlesLimit))
+        }
+        await change { $0.setMeet(meet, for: project) }
+        return []
+    }
+
+    func removeMeetRule(_ rule: MeetRule) async {
+        guard var meet = sources.projects[rule.project]?.meet else { return }
+        switch rule.kind {
+        case .attendee: meet.attendees.removeAll { $0 == rule.value }
+        case .title: meet.titles.removeAll { $0 == rule.value }
+        }
+        let ref = projects.first { $0.id == rule.project }
+            ?? WorkTask.ProjectRef(id: rule.project, node: sources.projects[rule.project]?.node ?? "",
+                                   name: sources.projects[rule.project]?.name ?? "")
+        await change { $0.setMeet(meet, for: ref) }
     }
 
     private static func merged(_ old: [String], _ new: [String]) -> [String] {

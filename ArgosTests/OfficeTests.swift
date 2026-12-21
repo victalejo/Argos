@@ -190,7 +190,7 @@ struct OfficeTests {
         let crontab = try Self.fakeCrontab(in: home)
         for _ in 0..<2 {
             for command in [OfficeReception.fetchInstallCommand, OfficeReception.roundInstallCommand, OfficeCoordination.installCommand,
-                            OfficeMail.installCommand, OfficeCommunication.installCommand] {
+                            OfficeMail.installCommand, OfficeMeet.installCommand, OfficeCommunication.installCommand] {
                 let result = try LocalShell.run("ARGOS_OFFICE_CRONTAB=\(ShellQuoting.singleQuoted(crontab.path)) \(command)", home: home)
                 #expect(result.exitCode == 0, "\(result.stderr)")
                 #expect(result.stdout.contains("ARGOS_OFFICE_INSTALLED"))
@@ -201,6 +201,8 @@ struct OfficeTests {
         #expect(table.components(separatedBy: "# argos-office-round").count == 2)
         #expect(table.components(separatedBy: "# argos-office-coord").count == 2)
         #expect(table.components(separatedBy: "# argos-office-gmail").count == 2)
+        #expect(table.components(separatedBy: "# argos-office-meet").count == 2)
+        #expect(table.contains("3,23,43 * * * * sh \"$HOME/\(OfficeMeetScript.installedRelativePath)\" > /dev/null 2>&1 # argos-office-meet"))
         #expect(table.components(separatedBy: "# argos-office-reply").count == 2)
         #expect(table.components(separatedBy: "# argos-office-auto").count == 2)
         #expect(table.components(separatedBy: "# argos-office-notify").count == 2)
@@ -212,6 +214,10 @@ struct OfficeTests {
                              ("\(OfficeReception.directory)/schemas/reception.json", 0o600),
                              (OfficeMailScript.installedRelativePath, 0o700),
                              ("\(OfficeReception.directory)/prompts/gmail.md", 0o600),
+                             (OfficeMeetScript.installedRelativePath, 0o700),
+                             ("\(OfficeReception.directory)/prompts/meet-list.md", 0o600),
+                             ("\(OfficeReception.directory)/prompts/meet-read.md", 0o600),
+                             ("\(OfficeReception.directory)/schemas/meet-read.json", 0o600),
                              (OfficeReplyScript.installedRelativePath, 0o700),
                              ("\(OfficeReception.directory)/prompts/reply.md", 0o600)] {
             let attributes = try FileManager.default.attributesOfItem(atPath: home.appendingPathComponent(path).path)
@@ -221,7 +227,7 @@ struct OfficeTests {
         #expect(prompt == OfficeReception.prompt)
         #expect((try? JSONSerialization.jsonObject(with: Data(OfficeReception.schema.utf8))) != nil)
         for schema in [OfficeMail.schema, OfficeMail.accountsSchema, OfficeCoordination.dedupeSchema, OfficeCoordination.followupsSchema,
-                       OfficeCommunication.schema] {
+                       OfficeCommunication.schema, OfficeMeet.listSchema, OfficeMeet.readSchema, OfficeMeet.accountsSchema] {
             #expect((try? JSONSerialization.jsonObject(with: Data(schema.utf8))) != nil)
         }
     }
@@ -298,7 +304,7 @@ struct OfficeTests {
             #expect(work.exitCode == 0, "\(work.stderr)")
             let crontab = try OfficeTests.fakeCrontab(in: home)
             for command in [OfficeReception.roundInstallCommand, OfficeCoordination.installCommand, OfficeMail.installCommand,
-                            OfficeCommunication.installCommand] {
+                            OfficeMeet.installCommand, OfficeCommunication.installCommand] {
                 let installed = try LocalShell.run("ARGOS_OFFICE_CRONTAB=\(ShellQuoting.singleQuoted(crontab.path)) \(command)", home: home)
                 #expect(installed.exitCode == 0, "\(installed.stderr)")
             }
@@ -307,9 +313,18 @@ struct OfficeTests {
             #!/bin/sh
             [ "$1" = mcp ] && { cat "$HOME/mcp-list.txt" 2>/dev/null; exit 0; }
             [ -f "$HOME/fake-send.sh" ] && exec sh "$HOME/fake-send.sh" "$@"
+            # Cada paso (sus instrucciones) puede tener su respuesta: claude-out-<instrucciones>.json.
+            step=
+            prev=
+            for a in "$@"; do [ "$prev" = --system-prompt-file ] && step=$(basename "$a" .md); prev=$a; done
             printf '%s\\n' "$@" > "$HOME/claude-args.txt"
             cat > "$HOME/claude-prompt.txt"
             echo x >> "$HOME/claude-calls"
+            if [ -n "$step" ]; then
+              cp "$HOME/claude-args.txt" "$HOME/claude-args-$step.txt"
+              cp "$HOME/claude-prompt.txt" "$HOME/claude-prompt-$step.txt"
+              [ -f "$HOME/claude-out-$step.json" ] && exec cat "$HOME/claude-out-$step.json"
+            fi
             cat "$HOME/claude-out.json"
 
             """.write(to: claude, atomically: true, encoding: .utf8)

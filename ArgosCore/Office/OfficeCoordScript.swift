@@ -15,12 +15,12 @@ import Foundation
 enum OfficeCoordScript {
 
     /// Súbela con CADA cambio de `source` o de las instrucciones de `OfficeCoordination`.
-    static let version = "argos-office-coord 8"
+    static let version = "argos-office-coord 9"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-coord"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-coord 8
+# argos-office-coord 9
 # Argos 3.0: Coordinacion de la oficina (cron a los 0, 15, 35 y 55 minutos).
 #   argos-office-coord              pendientes de las ejecuciones de agentes que terminaron,
 #                                   duplicados si hay propuestas nuevas y, a partir de las 19:00
@@ -319,12 +319,13 @@ daily() {
   cat "$(dirname "$INBOX")/whatsapp-status.json" > "$work/fetch.json" 2>/dev/null || : > "$work/fetch.json"
   cat "$STATE/round-status.json" > "$work/round.json" 2>/dev/null || : > "$work/round.json"
   cat "$STATE/gmail-status.json" > "$work/gmail.json" 2>/dev/null || : > "$work/gmail.json"
-  touch "$METRICS/gmail.ndjson"
+  cat "$STATE/meet-status.json" > "$work/meet.json" 2>/dev/null || : > "$work/meet.json"
+  touch "$METRICS/gmail.ndjson" "$METRICS/meet.ndjson"
   # Colombia no cambia de hora: el dia va de las 05:00 a las 05:00 UTC.
   jq -c --arg day "$day" --arg now "$(date '+%Y-%m-%d %H:%M')" --arg vault "$vault" --arg owner "$OWNER" \
     --rawfile rounds "$METRICS/rounds.ndjson" --rawfile coord "$METRICS/coord.ndjson" \
     --rawfile fetch "$work/fetch.json" --rawfile round "$work/round.json" --rawfile gmail "$work/gmail.json" \
-    --rawfile gmailm "$METRICS/gmail.ndjson" '
+    --rawfile gmailm "$METRICS/gmail.ndjson" --rawfile meet "$work/meet.json" --rawfile meetm "$METRICS/meet.ndjson" '
     . as $l
     | ($day + "T05:00:00Z") as $s
     | ($s | fromdateiso8601 + 86400 | todate) as $e
@@ -333,6 +334,7 @@ daily() {
       ($rounds | split("\n") | map(fromjson? // empty) | map(select((.at // "") >= $s and (.at // "") < $e))) as $r
     | ($coord | split("\n") | map(fromjson? // empty) | map(select((.at // "") >= $s and (.at // "") < $e))) as $c
     | ($gmailm | split("\n") | map(fromjson? // empty) | map(select((.at // "") >= $s and (.at // "") < $e))) as $g
+    | ($meetm | split("\n") | map(fromjson? // empty) | map(select((.at // "") >= $s and (.at // "") < $e))) as $mt
     | [.p[] | select(.ts >= $sm and .ts < $em)] as $new
     | {dia: $day, ahora: $now, dueno: $owner,
        nuevas: ($new | sort_by(.ts) | map({titulo: .title, tipo: .kind, proyecto: pname, de: .from, prioridad: .priority,
@@ -359,6 +361,9 @@ daily() {
                  lectura_gmail: {estado: ($gmail | fromjson? // "sin datos"), pasadas: ($g | map(select(.kind == "fetch")) | length),
                                  correos: ($g | map(.messages // 0) | add // 0),
                                  coste_suscripcion_usd: ($g | map(.cost_usd // 0) | add // 0)},
+                 lectura_reuniones: {estado: ($meet | fromjson? // "sin datos"), pasadas: ($mt | map(select(.kind == "list")) | length),
+                                     reuniones_leidas: ($mt | map(select(.kind == "read") | .meetings // 0) | add // 0),
+                                     coste_suscripcion_usd: ($mt | map(.cost_usd // 0) | add // 0)},
                  ultima_ronda: ($round | fromjson? // "sin datos"),
                  boveda: $vault}}
   ' "$work/log.json" > "$work/daily-input.json" 2> "$work/daily-jq.err" || {

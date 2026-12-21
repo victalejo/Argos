@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["events", "note"],
+  "properties": {
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["calendar", "event_id", "title", "start", "end", "meet", "organizer", "attendees", "notes"],
+        "properties": {
+          "calendar": {"type": "string"},
+          "event_id": {"type": "string"},
+          "title": {"type": "string"},
+          "start": {"type": "string"},
+          "end": {"type": "string"},
+          "meet": {"type": "string"},
+          "organizer": {"type": "string"},
+          "attendees": {"type": "array", "items": {"type": "string"}},
+          "notes": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "note": {"type": "string"}
+  }
+}

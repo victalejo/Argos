@@ -121,7 +121,7 @@ struct OfficeNoticesView: View {
             noticeRow("Respuesta lista", detail: "Comunicación redactó una respuesta y espera que la apruebes.", symbol: "text.bubble")
             noticeRow("Bloqueada", detail: "Una tarea se quedó quieta y necesita algo de ti.", symbol: "hand.raised")
             noticeRow("Secreto", detail: "Un agente pide un secreto de la bóveda que aún no aprobaste.", symbol: "key")
-            noticeRow("Oficina", detail: "La bóveda de la oficina se bloqueó, caducó la sesión de Gmail o un puesto falla seguido.",
+            noticeRow("Oficina", detail: "La bóveda de la oficina se bloqueó, caducó su sesión de claude.ai (Gmail y reuniones) o un puesto falla seguido.",
                       symbol: "building.2")
         } header: {
             Text("Qué te avisa")

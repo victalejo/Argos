@@ -429,7 +429,7 @@ private struct OfficeProblemRow: View {
             guard let since else { return String(localized: "La oficina está en pausa") }
             return String(localized: "La oficina está en pausa desde las \(OfficePostStyle.time(since))")
         case .vaultLocked: return String(localized: "La bóveda de la oficina está bloqueada")
-        case .mailLogin: return String(localized: "La sesión de Gmail de la oficina caducó")
+        case .mailLogin: return String(localized: "La sesión de claude.ai de la oficina caducó")
         case .whatsAppDown: return String(localized: "WhatsApp no responde")
         case .stale(let post, let since):
             let name = OfficePostStyle.fullName(post)
@@ -446,7 +446,7 @@ private struct OfficeProblemRow: View {
         case .vaultLocked:
             return String(localized: "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala desde la bóveda del servidor.")
         case .mailLogin:
-            return String(localized: "Entra en el servidor con el usuario de la oficina y haz /login en Claude Code.")
+            return String(localized: "Gmail y las reuniones esperan. Entra en el servidor con el usuario de la oficina y haz /login en Claude Code.")
         case .whatsAppDown(let detail):
             return detail
         case .stale:
@@ -484,6 +484,7 @@ private struct OfficeActivityRow: View {
         switch item.actor {
         case "recepcion-whatsapp": return String(localized: "Recepción WhatsApp")
         case "recepcion-gmail": return String(localized: "Recepción Gmail")
+        case "recepcion-meet": return String(localized: "Recepción Reuniones")
         case "coordinacion": return String(localized: "Coordinación")
         case "comunicacion": return String(localized: "Comunicación")
         default: return CodingAgent(rawValue: item.actor)?.displayName ?? item.actor
@@ -511,7 +512,7 @@ private struct OfficeActivityRow: View {
 enum OfficePostStyle {
     static func title(_ post: OfficePost) -> String {
         switch post {
-        case .receptionWhatsApp, .receptionMail: return String(localized: "Recepción")
+        case .receptionWhatsApp, .receptionMail, .receptionMeet: return String(localized: "Recepción")
         case .coordination: return String(localized: "Coordinación")
         case .communication: return String(localized: "Comunicación")
         }
@@ -521,6 +522,7 @@ enum OfficePostStyle {
         switch post {
         case .receptionWhatsApp: return "WhatsApp"
         case .receptionMail: return "Gmail"
+        case .receptionMeet: return String(localized: "Reuniones")
         case .coordination: return String(localized: "Ordena y asigna")
         case .communication: return String(localized: "Responde al cliente")
         }
@@ -531,6 +533,7 @@ enum OfficePostStyle {
         switch post {
         case .receptionWhatsApp: return String(localized: "La Recepción de WhatsApp")
         case .receptionMail: return String(localized: "La Recepción de Gmail")
+        case .receptionMeet: return String(localized: "La Recepción de reuniones")
         case .coordination: return String(localized: "Coordinación")
         case .communication: return String(localized: "Comunicación")
         }
@@ -542,6 +545,8 @@ enum OfficePostStyle {
             return String(localized: "Lee los mensajes de la ronda y propone tareas. No envía, no tiene shell ni red.")
         case .receptionMail:
             return String(localized: "Lee el correo con herramientas de solo lectura y propone. No envía ni crea borradores.")
+        case .receptionMeet:
+            return String(localized: "Lee las notas de Gemini de las reuniones de Meet que terminaron y propone. No entra a las reuniones ni cambia nada.")
         case .coordination:
             return String(localized: "Une duplicados, propone lo que dejan pendiente los agentes y escribe el resumen del día. No lee mensajes ni ejecuta.")
         case .communication:
@@ -552,7 +557,7 @@ enum OfficePostStyle {
     static func engine(_ post: OfficePost) -> String {
         switch post {
         case .receptionWhatsApp: return String(localized: "Claude · clave de API · cada 20 min")
-        case .receptionMail: return String(localized: "Claude · sesión de claude.ai · cada 20 min")
+        case .receptionMail, .receptionMeet: return String(localized: "Claude · sesión de claude.ai · cada 20 min")
         case .coordination: return String(localized: "Claude · clave de API · 4 veces por hora")
         case .communication: return String(localized: "Claude · clave de API · cada 5 min · solo al origen")
         }

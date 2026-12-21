@@ -3,8 +3,9 @@
 //  ArgosCore
 //
 //  Fuentes de la oficina (Argos 3.0, fase 2): qué chats de WhatsApp escucha cada proyecto, qué
-//  correos de Gmail son suyos (remitentes o dominios y etiquetas) y cómo se describe cada
-//  proyecto para la Recepción. Viven en el central, en
+//  correos de Gmail son suyos (remitentes o dominios y etiquetas), qué reuniones de Google Meet
+//  son suyas (asistentes o palabras del título; fase 7) y cómo se describe cada proyecto para
+//  la Recepción. Viven en el central, en
 //  `~/.config/argos/office/sources.json` del usuario del servidor, que lee
 //  `argos-office-fetch`. Lo escriben el Mac y el iPhone/iPad: se conserva lo que no se
 //  entiende (claves, chats y proyectos de versiones más nuevas) y solo se reemplaza el
@@ -26,6 +27,7 @@ struct OfficeSources: Equatable, Sendable {
         var node: String
         var about: String
         var mail = Mail()
+        var meet = Meet()
     }
 
     /// Correos de Gmail del proyecto: de o para estos remitentes, o con estas etiquetas.
@@ -35,6 +37,17 @@ struct OfficeSources: Equatable, Sendable {
         var labels: [String] = []
 
         var isEmpty: Bool { senders.isEmpty && labels.isEmpty }
+    }
+
+    /// Reuniones de Google Meet del proyecto: con alguno de estos asistentes o con estas palabras
+    /// en el título.
+    struct Meet: Hashable, Sendable {
+        /// Direcciones (`persona@cliente.com`) o dominios (`@cliente.com`), en minúsculas.
+        var attendees: [String] = []
+        /// Palabras o frases del título (sin distinguir mayúsculas).
+        var titles: [String] = []
+
+        var isEmpty: Bool { attendees.isEmpty && titles.isEmpty }
     }
 
     static let relativePath = "\(OfficeReception.directory)/sources.json"
@@ -71,7 +84,7 @@ struct OfficeSources: Equatable, Sendable {
             for (key, value) in list {
                 guard let id = UUID(uuidString: key), let name = value["name"]?.stringValue, !name.isEmpty else { continue }
                 projects[id] = Project(name: name, node: value["node"]?.stringValue ?? "", about: value["about"]?.stringValue ?? "",
-                                       mail: Self.mail(value["mail"]))
+                                       mail: Self.mail(value["mail"]), meet: Self.meet(value["meet"]))
             }
         }
     }
@@ -84,6 +97,16 @@ struct OfficeSources: Equatable, Sendable {
         }
         return Mail(senders: OfficeMailRules.senders(list("senders").joined(separator: "\n")).valid,
                     labels: OfficeMailRules.labels(list("labels").joined(separator: "\n")).valid)
+    }
+
+    /// Las reuniones leídas pasan por las mismas reglas que las escritas.
+    private static func meet(_ value: JSONValue?) -> Meet {
+        func list(_ key: String) -> [String] {
+            guard case .array(let items)? = value?[key] else { return [] }
+            return items.compactMap(\.stringValue)
+        }
+        return Meet(attendees: OfficeMeetRules.attendees(list("attendees").joined(separator: "\n")).valid,
+                    titles: OfficeMeetRules.titles(list("titles").joined(separator: "\n")).valid)
     }
 
     private static func chat(_ value: JSONValue) -> Chat? {
@@ -102,18 +125,20 @@ struct OfficeSources: Equatable, Sendable {
         chats.first { $0.id == chatID }?.project
     }
 
-    /// Fija la descripción, los chats y el correo de un proyecto. Un chat que escuchaba para
-    /// otro proyecto pasa a este. Un proyecto sin chats, correo ni descripción deja de aparecer.
-    mutating func set(project: WorkTask.ProjectRef, about: String, chats selected: [WhatsAppChat], mail: Mail = Mail()) {
+    /// Fija la descripción, los chats, el correo y las reuniones de un proyecto. Un chat que
+    /// escuchaba para otro proyecto pasa a este. Un proyecto sin chats, correo, reuniones ni
+    /// descripción deja de aparecer.
+    mutating func set(project: WorkTask.ProjectRef, about: String, chats selected: [WhatsAppChat], mail: Mail = Mail(),
+                      meet: Meet = Meet()) {
         let ids = Set(selected.map(\.id))
         chats.removeAll { $0.project == project.id || ids.contains($0.id) }
         chats += selected.map { Chat(id: $0.id, name: String($0.name.prefix(Self.nameLimit)), project: project.id) }
         let about = String(about.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.aboutLimit))
-        if selected.isEmpty && about.isEmpty && mail.isEmpty {
+        if selected.isEmpty && about.isEmpty && mail.isEmpty && meet.isEmpty {
             projects[project.id] = nil
         } else {
             projects[project.id] = Project(name: String(project.name.prefix(Self.nameLimit)), node: project.node, about: about,
-                                           mail: mail)
+                                           mail: mail, meet: meet)
         }
     }
 
@@ -136,14 +161,22 @@ struct OfficeSources: Equatable, Sendable {
         dropIfEmpty(project.id)
     }
 
+    /// Fija los asistentes y palabras de las reuniones de un proyecto sin tocar lo demás.
+    mutating func setMeet(_ meet: Meet, for project: WorkTask.ProjectRef) {
+        ensureEntry(for: project)
+        projects[project.id]?.meet = meet
+        dropIfEmpty(project.id)
+    }
+
     private mutating func ensureEntry(for project: WorkTask.ProjectRef) {
         guard projects[project.id] == nil else { return }
         projects[project.id] = Project(name: String(project.name.prefix(Self.nameLimit)), node: project.node, about: "")
     }
 
-    /// Como en `set`: un proyecto sin chats, correo ni descripción deja de aparecer.
+    /// Como en `set`: un proyecto sin chats, correo, reuniones ni descripción deja de aparecer.
     private mutating func dropIfEmpty(_ id: UUID) {
-        guard let entry = projects[id], entry.about.isEmpty, entry.mail.isEmpty, chats(for: id).isEmpty else { return }
+        guard let entry = projects[id], entry.about.isEmpty, entry.mail.isEmpty, entry.meet.isEmpty, chats(for: id).isEmpty
+        else { return }
         projects[id] = nil
     }
 
@@ -182,6 +215,14 @@ struct OfficeSources: Equatable, Sendable {
                 mail["senders"] = .array(project.mail.senders.map(JSONValue.string))
                 mail["labels"] = .array(project.mail.labels.map(JSONValue.string))
                 entry["mail"] = .object(mail)
+            }
+            if project.meet.isEmpty {
+                entry["meet"] = nil
+            } else {
+                var meet: [String: JSONValue] = { if case .object(let value)? = entry["meet"] { return value }; return [:] }()
+                meet["attendees"] = .array(project.meet.attendees.map(JSONValue.string))
+                meet["titles"] = .array(project.meet.titles.map(JSONValue.string))
+                entry["meet"] = .object(meet)
             }
             list[id.uuidString] = .object(entry)
         }
@@ -235,6 +276,27 @@ enum OfficeMailRules {
         if token.range(of: "^@\(domain)$", options: .regularExpression) != nil { return token }
         if token.range(of: "^\(domain)$", options: .regularExpression) != nil { return "@" + token }
         return nil
+    }
+}
+
+/// Reglas de las reuniones de un proyecto. Los asistentes siguen las reglas de los remitentes
+/// del correo; las palabras del título, las de las etiquetas (sin comillas ni controles: van a
+/// un prompt y a una comparación del servidor).
+enum OfficeMeetRules {
+
+    static let attendeesLimit = 50
+    static let titlesLimit = 20
+
+    /// Direcciones o dominios separados por comas, espacios o líneas (`cliente.com` → `@cliente.com`).
+    static func attendees(_ text: String) -> (valid: [String], invalid: [String]) {
+        let parsed = OfficeMailRules.senders(text)
+        return (Array(parsed.valid.prefix(attendeesLimit)), parsed.invalid)
+    }
+
+    /// Palabras o frases del título, separadas por comas o líneas.
+    static func titles(_ text: String) -> (valid: [String], invalid: [String]) {
+        let parsed = OfficeMailRules.labels(text)
+        return (Array(parsed.valid.prefix(titlesLimit)), parsed.invalid)
     }
 }
 

@@ -264,6 +264,7 @@ private struct WorkInboxChips: View {
         case .all: return String(localized: "Todo")
         case .whatsapp: return "WhatsApp"
         case .gmail: return "Gmail"
+        case .meet: return String(localized: "Reuniones")
         case .agents: return String(localized: "Agentes")
         case .replies: return String(localized: "Respuestas")
         case .blocked: return String(localized: "Bloqueadas")

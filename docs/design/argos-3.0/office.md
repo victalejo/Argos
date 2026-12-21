@@ -10,6 +10,7 @@ la mantiene viva, la muestra en pestañas y deja hablar con cualquier puesto por
 |---|---|---|---|
 | **Recepción · WhatsApp** | Cada 20 min revisa los mensajes nuevos de los chats configurados y propone tareas, comentarios o seguimientos | Leer el lote de mensajes que le prepara el script de entrada; `argos work propose` | Red, shell libre, enviar, leer archivos fuera de su carpeta, ver secretos |
 | **Recepción · Gmail** | Igual con los correos de todas las cuentas | Leer correos (herramientas de solo lectura); `argos work propose` | Enviar, crear borradores, shell libre |
+| **Recepción · Reuniones** | Lee las notas de Gemini de las reuniones de Meet que terminaron ([meetings.md](meetings.md)) | Listar eventos y leer las notas (solo lectura) | Entrar a reuniones, cambiar eventos o archivos, shell libre |
 | **Coordinación** | Quita duplicados, asigna proyecto y motor, ordena prioridades, decide qué se lanza (dentro de las políticas) y prepara el resumen diario | Leer y actualizar el log de tareas (`argos work`); pedir ejecuciones | Leer mensajes en bruto, enviar, ejecutar código de proyectos |
 | **Comunicación** | Redacta respuestas humanas al terminar una tarea y las envía según la política del contacto | Leer la tarea, su origen (cita) y su resumen; `argos reply draft/send` | Shell libre, lanzar agentes, enviar a destinatarios que no sean el origen de la tarea |
 

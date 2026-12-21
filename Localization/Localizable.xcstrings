@@ -4455,16 +4455,16 @@
     },
     "Al %lld %%" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al %lld %%"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "At %lld%%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al %lld %%"
           }
         }
       }
@@ -4657,6 +4657,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Al terminar hará commit."
+          }
+        }
+      }
+    },
+    "Al terminar una reunión con notas de Gemini, la oficina las lee si su título tiene una de estas palabras o si va alguno de estos asistentes. El título manda sobre los asistentes y, entre dos títulos, la frase más larga." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When a meeting with Gemini notes ends, the office reads them if its title contains one of these words or if one of these attendees was there. The title wins over attendees and, between two titles, the longer phrase wins."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al terminar una reunión con notas de Gemini, la oficina las lee si su título tiene una de estas palabras o si va alguno de estos asistentes. El título manda sobre los asistentes y, entre dos títulos, la frase más larga."
           }
         }
       }
@@ -5329,6 +5345,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arriba"
+          }
+        }
+      }
+    },
+    "Asistente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attendee"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asistente"
+          }
+        }
+      }
+    },
+    "Asistentes: persona@cliente.com, @cliente.com" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attendees: person@client.com, @client.com"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asistentes: persona@cliente.com, @cliente.com"
           }
         }
       }
@@ -10205,6 +10253,22 @@
         }
       }
     },
+    "Con %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con %@"
+          }
+        }
+      }
+    },
     "Con Argos abierto, los avisos son inmediatos. En segundo plano, iOS deja a Argos revisar tus servidores de vez en cuando (cada 15 minutos como pronto; la frecuencia la decide iOS según cómo uses la app). No hay servidor intermedio de Argos: sin él no hay notificaciones push, así que si cierras la app desde el selector de apps, desactivas la actualización en segundo plano o activas el modo de bajo consumo, los avisos esperan a que vuelvas a abrirla." : {
       "localizations" : {
         "en" : {
@@ -10239,16 +10303,16 @@
     },
     "Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "When this server's Claude usage reaches that percentage (5-hour or weekly window), new tasks wait; the ones already running carry on. “Don't hold” lets them run until Claude cuts off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte."
           }
         }
       }
@@ -10735,16 +10799,16 @@
     },
     "Conectar servidores" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conectar servidores"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connect servers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar servidores"
           }
         }
       }
@@ -12265,6 +12329,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cualquiera en «%1$@», o quien controle el central, podrá hacer que un agente trabaje en %2$@ sin que lo revises."
+          }
+        }
+      }
+    },
+    "Cuando termina una reunión con estas palabras en el título o con estos asistentes, la oficina lee sus notas de Gemini y propone lo que te toca. Solo las reuniones con notas de Gemini. No uses tu propio dominio: casaría con todas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When a meeting with these words in its title or with these attendees ends, the office reads its Gemini notes and proposes what is yours to do. Only meetings with Gemini notes. Don't use your own domain: it would match every meeting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando termina una reunión con estas palabras en el título o con estos asistentes, la oficina lee sus notas de Gemini y propone lo que te toca. Solo las reuniones con notas de Gemini. No uses tu propio dominio: casaría con todas."
           }
         }
       }
@@ -18013,22 +18093,6 @@
         }
       }
     },
-    "Entra en el servidor con el usuario de la oficina y haz /login en Claude Code." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Log in to the server as the office user and run /login in Claude Code."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entra en el servidor con el usuario de la oficina y haz /login en Claude Code."
-          }
-        }
-      }
-    },
     "Enviada" : {
       "localizations" : {
         "en" : {
@@ -20255,16 +20319,16 @@
     },
     "Frenar encargos" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frenar encargos"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hold tasks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frenar encargos"
           }
         }
       }
@@ -20490,6 +20554,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gmail no pudo enviarla."
+          }
+        }
+      }
+    },
+    "Gmail y las reuniones esperan. Entra en el servidor con el usuario de la oficina y haz /login en Claude Code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail and meetings are waiting. Sign in to the server as the office user and run /login in Claude Code."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail y las reuniones esperan. Entra en el servidor con el usuario de la oficina y haz /login en Claude Code."
           }
         }
       }
@@ -22766,6 +22846,22 @@
         }
       }
     },
+    "La Recepción de reuniones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meetings Reception"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La Recepción de reuniones"
+          }
+        }
+      }
+    },
     "La Recepción lee solo los chats que tienen proyecto, cada 20 minutos, y propone tareas: nada se hace sin que lo aceptes o sin una regla de Confianza." : {
       "localizations" : {
         "en" : {
@@ -22878,18 +22974,18 @@
         }
       }
     },
-    "La bóveda de la oficina se bloqueó, caducó la sesión de Gmail o un puesto falla seguido." : {
+    "La bóveda de la oficina se bloqueó, caducó su sesión de claude.ai (Gmail y reuniones) o un puesto falla seguido." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The office vault locked, the Gmail session expired or a post keeps failing."
+            "value" : "The office vault locked, its claude.ai session (Gmail and meetings) expired, or a post keeps failing."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La bóveda de la oficina se bloqueó, caducó la sesión de Gmail o un puesto falla seguido."
+            "value" : "La bóveda de la oficina se bloqueó, caducó su sesión de claude.ai (Gmail y reuniones) o un puesto falla seguido."
           }
         }
       }
@@ -23934,18 +24030,18 @@
         }
       }
     },
-    "La sesión de Gmail de la oficina caducó" : {
+    "La sesión de claude.ai de la oficina caducó" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The office's Gmail session expired"
+            "value" : "The office's claude.ai session expired"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La sesión de Gmail de la oficina caducó"
+            "value" : "La sesión de claude.ai de la oficina caducó"
           }
         }
       }
@@ -24570,6 +24666,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lee el correo con herramientas de solo lectura y propone. No envía ni crea borradores."
+          }
+        }
+      }
+    },
+    "Lee las notas de Gemini de las reuniones de Meet que terminaron y propone. No entra a las reuniones ni cambia nada." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads the Gemini notes of Meet meetings that have ended and proposes. It does not join meetings or change anything."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee las notas de Gemini de las reuniones de Meet que terminaron y propone. No entra a las reuniones ni cambia nada."
           }
         }
       }
@@ -27150,6 +27262,22 @@
         }
       }
     },
+    "Ningún proyecto tiene reuniones todavía." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No project has meetings yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún proyecto tiene reuniones todavía."
+          }
+        }
+      }
+    },
     "Ningún proyecto «%@» aquí." : {
       "localizations" : {
         "en" : {
@@ -27280,16 +27408,16 @@
     },
     "No frenar" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No frenar"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Don't hold"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No frenar"
           }
         }
       }
@@ -29536,32 +29664,32 @@
     },
     "No se pudo guardar el freno de encargos." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar el freno de encargos."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save the task hold."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el freno de encargos."
           }
         }
       }
     },
     "No se pudo guardar el freno: %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar el freno: %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save the hold: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el freno: %@"
           }
         }
       }
@@ -29824,16 +29952,16 @@
     },
     "No se pudo leer el freno de encargos." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo leer el freno de encargos."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't read the task hold."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el freno de encargos."
           }
         }
       }
@@ -31182,6 +31310,22 @@
         }
       }
     },
+    "Nueva regla de reuniones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Meeting Rule"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nueva regla de reuniones"
+          }
+        }
+      }
+    },
     "Nueva sesión" : {
       "localizations" : {
         "en" : {
@@ -32250,6 +32394,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PR creado: %@"
+          }
+        }
+      }
+    },
+    "Palabras del título: Seguimiento, Profile360" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title words: Follow-up, Profile360"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palabras del título: Seguimiento, Profile360"
           }
         }
       }
@@ -35646,6 +35806,22 @@
         }
       }
     },
+    "Recepción Reuniones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meetings Reception"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recepción Reuniones"
+          }
+        }
+      }
+    },
     "Recepción WhatsApp" : {
       "localizations" : {
         "en" : {
@@ -37066,6 +37242,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retroceder página"
+          }
+        }
+      }
+    },
+    "Reuniones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meetings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reuniones"
+          }
+        }
+      }
+    },
+    "Reuniones de Google Meet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Meet meetings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reuniones de Google Meet"
+          }
+        }
+      }
+    },
+    "Reuniones de Meet · a qué proyecto va" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meet meetings · which project they go to"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reuniones de Meet · a qué proyecto va"
+          }
+        }
+      }
+    },
+    "Reunión" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meeting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reunión"
           }
         }
       }
@@ -38666,6 +38906,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seguimiento de otra propuesta"
+          }
+        }
+      }
+    },
+    "Seguimiento semanal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly follow-up"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguimiento semanal"
           }
         }
       }
@@ -42059,6 +42315,22 @@
         }
       }
     },
+    "Título con «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title with “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Título con «%@»"
+          }
+        }
+      }
+    },
     "Tú" : {
       "localizations" : {
         "en" : {
@@ -42327,6 +42599,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una dirección o un dominio. Varios, separados por comas."
+          }
+        }
+      }
+    },
+    "Una dirección o un dominio. Varios, separados por comas. No uses tu propio dominio: casaría con todas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An address or a domain. Several, separated by commas. Don't use your own domain: it would match every meeting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una dirección o un dominio. Varios, separados por comas. No uses tu propio dominio: casaría con todas."
+          }
+        }
+      }
+    },
+    "Una palabra o frase del título, sin distinguir mayúsculas. Varias, separadas por comas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A word or phrase from the title, case-insensitive. Several, separated by commas."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una palabra o frase del título, sin distinguir mayúsculas. Varias, separadas por comas."
           }
         }
       }
