@@ -2,10 +2,11 @@
 //  ClaudeEnginesView.swift
 //  ArgosUI
 //
-//  «Motores» (Mac e iPhone/iPad, Argos 3.0 fase 6d): el Doctor de los CLI de cada servidor.
-//  Hoy solo Claude Code: si está, con qué sesión, si funciona sin teclado (al pulsar «Probar»),
-//  sus hooks y el freno de encargos por uso. En el Mac, una pestaña por servidor y la tabla
-//  del diseño; en el iPhone, una sección por servidor. La lógica está en `ClaudeEnginesModel`.
+//  «Motores» (Mac e iPhone/iPad, Argos 3.0 fases 6d y 5): el Doctor de los CLI de cada
+//  servidor. Claude Code (sesión, «Probar», hooks y el freno de encargos por uso) y los demás
+//  (Codex, OpenCode, Muse Code: versión, sesión y, en Codex, «Probar» y su aislamiento). En el
+//  Mac, una pestaña por servidor y la tabla del diseño; en el iPhone, una sección por servidor.
+//  La lógica está en `ClaudeEnginesModel`.
 //
 
 import SwiftUI
@@ -51,7 +52,7 @@ struct ClaudeEnginesView: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Código: siempre con tus CLI y tu suscripción").font(.callout.weight(.semibold))
-                    Text("Los trabajadores lanzan el binario oficial de Claude Code con tu cuenta, en tus servidores.")
+                    Text("Los trabajadores lanzan el binario oficial de cada motor con tu cuenta, en tus servidores.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             } icon: {
@@ -60,7 +61,7 @@ struct ClaudeEnginesView: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Sin teclado").font(.callout.weight(.semibold))
-                    Text("«Probar» le hace a Claude una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción.")
+                    Text("«Probar» le hace al motor una pregunta corta en ese servidor, en una carpeta temporal: gasta muy poco de tu suscripción.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             } icon: {
@@ -121,18 +122,33 @@ extension ClaudeEngineSummary.Tone {
 }
 
 /// «Probar», o lo que se está haciendo.
+private struct EngineTestButton: View {
+    let busy: Bool
+    let enabled: Bool
+    let help: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        if busy {
+            ProgressView().controlSize(.small)
+        } else {
+            Button("Probar", action: action)
+                .controlSize(.small)
+                .disabled(!enabled)
+                .help(help)
+        }
+    }
+}
+
+/// «Probar» de Claude Code.
 private struct ClaudeEngineTestButton: View {
     let server: ClaudeEnginesModel.Server
     let model: ClaudeEnginesModel
 
     var body: some View {
-        if server.testing || server.loading {
-            ProgressView().controlSize(.small)
-        } else {
-            Button("Probar") { Task { await model.test(server.id) } }
-                .controlSize(.small)
-                .disabled(!canTest)
-                .help("Le hace a Claude una pregunta corta en este servidor")
+        EngineTestButton(busy: server.testing || server.loading, enabled: canTest,
+                         help: "Le hace a Claude una pregunta corta en este servidor") {
+            Task { await model.test(server.id) }
         }
     }
 
@@ -140,6 +156,29 @@ private struct ClaudeEngineTestButton: View {
         guard let status = server.status, server.error == nil else { return false }
         return status.installed && status.loggedIn != false
     }
+}
+
+/// «Probar» de un CLI que lo tiene (hoy solo Codex); nada en los demás.
+private struct EngineCLITestButton: View {
+    let cli: EngineCLI
+    let server: ClaudeEnginesModel.Server
+    let model: ClaudeEnginesModel
+
+    var body: some View {
+        if cli == .codex {
+            EngineTestButton(busy: server.codexTesting || server.loading, enabled: server.summary(for: cli).testable,
+                             help: "Le hace a Codex una pregunta corta en este servidor") {
+                Task { await model.testCodex(server.id) }
+            }
+        } else {
+            Color.clear.frame(width: 1, height: 1)
+        }
+    }
+}
+
+/// Lo que se copia para instalar un CLI que falta (solo los que tienen un instalador conocido).
+private func installHint(_ cli: EngineCLI) -> String? {
+    cli == .codex ? DoctorInstallHints.codexInstall : nil
 }
 
 #if os(macOS)
@@ -170,8 +209,35 @@ private struct ClaudeEngineTable: View {
                 notesCell(summary)
                 ClaudeEngineTestButton(server: server, model: model)
             }
+            ForEach(EngineCLI.allCases, id: \.self) { (cli: EngineCLI) in
+                engineRow(cli)
+            }
         }
         .padding(.vertical, 4)
+    }
+
+    private func engineRow(_ cli: EngineCLI) -> some View {
+        let summary = server.summary(for: cli)
+        return GridRow {
+            Label(cli.title, systemImage: cli.systemImage).font(.body.weight(.semibold))
+            Text(summary.state).foregroundStyle(summary.stateTone.color)
+            Text(summary.session)
+            Text(summary.headless).foregroundStyle(summary.headlessTone.color)
+            engineNotesCell(cli, summary: summary)
+            EngineCLITestButton(cli: cli, server: server, model: model)
+        }
+    }
+
+    private func engineNotesCell(_ cli: EngineCLI, summary: EngineCLISummary) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(server.enginesError ?? summary.notes)
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if server.engines?[cli]?.installed == false, let hint = installHint(cli) {
+                Text(hint).font(.caption.monospaced()).textSelection(.enabled)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func notesCell(_ summary: ClaudeEngineSummary) -> some View {
@@ -214,8 +280,42 @@ private struct ClaudeEngineMobileSection: View {
                 }
             }
             ClaudeLimitBrakeRow(server: server, model: model)
+            ForEach(EngineCLI.allCases, id: \.self) { (cli: EngineCLI) in
+                EngineCLIMobileRows(cli: cli, server: server, model: model)
+            }
         } header: {
             Text(server.name)
+        }
+    }
+}
+
+/// Un CLI que no es Claude en el iPhone: nombre, estado, sesión y notas.
+private struct EngineCLIMobileRows: View {
+    let cli: EngineCLI
+    let server: ClaudeEnginesModel.Server
+    let model: ClaudeEnginesModel
+
+    var body: some View {
+        let summary = server.summary(for: cli)
+        HStack {
+            Label(cli.title, systemImage: cli.systemImage).font(.body.weight(.semibold))
+            Spacer()
+            EngineCLITestButton(cli: cli, server: server, model: model)
+        }
+        LabeledContent("Estado") { Text(summary.state).foregroundStyle(summary.stateTone.color) }
+        LabeledContent("Sesión", value: summary.session)
+        if cli == .codex {
+            LabeledContent("Sin teclado") { Text(summary.headless).foregroundStyle(summary.headlessTone.color) }
+        }
+        notes(summary)
+    }
+
+    private func notes(_ summary: EngineCLISummary) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(server.enginesError ?? summary.notes).font(.footnote).foregroundStyle(.secondary)
+            if server.engines?[cli]?.installed == false, let hint = installHint(cli) {
+                Text(hint).font(.caption.monospaced()).textSelection(.enabled)
+            }
         }
     }
 }

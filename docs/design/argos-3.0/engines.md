@@ -80,6 +80,23 @@ se frena, a otro), 4) OpenCode y Muse, 5) revisión cruzada.
   uso en el presupuesto, hooks de la bóveda (no existen en Codex: protegen el alcance, la
   aprobación y la auditoría).
 
+### Motores muestra todos los CLI (paso 2)
+
+`EngineInventory` (un solo comando por servidor, solo lectura) junto a la sonda de Claude:
+- Busca `codex`, `opencode` y `muse` con una llamada por shell de login para los tres y, si
+  no, en los sitios habituales (los de Codex son los mismos con los que se lanza el agente).
+- **Codex**: `--version`; `login status` (ChatGPT, clave de API o sin sesión) solo si existe
+  `${CODEX_HOME:-~/.codex}`, porque Codex escribe sus binarios auxiliares ahí al arrancar; en
+  Linux, `codex sandbox true` dice si su aislamiento funciona. «Probar»: `codex exec` en solo
+  lectura, en una carpeta temporal y con la sesión de ChatGPT, como los agentes.
+- **OpenCode 2.x** guarda las credenciales en SQLite y corre como servicio
+  (`opencode serve --service`). `auth list --format json` da los proveedores (`id`,
+  `name`, `connections`); salen solo los `id` del primer nivel. Si el servicio no corre se
+  usa `--standalone`, que no lo deja arrancado. Nunca `auth export` (imprime los secretos).
+- **Muse Code** no tiene un comando de estado de sesión: solo se ve la versión (y se descarta
+  otro programa llamado `muse`).
+- Comprobado en dev-pro el 2026-12-21: 3 s, sin procesos nuevos ni archivos en el `HOME`.
+
 ## Estado de cada CLI (investigado el 2026-12-16)
 
 Fuente: documentación oficial de cada proyecto, consultada el 2026-12-16. Lo marcado **(sin

@@ -7,6 +7,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ## [Unreleased]
 
 ### Añadido
+- **Motores muestra todos los CLI de cada servidor.** Además de Claude Code, Oficina → Motores
+  dice si están Codex, OpenCode y Muse Code, su versión y con qué sesión: Codex, si usa tu
+  cuenta de ChatGPT o una clave de API (y si su aislamiento funciona en ese servidor); OpenCode,
+  qué proveedores tiene configurados (solo sus nombres). Codex tiene su «Probar», como Claude.
+  Solo lee: no instala nada ni escribe en el servidor.
 - **Codex como motor de encargos.** Al encargar algo «en un agente aparte» eliges el motor:
   Claude Code o Codex (el `codex` de tu servidor, con tu sesión de ChatGPT). El agente de
   Codex trabaja en su rama como el de Claude, se sigue en Agentes con sus comandos, cambios

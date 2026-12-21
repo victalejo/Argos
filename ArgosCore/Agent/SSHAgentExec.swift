@@ -139,13 +139,14 @@ extension SSHService {
     exit 1
     """
 
+    /// Mismos sitios de reserva que Motores (`EngineInventory`), para que muestre el `codex`
+    /// que lanzarán los agentes.
     static let locateCodexScript = """
     for s in "$SHELL" bash zsh sh; do
       p=$("$s" -lc 'command -v codex' 2>/dev/null | tail -n1)
       case "$p" in /*) echo "$p"; exit 0;; esac
     done
-    for c in "$HOME/.npm-global/bin/codex" "$HOME/.local/bin/codex" "$HOME/bin/codex" \
-             "/usr/local/bin/codex" "/opt/homebrew/bin/codex" "/usr/bin/codex"; do
+    for c in \(EngineCLI.codex.fallbackPaths.joined(separator: " ")); do
       [ -x "$c" ] && { echo "$c"; exit 0; }
     done
     exit 1
