@@ -6,8 +6,6 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
-## [3.2.0] - 2026-12-21
-
 ### Añadido
 - **Codex como motor de encargos.** Al encargar algo «en un agente aparte» eliges el motor:
   Claude Code o Codex (el `codex` de tu servidor, con tu sesión de ChatGPT). El agente de
@@ -15,7 +13,12 @@ El detalle por commit vive en el historial git (Conventional Commits):
   de archivos y respuesta, y al acabar avisa igual. Codex no pregunta: con «Todos los
   permisos» en el proyecto actúa libre; con «Aceptar ediciones», solo escribe en su carpeta;
   con «Preguntar siempre» o «Solo planificar», solo lee. Va un encargo de Codex a la vez por
-  servidor y el freno de uso de Claude no lo detiene.
+  servidor y el freno de uso de Claude no lo detiene. Fuera de «Todos los permisos», Codex
+  necesita su aislamiento en el servidor (en Linux, `bubblewrap`): sin él, sus comandos fallan.
+
+## [3.2.0] - 2026-12-21
+
+### Añadido
 - **Freno de encargos por servidor (Oficina → Motores).** Eliges desde qué uso de Claude
   (ventana de 5 horas o semanal) dejan de arrancar encargos nuevos en cada servidor: 70, 80,
   85, 90 o 95 %, o «No frenar». Se guarda en el servidor, así que vale para todos tus
