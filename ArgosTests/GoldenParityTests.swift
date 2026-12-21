@@ -71,7 +71,7 @@ struct GoldenParityTests {
         "office-mail-script", "office-mail-prompt", "office-mail-schema", "office-mail-accounts-prompt",
         "office-mail-accounts-schema", "office-mail-send-prompt",
         "office-reply-script", "office-reply-prompt", "office-reply-schema",
-        "engine-claude-probe", "engine-claude-test", "vault-grants-list", "vault-grants-revoke",
+        "engine-claude-probe", "engine-claude-test", "engine-codex-agent", "vault-grants-list", "vault-grants-revoke",
     ]
 
     @Test func losPendientesDePortTienenGenerador() throws {

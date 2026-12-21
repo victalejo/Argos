@@ -4455,16 +4455,16 @@
     },
     "Al %lld %%" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al %lld %%"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "At %lld%%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al %lld %%"
           }
         }
       }
@@ -9413,6 +9413,38 @@
         }
       }
     },
+    "Codex no está instalado en el servidor (no se encontró el comando «codex»)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex no está instalado en el servidor (no se encontró el comando «codex»)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex isn't installed on the server (the “codex” command wasn't found)."
+          }
+        }
+      }
+    },
+    "Codex usa su modelo por defecto y no pregunta: con «Preguntar siempre» o «Solo planificar» en el proyecto, solo lee; con «Aceptar ediciones», solo escribe en su carpeta." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex usa su modelo por defecto y no pregunta: con «Preguntar siempre» o «Solo planificar» en el proyecto, solo lee; con «Aceptar ediciones», solo escribe en su carpeta."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex uses its default model and doesn't ask: with “Always Ask” or “Plan Only” in the project, it only reads; with “Accept Edits”, it only writes in its own folder."
+          }
+        }
+      }
+    },
     "Coincidencia anterior en el historial (⌘G)" : {
       "localizations" : {
         "en" : {
@@ -10239,16 +10271,16 @@
     },
     "Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "When this server's Claude usage reaches that percentage (5-hour or weekly window), new tasks wait; the ones already running carry on. “Don't hold” lets them run until Claude cuts off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte."
           }
         }
       }
@@ -10735,16 +10767,16 @@
     },
     "Conectar servidores" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conectar servidores"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connect servers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar servidores"
           }
         }
       }
@@ -19101,6 +19133,22 @@
         }
       }
     },
+    "Espera: Codex ya trabaja en otro encargo de este servidor (va uno a la vez)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera: Codex ya trabaja en otro encargo de este servidor (va uno a la vez)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting: Codex is already working on another task on this server (one at a time)."
+          }
+        }
+      }
+    },
     "Espera: el revisor tiene bloqueado un encargo anterior de esta ventana. Resuélvelo y empezará solo." : {
       "localizations" : {
         "en" : {
@@ -19321,6 +19369,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este Mac no tiene la copia de %@. Envíalo al servidor desde el Mac donde lo tienes."
+          }
+        }
+      }
+    },
+    "Este agente usa un motor que esta versión de Argos no conoce: actualiza la app para seguir con él." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este agente usa un motor que esta versión de Argos no conoce: actualiza la app para seguir con él."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This agent uses an engine this version of Argos doesn't know: update the app to continue with it."
           }
         }
       }
@@ -20255,16 +20319,16 @@
     },
     "Frenar encargos" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frenar encargos"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hold tasks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frenar encargos"
           }
         }
       }
@@ -26510,6 +26574,22 @@
         }
       }
     },
+    "Motor" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engine"
+          }
+        }
+      }
+    },
     "Motores" : {
       "localizations" : {
         "en" : {
@@ -27280,16 +27360,16 @@
     },
     "No frenar" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No frenar"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Don't hold"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No frenar"
           }
         }
       }
@@ -29536,32 +29616,32 @@
     },
     "No se pudo guardar el freno de encargos." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar el freno de encargos."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save the task hold."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el freno de encargos."
           }
         }
       }
     },
     "No se pudo guardar el freno: %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar el freno: %@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save the hold: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el freno: %@"
           }
         }
       }
@@ -29824,16 +29904,16 @@
     },
     "No se pudo leer el freno de encargos." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo leer el freno de encargos."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't read the task hold."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el freno de encargos."
           }
         }
       }

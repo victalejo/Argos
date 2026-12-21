@@ -31,6 +31,10 @@ struct AgentExecError: LocalizedError {
 enum PersistentAgentError: LocalizedError, Equatable {
     case notRunning
     case claudeMissing
+    /// El agente es de Codex y no está en el servidor.
+    case codexMissing
+    /// El agente es de un motor que esta versión no conoce.
+    case unknownEngine
     case busy
     /// Al enviar: el cerrojo del agente estaba cogido (hibernándose, arrancando u otro envío).
     case sendBusy
@@ -47,6 +51,10 @@ enum PersistentAgentError: LocalizedError, Equatable {
             return String(localized: "El agente ya no está en marcha en el servidor. Reanúdalo para seguir la conversación.")
         case .claudeMissing:
             return String(localized: "Claude Code no está instalado en el servidor (no se encontró el comando «claude»).")
+        case .codexMissing:
+            return String(localized: "Codex no está instalado en el servidor (no se encontró el comando «codex»).")
+        case .unknownEngine:
+            return String(localized: "Este agente usa un motor que esta versión de Argos no conoce: actualiza la app para seguir con él.")
         case .busy:
             return String(localized: "Otro dispositivo está arrancando este agente ahora mismo. Inténtalo de nuevo en unos segundos.")
         case .sendBusy:
@@ -108,21 +116,43 @@ extension SSHService {
     /// Tolera el ruido que los perfiles de login imprimen en stdout (toma la última línea
     /// que sea una ruta absoluta).
     func locateClaude() async throws -> String? {
+        try await locateCommand(Self.locateClaudeScript)
+    }
+
+    /// Localiza `codex` como `locateClaude` (npm global, `~/.local/bin`, paquetes…).
+    func locateCodex() async throws -> String? {
+        try await locateCommand(Self.locateCodexScript)
+    }
+
+    // Nota: el `command -v` de cada shell de login puede ir precedido del MOTD/perfil;
+    // `tail -n1` se queda con la ruta. El `case /*` filtra a rutas absolutas.
+    static let locateClaudeScript = """
+    for s in "$SHELL" bash zsh sh; do
+      p=$("$s" -lc 'command -v claude' 2>/dev/null | tail -n1)
+      case "$p" in /*) echo "$p"; exit 0;; esac
+    done
+    for c in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" \
+             "$HOME/.claude/bin/claude" "$HOME/bin/claude" \
+             "/usr/local/bin/claude" "/opt/homebrew/bin/claude" "/usr/bin/claude"; do
+      [ -x "$c" ] && { echo "$c"; exit 0; }
+    done
+    exit 1
+    """
+
+    static let locateCodexScript = """
+    for s in "$SHELL" bash zsh sh; do
+      p=$("$s" -lc 'command -v codex' 2>/dev/null | tail -n1)
+      case "$p" in /*) echo "$p"; exit 0;; esac
+    done
+    for c in "$HOME/.npm-global/bin/codex" "$HOME/.local/bin/codex" "$HOME/bin/codex" \
+             "/usr/local/bin/codex" "/opt/homebrew/bin/codex" "/usr/bin/codex"; do
+      [ -x "$c" ] && { echo "$c"; exit 0; }
+    done
+    exit 1
+    """
+
+    private func locateCommand(_ script: String) async throws -> String? {
         let client = try await connectedClient()
-        // Nota: el `command -v claude` de cada shell de login puede ir precedido del MOTD/
-        // perfil; `tail -n1` se queda con la ruta. El `case /*` filtra a rutas absolutas.
-        let script = """
-        for s in "$SHELL" bash zsh sh; do
-          p=$("$s" -lc 'command -v claude' 2>/dev/null | tail -n1)
-          case "$p" in /*) echo "$p"; exit 0;; esac
-        done
-        for c in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" \
-                 "$HOME/.claude/bin/claude" "$HOME/bin/claude" \
-                 "/usr/local/bin/claude" "/opt/homebrew/bin/claude" "/usr/bin/claude"; do
-          [ -x "$c" ] && { echo "$c"; exit 0; }
-        done
-        exit 1
-        """
         let result = try await capture(client, command: script)
         return result.stdout
             .split(whereSeparator: \.isNewline)

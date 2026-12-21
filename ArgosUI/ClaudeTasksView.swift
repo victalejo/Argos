@@ -130,8 +130,21 @@ private struct ClaudeTaskComposer: View {
         if !model.inAgent {
             Toggle("Empezar con la conversación limpia (/clear)", isOn: $model.cleanContext)
         }
+        if model.inAgent {
+            Picker("Motor", selection: $model.engine) {
+                ForEach(AgentEngine.allCases, id: \.self) { (engine: AgentEngine) in
+                    Text(engine.title).tag(engine)
+                }
+            }
+        }
         Toggle("Hacer commit al terminar", isOn: $model.commit)
-        ClaudeTaskModelPicker(choice: $model.modelChoice, inTerminal: !model.inAgent)
+        if !model.inAgent || model.engine == .claude {
+            ClaudeTaskModelPicker(choice: $model.modelChoice, inTerminal: !model.inAgent)
+        } else {
+            Text("Codex usa su modelo por defecto y no pregunta: con «Preguntar siempre» o «Solo planificar» en el proyecto, solo lee; con «Aceptar ediciones», solo escribe en su carpeta.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -166,6 +179,7 @@ private struct ClaudeTaskRow: View {
 
     private var subtitle: String {
         var parts = [item.state?.label ?? String(localized: "Desconocido")]
+        if let engine = item.engine, engine != .claude { parts.append(engine.title) }
         if let model = item.modelChoice.summary { parts.append(model) }
         if let note = item.modelNote { parts.append(note.text) }
         if let reason = item.reason, item.state == .pending || item.state == .paused || item.state == .failed || item.state == .done {

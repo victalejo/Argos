@@ -27,12 +27,20 @@ extension SSHService {
         let incoming = ClaudeTaskScript.incomingRelativePath
         var request = request
         if case .agent(let agentID, let worktree, let branch) = request.target {
-            guard let claudePath = try await locateClaude() else { throw PersistentAgentError.claudeMissing }
-            // El revisor automático usa el mismo `claude` (el despachador lo busca si falta).
-            if request.push { request.extraMeta["claude"] = claudePath }
+            let enginePath: String
+            switch request.engine {
+            case .claude:
+                guard let claudePath = try await locateClaude() else { throw PersistentAgentError.claudeMissing }
+                // El revisor automático usa el mismo `claude` (el despachador lo busca si falta).
+                if request.push { request.extraMeta["claude"] = claudePath }
+                enginePath = claudePath
+            case .codex:
+                guard let codexPath = try await locateCodex() else { throw PersistentAgentError.codexMissing }
+                enginePath = codexPath
+            }
             let scripts = try ClaudeTaskAgentScripts.make(
                 request: request, agentID: agentID, worktree: worktree, branch: branch,
-                projectPath: projectPath, claudePath: claudePath
+                projectPath: projectPath, enginePath: enginePath
             )
             try await writeHomeFilePrivately(Data(scripts.launch.utf8), to: "\(incoming)/\(id).launch.sh")
             try await writeHomeFilePrivately(Data(scripts.send.utf8), to: "\(incoming)/\(id).send.sh")

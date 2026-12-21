@@ -41,6 +41,7 @@ extension GoldenCatalog {
             "office-reply-schema": OfficeCommunication.schema,
             "engine-claude-probe": ClaudeEngineProbe.command,
             "engine-claude-test": ClaudeEngineProbe.testCommand,
+            "engine-codex-agent": CodexAgentScript.runner,
             "vault-grants-list": VaultGrants.listCommand,
             "vault-grants-revoke": VaultGrants.revokeCommand(name: "DB_URL") ?? "",
         ]

@@ -40,6 +40,46 @@ PermissionDenied). Hermes tiene los suyos con otros nombres. Con hooks, el despa
 o proceso terminado. Los permisos en un motor sin hooks solo funcionan en modo «sin
 preguntar» o «solo lectura»; la app lo indica.
 
+## Decisiones del 2026-12-21 y orden
+
+Victor: el reparto es **automático por carga y cuota**, con la posibilidad de limitar en la
+configuración (por proyecto) con qué motores se trabaja. Los CLI se instalan en el servidor
+que haga falta. OpenCode irá con **MiniMax y DeepSeek** (claves en la bóveda). Muse: Victor
+inicia la sesión con OAuth.
+
+Orden: 1) Codex en los encargos (hecho, ver abajo), 2) Motores muestra todos los CLI de cada
+servidor, 3) el reparto (papeles por proyecto, automático por carga y cuota, y si un motor
+se frena, a otro), 4) OpenCode y Muse, 5) revisión cruzada.
+
+### Codex (paso 1)
+
+- `CodexAgentScript`: el agente persistente de Codex reutiliza carpeta, FIFO, log, vigilante
+  y cerrojos del de Claude. Un script de Argos (instalado con su huella en
+  `~/.config/argos/engines/`) lanza un turno por mensaje (`codex exec --json`, luego `codex
+  exec resume <hilo>`), deja en el log el `user` recibido, los eventos de Codex y un
+  `result` como el de Claude, y avisa al despachador como el hook `Stop`/`StopFailure`.
+- El texto llega en base64 (`argos_b64`) para que el script no interprete JSON. Una app sin
+  motores que le escriba recibe un aviso en vez de lanzar Codex.
+- `CodexEvents` traduce `item.*` a los eventos de Claude (comandos → Bash, cambios →
+  Edit/Write, mensaje, razonamiento, lista de tareas).
+- Permisos: «sin preguntar» → `--dangerously-bypass-approvals-and-sandbox`; «aceptar
+  ediciones» → `workspace-write`; «preguntar» y «planificar» → `read-only`. `exec resume` no
+  tiene `--sandbox`: se pasa `-c sandbox_mode=…`.
+- Despachador: el freno de uso de Claude no frena a Codex; un encargo de Codex a la vez por
+  servidor (motivo `engine`), porque dos procesos con la misma sesión de ChatGPT pueden
+  estropearla al renovar el token. Una pausa por límite de Codex espera a que se reintente.
+- Probado de verdad en dev-pro (codex-cli 0.178, sesión de ChatGPT) el 2026-12-21: dos
+  turnos en el mismo hilo, `result` y aviso al despachador en cada uno; con «Todos los
+  permisos» ejecuta comandos y crea archivos. `tool_call` (`tool: exec`) envuelve cada
+  comando y se ignora (dentro llega el `command_execution`).
+- **El sandbox de Codex necesita espacios de usuario sin privilegios.** En Ubuntu 24.04 con
+  `kernel.apparmor_restrict_unprivileged_userns=1` y sin `bwrap` (dev-pro), en `read-only`
+  y `workspace-write` cada comando falla sin salida: solo «Todos los permisos» trabaja.
+  Arreglo de servidor (sin hacer): `bubblewrap` con su perfil de AppArmor.
+- Pendiente: memoria del proyecto e instrucciones (AGENTS.md), modelo y esfuerzo propios,
+  uso en el presupuesto, hooks de la bóveda (no existen en Codex: protegen el alcance, la
+  aprobación y la auditoría).
+
 ## Estado de cada CLI (investigado el 2026-12-16)
 
 Fuente: documentación oficial de cada proyecto, consultada el 2026-12-16. Lo marcado **(sin
