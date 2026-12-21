@@ -73,6 +73,9 @@ struct EngineCLIStatus: Equatable, Sendable {
     var providers: [String]?
     /// Codex en Linux: si su aislamiento funciona en este servidor. `nil` si no se comprobó.
     var sandbox: Bool?
+    /// Codex: porcentaje gastado de su cuota (la ventana más llena que aún no se reinició), según
+    /// su última sesión (`EngineQuotaScript`). `nil` si no hay ninguna.
+    var quota: Int?
 }
 
 enum EngineInventory {
@@ -144,12 +147,13 @@ enum EngineInventory {
 
     /// Una línea `ARGOS_ENGINES <cli> <clave> <valor>` por dato y `ARGOS_ENGINES_END` al final.
     static var command: String {
-        ShellQuoting.posixShell(finder + "\n" + #"""
+        ShellQuoting.posixShell(finder + "\n" + EngineQuotaScript.codexUsed + "\n" + #"""
         e() { printf 'ARGOS_ENGINES %s %s %s\n' "$1" "$2" "$(printf '%s' "$3" | LC_ALL=C tr -cd 'A-Za-z0-9 ._()+-' | cut -c1-160)"; }
         if [ -n "$cx" ]; then
           e codex present yes
           e codex version "$(tmo 15 "$cx" --version 2>/dev/null </dev/null | head -n 1)"
           if [ -d "${CODEX_HOME:-$HOME/.codex}" ]; then
+            q=$(codex_used); [ -n "$q" ] && e codex quota "$q"
             o=$(tmo 15 "$cx" login status 2>&1 </dev/null | head -n 5)
             case $o in
               *"Not logged in"*) e codex session none ;;
@@ -247,6 +251,10 @@ enum EngineInventory {
                     case "no": return false
                     default: return nil
                     }
+                },
+                quota: fields["quota"].flatMap { (value: String) -> Int? in
+                    guard let percent = Int(value), (0...1000).contains(percent) else { return nil }
+                    return percent
                 }
             )
         }
@@ -312,7 +320,8 @@ struct EngineCLISummary: Equatable, Sendable {
             : purpose(.codex)
         switch status.session {
         case .chatGPT?, .apiKey?:
-            let session = status.session == .chatGPT ? "ChatGPT" : String(localized: "clave de API")
+            let account = status.session == .chatGPT ? "ChatGPT" : String(localized: "clave de API")
+            let session = status.quota.map { String(localized: "\(account) · \($0) % de cuota") } ?? account
             return EngineCLISummary(state: ready(status.version), stateTone: .ok, session: session, headless: headless.text,
                                     headlessTone: headless.tone, notes: notes, testable: true)
         case .loggedOut?:

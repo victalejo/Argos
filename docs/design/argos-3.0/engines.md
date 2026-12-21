@@ -97,6 +97,27 @@ se frena, a otro), 4) OpenCode y Muse, 5) revisión cruzada.
   otro programa llamado `muse`).
 - Comprobado en dev-pro el 2026-12-21: 3 s, sin procesos nuevos ni archivos en el `HOME`.
 
+### Reparto automático (paso 3a)
+
+Decisiones de Victor (2026-12-21): se reparte para **equilibrar las cuotas**; **un freno por
+motor**, configurable, al 90 % por defecto (también Claude, que estaba en el 85 %); las
+tareas de la oficina entran en el reparto (3b) y un encargo puede **cambiar de motor** si el
+suyo se queda sin cuota (3c).
+- **Cuota**: Claude, la de su statusline (`claude-limits.json`); Codex, los `rate_limits` que
+  anota en cada sesión (`~/.codex/sessions/AAAA/MM/DD/rollout-*.jsonl`, eventos
+  `token_count`: `primary`/`secondary` con `used_percent` y `resets_at`). Se toma la ventana
+  más llena que aún no se reinició. `EngineQuotaScript.codexUsed` lo comparten el
+  despachador y Motores (dev-pro: 17 % el 2026-12-21).
+- **Frenos**: `~/.config/argos/<motor>-brake` (`claude-brake` es el de siempre). Motores
+  enseña un selector por motor y la cuota de Codex junto a su sesión.
+- **Elección**: en el servidor, al lanzar (`pick_engine`, ver `docs/encargos.md`): el motor
+  libre con menos cuota gastada, luego el de menos encargos en curso, luego Claude.
+- **Por proyecto**: clave aditiva `engines` en `projects.json` (`ProjectEngines`), editada en
+  Encargos («Motores del proyecto»). Con más de uno, el encargo ofrece «Automático» (el valor
+  por defecto); a mano se puede elegir uno.
+- **Compatibilidad**: `launch.sh` sigue siendo el de Claude (si el proyecto lo permite), así
+  que un despachador anterior lanza Claude sin más.
+
 ## Estado de cada CLI (investigado el 2026-12-16)
 
 Fuente: documentación oficial de cada proyecto, consultada el 2026-12-16. Lo marcado **(sin

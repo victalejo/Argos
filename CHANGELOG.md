@@ -7,6 +7,13 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ## [Unreleased]
 
 ### Añadido
+- **Reparto automático de encargos entre motores.** Un encargo «en un agente aparte» va por
+  defecto con «Motor: Automático»: al lanzarlo, el servidor elige entre Claude Code y Codex el
+  que tenga menos cuota gastada y esté libre, para que las dos cuotas duren. En cada proyecto
+  (Encargos → «Motores del proyecto») decides con qué motores puede trabajar, y puedes seguir
+  eligiendo uno a mano. Motores enseña cuánta cuota lleva gastada Codex y tiene un freno por
+  motor: con un motor por encima de su freno, sus encargos esperan y los automáticos van al
+  otro.
 - **Motores muestra todos los CLI de cada servidor.** Además de Claude Code, Oficina → Motores
   dice si están Codex, OpenCode y Muse Code, su versión y con qué sesión: Codex, si usa tu
   cuenta de ChatGPT o una clave de API (y si su aislamiento funciona en ese servidor); OpenCode,
@@ -20,6 +27,10 @@ El detalle por commit vive en el historial git (Conventional Commits):
   con «Preguntar siempre» o «Solo planificar», solo lee. Va un encargo de Codex a la vez por
   servidor y el freno de uso de Claude no lo detiene. Fuera de «Todos los permisos», Codex
   necesita su aislamiento en el servidor (en Linux, `bubblewrap`): sin él, sus comandos fallan.
+
+### Cambiado
+- **El freno de encargos por uso pasa al 90 % por defecto** (antes, el 85 %), ahora también
+  para Codex. Si lo cambiaste en Motores, se respeta tu valor.
 
 ## [3.2.0] - 2026-12-21
 

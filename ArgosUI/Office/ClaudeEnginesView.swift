@@ -98,7 +98,9 @@ struct ClaudeEnginesView: View {
                 .labelsHidden()
             }
             ClaudeEngineTable(server: server, model: model)
-            ClaudeLimitBrakeRow(server: server, model: model)
+            ForEach(AgentEngine.allCases, id: \.self) { (engine: AgentEngine) in
+                ClaudeLimitBrakeRow(engine: engine, server: server, model: model)
+            }
         } header: {
             Text(server.name)
         }
@@ -279,7 +281,9 @@ private struct ClaudeEngineMobileSection: View {
                         .textSelection(.enabled)
                 }
             }
-            ClaudeLimitBrakeRow(server: server, model: model)
+            ForEach(AgentEngine.allCases, id: \.self) { (engine: AgentEngine) in
+                ClaudeLimitBrakeRow(engine: engine, server: server, model: model)
+            }
             ForEach(EngineCLI.allCases, id: \.self) { (cli: EngineCLI) in
                 EngineCLIMobileRows(cli: cli, server: server, model: model)
             }
@@ -321,22 +325,25 @@ private struct EngineCLIMobileRows: View {
 }
 #endif
 
-/// «Frenar encargos»: desde qué uso de Claude no se lanzan encargos nuevos en ese servidor
-/// (`ClaudeLimitBrake`). Se guarda en el servidor: vale para todos los dispositivos.
+/// «Frenar encargos»: desde qué uso de un motor no se lanzan encargos nuevos con él en ese
+/// servidor (`ClaudeLimitBrake`). Se guarda en el servidor: vale para todos los dispositivos.
 private struct ClaudeLimitBrakeRow: View {
+    let engine: AgentEngine
     let server: ClaudeEnginesModel.Server
     let model: ClaudeEnginesModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Picker("Frenar encargos", selection: selection) {
+                Picker(selection: selection) {
                     ForEach(ClaudeLimitBrake.choices, id: \.self) { (brake: ClaudeLimitBrake) in
                         Text(brake.title).tag(ClaudeLimitBrake?.some(brake))
                     }
+                } label: {
+                    Text("Frenar encargos de \(engine.title)")
                 }
-                .disabled(server.brake == nil || server.savingBrake)
-                if server.savingBrake { ProgressView().controlSize(.small) }
+                .disabled(server.brakes[engine] == nil || server.savingBrake != nil)
+                if server.savingBrake == engine { ProgressView().controlSize(.small) }
             }
             footnote
         }
@@ -345,19 +352,24 @@ private struct ClaudeLimitBrakeRow: View {
     @ViewBuilder
     private var footnote: some View {
         if let error = server.brakeError {
-            Text(error).font(.caption).foregroundStyle(.orange)
+            if engine == .claude { Text(error).font(.caption).foregroundStyle(.orange) }
+        } else if engine == .claude {
+            caption("Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte.")
         } else {
-            Text("Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte.")
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            caption("Con el uso de Codex en ese porcentaje (las ventanas de su plan), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Codex corte.")
         }
+    }
+
+    private func caption(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
     private var selection: Binding<ClaudeLimitBrake?> {
         let id = server.id
-        return Binding<ClaudeLimitBrake?>(get: { server.brake }, set: { (value: ClaudeLimitBrake?) in
+        let engine = engine
+        return Binding<ClaudeLimitBrake?>(get: { server.brakes[engine] }, set: { (value: ClaudeLimitBrake?) in
             guard let value else { return }
-            Task { await model.setBrake(value, for: id) }
+            Task { await model.setBrake(value, engine: engine, for: id) }
         })
     }
 }

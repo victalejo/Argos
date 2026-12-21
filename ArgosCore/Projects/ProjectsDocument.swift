@@ -155,22 +155,25 @@ struct ProjectsLoadReport: Equatable, Sendable {
     let prompts: PromptLibrary
     /// Memoria de cada proyecto que tiene una.
     let memory: [UUID: ProjectMemory]
+    /// Motores de cada proyecto que los limita (sin entrada: todos).
+    let engines: [UUID: ProjectEngines]
 
     init(
         projects: [Project], skippedEntries: Int = 0, fileVersion: Int = ProjectsDocument.supportedVersion,
-        prompts: PromptLibrary = .empty, memory: [UUID: ProjectMemory] = [:]
+        prompts: PromptLibrary = .empty, memory: [UUID: ProjectMemory] = [:], engines: [UUID: ProjectEngines] = [:]
     ) {
         self.projects = projects
         self.skippedEntries = skippedEntries
         self.fileVersion = fileVersion
         self.prompts = prompts
         self.memory = memory
+        self.engines = engines
     }
 
     init(document: ProjectsDocument) {
         self.init(
             projects: document.projects, skippedEntries: document.invalidCount, fileVersion: document.version,
-            prompts: document.promptLibrary, memory: document.allProjectMemory
+            prompts: document.promptLibrary, memory: document.allProjectMemory, engines: document.allProjectEngines
         )
     }
 

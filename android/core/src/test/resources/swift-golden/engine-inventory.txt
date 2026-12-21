@@ -21,11 +21,26 @@ done
 [ -n "$cx" ] || cx=$(first "$HOME/.npm-global/bin/codex" "$HOME/.local/bin/codex" "$HOME/bin/codex" /usr/local/bin/codex /opt/homebrew/bin/codex /usr/bin/codex)
 [ -n "$oc" ] || oc=$(first "$HOME/.opencode/bin/opencode" "$HOME/.local/bin/opencode" "$HOME/.npm-global/bin/opencode" "$HOME/bin/opencode" /usr/local/bin/opencode /opt/homebrew/bin/opencode /usr/bin/opencode)
 [ -n "$mu" ] || mu=$(first "$HOME/.local/bin/muse" "$HOME/bin/muse" /usr/local/bin/muse /opt/homebrew/bin/muse /usr/bin/muse)
+codex_used() {
+  ls -t "${CODEX_HOME:-$HOME/.codex}"/sessions/*/*/*/rollout-*.jsonl 2>/dev/null | head -n 5 | while IFS= read -r f; do
+    l=$(tail -c 4194304 "$f" 2>/dev/null | grep -a '\''"rate_limits":{'\'' | tail -n 1 | sed '\''s/.*"rate_limits"://'\'')
+    [ -n "$l" ] || continue
+    printf '\''%s\n'\'' "$l" | LC_ALL=C awk -v now="$(date +%s)" '\''
+      { while (match($0, /"(primary|secondary)":[{][^}]*[}]/)) {
+          r = substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH); u = ""; e = 0
+          if (match(r, /"used_percent":[0-9.]+/)) u = substr(r, RSTART + 15, RLENGTH - 15)
+          if (match(r, /"resets_at":[0-9]+/)) e = substr(r, RSTART + 12, RLENGTH - 12)
+          if (u != "" && e + 0 > now && u + 0 > m) m = u + 0 } }
+      END { printf "%d\n", m }'\''
+    break
+  done
+}
 e() { printf '\''ARGOS_ENGINES %s %s %s\n'\'' "$1" "$2" "$(printf '\''%s'\'' "$3" | LC_ALL=C tr -cd '\''A-Za-z0-9 ._()+-'\'' | cut -c1-160)"; }
 if [ -n "$cx" ]; then
   e codex present yes
   e codex version "$(tmo 15 "$cx" --version 2>/dev/null </dev/null | head -n 1)"
   if [ -d "${CODEX_HOME:-$HOME/.codex}" ]; then
+    q=$(codex_used); [ -n "$q" ] && e codex quota "$q"
     o=$(tmo 15 "$cx" login status 2>&1 </dev/null | head -n 5)
     case $o in
       *"Not logged in"*) e codex session none ;;

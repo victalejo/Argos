@@ -117,12 +117,26 @@ servidores sin cola no hacen nada.
 
 1. Claude libre en el panel: `@argos_claude` en `done` o sin valor y sin «esc to
    interrupt» ni «Waiting for … background» en pantalla (mismo criterio que el sondeo).
-2. Límite de uso < 85 % (si la statusline de límites está puesta).
+2. Uso del motor por debajo de su freno (`~/.config/argos/<motor>-brake`, 90 % si no se
+   eligió otro; Claude, según la statusline de límites si está puesta; Codex, según los
+   `rate_limits` de su última sesión).
 3. Memoria del servidor fuera de aviso (mismo umbral que la app: < 20 % libre → espera).
 4. Tareas programadas: proyecto sin Claude trabajando en ese momento; tiempo máximo.
 5. Presupuesto del proyecto (si tiene; ver abajo).
 
 Un encargo que no pasa los frenos sigue `pending` y se reintenta en el siguiente `tick`.
+
+### Motor automático (encargos en agente)
+
+Con `engines=claude,codex` en el `meta`, el despachador elige al lanzar (`pick_engine`):
+descarta los motores frenados por uso, Codex si ya tiene otro encargo en curso o no tiene
+sesión (`auth.json`, solo se mira que exista) y se queda con el de menos uso; a igual uso, el
+de menos encargos en curso; y a igualdad, Claude. La app deja los scripts de Claude como
+`launch.sh`/`send.sh` (lo que lanza un despachador anterior) y los de los demás como
+`<motor>.launch.sh`/`<motor>.send.sh`; al elegir otro, se intercambian y el `meta` pasa a
+`engine=<motor>`. Si ninguno está libre, el encargo espera con el motivo `engines`. Los
+motores que puede usar cada proyecto van en la clave `engines` de su entrada de
+`projects.json` (sin ella, todos).
 
 ### Revisor automático antes del push
 

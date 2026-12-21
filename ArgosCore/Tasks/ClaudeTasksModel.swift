@@ -32,8 +32,13 @@ final class ClaudeTasksModel {
     var inAgent = false
     /// Modelo y esfuerzo del encargo (por defecto, los de Claude Code).
     var modelChoice = ClaudeTaskModelChoice.default
-    /// Con qué CLI trabaja el agente aparte (la terminal es siempre la de Claude).
-    var engine = AgentEngine.claude
+    /// Con qué CLI trabaja el agente aparte (la terminal es siempre la de Claude): uno concreto
+    /// o «Automático» (vale `currentEngineChoice`, que respeta los motores del proyecto).
+    var engineChoice = EngineChoice.automatic
+    /// Motores que permite el proyecto (`projects.json`); todos hasta leerlos.
+    private(set) var projectEngines = ProjectEngines.all
+    private(set) var savingEngines = false
+    private(set) var enginesError: String?
 
     /// Ventanas del proyecto con Claude (índice → estado), para elegir dónde.
     let claudeWindows: [Int: ClaudeActivity]
@@ -86,6 +91,10 @@ final class ClaudeTasksModel {
     }
     var canAdd: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isWorking }
 
+    var engineOptions: [EngineChoice] { EngineChoice.options(allowed: projectEngines.allowed) }
+    /// La elección que vale: la del usuario si el proyecto la permite; si no, la primera opción.
+    var currentEngineChoice: EngineChoice { engineChoice.effective(allowed: projectEngines.allowed) }
+
     /// Lee la cola y la relee mientras la tarea viva (se cancela al cerrar la pantalla).
     func watch() async {
         do {
@@ -93,6 +102,7 @@ final class ClaudeTasksModel {
         } catch {
             Log.ssh.notice("Encargos: no se pudo comprobar el indicador: \(error.userMessage, privacy: .public)")
         }
+        await loadEngines()
         while !Task.isCancelled {
             await reload()
             try? await Task.sleep(for: refreshInterval)
@@ -123,12 +133,47 @@ final class ClaudeTasksModel {
         if inAgent {
             request.target = ClaudeTaskRequest.agentTarget(projectPath: project.path, taskID: request.taskID)
             request.permissionMode = AgentPermissionPreferences.effectiveMode(serverID: serverID, workingDirectory: project.path)
-            request.engine = engine
-            if engine != .claude { request.modelChoice = .default }
+            let candidates = currentEngineChoice.candidates(allowed: projectEngines.allowed)
+            request.engine = candidates.first ?? .claude
+            request.engines = candidates.count > 1 ? candidates : []
+            // El modelo de la lista es de Claude, y solo si se eligió a mano.
+            if request.engine != .claude || request.isAutomatic { request.modelChoice = .default }
         }
         await perform {
             try await self.service.enqueueTask(request, projectPath: self.project.path)
             self.draft = ""
+        }
+    }
+
+    // MARK: - Motores del proyecto
+
+    func loadEngines() async {
+        do {
+            let report = try await ConnectionPriority.background { try await self.service.loadProjectsReport() }
+            projectEngines = report.engines[project.id] ?? .all
+            enginesError = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            Log.ssh.error("Encargos: no se pudieron leer los motores del proyecto: \(error.userMessage, privacy: .public)")
+        }
+    }
+
+    /// Permite o quita un motor en el proyecto (para todos los dispositivos). Nunca el último.
+    func setEngine(_ engine: AgentEngine, allowed: Bool) async {
+        guard !savingEngines, projectEngines.allows(engine) != allowed else { return }
+        savingEngines = true
+        defer { savingEngines = false }
+        let id = project.id
+        do {
+            let report = try await service.updateProjectsDocument { document in
+                try document.updatingEngines(projectID: id) { try $0.setting(engine, allowed: allowed) }
+            }
+            projectEngines = report.engines[id] ?? .all
+            enginesError = nil
+        } catch {
+            Log.ssh.error("Encargos: no se pudieron guardar los motores: \(error.userMessage, privacy: .public)")
+            enginesError = error.userMessage
         }
     }
 

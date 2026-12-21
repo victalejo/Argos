@@ -5,8 +5,8 @@
 //  La tabla de Motores: Claude Code y los demás CLI (`EngineInventory`) en cada servidor
 //  conectado. Lee todos a la vez al abrir y prueba (`claude -p`, `codex exec`) solo cuando se
 //  pide. El resultado de la última prueba se recuerda en el dispositivo, por servidor y motor:
-//  el Doctor no escribe en el servidor. Lo único que se escribe allí es el freno de encargos
-//  por uso (`ClaudeLimitBrake`), cuando el usuario lo cambia.
+//  el Doctor no escribe en el servidor. Lo único que se escribe allí son los frenos de encargos
+//  por uso de cada motor (`ClaudeLimitBrake`), cuando el usuario los cambia.
 //
 
 import Foundation
@@ -24,10 +24,13 @@ final class ClaudeEnginesModel {
         var loading = false
         var testing = false
         var test: ClaudeEngineTest?
-        /// `nil` hasta leerlo.
-        var brake: ClaudeLimitBrake?
-        var savingBrake = false
+        /// Freno de encargos de cada motor; vacío hasta leerlos.
+        var brakes: [AgentEngine: ClaudeLimitBrake] = [:]
+        /// El motor cuyo freno se está guardando.
+        var savingBrake: AgentEngine?
         var brakeError: String?
+        /// El de Claude (`nil` hasta leerlo).
+        var brake: ClaudeLimitBrake? { brakes[.claude] }
         /// Los demás CLI; `nil` hasta leerlos.
         var engines: [EngineCLI: EngineCLIStatus]?
         var enginesError: String?
@@ -109,10 +112,14 @@ final class ClaudeEnginesModel {
 
     private func readBrake(_ id: UUID, transport: any WorkTransport) async {
         do {
-            let output = try await transport.runWorkCommand(ClaudeLimitBrake.readCommand)
+            let output = try await transport.runWorkCommand(ClaudeLimitBrake.readAllCommand)
             guard let i = index(of: id) else { return }
-            if let brake = ClaudeLimitBrake.parseRead(output.stdout) {
-                servers[i].brake = brake
+            var brakes: [AgentEngine: ClaudeLimitBrake] = [:]
+            for engine in AgentEngine.allCases {
+                brakes[engine] = ClaudeLimitBrake.parseRead(output.stdout, engine: engine)
+            }
+            if brakes.count == AgentEngine.allCases.count {
+                servers[i].brakes = brakes
                 servers[i].brakeError = nil
             } else {
                 servers[i].brakeError = String(localized: "No se pudo leer el freno de encargos.")
@@ -123,28 +130,28 @@ final class ClaudeEnginesModel {
         }
     }
 
-    /// Cambia el freno de encargos del servidor (lo respetan todos los dispositivos).
-    func setBrake(_ brake: ClaudeLimitBrake, for id: UUID) async {
-        guard let transport = transports[id], let index = index(of: id), !servers[index].savingBrake,
-              servers[index].brake != brake
+    /// Cambia el freno de encargos de un motor en el servidor (lo respetan todos los dispositivos).
+    func setBrake(_ brake: ClaudeLimitBrake, engine: AgentEngine = .claude, for id: UUID) async {
+        guard let transport = transports[id], let index = index(of: id), servers[index].savingBrake == nil,
+              servers[index].brakes[engine] != brake
         else { return }
-        let previous = servers[index].brake
-        servers[index].brake = brake
-        servers[index].savingBrake = true
-        defer { if let index = self.index(of: id) { servers[index].savingBrake = false } }
+        let previous = servers[index].brakes[engine]
+        servers[index].brakes[engine] = brake
+        servers[index].savingBrake = engine
+        defer { if let index = self.index(of: id) { servers[index].savingBrake = nil } }
         do {
-            let output = try await transport.runWorkCommand(ClaudeLimitBrake.writeCommand(brake))
+            let output = try await transport.runWorkCommand(ClaudeLimitBrake.writeCommand(brake, engine: engine))
             guard let i = self.index(of: id) else { return }
             if output.stdout.contains(ClaudeLimitBrake.savedMarker) {
                 servers[i].brakeError = nil
             } else {
-                servers[i].brake = previous
+                servers[i].brakes[engine] = previous
                 servers[i].brakeError = String(localized: "No se pudo guardar el freno de encargos.")
             }
         } catch {
             Log.store.error("Motores: no se pudo guardar el freno de encargos: \(error.userMessage, privacy: .private)")
             guard let i = self.index(of: id) else { return }
-            servers[i].brake = previous
+            servers[i].brakes[engine] = previous
             servers[i].brakeError = String(localized: "No se pudo guardar el freno: \(error.userMessage)")
         }
     }
