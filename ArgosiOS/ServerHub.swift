@@ -209,9 +209,29 @@ final class ServerHub {
         let client = (viewModel.service as? any WorkTransport).map(WorkLogClient.init(transport:))
         viewModel.onWorkStatus = { [weak self] status in
             guard let self else { return }
-            Task { await self.workLog.absorb(status: status, serverID: serverID, client: client) }
+            Task {
+                await self.workLog.absorb(status: status, serverID: serverID, client: client)
+                OfficeServerMemory.remember(self.workLog.officeServerID)
+            }
         }
         return viewModel
+    }
+
+    /// Conecta el servidor donde se vio la oficina la última vez (`OfficeServerMemory`): los
+    /// servidores se abren a demanda y sin él no se editan Fuentes ni Avisos.
+    func loadRememberedOffice() {
+        guard let server = OfficeServerMemory.server(in: store.servers), !ImportedKeyStore.needsImport(server) else { return }
+        let viewModel = self.viewModel(for: server)
+        if case .idle = viewModel.state { Task { await viewModel.load() } }
+    }
+
+    /// «Conectar servidores» de la oficina: abre los que aún no se abrieron, para encontrar
+    /// cuál la tiene.
+    func connectIdleServers() {
+        for server in store.servers where !ImportedKeyStore.needsImport(server) {
+            let viewModel = self.viewModel(for: server)
+            if case .idle = viewModel.state { Task { await viewModel.load() } }
+        }
     }
 
     /// La app se bloquea o se desbloquea (`AppLockPolicy.shouldDeferIncoming`). Al
@@ -284,6 +304,7 @@ final class ServerHub {
     /// entrar en el terminal, que es justo cuando hace falta.
     func startActivityPolling() {
         guard activityPoll == nil else { return }
+        loadRememberedOffice()
         pollGeneration += 1
         let generation = pollGeneration
         startAgentWatch()

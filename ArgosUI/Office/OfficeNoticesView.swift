@@ -75,6 +75,7 @@ struct OfficeNoticesView: View {
             if model.current != nil {
                 Button("Dejar de enviar", role: .destructive) { confirmingOff = true }
             }
+            if !model.hasOffice { OfficeConnectServersButton() }
         }
     }
 

@@ -144,6 +144,7 @@ final class ArgosAppModel {
         startCloudSync()
         #endif
         syncVMs()
+        loadRememberedOffice()
         observeServers()
         observeSleep()
         observeActivation()
@@ -341,7 +342,27 @@ final class ArgosAppModel {
         let client = (vm.service as? any WorkTransport).map(WorkLogClient.init(transport:))
         vm.onWorkStatus = { [weak self] status in
             guard let self else { return }
-            Task { await self.workLog.absorb(status: status, serverID: serverID, client: client) }
+            Task {
+                await self.workLog.absorb(status: status, serverID: serverID, client: client)
+                OfficeServerMemory.remember(self.workLog.officeServerID)
+            }
+        }
+    }
+
+    /// Conecta el servidor donde se vio la oficina la última vez (`OfficeServerMemory`): el
+    /// arranque es perezoso y sin él no se editan Fuentes ni Avisos.
+    func loadRememberedOffice() {
+        guard let server = OfficeServerMemory.server(in: store.servers), let vm = vms[server.id],
+              case .idle = vm.state
+        else { return }
+        Task { await vm.load() }
+    }
+
+    /// «Conectar servidores» de la oficina: conecta los que aún no se conectaron, para
+    /// encontrar cuál la tiene.
+    func connectIdleServers() {
+        for vm in vms.values {
+            if case .idle = vm.state { Task { await vm.load() } }
         }
     }
 

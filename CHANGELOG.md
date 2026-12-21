@@ -6,6 +6,21 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+### Añadido
+- **Freno de encargos por servidor (Oficina → Motores).** Eliges desde qué uso de Claude
+  (ventana de 5 horas o semanal) dejan de arrancar encargos nuevos en cada servidor: 70, 80,
+  85, 90 o 95 %, o «No frenar». Se guarda en el servidor, así que vale para todos tus
+  dispositivos; por defecto sigue en el 85 %.
+
+### Corregido
+- **Las tareas que lanza la oficina ya no se detienen a los pocos segundos.** Un encargo en
+  agente sin tiempo máximo (los de la oficina y los que pide Claude) se daba por vencido en
+  la siguiente vuelta del despachador y quedaba fallido por «pasar de su tiempo máximo».
+- **Fuentes y Avisos ya encuentran la oficina.** Argos conecta al abrirse el servidor donde
+  vio la oficina la última vez (el central suele no tener proyectos y se quedaba sin
+  conectar, con «Fuentes…» y «Guardar» desactivados). Mientras no la encuentra, Oficina,
+  Fuentes y Avisos ofrecen «Conectar servidores».
+
 ## [3.1.0] - 2026-12-18
 
 ### Añadido

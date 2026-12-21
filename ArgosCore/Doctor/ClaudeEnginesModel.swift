@@ -4,7 +4,8 @@
 //
 //  La tabla de Motores: Claude Code en cada servidor conectado. Lee todos a la vez al abrir y
 //  prueba (`claude -p`) solo cuando se pide. El resultado de la última prueba se recuerda en el
-//  dispositivo, por servidor: el Doctor no escribe en el servidor.
+//  dispositivo, por servidor: el Doctor no escribe en el servidor. Lo único que se escribe allí
+//  es el freno de encargos por uso (`ClaudeLimitBrake`), cuando el usuario lo cambia.
 //
 
 import Foundation
@@ -22,6 +23,10 @@ final class ClaudeEnginesModel {
         var loading = false
         var testing = false
         var test: ClaudeEngineTest?
+        /// `nil` hasta leerlo.
+        var brake: ClaudeLimitBrake?
+        var savingBrake = false
+        var brakeError: String?
 
         var summary: ClaudeEngineSummary { ClaudeEngineSummary(status: error == nil ? status : nil, test: test) }
     }
@@ -62,6 +67,49 @@ final class ClaudeEnginesModel {
         } catch {
             Log.store.error("Motores: no se pudo leer un servidor: \(error.userMessage, privacy: .private)")
             if let i = self.index(of: id) { servers[i].error = error.userMessage }
+        }
+        await readBrake(id, transport: transport)
+    }
+
+    private func readBrake(_ id: UUID, transport: any WorkTransport) async {
+        do {
+            let output = try await transport.runWorkCommand(ClaudeLimitBrake.readCommand)
+            guard let i = index(of: id) else { return }
+            if let brake = ClaudeLimitBrake.parseRead(output.stdout) {
+                servers[i].brake = brake
+                servers[i].brakeError = nil
+            } else {
+                servers[i].brakeError = String(localized: "No se pudo leer el freno de encargos.")
+            }
+        } catch {
+            Log.store.error("Motores: no se pudo leer el freno de encargos: \(error.userMessage, privacy: .private)")
+            if let i = index(of: id) { servers[i].brakeError = error.userMessage }
+        }
+    }
+
+    /// Cambia el freno de encargos del servidor (lo respetan todos los dispositivos).
+    func setBrake(_ brake: ClaudeLimitBrake, for id: UUID) async {
+        guard let transport = transports[id], let index = index(of: id), !servers[index].savingBrake,
+              servers[index].brake != brake
+        else { return }
+        let previous = servers[index].brake
+        servers[index].brake = brake
+        servers[index].savingBrake = true
+        defer { if let index = self.index(of: id) { servers[index].savingBrake = false } }
+        do {
+            let output = try await transport.runWorkCommand(ClaudeLimitBrake.writeCommand(brake))
+            guard let i = self.index(of: id) else { return }
+            if output.stdout.contains(ClaudeLimitBrake.savedMarker) {
+                servers[i].brakeError = nil
+            } else {
+                servers[i].brake = previous
+                servers[i].brakeError = String(localized: "No se pudo guardar el freno de encargos.")
+            }
+        } catch {
+            Log.store.error("Motores: no se pudo guardar el freno de encargos: \(error.userMessage, privacy: .private)")
+            guard let i = self.index(of: id) else { return }
+            servers[i].brake = previous
+            servers[i].brakeError = String(localized: "No se pudo guardar el freno: \(error.userMessage)")
         }
     }
 

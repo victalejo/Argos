@@ -156,6 +156,28 @@ struct ClaudeEngineProbeTests {
         #expect(model.servers.first?.test?.ok == true)
         #expect(ClaudeEnginesModel.storedTest(id, in: defaults)?.ok == true)
     }
+
+    @MainActor
+    @Test("El freno de encargos se lee al abrir y se guarda en el servidor")
+    func brakeFlow() async throws {
+        let home = try Self.home()
+        defer { LocalShell.remove(home) }
+        let suite = "argos-tests-engines-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let id = UUID()
+        let candidate = WorkHubCandidate(id: id, name: "dev", host: "127.0.0.1", port: 22, fingerprint: nil,
+                                         transport: LoginShellTransport(home: home))
+        let model = ClaudeEnginesModel(candidates: [candidate], defaults: defaults)
+        await model.load()
+        #expect(model.servers.first?.brake == .standard)
+        await model.setBrake(.off, for: id)
+        #expect(model.servers.first?.brake == .off && model.servers.first?.brakeError == nil)
+
+        let reopened = ClaudeEnginesModel(candidates: [candidate], defaults: defaults)
+        await reopened.load()
+        #expect(reopened.servers.first?.brake == .off, "lo ven los demás dispositivos")
+    }
 }
 
 /// `LocalWorkTransport` con el shell de login de mentira de `ClaudeEngineProbeTests.home`.

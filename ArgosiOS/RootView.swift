@@ -148,6 +148,7 @@ struct RootView: View {
                 onOpenInbox: { tab = .inbox }
             )
         }
+        .environment(\.connectServers, { hub.connectIdleServers() })
     }
 
     /// Propuestas y respuestas por revisar.
