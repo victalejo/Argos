@@ -56,6 +56,7 @@ struct ContentView: View {
             SessionsColumn(model: model, onServerRequest: handle)
         } detail: {
             detail
+                .environment(\.connectServers, { model.connectIdleServers() })
         }
         .tint(ArgosTheme.controlAccent)
         .frame(minWidth: 1040, minHeight: 640)

@@ -52,3 +52,10 @@ xcodebuild -exportArchive \
   "${AUTH[@]}"
 
 echo "✔ Subido. El build aparecerá en App Store Connect → TestFlight tras procesarse."
+
+# Los probadores externos solo reciben los builds que se añaden a su grupo: se hace aquí para
+# que no se queden atrás (ARGOS_SKIP_BETA=1 lo salta).
+if [ "${ARGOS_SKIP_BETA:-0}" != 1 ]; then
+  echo "▶︎ Repartiendo a los probadores externos de TestFlight…"
+  ruby scripts/appstore/distribute-beta.rb MAC_OS
+fi

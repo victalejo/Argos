@@ -266,6 +266,7 @@ struct OfficeOverviewView: View {
     @ViewBuilder
     private var sourcesSection: some View {
         Section {
+            if office() == nil { OfficeConnectServersButton() }
             if projects.isEmpty {
                 Text("Conecta un servidor para ver sus proyectos.").foregroundStyle(.secondary)
             } else {

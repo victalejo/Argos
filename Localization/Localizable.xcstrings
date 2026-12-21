@@ -4453,6 +4453,22 @@
         }
       }
     },
+    "Al %lld %%" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al %lld %%"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At %lld%%"
+          }
+        }
+      }
+    },
     "Al abrir" : {
       "localizations" : {
         "en" : {
@@ -10221,6 +10237,22 @@
         }
       }
     },
+    "Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When this server's Claude usage reaches that percentage (5-hour or weekly window), new tasks wait; the ones already running carry on. “Don't hold” lets them run until Claude cuts off."
+          }
+        }
+      }
+    },
     "Con indicativo, p. ej. +57 300 123 4567" : {
       "localizations" : {
         "en" : {
@@ -10697,6 +10729,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conectar servidor"
+          }
+        }
+      }
+    },
+    "Conectar servidores" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar servidores"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect servers"
           }
         }
       }
@@ -20205,6 +20253,22 @@
         }
       }
     },
+    "Frenar encargos" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frenar encargos"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold tasks"
+          }
+        }
+      }
+    },
     "Fuente" : {
       "localizations" : {
         "en" : {
@@ -27214,6 +27278,22 @@
         }
       }
     },
+    "No frenar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No frenar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't hold"
+          }
+        }
+      }
+    },
     "No había cambios que revisar." : {
       "localizations" : {
         "en" : {
@@ -29454,6 +29534,38 @@
         }
       }
     },
+    "No se pudo guardar el freno de encargos." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el freno de encargos."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the task hold."
+          }
+        }
+      }
+    },
+    "No se pudo guardar el freno: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el freno: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the hold: %@"
+          }
+        }
+      }
+    },
     "No se pudo guardar el presupuesto del proyecto." : {
       "localizations" : {
         "en" : {
@@ -29706,6 +29818,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo leer el espacio libre (df)."
+          }
+        }
+      }
+    },
+    "No se pudo leer el freno de encargos." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el freno de encargos."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the task hold."
           }
         }
       }

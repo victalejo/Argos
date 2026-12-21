@@ -50,6 +50,8 @@ struct OfficeSourcesOverview: View {
                 Label("Sin oficina", systemImage: "antenna.radiowaves.left.and.right")
             } description: {
                 Text("Las fuentes viven en el servidor de la oficina. Configura el central o conecta su servidor para verlas.")
+            } actions: {
+                OfficeConnectServersButton()
             }
         }
     }

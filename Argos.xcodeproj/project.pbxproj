@@ -442,6 +442,7 @@
 		3CC202982091228EA3637655 /* AgentConversationDriving.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB862C8CA56407DBBDC53737 /* AgentConversationDriving.swift */; };
 		3CCFBCDF14D6CEB5C9524318 /* DiagnosticReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC6C2C337980D36B9D951E9B /* DiagnosticReportTests.swift */; };
 		3CD2E514E5AD488F1746C54A /* WorkSummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2127650EEE8A88CD40614E7D /* WorkSummaryCard.swift */; };
+		3CDE9DC70D4D7F6058F02C5C /* ClaudeLimitBrake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66638FCC7E690EA8A5FE959B /* ClaudeLimitBrake.swift */; };
 		3CE800A837A70CDF30169552 /* SessionConnectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D2A7E16EF1FCFA70044E47 /* SessionConnectionState.swift */; };
 		3D0070792C62A9B3D0C13151 /* ClaudeTaskReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85A3863B7B8D7BAE940DECC9 /* ClaudeTaskReview.swift */; };
 		3D1F68C044A0D6A09A64F25C /* PortForwardIdlePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 833E2EAE8832A73DB50F0E12 /* PortForwardIdlePolicy.swift */; };
@@ -455,6 +456,7 @@
 		3E6089D19464F03A63BD70F3 /* ServerTransferSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91021E6E311A344C66FBDA61 /* ServerTransferSheet.swift */; };
 		3E6563393F2C765CF5FE3D00 /* ProjectsDocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13DB75C7DE936C5BBF1ECE64 /* ProjectsDocumentTests.swift */; };
 		3E6F4CC5CF30B3128357E6C1 /* OfficeOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A73E74CDB056571F260CE791 /* OfficeOverviewView.swift */; };
+		3E75572E8E020CE26D14257E /* OfficeServerMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3202D8E8F5038CAF648F53A /* OfficeServerMemory.swift */; };
 		3E8ACF2909CAB99B57505E77 /* AgentPanelView+Launch.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C915F3320D6EC157DFF12 /* AgentPanelView+Launch.swift */; };
 		3E8EAA293EDC40A0B86ECC9E /* WorkReplyTrustModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA37A300FC0DBFF427EF6C79 /* WorkReplyTrustModel.swift */; };
 		3E93F03E9F2D183944A3B224 /* CodingAgentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3230E234CB1021C1C552CE98 /* CodingAgentTests.swift */; };
@@ -556,6 +558,7 @@
 		4C1E3073C4EA6A1AE2173093 /* VaultScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14B02AE8F666670CE7EC654E /* VaultScript.swift */; };
 		4D0B087841660A9AAEB2BBA2 /* ArgosAppModel+Links.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE825C35BA945153BA1B4F5 /* ArgosAppModel+Links.swift */; };
 		4D1AE46E78AF0515DADA719C /* TerminalInputActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB6198BE652A6756C10D0B2D /* TerminalInputActions.swift */; };
+		4D652E30C063B85A2B7E8F8F /* OfficeConnectServersButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EE048BF8C4D88CBE5C1C409 /* OfficeConnectServersButton.swift */; };
 		4D6C4C26FA87FE1CB1F65EE9 /* SSHServerResources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B1BAFF2EC54DEFF7B46B74 /* SSHServerResources.swift */; };
 		4DB50157BD92882E18838326 /* FilePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA64F65BCA426875F7CA98E /* FilePreview.swift */; };
 		4DCE278A620719DCA8586701 /* AppStoreLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67485B3C1FC7ECD4983661EC /* AppStoreLinks.swift */; };
@@ -567,6 +570,7 @@
 		4F0FFF1FD04C6A2ADC03F49F /* SSHTerminalTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8A50EAD923C69BCC9AC2CB9 /* SSHTerminalTools.swift */; };
 		4F13A3C0C410A16A493FD675 /* AttentionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E95D00B072153130E31089 /* AttentionTests.swift */; };
 		4F4B6F9D9FD9C50E63A8EDA3 /* PromptConfirmationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4445FBFF6CB87597FCB520 /* PromptConfirmationView.swift */; };
+		4F5091751A8DD2FE94446080 /* ClaudeLimitBrake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66638FCC7E690EA8A5FE959B /* ClaudeLimitBrake.swift */; };
 		4F6430E4321C38DCF17B85F5 /* WorkspaceHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B89CC7CD8C9E133DC8D6A863 /* WorkspaceHeader.swift */; };
 		4F74352D84CB0A79ADA9AFBA /* CheckpointsSheetDialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 920EB91A6BBBAF920298D858 /* CheckpointsSheetDialogs.swift */; };
 		4FB1FAB4D81C0F246A396C6B /* FilesPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50D2FE460795B4342E7429DB /* FilesPanelView.swift */; };
@@ -575,6 +579,7 @@
 		50262D24381D99AB728C774F /* Citadel in Frameworks */ = {isa = PBXBuildFile; productRef = FC6E54AE421077969B9E7E5B /* Citadel */; };
 		502DC761A876DE9FB8E59C75 /* ClaudeLimitsSetupModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23CF7B564E374CBBD3E93A2F /* ClaudeLimitsSetupModel.swift */; };
 		5047A72609AB0B0CE4B94296 /* WorkTaskForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A587340F07F4D137EDC61A45 /* WorkTaskForm.swift */; };
+		508C6A1DBE8199B504B74022 /* ClaudeLimitBrakeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE2E8FFFD431302BF5F644D8 /* ClaudeLimitBrakeTests.swift */; };
 		50AD151B6ADBAF3F82A52C7E /* TerminalPerfProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A36FCE98467AF4237754CCD /* TerminalPerfProbe.swift */; };
 		50CD0683F02D698374A00323 /* PortPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 178AAF1C3911FCDE75449CB1 /* PortPreviewView.swift */; };
 		50DE5D0D97BAD26752E053C7 /* TmuxWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4B9AC8EA121AD6BE8DE16EB /* TmuxWindow.swift */; };
@@ -1079,6 +1084,7 @@
 		9A729864713A0112892FBFE2 /* DoctorScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37A169F9419A227E0C3E818 /* DoctorScript.swift */; };
 		9A8C83C391EBD7AFD155524B /* ErrorMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A3AD4EE0BFF2A80D89EDDF2 /* ErrorMessage.swift */; };
 		9AA66B9AF7DBF13F9A45B35E /* SSHCommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D5FB614BABAFF9EBA88E234 /* SSHCommandRunner.swift */; };
+		9B2793132D8418AE8136FF89 /* OfficeConnectServersButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EE048BF8C4D88CBE5C1C409 /* OfficeConnectServersButton.swift */; };
 		9B289F941D2EF68664393F29 /* SidebarNavSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 412F554ED65D92A9D75698EC /* SidebarNavSection.swift */; };
 		9B88E044A353BE3CFEA9CDC3 /* SessionsViewModel+Git.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111AD854094F2E2B29B9318C /* SessionsViewModel+Git.swift */; };
 		9B8F40EA5BD6E392014BDD27 /* SessionContextPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57A5BAD4E207E21242B6454A /* SessionContextPreview.swift */; };
@@ -1146,6 +1152,7 @@
 		A64E245DAA3BC63138B23F13 /* OfficeStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62DBB84509ACC981966AE22 /* OfficeStatusTests.swift */; };
 		A66CA29EB7B34E65854ABACE /* ServerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81EAEEC76D8FB26502422469 /* ServerStore.swift */; };
 		A66DF41C673300FA53DF0591 /* TerminalKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44065D32B5350CA319E8928F /* TerminalKeysTests.swift */; };
+		A6B4653DF86760A52A23E11F /* OfficeServerMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3202D8E8F5038CAF648F53A /* OfficeServerMemory.swift */; };
 		A6C6F476DFEE8352567DAAFC /* IntegrationProjectsFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33A3580F04F083ECC5E12A05 /* IntegrationProjectsFileTests.swift */; };
 		A6F324B20CB746731E131600 /* SyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A9BAD742494031FC7283A64 /* SyncModels.swift */; };
 		A70671E68C5E329B03BD0807 /* CollapsedGroupsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 580B30858CA725D258C48648 /* CollapsedGroupsTests.swift */; };
@@ -1346,11 +1353,13 @@
 		C2CF8ADFC164B3315750D678 /* SSHClaudeTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04A273EE94F12A5019478AD8 /* SSHClaudeTasks.swift */; };
 		C30D77EBDEC4C35AC6AA294B /* AgentPermissionPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA93F1EDC5E97DEF86043735 /* AgentPermissionPicker.swift */; };
 		C326D0F664DB1FD2EF1258BE /* WorkScriptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28213C26633D46E53803507 /* WorkScriptTests.swift */; };
+		C3E195245F075ACA0E9726FB /* ClaudeLimitBrake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66638FCC7E690EA8A5FE959B /* ClaudeLimitBrake.swift */; };
 		C3EFD4E43AE5182D47628B51 /* ClaudeSchedulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66490F85407643EF8EFA024B /* ClaudeSchedulesView.swift */; };
 		C49BFFDAEE833AE9374B45EF /* WorkspacePoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BAA937D16FB03B37BBBD98A /* WorkspacePoller.swift */; };
 		C49F0083A0BD92D8DEC34A5A /* GitHubCloneFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE42AFE5C03D390BA95A7220 /* GitHubCloneFields.swift */; };
 		C4CB8D30535E1D88DDF1C68B /* DoctorScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37A169F9419A227E0C3E818 /* DoctorScript.swift */; };
 		C4D466BB5BEBAC58C2CFEEAD /* PersistentAgentScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83E0A86F9C1F3CD149B5C237 /* PersistentAgentScript.swift */; };
+		C4E0B98DEC417CAB606D1704 /* OfficeServerMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3202D8E8F5038CAF648F53A /* OfficeServerMemory.swift */; };
 		C4E4ABC68515E9A9B1D4B909 /* GitStatusParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A8DF898B51E5F3CB1C1DD6B /* GitStatusParser.swift */; };
 		C5141ED73F3FB502BDD95675 /* WorkInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F065754983C46F992ABD9F7 /* WorkInbox.swift */; };
 		C53DFF1D0D3A35735620D741 /* WorkHubSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8DA172635D5F016CB46F39D /* WorkHubSetupTests.swift */; };
@@ -1702,6 +1711,7 @@
 		F9EE20598FAEC8E76C6A36EE /* ClaudeSchedulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66490F85407643EF8EFA024B /* ClaudeSchedulesView.swift */; };
 		FA6E9082A2E6A351569C9062 /* ReconnectPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 233DA3F629B63D1365B0DC65 /* ReconnectPolicy.swift */; };
 		FA8BCC0EE864865D56B35492 /* SavedPromptShortcutCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E91FA91CEB149CBE1D6DDF0 /* SavedPromptShortcutCache.swift */; };
+		FAA72BB48FA2DD12B679A76A /* OfficeConnectServersButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EE048BF8C4D88CBE5C1C409 /* OfficeConnectServersButton.swift */; };
 		FAB64DF9B4CE15E6F6C73FB9 /* WorkTaskActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28972DDD84FB10A6F247B1BA /* WorkTaskActions.swift */; };
 		FAC98A15345E161D28024A00 /* WorkEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C9D9EA95CC6D3615361CED5 /* WorkEvent.swift */; };
 		FAE7252B4EA4EDD2215E1AEE /* FilePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA64F65BCA426875F7CA98E /* FilePreview.swift */; };
@@ -1866,6 +1876,7 @@
 		1C29BCBCABF041D3AB511AA6 /* CheckpointHookInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckpointHookInstaller.swift; sourceTree = "<group>"; };
 		1C2E2B453661E69FA3CDC5B2 /* VaultGrants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultGrants.swift; sourceTree = "<group>"; };
 		1C6FA973EC0A0C39CCC1E098 /* AgentActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentActivityAttributes.swift; sourceTree = "<group>"; };
+		1EE048BF8C4D88CBE5C1C409 /* OfficeConnectServersButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeConnectServersButton.swift; sourceTree = "<group>"; };
 		1EF52D28D6F64B45E160CE16 /* ClaudeOrphansModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeOrphansModel.swift; sourceTree = "<group>"; };
 		1F16285FA55AE87F15F09EC9 /* SSHClaudeLimits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHClaudeLimits.swift; sourceTree = "<group>"; };
 		1FE92B40FC41601577DCFAAB /* AgentHardeningLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHardeningLogicTests.swift; sourceTree = "<group>"; };
@@ -2106,6 +2117,7 @@
 		65C5951389633CCA111B2D96 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		65E7E4E03C8C3F7B52F120FA /* PersistentAgentSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistentAgentSession.swift; sourceTree = "<group>"; };
 		66490F85407643EF8EFA024B /* ClaudeSchedulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeSchedulesView.swift; sourceTree = "<group>"; };
+		66638FCC7E690EA8A5FE959B /* ClaudeLimitBrake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeLimitBrake.swift; sourceTree = "<group>"; };
 		667D3B7DB72F8B0E454478BE /* WorkReply.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkReply.swift; sourceTree = "<group>"; };
 		66C2183404610AB707DD46D7 /* ClaudeBudgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeBudgetTests.swift; sourceTree = "<group>"; };
 		67485B3C1FC7ECD4983661EC /* AppStoreLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreLinks.swift; sourceTree = "<group>"; };
@@ -2344,6 +2356,7 @@
 		AD4533981E7A6CD0C4DDE46D /* WorkNotifyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkNotifyModel.swift; sourceTree = "<group>"; };
 		AD5074AB36C4A6EAD3458B18 /* NotificationRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRoute.swift; sourceTree = "<group>"; };
 		AD9248D8F60C69D27BDE5BEB /* FolderNameValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderNameValidator.swift; sourceTree = "<group>"; };
+		AE2E8FFFD431302BF5F644D8 /* ClaudeLimitBrakeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeLimitBrakeTests.swift; sourceTree = "<group>"; };
 		AE39650BDE66ECE80230E441 /* ServerKeySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerKeySection.swift; sourceTree = "<group>"; };
 		AE75C08C11A58E74DCB6E5D0 /* SSHKeyAuthorization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHKeyAuthorization.swift; sourceTree = "<group>"; };
 		AF036E768550A6F401619357 /* ClaudeTasksScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeTasksScreen.swift; sourceTree = "<group>"; };
@@ -2509,6 +2522,7 @@
 		E2578A9D19F59A35EAA3B07C /* WindowTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowTabs.swift; sourceTree = "<group>"; };
 		E2771C7A7AF0365EA7CEC89F /* SessionsViewModel+ArgosRequests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SessionsViewModel+ArgosRequests.swift"; sourceTree = "<group>"; };
 		E28213C26633D46E53803507 /* WorkScriptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkScriptTests.swift; sourceTree = "<group>"; };
+		E3202D8E8F5038CAF648F53A /* OfficeServerMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeServerMemory.swift; sourceTree = "<group>"; };
 		E3BC35A4D0BE1415D282687D /* OfficeNoticesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeNoticesView.swift; sourceTree = "<group>"; };
 		E3E948F23055083855AB70E0 /* VisibleProjectListing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisibleProjectListing.swift; sourceTree = "<group>"; };
 		E4AB2165A47F4ED715E81A3F /* GitChangesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitChangesView.swift; sourceTree = "<group>"; };
@@ -2967,6 +2981,7 @@
 			isa = PBXGroup;
 			children = (
 				35B8BC046036147F798F4E9B /* ClaudeEnginesView.swift */,
+				1EE048BF8C4D88CBE5C1C409 /* OfficeConnectServersButton.swift */,
 				E3BC35A4D0BE1415D282687D /* OfficeNoticesView.swift */,
 				A73E74CDB056571F260CE791 /* OfficeOverviewView.swift */,
 				758958729BBE34A316B43641 /* OfficeSourcesOverview.swift */,
@@ -3234,6 +3249,7 @@
 				66C2183404610AB707DD46D7 /* ClaudeBudgetTests.swift */,
 				C92CA27FC9600A26C1452505 /* ClaudeEngineProbeTests.swift */,
 				48F02520C142CB955E6B3A4B /* ClaudeLastResponseTests.swift */,
+				AE2E8FFFD431302BF5F644D8 /* ClaudeLimitBrakeTests.swift */,
 				5E2B06DD0139332D256D49BA /* ClaudeLimitsTests.swift */,
 				5A61425D8B07F0B3D7A2F127 /* ClaudeLoginModelTests.swift */,
 				4C88A364DE5AFD0F5B8418AC /* ClaudeLoginOutputTests.swift */,
@@ -3537,6 +3553,7 @@
 			isa = PBXGroup;
 			children = (
 				EA10CCE8148D9AA142A70DC6 /* ClaudeLimitAlertLedger.swift */,
+				66638FCC7E690EA8A5FE959B /* ClaudeLimitBrake.swift */,
 				B44E5726ED288B3B9956FC1B /* ClaudeLimits.swift */,
 				B4F3B415DEC1BEC0C1467FE7 /* ClaudeLimitsInstaller.swift */,
 				23CF7B564E374CBBD3E93A2F /* ClaudeLimitsSetupModel.swift */,
@@ -3633,6 +3650,7 @@
 		D2FA4F20C6D26035A8B9D799 /* Work */ = {
 			isa = PBXGroup;
 			children = (
+				E3202D8E8F5038CAF648F53A /* OfficeServerMemory.swift */,
 				AB1492DE27AE8DC89937B942 /* ULID.swift */,
 				447C5CD41DF3B7CC5DA2F00D /* WorkDevice.swift */,
 				6C9D9EA95CC6D3615361CED5 /* WorkEvent.swift */,
@@ -4265,6 +4283,7 @@
 				110A67E4E01C5805516C41C8 /* ClaudeEnginesView.swift in Sources */,
 				04F7590F87FAD9A92785E1F5 /* ClaudeHookInstaller.swift in Sources */,
 				BD64480C0BF42C7056B88375 /* ClaudeLimitAlertLedger.swift in Sources */,
+				3CDE9DC70D4D7F6058F02C5C /* ClaudeLimitBrake.swift in Sources */,
 				F8266D32385693E34266B262 /* ClaudeLimits.swift in Sources */,
 				AAC0326A9409B51226C64D53 /* ClaudeLimitsInstaller.swift in Sources */,
 				DED49EB911C7A4FD8C6BA58A /* ClaudeLimitsSetupModel.swift in Sources */,
@@ -4385,6 +4404,7 @@
 				17124E3F03D336E1334D2E7C /* NotificationRoute.swift in Sources */,
 				73D7ADD1547913FFFF2F8680 /* OfficeActivity.swift in Sources */,
 				52027315459845459FD64640 /* OfficeCommunication.swift in Sources */,
+				FAA72BB48FA2DD12B679A76A /* OfficeConnectServersButton.swift in Sources */,
 				AB8DE6AAAD97D3EAA9E71E93 /* OfficeCoordScript.swift in Sources */,
 				B9EA9288A6F7C07ACF8EFF87 /* OfficeCoordination.swift in Sources */,
 				6DFF21A3C294E952CAFE239F /* OfficeFetchScript.swift in Sources */,
@@ -4396,6 +4416,7 @@
 				A940D8EAB6AC7138A949EE4C /* OfficeReplyClient.swift in Sources */,
 				5E9E161FD3299192AD0F4460 /* OfficeReplyScript.swift in Sources */,
 				8DB1D42CFD8D50B8B2AC00E6 /* OfficeRoundScript.swift in Sources */,
+				A6B4653DF86760A52A23E11F /* OfficeServerMemory.swift in Sources */,
 				542275860414F6221177B2A2 /* OfficeSources.swift in Sources */,
 				5728F5C8578DBA2D4F789E8A /* OfficeSourcesModel.swift in Sources */,
 				A5A946161471DF417FB34976 /* OfficeSourcesOverview.swift in Sources */,
@@ -4781,6 +4802,7 @@
 				7030143321415D4295262884 /* ClaudeEnginesView.swift in Sources */,
 				74CC24229540104ECA3F516A /* ClaudeHookInstaller.swift in Sources */,
 				B7651EBD76F400F311037040 /* ClaudeLimitAlertLedger.swift in Sources */,
+				C3E195245F075ACA0E9726FB /* ClaudeLimitBrake.swift in Sources */,
 				A1D9E8E2C378E26A7ED1EDE9 /* ClaudeLimits.swift in Sources */,
 				6FB113D4D295BF6C23544B38 /* ClaudeLimitsInstaller.swift in Sources */,
 				1443F8028CB1B5D37AA02786 /* ClaudeLimitsScreen.swift in Sources */,
@@ -4893,6 +4915,7 @@
 				B68E5F418AB3EB696C1FD843 /* NotificationSettingsView.swift in Sources */,
 				A0CC749452F93346BE19A4EE /* OfficeActivity.swift in Sources */,
 				87E7B1FB4BD45A845AB32DDB /* OfficeCommunication.swift in Sources */,
+				4D652E30C063B85A2B7E8F8F /* OfficeConnectServersButton.swift in Sources */,
 				91BC59FF3147E7620BCDA7FA /* OfficeCoordScript.swift in Sources */,
 				E167570A630E5DE1364DE7EA /* OfficeCoordination.swift in Sources */,
 				47CFD4E670BD234BC64502EA /* OfficeFetchScript.swift in Sources */,
@@ -4904,6 +4927,7 @@
 				68EC7B869DE52EC58B5DE5C5 /* OfficeReplyClient.swift in Sources */,
 				00204A2B8954DE25F1B1E927 /* OfficeReplyScript.swift in Sources */,
 				6E47CB523ABF5ADB2A1CEDFD /* OfficeRoundScript.swift in Sources */,
+				C4E0B98DEC417CAB606D1704 /* OfficeServerMemory.swift in Sources */,
 				316E5ED357C6ACEA71B122E9 /* OfficeSources.swift in Sources */,
 				FE3932E6CC1F73FD282EA711 /* OfficeSourcesModel.swift in Sources */,
 				4C0C3A59387143DB2A45DA48 /* OfficeSourcesOverview.swift in Sources */,
@@ -5274,6 +5298,7 @@
 				48A6EF6F429C6CD0584CFE84 /* ClaudeEnginesView.swift in Sources */,
 				1B94EFC0E78D0A27ABB166A7 /* ClaudeHookInstaller.swift in Sources */,
 				548B37E71FFB3D90457BABB8 /* ClaudeLimitAlertLedger.swift in Sources */,
+				4F5091751A8DD2FE94446080 /* ClaudeLimitBrake.swift in Sources */,
 				2A09DFC3BBD635C04109B435 /* ClaudeLimits.swift in Sources */,
 				A5E0D9163AFC0E15D7D121E5 /* ClaudeLimitsInstaller.swift in Sources */,
 				1DDAEB4680B9F385B531B727 /* ClaudeLimitsSetupModel.swift in Sources */,
@@ -5394,6 +5419,7 @@
 				46AB13460CE8A413C721754E /* NotificationRoute.swift in Sources */,
 				8F31BFF4E0CCC8DD249D4E62 /* OfficeActivity.swift in Sources */,
 				D25DD54DC4A81EA37D503EA4 /* OfficeCommunication.swift in Sources */,
+				9B2793132D8418AE8136FF89 /* OfficeConnectServersButton.swift in Sources */,
 				7865BDE85E25562F56531A01 /* OfficeCoordScript.swift in Sources */,
 				F342FEF84F791A49240EAD79 /* OfficeCoordination.swift in Sources */,
 				5782AF3EA89A4D9D12FECF08 /* OfficeFetchScript.swift in Sources */,
@@ -5405,6 +5431,7 @@
 				45954D02FD6AD960A66537CF /* OfficeReplyClient.swift in Sources */,
 				13769BB49CE205309CFE7055 /* OfficeReplyScript.swift in Sources */,
 				308E3474F68367E68AA57059 /* OfficeRoundScript.swift in Sources */,
+				3E75572E8E020CE26D14257E /* OfficeServerMemory.swift in Sources */,
 				CED535C73C7F689A6E4AFA3E /* OfficeSources.swift in Sources */,
 				22C8F659C57C85B9E80181F6 /* OfficeSourcesModel.swift in Sources */,
 				CCC0E7CF049870D17669665D /* OfficeSourcesOverview.swift in Sources */,
@@ -5743,6 +5770,7 @@
 				BFAB0DAB8C1B48476E49857D /* ClaudeBudgetTests.swift in Sources */,
 				859EA6842B99B49A8CDD1706 /* ClaudeEngineProbeTests.swift in Sources */,
 				CDA420F5B27EAED4CBE33AE5 /* ClaudeLastResponseTests.swift in Sources */,
+				508C6A1DBE8199B504B74022 /* ClaudeLimitBrakeTests.swift in Sources */,
 				F105354330C06B65FE453DA2 /* ClaudeLimitsTests.swift in Sources */,
 				24CB32A02699F9D9F53EA3C4 /* ClaudeLoginModelTests.swift in Sources */,
 				953194EB68DD0AE6D6A5BB81 /* ClaudeLoginOutputTests.swift in Sources */,

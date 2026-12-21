@@ -27,8 +27,9 @@ enum ClaudeTaskScript {
     /// Carpeta donde la app deja un encargo nuevo antes de `enqueue`.
     static let incomingRelativePath = ".config/argos/tasks/incoming"
 
-    /// Uso de Claude desde el que no se lanza un encargo (como el aviso de límites).
-    static let limitPercent = ClaudeLimitsStatus.highFrom
+    /// Uso de Claude desde el que no se lanza un encargo si el servidor no tiene otro
+    /// (`ClaudeLimitBrake`): el mismo que el aviso de límites.
+    static let limitPercent = ClaudeLimitBrake.standardPercent
     /// Fracción libre de memoria (RAM + swap, en milésimas) por debajo de la que se espera.
     static let memoryFreePermille = Int(ServerMemoryPressure.highBelow * 1000)
 
@@ -39,6 +40,7 @@ enum ClaudeTaskScript {
         #      | run <tarea programada> | push-anyway <proyecto> <encargo>
         base="${ARGOS_TASKS_DIR:-$HOME/.config/argos/tasks}"
         limits="${ARGOS_LIMITS_FILE:-$HOME/.config/argos/claude-limits.json}"
+        brake="${ARGOS_BRAKE_FILE:-$HOME/\#(ClaudeLimitBrake.relativePath)}"
         self="$base/dispatch.sh"
         umask 077
         [ -d "$base" ] || exit 0
@@ -102,10 +104,22 @@ enum ClaudeTaskScript {
           return 1
         }
 
+        # Porcentaje de uso desde el que no se lanza (ver `ClaudeLimitBrake`): `off` no frena;
+        # sin archivo o con un valor que no se entiende, el de siempre.
+        brake_top() {
+          b=$(head -n 1 "$brake" 2>/dev/null | tr -d ' \t\r')
+          case "$b" in
+            off) echo off; return 0 ;;
+            [0-9]|[0-9][0-9]|[0-9][0-9][0-9]) [ "$b" -ge 1 ] && [ "$b" -le 100 ] && { echo "$b"; return 0; } ;;
+          esac
+          echo \#(limitPercent)
+        }
+
         # Frenos de uso y de memoria. Imprime el motivo si no se debe lanzar.
         blocked() {
-          if [ -f "$limits" ] && grep -qs 'argos-claude-limits' "$HOME/.claude/settings.json"; then
-            u=$(LC_ALL=C awk -v now="$(date +%s)" -v top=\#(limitPercent) '
+          top=$(brake_top)
+          if [ "$top" != off ] && [ -f "$limits" ] && grep -qs 'argos-claude-limits' "$HOME/.claude/settings.json"; then
+            u=$(LC_ALL=C awk -v now="$(date +%s)" -v top="$top" '
               { while (match($0, /"used_percentage":[0-9.]+,"resets_at":[0-9]+/)) {
                   r = substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH)
                   split(r, a, /[:,]/); if (a[4] + 0 > now && a[2] + 0 >= top) hit = 1 } }
@@ -242,8 +256,11 @@ enum ClaudeTaskScript {
         expire() {
           for t in "$base"/*/[0-9]*-*; do
             [ -d "$t" ] && [ "$(state "$t")" = running ] && [ "$(meta "$t" target)" = agent ] || continue
+            # Sin tope (las tareas de la oficina y lo que pide Claude no lo llevan) no vence:
+            # cada valor se comprueba aparte, porque uno vacío dejaba el tope en 0 minutos.
             mx=$(meta "$t" max_minutes); st=$(cat "$t/started" 2>/dev/null)
-            case "$mx$st" in ''|*[!0-9]*) continue ;; esac
+            case "$mx" in ''|*[!0-9]*) continue ;; esac
+            case "$st" in ''|*[!0-9]*) continue ;; esac
             [ $(( $(date +%s) - st )) -gt $(( mx * 60 )) ] || continue
             [ -f "$t/stop.sh" ] && sh "$t/stop.sh" >/dev/null 2>&1
             mark_task "$t" end

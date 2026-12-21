@@ -3,9 +3,9 @@
 //  ArgosUI
 //
 //  «Motores» (Mac e iPhone/iPad, Argos 3.0 fase 6d): el Doctor de los CLI de cada servidor.
-//  Hoy solo Claude Code: si está, con qué sesión, si funciona sin teclado (al pulsar «Probar»)
-//  y sus hooks. En el Mac, una pestaña por servidor y la tabla del diseño; en el iPhone, una
-//  sección por servidor. La lógica está en `ClaudeEnginesModel`.
+//  Hoy solo Claude Code: si está, con qué sesión, si funciona sin teclado (al pulsar «Probar»),
+//  sus hooks y el freno de encargos por uso. En el Mac, una pestaña por servidor y la tabla
+//  del diseño; en el iPhone, una sección por servidor. La lógica está en `ClaudeEnginesModel`.
 //
 
 import SwiftUI
@@ -97,6 +97,7 @@ struct ClaudeEnginesView: View {
                 .labelsHidden()
             }
             ClaudeEngineTable(server: server, model: model)
+            ClaudeLimitBrakeRow(server: server, model: model)
         } header: {
             Text(server.name)
         }
@@ -212,9 +213,51 @@ private struct ClaudeEngineMobileSection: View {
                         .textSelection(.enabled)
                 }
             }
+            ClaudeLimitBrakeRow(server: server, model: model)
         } header: {
             Text(server.name)
         }
     }
 }
 #endif
+
+/// «Frenar encargos»: desde qué uso de Claude no se lanzan encargos nuevos en ese servidor
+/// (`ClaudeLimitBrake`). Se guarda en el servidor: vale para todos los dispositivos.
+private struct ClaudeLimitBrakeRow: View {
+    let server: ClaudeEnginesModel.Server
+    let model: ClaudeEnginesModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Picker("Frenar encargos", selection: selection) {
+                    ForEach(ClaudeLimitBrake.choices, id: \.self) { (brake: ClaudeLimitBrake) in
+                        Text(brake.title).tag(ClaudeLimitBrake?.some(brake))
+                    }
+                }
+                .disabled(server.brake == nil || server.savingBrake)
+                if server.savingBrake { ProgressView().controlSize(.small) }
+            }
+            footnote
+        }
+    }
+
+    @ViewBuilder
+    private var footnote: some View {
+        if let error = server.brakeError {
+            Text(error).font(.caption).foregroundStyle(.orange)
+        } else {
+            Text("Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var selection: Binding<ClaudeLimitBrake?> {
+        let id = server.id
+        return Binding<ClaudeLimitBrake?>(get: { server.brake }, set: { (value: ClaudeLimitBrake?) in
+            guard let value else { return }
+            Task { await model.setBrake(value, for: id) }
+        })
+    }
+}

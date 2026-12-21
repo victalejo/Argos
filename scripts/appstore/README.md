@@ -24,6 +24,14 @@ lo sube a App Store Connect (aparece en TestFlight tras procesarse). La versión
 de `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` en `project.yml` (comunes a todos
 los targets): **sube `CURRENT_PROJECT_VERSION` antes de cada subida**.
 
+Al terminar, `upload-ios.sh` y `upload-mac.sh` llaman a `distribute-beta.rb`, que reparte el
+build a los probadores externos: espera a que se procese (hasta 40 min), le pone «Qué probar»
+con la sección de la versión en `CHANGELOG.md`, lo añade al grupo externo «Probadores» y lo
+envía a la revisión beta de Apple (una vez por versión; con la versión ya aprobada, llega
+enseguida). Los grupos externos solo reciben los builds que se les añaden: sin esto se
+quedaban atrás. `ARGOS_SKIP_BETA=1` lo salta; `ASC_BETA_GROUP` cambia el grupo. A mano:
+`ruby scripts/appstore/distribute-beta.rb IOS|MAC_OS [build]`.
+
 ## Firma (team Impulse Vibes S.A.S., `L6WGLNT9XZ`)
 
 Se sube desde **un único Mac** (el original se vendió el 2026-11-30 y se revocaron su clave
