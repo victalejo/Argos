@@ -43,6 +43,15 @@ cada uno con lista permitida y `--permission-mode dontAsk`:
 2. **Leer** (solo `read_file_content` del Drive de la misma cuenta): resumen, detalles y
    próximos pasos de las reuniones que son de un proyecto. Cinco por pasada como mucho.
 
+Unas notas con su transcripción pasan de 50 000 caracteres y Claude Code guarda esa respuesta
+en un archivo: el modelo solo vería el principio. Por eso cada paso tiene `Read`, pero solo de
+los archivos que guardó **su propia sesión** (`--session-id` nuevo en cada paso y la regla
+`Read(~/.claude/projects/*/<sesión>/tool-results/**)`), y Claude corre desde una carpeta vacía:
+Claude Code deja leer sin permiso lo que cuelga del directorio de trabajo, y el cron arranca en
+el `$HOME` de la oficina (comprobado en el central: desde `$HOME` leía cualquier archivo; desde
+la carpeta vacía, lo deniega todo salvo esos resultados). Si solo vio un trozo, la reunión
+vuelve como no leída y se reintenta.
+
 **A qué proyecto va** lo decide el script, no el modelo, con las reglas de Fuentes de cada
 proyecto: palabras del título (gana la frase más larga), asistentes u organizador, o su
 dominio. Lo que no es de ningún proyecto no se lee.
@@ -72,11 +81,23 @@ Lo que no se pudo leer se reintenta y a la tercera se da por visto; lo leído no
 - Un calendario sin su Drive conectado en claude.ai no se puede leer: el estado lo dice.
 - Android no lo porta (goldens `office-meet-*` en `pendingAndroidPort`).
 
-## 7b–7d: pendiente de decidir
+## 7b–7d: decidido (2026-12-21)
 
-- **Bot**: Playwright propio o un bot autoalojado (p. ej. Vexa, Apache 2.0). Inclinación:
-  Playwright propio.
-- **Identidad**: cuenta de Google propia del bot o invitado que hay que admitir.
-- **Prioridad** frente a la fase 5 (motores).
-- **7d** rompe el «sin backend»: un proceso en tiempo real por reunión. Hay que aceptarlo
-  expresamente.
+- **Bot**: Vexa autoalojado (Apache 2.0), no Playwright propio. Vexa ya trae, sobre Google Meet,
+  la entrada con cuenta iniciada (`BOT_AUTHENTICATED`: el perfil del navegador se guarda una
+  vez con `make login` y el bot se niega a entrar como invitado si la sesión caducó), la
+  transcripción en vivo por WebSocket, el chat (`POST /bots/google_meet/<código>/chat`) y la
+  voz (`POST …/speak`, con un proveedor de TTS). 7b solo escucha; 7c y 7d usan el mismo bot.
+- **Identidad**: una cuenta de Google propia del bot, creada por el dueño, con el idioma de la
+  cuenta en inglés (Vexa lee en inglés las pantallas de Meet).
+- **Prioridad**: las reuniones van antes que la fase 5 (motores).
+- **Backend**: aceptado. «Sin backend» quería decir sin un servicio central de Argos; el bot
+  corre en un servidor propio, como la oficina.
+
+Lo que queda por decidir antes de 7b:
+
+- **Dónde corre**: el central (vic) va justo (4 vCPU, 7 GB, disco al 79 %); dev-pro tiene sitio
+  (12 vCPU, 47 GB, 232 GB libres). Ninguno tiene GPU.
+- **Transcripción**: sin GPU, o Whisper local en CPU (modelos pequeños, más lento y peor en
+  español) o un servicio compatible con OpenAI (Groq, OpenAI o el de Vexa), y entonces el
+  audio de la reunión sale de los servidores propios.

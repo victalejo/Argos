@@ -120,7 +120,7 @@ básico esté probado.
 | 4 | Comunicación: respuestas como borrador y luego automáticas por contacto | Se cierra el ciclo con el cliente |
 | 5 | Más motores: Codex, opencode, Grok, Muse Code, Hermes, Antigravity | Repartir por motor y por coste |
 | 6 | Memoria global, espera instantánea, mover el central y canal de avisos | Pulido |
-| 7 | Reuniones de Google Meet ([meetings.md](meetings.md)): 7a notas de Gemini → propuestas; 7b–7d escuchar, responder y hablar | Las reuniones también dejan tareas |
+| 7 | Reuniones de Google Meet ([meetings.md](meetings.md)): 7a notas de Gemini → propuestas; 7b–7d escuchar, responder y hablar con un bot de Vexa autoalojado | Las reuniones también dejan tareas |
 
 ## Decisiones del 2026-12-16 (segunda ronda)
 
