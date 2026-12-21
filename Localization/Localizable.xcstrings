@@ -10815,16 +10815,16 @@
     },
     "Conectando servidores…" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conectando servidores…"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connecting servers…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando servidores…"
           }
         }
       }
@@ -27342,18 +27342,18 @@
         }
       }
     },
-    "Ninguno de tus servidores conectados tiene la oficina. Si está en uno de ellos con otro usuario, añade ese servidor otra vez con ese usuario." : {
+    "Ninguno de tus servidores conectados tiene la oficina." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ninguno de tus servidores conectados tiene la oficina. Si está en uno de ellos con otro usuario, añade ese servidor otra vez con ese usuario."
+            "value" : "Ninguno de tus servidores conectados tiene la oficina."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "None of your connected servers has the office. If it is on one of them under another user, add that server again with that user."
+            "value" : "None of your connected servers has the office."
           }
         }
       }
@@ -27552,16 +27552,16 @@
     },
     "Ningún servidor conectado la tiene" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ningún servidor conectado la tiene"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No connected server has it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún servidor conectado la tiene"
           }
         }
       }

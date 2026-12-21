@@ -55,7 +55,7 @@ struct OfficeConnectServersButton: View {
                 .foregroundStyle(.secondary)
         } else {
             Label(
-                "Ninguno de tus servidores conectados tiene la oficina. Si está en uno de ellos con otro usuario, añade ese servidor otra vez con ese usuario.",
+                "Ninguno de tus servidores conectados tiene la oficina.",
                 systemImage: "info.circle"
             )
             .foregroundStyle(.secondary)
