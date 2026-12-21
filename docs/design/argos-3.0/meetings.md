@@ -94,10 +94,58 @@ Lo que no se pudo leer se reintenta y a la tercera se da por visto; lo leído no
 - **Backend**: aceptado. «Sin backend» quería decir sin un servicio central de Argos; el bot
   corre en un servidor propio, como la oficina.
 
-Lo que queda por decidir antes de 7b:
+Decidido después (2026-12-21): Vexa **Compose** en dev-pro (Vexa Lite no admite el bot con
+cuenta iniciada, y Compose no cabe en vic) y transcripción con **Groq** (`whisper-large-v3-turbo`):
+el audio de las reuniones con el bot sale a Groq. Vexa 0.12 **no implementa** el chat
+(`POST …/chat` responde «Not implemented»): 7c tendrá que esperar a una versión que lo traiga
+o escribir en el chat de otra forma.
 
-- **Dónde corre**: el central (vic) va justo (4 vCPU, 7 GB, disco al 79 %); dev-pro tiene sitio
-  (12 vCPU, 47 GB, 232 GB libres). Ninguno tiene GPU.
-- **Transcripción**: sin GPU, o Whisper local en CPU (modelos pequeños, más lento y peor en
-  español) o un servicio compatible con OpenAI (Groq, OpenAI o el de Vexa), y entonces el
-  audio de la reunión sale de los servidores propios.
+## 7b: el bot entra y transcribe
+
+### Cómo funciona
+
+- **Interruptor por proyecto** (`meet.bot` en `sources.json`, aditivo, apagado por defecto):
+  en Fuentes, «El bot entra a estas reuniones». Solo cuenta si el proyecto tiene reglas de
+  reuniones. `argos-office-fetch 9` lo copia a `mail-sources.json`.
+- **`argos-office-meet 4`**: si hay servidor del bot (`OFFICE_MEETBOT_HOST`) y algún proyecto
+  con el bot, la lista pide también las reuniones que empiezan entre hace 30 minutos y dentro
+  de 35 (`proximas`) y deja las de esos proyectos en `state/meet-upcoming.json`. No lee las
+  notas de una reunión que tiene el bot (`state/meetbot/sent/` o `done/`). Un paso nuevo, antes
+  de la lista, lee las transcripciones del bot (`state/meetbot/done/`, dos por pasada) con
+  Claude **sin herramientas ni conectores** (`--tools "" --strict-mcp-config`, desde una
+  carpeta vacía): resumen, detalles y próximos pasos con el mismo esquema que las notas, al
+  mismo lote `mt-<UTC>.json`. Si una transcripción no se puede leer tres veces, pasa a
+  `failed/` y vuelven las notas de Gemini.
+- **`argos-office-meetbot`** (cron cada minuto, usuario de la oficina, sin Claude): manda el bot
+  a la primera reunión que empieza (de un minuto antes a 15 después), **uno a la vez** (Vexa no
+  deja dos con la misma cuenta), la sigue hasta que acaba y deja su transcripción en `done/`.
+  Pasada la hora del evento más 30 minutos, le pide salir una vez. Si no lo admiten o falla,
+  `failed/`. En pausa no entra a reuniones nuevas, pero sigue las que tiene. Su estado
+  (`meetbot-status.json`) cuenta en el puesto «Recepción de reuniones».
+- **`argos-vexa-gate`** en dev-pro: la oficina llega por SSH con una clave propia cuyo comando
+  forzado es la puerta (`restrict,command="sh $HOME/.config/argos/vexa/argos-vexa-gate"`). Solo
+  admite `health`, `join <código>`, `meeting <id>` y `leave <código>`, con el código de Meet
+  validado. La clave del API de Vexa no sale de dev-pro (`~/.config/argos/vexa/api-key`, 0600)
+  ni va en la línea de comandos de `curl`; el nombre del bot y el idioma los fija dev-pro
+  (`gate.env`) y no graba. Devuelve el estado y lo dicho, sin las palabras sueltas ni los datos
+  de la sesión.
+
+### Puesta en marcha
+
+1. dev-pro: Vexa Compose (`make -C deploy/compose up`, todo en 127.0.0.1), clave del API con
+   alcance `bot,tx` y la de Groq en `~/.config/argos/vexa/` (la escribe el dueño).
+2. Cuenta de Google del bot (en inglés) y `make login` para guardar su sesión; en `.env`,
+   `BOT_AUTHENTICATED=true` y las credenciales de solo lectura del perfil.
+3. vic: clave SSH de la oficina en `~/.config/argos/office/meetbot/`, su línea en
+   `authorized_keys` de dev-pro y la huella de dev-pro en `meetbot/known_hosts`.
+4. `office.env`: `OFFICE_MEETBOT_HOST=<usuario>@<dev-pro>`; instalar los scripts y la puerta.
+
+### Límites conocidos
+
+- Una reunión que se crea con menos de 20 minutos de margen puede no verse a tiempo (la lista
+  pasa cada 20 minutos); entonces quedan las notas de Gemini.
+- Al apagar el bot en un proyecto, la lista de próximas tarda hasta 20 minutos en olvidarlo.
+- Lo que se dice en la reunión puede intentar dirigir al modelo; sin herramientas, lo peor es
+  una propuesta falsa en la Bandeja.
+- Android no lo porta (goldens `office-meetbot-script`, `office-vexa-gate-script` y
+  `office-meet-transcript-prompt` en `pendingAndroidPort`).

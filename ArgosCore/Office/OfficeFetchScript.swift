@@ -20,12 +20,12 @@ import Foundation
 enum OfficeFetchScript {
 
     /// Súbela con CADA cambio de `source`: la instalación no reescribe la misma versión.
-    static let version = "argos-office-fetch 8"
+    static let version = "argos-office-fetch 9"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-fetch"
 
     static let source: String = #"""
 #!/usr/bin/env python3
-# argos-office-fetch 8
+# argos-office-fetch 9
 """Argos office: WhatsApp intake from WAHA and task replies (Argos 3.0).
 
 Runs as the server user that can reach the WAHA container (docker group), never as the
@@ -125,7 +125,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-VERSION = "argos-office-fetch 8"
+VERSION = "argos-office-fetch 9"
 BASE = os.path.expanduser("~/.config/argos/office")
 SOURCES = os.path.join(BASE, "sources.json")
 STATE_DIR = os.path.join(BASE, "state")
@@ -185,7 +185,7 @@ OWNER_CHAT = re.compile(r"^[1-9][0-9]{6,15}@c\.us$")
 REQUEST_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}\.[0-9]{1,10}$")
 WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 POSTS = {"round": "Recepción", "gmail": "Recepción de correo", "meet": "Recepción de reuniones",
-         "coord": "Coordinación", "reply": "Comunicación", "gmail-send": "Comunicación"}
+         "meetbot": "Bot de reuniones", "coord": "Coordinación", "reply": "Comunicación", "gmail-send": "Comunicación"}
 
 
 def utcnow():
@@ -265,7 +265,7 @@ def mail_of(value):
 
 
 def meet_of(value):
-    """Attendees (addresses or domains) and title words of a project's meetings, as the apps check them."""
+    """Attendees (addresses or domains), title words and the bot switch of a project's meetings, as the apps check them."""
     value = value if isinstance(value, dict) else {}
     attendees, titles = [], []
     for a in value.get("attendees") or []:
@@ -276,7 +276,7 @@ def meet_of(value):
         word = word.strip() if isinstance(word, str) else ""
         if word and len(word) <= 100 and not LABEL_BAD.search(word) and word not in titles:
             titles.append(word)
-    return {"attendees": attendees[:50], "titles": titles[:20]}
+    return {"attendees": attendees[:50], "titles": titles[:20], "bot": value.get("bot") is True}
 
 
 def export_mail(projects):

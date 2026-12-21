@@ -187,6 +187,8 @@ private struct OfficeMeetSection: View {
                 .textInputAutocapitalization(.never)
                 .keyboardType(.emailAddress)
                 #endif
+            Toggle("El bot entra a estas reuniones", isOn: $model.meetBot)
+                .disabled(model.meet.isEmpty)
         } header: {
             Text("Reuniones de Google Meet")
         } footer: {
@@ -196,10 +198,12 @@ private struct OfficeMeetSection: View {
 
     @ViewBuilder
     private var footer: some View {
-        if model.invalidMeet.isEmpty {
-            Text("Cuando termina una reunión con estas palabras en el título o con estos asistentes, la oficina lee sus notas de Gemini y propone lo que te toca. Solo las reuniones con notas de Gemini. No uses tu propio dominio: casaría con todas.")
-        } else {
+        if !model.invalidMeet.isEmpty {
             Text("No se guardará: \(model.invalidMeet.joined(separator: ", "))").foregroundStyle(.orange)
+        } else if model.meet.bot {
+            Text("El bot de la oficina entra a estas reuniones cuando empiezan, las transcribe y, al terminar, la oficina propone lo que te toca. Si no lo dejan entrar, lee las notas de Gemini. No uses tu propio dominio: casaría con todas.")
+        } else {
+            Text("Cuando termina una reunión con estas palabras en el título o con estos asistentes, la oficina lee sus notas de Gemini y propone lo que te toca. Solo las reuniones con notas de Gemini. No uses tu propio dominio: casaría con todas.")
         }
     }
 }

@@ -15117,6 +15117,38 @@
         }
       }
     },
+    "El bot de la oficina entra a estas reuniones cuando empiezan, las transcribe y, al terminar, la oficina propone lo que te toca. Si no lo dejan entrar, lee las notas de Gemini. No uses tu propio dominio: casaría con todas." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot de la oficina entra a estas reuniones cuando empiezan, las transcribe y, al terminar, la oficina propone lo que te toca. Si no lo dejan entrar, lee las notas de Gemini. No uses tu propio dominio: casaría con todas."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The office bot joins these meetings when they start and transcribes them; when they end, the office proposes what's yours to do. If it isn't let in, it reads the Gemini notes. Don't use your own domain: it would match every meeting."
+          }
+        }
+      }
+    },
+    "El bot entra a estas reuniones" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot entra a estas reuniones"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot joins these meetings"
+          }
+        }
+      }
+    },
     "El cambio es demasiado grande: el revisor no lo vio entero y no se subió." : {
       "localizations" : {
         "en" : {

@@ -127,7 +127,8 @@ enum OfficePost: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .receptionWhatsApp: return ["round"]
         case .receptionMail: return ["gmail"]
-        case .receptionMeet: return ["meet"]
+        // El bot de reuniones (fase 7b) va con su lector: pasa cada minuto y solo con el bot activado.
+        case .receptionMeet: return ["meet", "meetbot"]
         case .coordination: return ["coord"]
         case .communication: return ["reply", "gmail-send"]
         }

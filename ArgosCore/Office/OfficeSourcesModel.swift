@@ -40,6 +40,8 @@ final class OfficeSourcesModel {
     var attendeesText = ""
     /// Palabras del título de las reuniones, separadas por comas o líneas.
     var titlesText = ""
+    /// El bot de reuniones entra a las del proyecto (solo cuenta si hay reglas de reuniones).
+    var meetBot = false
     /// Chats elegidos para este proyecto, en el orden en que se eligieron.
     private(set) var selected: [WhatsAppChat] = []
     private(set) var saving = false
@@ -72,7 +74,10 @@ final class OfficeSourcesModel {
 
     /// Las reuniones tal como se guardarían.
     var meet: OfficeSources.Meet {
-        OfficeSources.Meet(attendees: OfficeMeetRules.attendees(attendeesText).valid, titles: OfficeMeetRules.titles(titlesText).valid)
+        var meet = OfficeSources.Meet(attendees: OfficeMeetRules.attendees(attendeesText).valid,
+                                      titles: OfficeMeetRules.titles(titlesText).valid)
+        meet.bot = meetBot && !meet.isEmpty
+        return meet
     }
 
     /// Lo escrito que no es un asistente o una palabra de título válida (no se guarda).
@@ -97,6 +102,7 @@ final class OfficeSourcesModel {
             savedMeet = snapshot.sources.projects[project.id]?.meet ?? OfficeSources.Meet()
             attendeesText = savedMeet.attendees.joined(separator: ", ")
             titlesText = savedMeet.titles.joined(separator: ", ")
+            meetBot = savedMeet.bot
             savedIDs = selected.map(\.id)
             phase = .ready
         } catch {
