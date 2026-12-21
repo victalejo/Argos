@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-21
+
 ### Añadido
 - **Codex como motor de encargos.** Al encargar algo «en un agente aparte» eliges el motor:
   Claude Code o Codex (el `codex` de tu servidor, con tu sesión de ChatGPT). El agente de
