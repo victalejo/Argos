@@ -6,6 +6,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-21
+
 ### Añadido
 - **Freno de encargos por servidor (Oficina → Motores).** Eliges desde qué uso de Claude
   (ventana de 5 horas o semanal) dejan de arrancar encargos nuevos en cada servidor: 70, 80,
