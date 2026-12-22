@@ -11,7 +11,9 @@
 //  en el chat o en un correo que ya están hechas: solo con SUS mensajes (`from_me`) del mismo proyecto, con
 //  confianza, y arrastrando sus seguimientos abiertos (el usuario puede devolverlas a la
 //  Bandeja). Lo que se dice en una reunión no resuelve nada: son notas de Gemini, no palabras del
-//  dueño. Corre con el usuario de la oficina (sin sudo, sin docker, solo lee la bandeja).
+//  dueño. Los mensajes del dueño en un chat o un correo son contexto: nunca originan una
+//  propuesta (muchos los escribe Argos en su nombre; ver «Los mensajes del dueño» en el prompt).
+//  Corre con el usuario de la oficina (sin sudo, sin docker, solo lee la bandeja).
 //
 //  El modelo corre sin herramientas, sin MCP y con tope de gasto: lo peor que puede hacer un
 //  mensaje malicioso es colar una propuesta falsa, que el usuario ve antes de que nada pase
@@ -26,12 +28,12 @@ import Foundation
 enum OfficeRoundScript {
 
     /// Súbela con CADA cambio de `source`, `OfficeScripts.receptionPrompt` o el esquema.
-    static let version = "argos-office-round 9"
+    static let version = "argos-office-round 10"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-round"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-round 9
+# argos-office-round 10
 # Argos 3.0: una ronda de la Recepcion de la oficina (cron, cada 20 minutos).
 # Convierte los lotes aun sin procesar (WhatsApp en la bandeja compartida; Gmail y reuniones de
 # Meet en la propia de la oficina) en propuestas del log de trabajo
@@ -268,6 +270,10 @@ jq -c --slurpfile m "$work/messages.json" --slurpfile o "$work/open.json" --argj
   exit 1
 }
 
+# Los mensajes del dueno (de un chat o un correo) son contexto, nunca el origen de una propuesta:
+# muchos los escribe Argos en su nombre y la oficina se alimentaria de si misma. Sin al menos un
+# mensaje citado de otra persona (o de una reunion) no hay propuesta, y de ese sale su chat y su
+# cita; «yo» como quien la pide solo vale si ese mensaje es del dueno (una reunion).
 # Una propuesta por elemento valido: chat y cita del primer mensaje citado. El proyecto es el que
 # eligio el modelo si es uno de los posibles de sus mensajes; si no, el principal del primero. Con
 # varios posibles y el modelo dudando (o eligiendo uno que no vale) queda «por confirmar»
@@ -294,8 +300,9 @@ if [ "$n" -gt 0 ]; then
     | (.proposals // []) | to_entries[]
     | .key as $i | .value as $q
     | (($q.message_ids // []) | if type == "array" then map(strings | $msgs[.] // empty) else [] end) as $refs
-    | select(($refs | length) > 0)
-    | $refs[0] as $first
+    | [$refs[] | select(.from_me != true or .source == "meet")] as $asks
+    | select(($asks | length) > 0)
+    | $asks[0] as $first
     | ([$refs[].projects[]] | reduce .[] as $x ([]; if index($x) == null then . + [$x] else . end)) as $cands
     | (($q.project | strings | ascii_upcase) // "") as $want
     | ($cands | index($want) != null) as $valid
@@ -306,7 +313,7 @@ if [ "$n" -gt 0 ]; then
     | (($q.title // "") | line(300)) as $title
     | select($title | blank | not)
     | ((($q.followup_of | strings) // "") as $f | if $q.kind == "followup" and $open[$f] != null then $f else null end) as $target
-    | ([$q.requested_by, $first.sender] | map(select(type == "string") | line(120) | select(blank | not)) | first
+    | ([($q.requested_by | select(. != "yo" or $first.from_me == true)), $first.sender] | map(select(type == "string") | line(120) | select(blank | not)) | first
        | if . == "yo" and $owner != "" then $owner else . end) as $from
     | {v: 1, id: $u[2 * $i], ts: $ts, task: $u[2 * $i + 1], kind: "proposal.created",
        by: {kind: "office", id: ("recepcion-" + $first.source)},
