@@ -81,4 +81,20 @@ enum WorkSummaryText {
         }
         return result
     }
+
+    /// Una línea sin formato para una vista previa: la primera que dice algo, sin las marcas de
+    /// Markdown (títulos, viñetas, negritas, código ni enlaces). `nil` si no hay texto.
+    static func plain(_ markdown: String) -> String? {
+        for raw in markdown.split(separator: "\n") {
+            var line = raw.trimmingCharacters(in: .whitespaces)
+            line = line.replacingOccurrences(of: #"^#{1,6}\s+"#, with: "", options: .regularExpression)
+            line = line.replacingOccurrences(of: #"^[-*+]\s+"#, with: "", options: .regularExpression)
+            let parsed = try? AttributedString(
+                markdown: line, options: AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+            )
+            let text = (parsed.map { String($0.characters) } ?? line).trimmingCharacters(in: .whitespaces)
+            if !text.isEmpty { return text }
+        }
+        return nil
+    }
 }

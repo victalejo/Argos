@@ -19757,6 +19757,22 @@
         }
       }
     },
+    "Está bien: dar por hecha" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looks good: mark it done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está bien: dar por hecha"
+          }
+        }
+      }
+    },
     "Está en el Mac «%@»" : {
       "localizations" : {
         "en" : {
@@ -35214,22 +35230,6 @@
         }
       }
     },
-    "Queda como comentario de la tarea y el agente lo lee al lanzarla de nuevo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It is saved as a comment on the task and the agent reads it when you launch it again."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Queda como comentario de la tarea y el agente lo lee al lanzarla de nuevo."
-          }
-        }
-      }
-    },
     "Queda como se ve en «Hasta ahora»: como estaba en este punto, o se borra si entonces no existía. Antes se guarda un punto con el estado actual." : {
       "localizations" : {
         "en" : {
@@ -36858,6 +36858,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Responder solo en este chat…"
+          }
+        }
+      }
+    },
+    "Responder y que siga" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply and keep going"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder y que siga"
           }
         }
       }
@@ -38686,6 +38702,22 @@
         }
       }
     },
+    "Se lo lleva al mismo agente, que sigue en su rama. Si ya no está, queda como comentario y lanzas uno nuevo que lo lee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It goes to the same agent, which keeps going on its branch. If that agent is gone, it's saved as a comment and you launch a new one that reads it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se lo lleva al mismo agente, que sigue en su rama. Si ya no está, queda como comentario y lanzas uno nuevo que lo lee."
+          }
+        }
+      }
+    },
     "Se mandará al agente en marcha de «%@» en %@, en modo «%@»: puede hacer cambios sin pedirte permiso. ¿Enviar el encargo?" : {
       "localizations" : {
         "en" : {
@@ -39579,6 +39611,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si el agente dice que la terminó y lo comprobó, la tarea queda hecha; si tiene dudas, queda por revisar."
+          }
+        }
+      }
+    },
+    "Si el agente pregunta algo o dejó algo pendiente, contéstale aquí: el mismo agente sigue en su rama, con todo lo que ya sabe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the agent asked something or left something open, answer here: the same agent keeps going on its branch, with everything it already knows."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si el agente pregunta algo o dejó algo pendiente, contéstale aquí: el mismo agente sigue en su rama, con todo lo que ya sabe."
           }
         }
       }
@@ -40735,6 +40783,22 @@
         }
       }
     },
+    "Su encargo anterior sigue en la cola del servidor. Espera a que termine y responde otra vez." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its previous job is still in the server queue. Wait for it to finish and reply again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su encargo anterior sigue en la cola del servidor. Espera a que termine y responde otra vez."
+          }
+        }
+      }
+    },
     "Sube antes los commits pendientes (Push)." : {
       "localizations" : {
         "en" : {
@@ -41267,6 +41331,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Te toca" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your turn"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te toca"
           }
         }
       }
@@ -42423,6 +42503,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu próximo proyecto empieza aquí"
+          }
+        }
+      }
+    },
+    "Tu respuesta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your reply"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu respuesta"
           }
         }
       }

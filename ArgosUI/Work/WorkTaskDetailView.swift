@@ -30,6 +30,9 @@ struct WorkTaskDetailView: View {
     @State private var newComment = ""
     @State private var askingChange = false
     @State private var change = ""
+    @State private var answer = ""
+    @State private var answering = false
+    @State private var answerNote: String?
 
     /// A partir de este ancho, en el Mac, los detalles van en una columna al lado.
     static let sideBySideWidth: CGFloat = 860
@@ -76,7 +79,7 @@ struct WorkTaskDetailView: View {
                 Button("Seguir") { requestChange(task) }
                 Button("Cancelar", role: .cancel) { change = "" }
             } message: {
-                Text("Queda como comentario de la tarea y el agente lo lee al lanzarla de nuevo.")
+                Text("Se lo lleva al mismo agente, que sigue en su rama. Si ya no está, queda como comentario y lanzas uno nuevo que lo lee.")
             }
     }
 
@@ -119,6 +122,11 @@ struct WorkTaskDetailView: View {
         if let run = task.runs.last(where: { $0.summary?.isEmpty == false }), let summary = run.summary {
             WorkTaskSummarySection(summary: summary, number: (task.runs.firstIndex(of: run) ?? 0) + 1,
                                    engine: run.engine)
+        }
+        if task.state == .review, WorkRunContinuation.target(task) != nil {
+            WorkTaskAnswerSection(answer: $answer, busy: answering, note: answerNote,
+                                  onAnswer: { send(answer, to: task) },
+                                  onDone: { store.setState(.done, of: task) })
         }
         timeline(task)
     }
@@ -191,15 +199,42 @@ struct WorkTaskDetailView: View {
         task.project != nil && !task.runs.isEmpty && !task.runs.contains { $0.phase != .finished }
     }
 
-    /// Lo deja como comentario, la reabre si estaba cerrada y abre la hoja de lanzar con la
-    /// tarea ya al día (el agente lee los comentarios).
+    /// Se lo lleva al mismo agente (`send`); si estaba cerrada, la reabre antes.
     private func requestChange(_ task: WorkTask) {
         let text = change.trimmingCharacters(in: .whitespacesAndNewlines)
         change = ""
         guard !text.isEmpty else { return }
-        store.comment(text, on: task)
         if let fresh = store.task(task.id), !fresh.state.isOpen { store.setState(.pending, of: fresh) }
-        if let fresh = store.task(task.id) { launch(fresh) }
+        send(text, to: store.task(task.id) ?? task)
+    }
+
+    /// «Responder al agente»: el mismo agente sigue con la respuesta en su worktree y su rama. Si
+    /// ya no está, la respuesta queda como comentario y se abre la hoja de lanzar uno nuevo,
+    /// que la lee junto al resumen anterior. Pulsar es la confirmación: el agente sigue con los
+    /// permisos de siempre.
+    private func send(_ text: String, to task: WorkTask) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !answering else { return }
+        guard let target = launcher(task) else {
+            launchUnavailable = true
+            return
+        }
+        answering = true
+        answerNote = nil
+        let model = WorkTaskLaunchModel(target: target, store: store)
+        Task { @MainActor in
+            let outcome = await model.answer(text)
+            answering = false
+            switch outcome {
+            case .continued:
+                answer = ""
+            case .relaunch:
+                answer = ""
+                if let fresh = store.task(task.id) { launch(fresh) }
+            case .failed:
+                answerNote = model.error
+            }
+        }
     }
 
     private func launch(_ task: WorkTask) {
@@ -276,6 +311,43 @@ private struct WorkTaskHeader: View {
         if !task.state.isOpen { parts.append(String(localized: "cerrada \(task.updatedAt.formatted(style))")) }
         if !task.runs.isEmpty { parts.append(String(localized: "\(task.runs.count) ejecuciones")) }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// «Responder al agente»: lo que contestas a lo que dijo al terminar (una duda, una pregunta,
+/// algo pendiente) va al mismo agente, que sigue; o la das por buena.
+private struct WorkTaskAnswerSection: View {
+    @Binding var answer: String
+    let busy: Bool
+    let note: String?
+    let onAnswer: () -> Void
+    let onDone: () -> Void
+
+    var body: some View {
+        Section {
+            TextField("Tu respuesta", text: $answer, axis: .vertical)
+                .lineLimit(2...8)
+            buttons
+            if let note {
+                Text(note).font(.footnote).foregroundStyle(.red)
+            }
+        } header: {
+            Text("Te toca")
+        } footer: {
+            Text("Si el agente pregunta algo o dejó algo pendiente, contéstale aquí: el mismo agente sigue en su rama, con todo lo que ya sabe.")
+        }
+    }
+
+    private var buttons: some View {
+        HStack {
+            Button("Responder y que siga", action: onAnswer)
+                .buttonStyle(.borderedProminent)
+                .disabled(busy || answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            if busy { ProgressView().controlSize(.small) }
+            Spacer()
+            Button("Está bien: dar por hecha", action: onDone)
+                .disabled(busy)
+        }
     }
 }
 
