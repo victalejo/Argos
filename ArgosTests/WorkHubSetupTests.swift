@@ -3,7 +3,8 @@
 //  ArgosTests
 //
 //  Montaje del central del log de trabajo: nombres de nodo, elección de la host key por la
-//  huella TOFU (contra `ssh-keygen` real) y el script de root.
+//  huella TOFU (contra `ssh-keygen` real) y el instalador del central, que corre con el usuario
+//  y no puede estropear su `authorized_keys`.
 //
 
 import Foundation
@@ -49,56 +50,103 @@ struct WorkHubSetupTests {
         #expect(WorkHubSetup.matchingKey(scanOutput: "hub ssh-ed25519 %%%\n", fingerprint: fingerprint) == nil)
     }
 
-    @Test("La respuesta del script de root se traduce a un mensaje")
-    func rootReply() {
-        #expect(WorkHubSetup.RootReply("ARGOS_WORK_HUB_READY") == .ready(allowUsers: nil))
-        #expect(WorkHubSetup.RootReply("ARGOS_WORK_HUB_READY").message == nil)
-        #expect(WorkHubSetup.RootReply("ARGOS_WORK_HUB_READY allowusers victor deploy") == .ready(allowUsers: "victor deploy"))
-        #expect(WorkHubSetup.RootReply("ARGOS_WORK_HUB_READY allowusers victor").message?.contains("victor") == true)
-        #expect(WorkHubSetup.RootReply("ARGOS_WORK_HUB_FAILED keys") == .failed("keys"))
-        #expect(WorkHubSetup.RootReply("ARGOS_WORK_HUB_FAILED keys").message != nil)
-        #expect(WorkHubSetup.RootReply("algo raro") == .failed("algo raro"))
+    @Test("La respuesta del instalador se traduce a un mensaje")
+    func installReply() {
+        #expect(WorkHubSetup.InstallReply("ARGOS_WORK_HUB_READY\n") == .ready)
+        #expect(WorkHubSetup.InstallReply("ARGOS_WORK_HUB_READY").message == nil)
+        #expect(WorkHubSetup.InstallReply("ARGOS_WORK_HUB_FAILED keys") == .failed("keys"))
+        #expect(WorkHubSetup.InstallReply("ARGOS_WORK_HUB_FAILED keys").message != nil)
+        #expect(WorkHubSetup.InstallReply("algo raro") == .failed("algo raro"))
     }
 
-    @Test("El script de root es sh válido, se niega sin root y conserva las claves de otros nodos")
-    func rootScript() throws {
+    @Test("La ruta del script sale del HOME del central y solo si es segura")
+    func hubPath() {
+        #expect(WorkHubSetup.hubPath(home: "/home/victalejo\n") == "/home/victalejo/.config/argos/bin/argos-hub")
+        #expect(WorkHubSetup.hubPath(home: "/Users/v/") == "/Users/v/.config/argos/bin/argos-hub")
+        #expect(WorkHubSetup.hubPath(home: "/home/mi usuario") == nil)
+        #expect(WorkHubSetup.hubPath(home: "/home/x\"; id; \"") == nil)
+        #expect(WorkHubSetup.hubPath(home: "") == nil)
+        #expect(WorkHubSetup.hubPath(home: "relativo") == nil)
+    }
+
+    /// Instala de verdad en un HOME temporal: deja el script, cambia solo las líneas de los
+    /// nodos dados y conserva byte a byte las claves del usuario.
+    @Test("El instalador conserva las claves del usuario y cambia solo las de los nodos dados")
+    func installScript() throws {
         let dir = try LocalShell.makeTemporaryDirectory()
         defer { LocalShell.remove(dir) }
-        let line = "restrict,command=\"/usr/local/lib/argos/argos-hub dev\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC5w argos-node:dev"
-        let script = WorkHubSetup.rootScript(authorizedKeys: [line], nodes: ["dev", "a.b"])
+        let ssh = dir.appendingPathComponent(".ssh")
+        try FileManager.default.createDirectory(at: ssh, withIntermediateDirectories: true)
+        let keys = ssh.appendingPathComponent("authorized_keys")
+        let mine = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMine victor@mac\n# un comentario\n\nfrom=\"10.0.0.1\" ssh-rsa AAAAB3Nz otra\n"
+        let oldDev = "restrict,command=\"/usr/local/lib/argos/argos-hub dev\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOld argos-node:dev\n"
+        let other = "restrict,command=\"/x/argos-hub otro\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOtro argos-node:otro\n"
+        let original = mine + oldDev + other
+        try original.write(to: keys, atomically: true, encoding: .utf8)
+        let hubPath = dir.path + "/.config/argos/bin/argos-hub"
+        let newDev = try #require(WorkHubScript.authorizedKeyLine(
+            node: "dev", publicKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINew", hubPath: hubPath))
+        let script = WorkHubSetup.installScript(authorizedKeys: [newDev], nodes: ["dev", "a.b"])
         try script.write(to: dir.appendingPathComponent("setup.sh"), atomically: true, encoding: .utf8)
+        #expect(try LocalShell.run("sh -n setup.sh", home: dir).exitCode == 0)
 
-        let syntax = try LocalShell.run("sh -n setup.sh", home: dir)
-        #expect(syntax.exitCode == 0, "\(syntax.stderr)")
         let run = try LocalShell.run("sh setup.sh", home: dir)
-        #expect(run.stdout == "ARGOS_WORK_HUB_FAILED root\n")
-        #expect(run.exitCode == 1)
 
-        // El central conserva las líneas de otros nodos y cambia las de los dados ('.' literal).
+        #expect(run.stdout == "ARGOS_WORK_HUB_READY\n", "\(run.stderr)")
+        let after = try String(contentsOf: keys, encoding: .utf8)
+        #expect(after == mine + other + newDev + "\n")
+        #expect(try String(contentsOf: ssh.appendingPathComponent("authorized_keys.argos-bak"), encoding: .utf8) == original)
+        #expect(try String(contentsOf: URL(fileURLWithPath: hubPath), encoding: .utf8) == WorkHubScript.source)
+        #expect(FileManager.default.isExecutableFile(atPath: hubPath))
+        #expect(FileManager.default.fileExists(atPath: dir.path + "/.config/argos/hub"))
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: ssh.path).filter { $0.contains(".argos-") && $0 != "authorized_keys.argos-bak" }
+        #expect(leftovers.isEmpty)
+        // El '.' de un nodo es literal: «a.b» no se lleva por delante a «axb».
         #expect(script.contains(#"grep -v -e 'argos-node:dev$' -e 'argos-node:a\.b$'"#))
-        #expect(script.contains(line))
-        #expect(script.contains(WorkHubScript.source))
+    }
+
+    @Test("Si no puede leer authorized_keys, falla sin tocarlo")
+    func installScriptKeepsUnreadableKeys() throws {
+        let dir = try LocalShell.makeTemporaryDirectory()
+        defer { LocalShell.remove(dir) }
+        let ssh = dir.appendingPathComponent(".ssh")
+        try FileManager.default.createDirectory(at: ssh, withIntermediateDirectories: true)
+        let keys = ssh.appendingPathComponent("authorized_keys")
+        try "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMine victor@mac\n".write(to: keys, atomically: true, encoding: .utf8)
+        let line = "restrict,command=\"/h/argos-hub dev\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINew argos-node:dev"
+        try WorkHubSetup.installScript(authorizedKeys: [line], nodes: ["dev"])
+            .write(to: dir.appendingPathComponent("setup.sh"), atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: keys.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: keys.path) }
+
+        let run = try LocalShell.run("sh setup.sh", home: dir)
+
+        #expect(run.stdout == "ARGOS_WORK_HUB_FAILED keys\n")
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: keys.path)
+        #expect(try String(contentsOf: keys, encoding: .utf8) == "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMine victor@mac\n")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: ssh.path) == ["authorized_keys"])
     }
 }
 
 /// Servidor simulado para el asistente: responde a los comandos de `argos-work`, de
-/// `ssh-keyscan` y del script de root, y apunta lo que recibe.
+/// `ssh-keyscan` y del instalador del central, y apunta lo que recibe.
 private actor ScriptedServer: WorkTransport {
     let nodeKey: String
     let scan: String
-    let access: String
-    private(set) var rootScripts: [String] = []
+    let installReply: String
+    private(set) var installScripts: [String] = []
     private(set) var hubSetInputs: [String] = []
+    private(set) var hubSetCommands: [String] = []
     private(set) var syncs = 0
 
-    init(nodeKey: String, scan: String, access: String) {
+    init(nodeKey: String, scan: String, installReply: String = "ARGOS_WORK_HUB_READY\n") {
         self.nodeKey = nodeKey
         self.scan = scan
-        self.access = access
+        self.installReply = installReply
     }
 
     func runWorkCommand(_ command: String) async throws -> WorkCommandOutput {
-        if command == WorkHubSetup.rootAccessCommand { return WorkCommandOutput(stdout: access + "\n", stderr: "", exitCode: 0) }
+        if command == WorkHubSetup.homeCommand { return WorkCommandOutput(stdout: "/home/victor\n", stderr: "", exitCode: 0) }
         if command.hasSuffix(" hub-key") { return WorkCommandOutput(stdout: nodeKey + " argos-node:x\n", stderr: "", exitCode: 0) }
         if command.hasPrefix("ssh-keyscan ") { return WorkCommandOutput(stdout: scan, stderr: "", exitCode: 0) }
         if command == WorkScript.syncCommand {
@@ -110,11 +158,12 @@ private actor ScriptedServer: WorkTransport {
 
     func runWorkCommand(_ command: String, input: Data) async throws -> String {
         let text = String(decoding: input, as: UTF8.self)
-        if command.hasSuffix("sh -s") {
-            rootScripts.append(text)
-            return "ARGOS_WORK_HUB_READY"
+        if command == "sh -s" {
+            installScripts.append(text)
+            return installReply
         }
         hubSetInputs.append(text)
+        hubSetCommands.append(command)
         return "ARGOS_WORK_HUB_SET"
     }
 }
@@ -141,15 +190,15 @@ struct WorkHubSetupModelTests {
     private static let nodeKeyA = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
     private static let nodeKeyB = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC5wZXJtaXNzaW9ucy1mb3ItdGVzdGluZy1vbmx5"
 
-    @Test("Con sudo: instala el central con las claves de todos y conecta cada nodo con la host key verificada")
+    @Test("Instala el central con su usuario y las claves de todos, y conecta cada nodo con la host key verificada")
     func happyPath() async throws {
         let keys = try Self.keys()
         let scan = "hub \(keys.other)\nhub \(keys.hub)\n"
-        let central = ScriptedServer(nodeKey: Self.nodeKeyA, scan: scan, access: "sudo")
-        let node = ScriptedServer(nodeKey: Self.nodeKeyB, scan: scan, access: "")
+        let central = ScriptedServer(nodeKey: Self.nodeKeyA, scan: scan)
+        let node = ScriptedServer(nodeKey: Self.nodeKeyB, scan: scan)
         let model = WorkHubSetupModel(candidates: [
-            WorkHubCandidate(id: UUID(), name: "vic", host: "hub", port: 22, fingerprint: keys.fingerprint, transport: central),
-            WorkHubCandidate(id: UUID(), name: "dev pro", host: "dev", port: 22, fingerprint: nil, transport: node),
+            WorkHubCandidate(id: UUID(), name: "vic", host: "hub", port: 22, user: "victor", fingerprint: keys.fingerprint, transport: central),
+            WorkHubCandidate(id: UUID(), name: "dev pro", host: "dev", port: 22, user: "victor", fingerprint: nil, transport: node),
         ])
         #expect(model.canStart)
 
@@ -157,44 +206,41 @@ struct WorkHubSetupModelTests {
 
         #expect(model.step == .done)
         #expect(model.results.map(\.error) == [nil, nil])
-        let scripts = await central.rootScripts
+        let scripts = await central.installScripts
         #expect(scripts.count == 1)
-        #expect(scripts.first?.contains("ssh-ed25519 \(Self.nodeKeyA.split(separator: " ")[1]) argos-node:vic") == true)
-        #expect(scripts.first?.contains("ssh-ed25519 \(Self.nodeKeyB.split(separator: " ")[1]) argos-node:dev-pro") == true)
+        let hub = "restrict,command=\"/home/victor/.config/argos/bin/argos-hub"
+        #expect(scripts.first?.contains("\(hub) vic\" ssh-ed25519 \(Self.nodeKeyA.split(separator: " ")[1]) argos-node:vic") == true)
+        #expect(scripts.first?.contains("\(hub) dev-pro\" ssh-ed25519 \(Self.nodeKeyB.split(separator: " ")[1]) argos-node:dev-pro") == true)
+        #expect(await node.hubSetCommands.first?.hasSuffix(" hub-set 'hub' 22 'victor'") == true)
         #expect(await node.hubSetInputs == [keys.hub + "\n"])
         #expect(await central.hubSetInputs == [keys.hub + "\n"])
         #expect(await node.syncs == 1)
     }
 
-    @Test("Sin sudo da el script para ejecutarlo a mano y luego conecta los nodos")
-    func needsRoot() async throws {
+    @Test("Si el central no se instala, no se toca ningún nodo")
+    func installFails() async throws {
         let keys = try Self.keys()
-        let central = ScriptedServer(nodeKey: Self.nodeKeyA, scan: "hub \(keys.hub)\n", access: "")
+        let central = ScriptedServer(nodeKey: Self.nodeKeyA, scan: "hub \(keys.hub)\n", installReply: "ARGOS_WORK_HUB_FAILED keys\n")
         let model = WorkHubSetupModel(candidates: [
-            WorkHubCandidate(id: UUID(), name: "vic", host: "hub", port: 22, fingerprint: keys.fingerprint, transport: central),
+            WorkHubCandidate(id: UUID(), name: "vic", host: "hub", port: 22, user: "victor", fingerprint: keys.fingerprint, transport: central),
         ])
 
         await model.prepare()
 
-        guard case .needsRoot(let script) = model.step else {
-            Issue.record("esperaba needsRoot, llegó \(model.step)")
-            return
-        }
-        #expect(script.contains("argos-node:vic"))
-        #expect(await central.rootScripts.isEmpty)
-        await model.connectNodes()
-        #expect(model.step == .done)
-        #expect(model.results.map(\.error) == [nil])
+        #expect(model.step == .choose)
+        #expect(model.error == WorkHubSetup.InstallReply.failed("keys").message)
+        #expect(await central.hubSetInputs.isEmpty)
+        #expect(await central.syncs == 0)
     }
 
     @Test("Un nodo que ve otra host key no queda conectado; sin huella del central no se empieza")
     func refusesUnknownHostKey() async throws {
         let keys = try Self.keys()
-        let central = ScriptedServer(nodeKey: Self.nodeKeyA, scan: "hub \(keys.hub)\n", access: "root")
-        let impostor = ScriptedServer(nodeKey: Self.nodeKeyB, scan: "hub \(keys.other)\n", access: "")
+        let central = ScriptedServer(nodeKey: Self.nodeKeyA, scan: "hub \(keys.hub)\n")
+        let impostor = ScriptedServer(nodeKey: Self.nodeKeyB, scan: "hub \(keys.other)\n")
         let model = WorkHubSetupModel(candidates: [
-            WorkHubCandidate(id: UUID(), name: "vic", host: "hub", port: 22, fingerprint: keys.fingerprint, transport: central),
-            WorkHubCandidate(id: UUID(), name: "b", host: "b", port: 22, fingerprint: nil, transport: impostor),
+            WorkHubCandidate(id: UUID(), name: "vic", host: "hub", port: 22, user: "victor", fingerprint: keys.fingerprint, transport: central),
+            WorkHubCandidate(id: UUID(), name: "b", host: "b", port: 22, user: "victor", fingerprint: nil, transport: impostor),
         ])
 
         await model.prepare()
@@ -205,7 +251,7 @@ struct WorkHubSetupModelTests {
         #expect(await impostor.hubSetInputs.isEmpty)
 
         let unverified = WorkHubSetupModel(candidates: [
-            WorkHubCandidate(id: UUID(), name: "b", host: "b", port: 22, fingerprint: nil, transport: impostor),
+            WorkHubCandidate(id: UUID(), name: "b", host: "b", port: 22, user: "victor", fingerprint: nil, transport: impostor),
         ])
         #expect(!unverified.canStart)
         await unverified.prepare()

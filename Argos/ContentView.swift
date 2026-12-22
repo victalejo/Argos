@@ -51,12 +51,27 @@ struct ContentView: View {
             .projectRequestAlerts(model)
     }
 
+    /// «Abrir bóveda» del aviso de la oficina: la del servidor que la tiene.
+    private var openOfficeVault: (@MainActor () -> Void)? {
+        guard let id = model.workLog.officeServerID, let server = model.store.server(withID: id) else { return nil }
+        return { () -> Void in model.presentVault(for: server) }
+    }
+
+    /// «Conectar servidores» de Oficina, Fuentes y Avisos.
+    private var officeConnector: OfficeServerConnector {
+        OfficeServerConnector(
+            reach: { () -> OfficeServerReach in model.officeServerReach },
+            connect: { () -> Void in model.connectIdleServers() }
+        )
+    }
+
     private var workspace: some View {
         NavigationSplitView {
             SessionsColumn(model: model, onServerRequest: handle)
         } detail: {
             detail
-                .environment(\.connectServers, { model.connectIdleServers() })
+                .environment(\.connectServers, officeConnector)
+                .environment(\.openOfficeVault, openOfficeVault)
         }
         .tint(ArgosTheme.controlAccent)
         .frame(minWidth: 1040, minHeight: 640)

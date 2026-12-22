@@ -43,6 +43,32 @@ extension OfficeTests {
 
     // MARK: - Comunicación
 
+    @Test("Comunicación trabaja aunque el lector deje su cerrojo de envíos en la misma carpeta (un solo usuario)",
+          .enabled(if: OfficeTests.hasJQ))
+    func communicationBesideReaderLock() throws {
+        let office = try Office()
+        let state = office.home.appendingPathComponent("\(OfficeReception.directory)/state")
+        try FileManager.default.createDirectory(at: state, withIntermediateDirectories: true)
+        let readerLock = state.appendingPathComponent("reply.lock")
+        let status = state.appendingPathComponent("reply-status.json")
+        func written() throws -> String? {
+            (try JSONSerialization.jsonObject(with: Data(contentsOf: status)) as? [String: Any])?["state"] as? String
+        }
+        // El archivo que deja argos-office-fetch: no lo toca y no la detiene.
+        try Data().write(to: readerLock)
+        #expect(try replyRun(office).exitCode == 0)
+        #expect(try written() == "ok")
+        #expect(FileManager.default.fileExists(atPath: readerLock.path))
+
+        // La carpeta que dejaba la versión 3 se quita: el lector no podría abrir su cerrojo.
+        try FileManager.default.removeItem(at: readerLock)
+        try FileManager.default.removeItem(at: status)
+        try FileManager.default.createDirectory(at: readerLock, withIntermediateDirectories: false)
+        #expect(try replyRun(office).exitCode == 0)
+        #expect(try written() == "ok")
+        #expect(!FileManager.default.fileExists(atPath: readerLock.path))
+    }
+
     @Test("Comunicación redacta la respuesta de lo que se hace desde que se instaló, una vez por ciclo",
           .enabled(if: OfficeTests.hasJQ))
     func communicationDrafts() async throws {

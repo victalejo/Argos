@@ -3237,6 +3237,22 @@
         }
       }
     },
+    "Abrir bóveda" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir bóveda"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open vault"
+          }
+        }
+      }
+    },
     "Abrir con Face ID o el código" : {
       "localizations" : {
         "en" : {
@@ -9997,22 +10013,6 @@
         }
       }
     },
-    "Compartir o copiar el script" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share or Copy the Script"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartir o copiar el script"
-          }
-        }
-      }
-    },
     "Compartir respuesta" : {
       "localizations" : {
         "en" : {
@@ -10825,6 +10825,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conectando por SSH…"
+          }
+        }
+      }
+    },
+    "Conectando servidores…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting servers…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando servidores…"
           }
         }
       }
@@ -16061,22 +16077,6 @@
         }
       }
     },
-    "El script del central necesita ejecutarse como root." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The hub script must run as root."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El script del central necesita ejecutarse como root."
-          }
-        }
-      }
-    },
     "El secreto «%@» no supera la verificación de integridad o se cifró con otra clave." : {
       "localizations" : {
         "en" : {
@@ -16105,22 +16105,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El servidor"
-          }
-        }
-      }
-    },
-    "El servidor SSH del central solo admite a: %@. Añade %@ a AllowUsers y recarga sshd." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The hub's SSH server only allows: %1$@. Add %2$@ to AllowUsers and reload sshd."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El servidor SSH del central solo admite a: %1$@. Añade %2$@ a AllowUsers y recarga sshd."
           }
         }
       }
@@ -20718,18 +20702,18 @@
         }
       }
     },
-    "Gmail y las reuniones esperan. Entra en el servidor con el usuario de la oficina y haz /login en Claude Code." : {
+    "Gmail y las reuniones esperan. Entra por SSH en el servidor de la oficina y haz /login en Claude Code." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gmail and meetings are waiting. Sign in to the server as the office user and run /login in Claude Code."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gmail y las reuniones esperan. Entra en el servidor con el usuario de la oficina y haz /login en Claude Code."
+            "value" : "Gmail y las reuniones esperan. Entra por SSH en el servidor de la oficina y haz /login en Claude Code."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail and meetings are waiting. Sign in to the office server over SSH and run /login in Claude Code."
           }
         }
       }
@@ -23582,22 +23566,6 @@
         }
       }
     },
-    "La cuenta %@ del central no tiene carpeta personal." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The hub account %@ has no home folder."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La cuenta %@ del central no tiene carpeta personal."
-          }
-        }
-      }
-    },
     "La detección de agentes no terminó." : {
       "localizations" : {
         "en" : {
@@ -25838,18 +25806,18 @@
         }
       }
     },
-    "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala desde la bóveda del servidor." : {
+    "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala; desde el iPhone puede quedarse abierta 30 días." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The posts cannot use their keys: rounds wait and no message is lost. Unlock it from the server's vault."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala desde la bóveda del servidor."
+            "value" : "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala; desde el iPhone puede quedarse abierta 30 días."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The posts can’t use their keys: rounds wait and no message is lost. Unlock it; from the iPhone it can stay open for 30 days."
           }
         }
       }
@@ -27358,6 +27326,22 @@
         }
       }
     },
+    "Ninguno de tus servidores conectados tiene la oficina." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno de tus servidores conectados tiene la oficina."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of your connected servers has the office."
+          }
+        }
+      }
+    },
     "Ningún agente trabaja ahora." : {
       "localizations" : {
         "en" : {
@@ -27546,6 +27530,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ningún secreto alcanza a este proyecto."
+          }
+        }
+      }
+    },
+    "Ningún servidor conectado la tiene" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connected server has it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún servidor conectado la tiene"
           }
         }
       }
@@ -28446,18 +28446,18 @@
         }
       }
     },
-    "No se pudieron guardar las claves de los servidores en el central." : {
+    "No se pudieron guardar las claves de los servidores en el central. Su authorized_keys queda como estaba." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't save the servers' keys on the hub."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron guardar las claves de los servidores en el central."
+            "value" : "No se pudieron guardar las claves de los servidores en el central. Su authorized_keys queda como estaba."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save the servers’ keys on the hub. Its authorized_keys is left as it was."
           }
         }
       }
@@ -29630,22 +29630,6 @@
         }
       }
     },
-    "No se pudo crear la cuenta %@ en el central." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't create the %@ account on the hub."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo crear la cuenta %@ en el central."
-          }
-        }
-      }
-    },
     "No se pudo crear ~/.tmux.conf. %@" : {
       "localizations" : {
         "en" : {
@@ -29950,18 +29934,18 @@
         }
       }
     },
-    "No se pudo instalar argos-hub en /usr/local/lib/argos." : {
+    "No se pudo instalar argos-hub en el central." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't install argos-hub in /usr/local/lib/argos."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo instalar argos-hub en /usr/local/lib/argos."
+            "value" : "No se pudo instalar argos-hub en el central."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t install argos-hub on the hub."
           }
         }
       }
@@ -30314,6 +30298,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo leer la carpeta"
+          }
+        }
+      }
+    },
+    "No se pudo leer la carpeta personal del usuario en el central." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer la carpeta personal del usuario en el central."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the user’s home folder on the hub."
           }
         }
       }
@@ -42443,22 +42443,6 @@
         }
       }
     },
-    "Tu usuario no puede usar sudo sin contraseña en el central. Ejecuta este script como root allí (por ejemplo, pégalo en `sudo sh` desde su terminal) y vuelve:" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your user can't use sudo without a password on the hub. Run this script as root there (for example, paste it into `sudo sh` from its terminal) and come back:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu usuario no puede usar sudo sin contraseña en el central. Ejecuta este script como root allí (por ejemplo, pégalo en `sudo sh` desde su terminal) y vuelve:"
-          }
-        }
-      }
-    },
     "Turno con error" : {
       "localizations" : {
         "en" : {
@@ -43883,22 +43867,6 @@
         }
       }
     },
-    "Volver" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver"
-          }
-        }
-      }
-    },
     "Volver a buscar puertos" : {
       "localizations" : {
         "en" : {
@@ -44319,22 +44287,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ya hay %lld conversaciones abiertas"
-          }
-        }
-      }
-    },
-    "Ya lo ejecuté: conectar los servidores" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done — Connect the Servers"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya lo ejecuté: conectar los servidores"
           }
         }
       }

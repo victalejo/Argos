@@ -1,7 +1,8 @@
 # La oficina
 
 La oficina es un grupo de **sesiones de agente con un papel fijo**, que corren en el servidor
-central bajo un usuario propio (`argos-office`). Cada sesión es un **puesto**. Argos la crea,
+central con el usuario de Argos en ese servidor (desde el 21-12-2026; antes, con un usuario
+propio, `argos-office`). Cada sesión es un **puesto**. Argos la crea,
 la mantiene viva, la muestra en pestañas y deja hablar con cualquier puesto por `/rc`.
 
 ## Puestos
@@ -27,8 +28,9 @@ Por qué cuatro puestos y no uno (propuesta):
 
 ## Dónde y cómo corren
 
-- **Servidor**: el central (producción, usuario `argos-office`, sin sudo y sin acceso a lo
-  desplegado). WAHA ya corre allí.
+- **Servidor**: el central, con el usuario de Argos (el mismo que ve los proyectos y la
+  bóveda; decisión de Victor del 21-12-2026: un solo usuario y una sola bóveda, sin cuentas
+  aparte). WAHA ya corre allí.
 - **Forma**: Claude Code **interactivo** dentro de tmux (sesión `argos-office`, una ventana
   por puesto). Se elige interactivo y no `claude -p` porque:
   - `/rc` y la mensajería entre sesiones locales solo funcionan, en principio, con sesiones
@@ -164,9 +166,9 @@ Argos (las apps y un vigilante en el servidor) es el supervisor de la oficina:
 ## Instalación
 
 «Crear oficina» desde la app, sobre un servidor elegido como central:
-1. Crea los usuarios `argos-office` y `argos-hub`. Necesita sudo una sola vez y la app lo
-   explica. Si no hay sudo, todo corre con el usuario normal con menos aislamiento, y la app
-   lo advierte.
+1. Todo corre con el usuario de Argos en el central, sin sudo ni cuentas aparte: la oficina,
+   su bóveda y el central de tareas (`argos-hub`, al que los nodos entran con una clave que
+   solo ejecuta ese script).
 2. Instala scripts, carpetas de puestos, temporizador y hooks.
 3. Inicia sesión del motor de cada puesto (`claude` con la cuenta del usuario).
 4. Configura las fuentes: URL y clave de WAHA en la bóveda; cuentas de Gmail.

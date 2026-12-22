@@ -15,12 +15,12 @@ import Foundation
 enum OfficeReplyScript {
 
     /// Súbela con CADA cambio de `source` o de las instrucciones de `OfficeCommunication`.
-    static let version = "argos-office-reply 3"
+    static let version = "argos-office-reply 4"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-reply"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-reply 3
+# argos-office-reply 4
 # Argos 3.0: Comunicacion de la oficina (cron cada 5 minutos, a los 2, 7, 12... de cada hora).
 #   argos-office-reply             borradores de respuesta de las tareas de WhatsApp y de correo hechas
 #   argos-office-reply --dry-run   muestra lo que se le pasaria a Claude, sin llamarlo
@@ -49,10 +49,14 @@ TEXT_LIMIT=1500
 INBOX=${ARGOS_OFFICE_INBOX:-/srv/argos-office/inbox}
 mkdir -p "$STATE" "$METRICS" "$OFFICE/log/reply" || exit 1
 \#(OfficeStatusShell.functions)
-find "$STATE" -maxdepth 1 -name reply.lock -type d -mmin +60 -exec rmdir {} \; 2>/dev/null
-mkdir "$STATE/reply.lock" 2>/dev/null || exit 0
+# `reply.lock` es el cerrojo de los envios de argos-office-fetch (un archivo) y, con la oficina en
+# un solo usuario, comparten esta carpeta: el de este puesto es `draft.lock`. La carpeta que dejo
+# la version 3 se quita (vacia), porque el lector no puede abrirla.
+[ -d "$STATE/reply.lock" ] && rmdir "$STATE/reply.lock" 2>/dev/null
+find "$STATE" -maxdepth 1 -name draft.lock -type d -mmin +60 -exec rmdir {} \; 2>/dev/null
+mkdir "$STATE/draft.lock" 2>/dev/null || exit 0
 work=
-cleanup() { [ -n "$work" ] && rm -rf "$work"; rmdir "$STATE/reply.lock" 2>/dev/null; }
+cleanup() { [ -n "$work" ] && rm -rf "$work"; rmdir "$STATE/draft.lock" 2>/dev/null; }
 trap cleanup EXIT
 trap 'exit 1' INT TERM HUP
 work=$(mktemp -d "$STATE/reply.XXXXXX") || exit 1
