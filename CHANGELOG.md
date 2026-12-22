@@ -7,6 +7,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ## [Unreleased]
 
 ### Añadido
+- **Responder al agente.** Cuando una tarea queda «por revisar» porque el agente pregunta algo o
+  dejó algo pendiente, ahora le contestas desde la propia tarea («Responder y que siga») y el
+  mismo agente sigue en su rama, con todo lo que ya sabía; o la das por buena con «Está bien:
+  dar por hecha». «Pedir un cambio a Claude…» hace lo mismo. Si ese agente ya no está, se
+  lanza uno nuevo que lee lo que dijo el anterior y tu respuesta.
 - **Tareas desde las reuniones de Google Meet.** Cuando termina una reunión con notas de
   Gemini, la oficina las lee y propone en la Bandeja los próximos pasos que te tocan, con la
   reunión como origen. Eliges qué reuniones son de cada proyecto en Fuentes (palabras del
@@ -39,6 +44,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
   «Abrir bóveda».
 
 ### Corregido
+- **«Reintentar» un encargo en un agente aparte ya funciona.** Volvía a crear su carpeta y su
+  conversación, fallaba y el encargo se quedaba en la cola bloqueando los siguientes; ahora
+  sigue donde estaba.
+- **Los resúmenes de los agentes se leen sin símbolos.** En Hoy, en Respuestas y en las
+  ejecuciones de una tarea ya no salen los asteriscos ni las almohadillas del Markdown.
 - **«Conectar servidores» en Oficina ya no se queda sin hacer nada.** Con todos tus servidores
   conectados y ninguno con la oficina, el botón no tenía nada que conectar. Ahora Oficina,
   Fuentes y Avisos lo dicen y, mientras se conectan, también.

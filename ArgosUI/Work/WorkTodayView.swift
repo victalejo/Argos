@@ -325,7 +325,7 @@ struct WorkNeedRow: View {
             let ago = item.proposal.createdAt.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))
             return [WorkProposalStyle.projectName(item.proposal), from, ago].compactMap { $0 }.joined(separator: " · ")
         case .review(let task):
-            let summary = task.runs.last?.summary?.split(separator: "\n").first.map(String.init)
+            let summary = task.runs.last?.summary.flatMap(WorkSummaryText.plain)
             return [task.project?.name, summary].compactMap { $0 }.joined(separator: " · ")
         }
     }

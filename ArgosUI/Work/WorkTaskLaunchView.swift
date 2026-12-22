@@ -199,7 +199,7 @@ private struct WorkTaskRunRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if let summary = run.summary {
-                Text(summary).textSelection(.enabled)
+                Text(WorkSummaryText.attributed(summary)).textSelection(.enabled)
             }
             if let onCancel, WorkRunStyle.isScheduled(run) {
                 Button("Cancelar la ejecución programada", role: .destructive) { onCancel(run) }
