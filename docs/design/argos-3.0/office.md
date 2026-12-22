@@ -94,6 +94,14 @@ Que el lote lo prepare un script y no el agente tiene tres ventajas: la recepci�
 necesita red ni secretos**, el cursor **no depende de la memoria del agente**, y una ronda
 vacía no gasta.
 
+**Los mensajes del dueño son contexto.** En WhatsApp y en Gmail, lo que escribe el dueño
+(`from_me`) sirve para entender lo que piden los demás y para dar por resueltas propuestas, pero
+nunca origina una propuesta: casi siempre informa, y Comunicación escribe desde su mismo número,
+así que la oficina se alimentaría de sí misma. La instrucción de la recepción lo dice y la ronda
+lo impone: descarta toda propuesta que no cite al menos un mensaje de otra persona, y su cita y
+quien la pide salen de ese mensaje. Las reuniones son aparte: los próximos pasos que las notas
+le apuntan al dueño sí son tareas ([meetings.md](meetings.md)).
+
 ### Agrupar mensajes
 
 Un mensaje suelto («y lo otro también») no se entiende solo. El lote incluye, por chat, los

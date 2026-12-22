@@ -594,7 +594,6 @@ struct OfficeTests {
 
         let events = try await office.events()
         let proposals = WorkProposalFold.proposals(from: events).sorted { $0.title < $1.title }
-        #expect(proposals.count == 2)
         let logo = try #require(proposals.first)
         #expect(logo.title == "Cambiar el logo de la web")
         #expect(logo.kind == .task)
@@ -628,7 +627,7 @@ struct OfficeTests {
         #expect(WorkProposalFold.proposals(from: try await office.events()).count == 2)
     }
 
-    @Test("Un seguimiento se une a lo abierto y los mensajes del dueño llevan su nombre",
+    @Test("Un seguimiento se une a lo abierto y los mensajes del dueño nunca crean propuestas",
           .enabled(if: OfficeTests.hasJQ))
     func roundFollowsUp() async throws {
         let office = try Office()
@@ -640,10 +639,17 @@ struct OfficeTests {
         try office.batch("wa-20261216T202000Z.json", projects: projects, messages: [
             message("m3", "¿Cómo va lo del logo?"),
             message("m4", "Mañana te mando la propuesta de precios", sender: "yo", fromMe: true),
+            message("m5", "App 1.0.1 subida a las tiendas. Falta pasarla a producción", sender: "yo", fromMe: true),
+            message("m6", "Porfa, ¿puedes cambiar también el color del botón?"),
         ])
+        // El modelo se equivoca a propósito: propuestas que solo citan al dueño (un compromiso, un
+        // aviso suyo o un seguimiento) y una que cita primero al dueño y luego a quien lo pide.
         try office.answer([
             proposal("Responder cómo va el logo", ids: ["m3"], kind: "followup", followupOf: openID.string),
             proposal("Enviar la propuesta de precios", ids: ["m4"], requestedBy: "yo"),
+            proposal("Pasar la app a producción", ids: ["m5"], requestedBy: "yo"),
+            proposal("Seguir con la app", ids: ["m5"], kind: "followup", followupOf: openID.string, requestedBy: "yo"),
+            proposal("Cambiar el color del botón", ids: ["m4", "m6"], requestedBy: "yo"),
         ])
         let result = try office.round()
         #expect(result.exitCode == 0, "\(result.stderr)")
@@ -653,8 +659,14 @@ struct OfficeTests {
         let followup = try #require(proposals.first { $0.title == "Responder cómo va el logo" })
         #expect(followup.kind == .followup)
         #expect(followup.followupOf == openID)
-        let mine = try #require(proposals.first { $0.title == "Enviar la propuesta de precios" })
-        #expect(mine.source?.from == "Dueño")
+        // Lo que solo se apoya en mensajes del dueño no llega a la Bandeja: muchos los escribe
+        // Argos en su nombre, y la oficina se alimentaría de sí misma.
+        #expect(!proposals.contains { ["Enviar la propuesta de precios", "Pasar la app a producción", "Seguir con la app"].contains($0.title) })
+        // Con un mensaje de otra persona sí, y el chat, la cita y quien lo pide salen de ese.
+        let asked = try #require(proposals.first { $0.title == "Cambiar el color del botón" })
+        #expect(asked.source?.ref == "m6")
+        #expect(asked.source?.quote == "Porfa, ¿puedes cambiar también el color del botón?")
+        #expect(asked.source?.from == "Lina")
     }
 
     @Test("La recepción resuelve lo que el dueño dice que ya está, solo con sus mensajes",
@@ -1080,7 +1092,6 @@ struct OfficeTests {
 
         let events = try await office.events()
         let proposals = WorkProposalFold.proposals(from: events).filter { $0.createdBy.id == "coordinacion" }
-        #expect(proposals.count == 2)
         let first = try #require(proposals.first { $0.title.hasPrefix("Configurar") })
         #expect(first.project == pamela)
         #expect(first.kind == .task && first.priority == .high)

@@ -44,6 +44,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
   «Abrir bóveda».
 
 ### Corregido
+- **Tus propios mensajes ya no crean tareas.** En WhatsApp y Gmail, lo que escribes tú (y lo
+  que Comunicación envía en tu nombre) le sirve a la oficina de contexto y para dar por hecho lo
+  que ya cerraste, pero ya no se convierte en propuestas: antes un aviso tuyo («subida a las
+  tiendas, falta pasarla a producción») acababa en la Bandeja. Los próximos pasos que te tocan
+  en una reunión de Meet siguen proponiéndose.
 - **«Reintentar» un encargo en un agente aparte ya funciona.** Volvía a crear su carpeta y su
   conversación, fallaba y el encargo se quedaba en la cola bloqueando los siguientes; ahora
   sigue donde estaba.
