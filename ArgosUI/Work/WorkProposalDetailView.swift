@@ -81,6 +81,13 @@ struct WorkProposalDetailView: View {
         launch(item.id)
     }
 
+    /// Sin proyecto se elige; con uno por confirmar, el editor lo trae ya puesto.
+    private func chooseProjectTitle(_ item: WorkInboxItem) -> String {
+        item.proposal.project == nil
+            ? String(localized: "Elegir proyecto y aceptar…")
+            : String(localized: "Confirmar proyecto y aceptar…")
+    }
+
     #if os(macOS)
     /// Mac: las acciones abajo, siempre a mano. ↵ hace la principal y ⌘⌫ descarta.
     private func actionBar(_ item: WorkInboxItem) -> some View {
@@ -99,7 +106,7 @@ struct WorkProposalDetailView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
-            } else if item.proposal.project != nil {
+            } else if WorkProposalStyle.hasSureProject(item.proposal) {
                 Button("Editar…") { editing = true }
                 if let onAcceptedLaunch {
                     Button("Aceptar sin lanzar") { accept(item) }
@@ -112,7 +119,7 @@ struct WorkProposalDetailView: View {
                         .keyboardShortcut(.defaultAction)
                 }
             } else {
-                Button("Elegir proyecto y aceptar…") { editing = true }
+                Button(chooseProjectTitle(item)) { editing = true }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }
@@ -130,7 +137,7 @@ struct WorkProposalDetailView: View {
                     onAccepted(target.id)
                 } label: { Label("Añadir como comentario a la tarea", systemImage: "text.bubble") }
                 Button { editing = true } label: { Label("Crear una tarea aparte…", systemImage: "plus.circle") }
-            } else if item.proposal.project != nil {
+            } else if WorkProposalStyle.hasSureProject(item.proposal) {
                 if let onAcceptedLaunch {
                     Button { acceptAndLaunch(item, onAcceptedLaunch) } label: { Label("Aceptar y lanzar", systemImage: "sparkles") }
                     Button { accept(item) } label: { Label("Aceptar sin lanzar", systemImage: "checkmark.circle") }
@@ -139,7 +146,7 @@ struct WorkProposalDetailView: View {
                 }
                 Button { editing = true } label: { Label("Editar y aceptar…", systemImage: "pencil.circle") }
             } else {
-                Button { editing = true } label: { Label("Elegir proyecto y aceptar…", systemImage: "folder.badge.plus") }
+                Button { editing = true } label: { Label(chooseProjectTitle(item), systemImage: "folder.badge.plus") }
             }
             Button(role: .destructive) { rejecting = true } label: { Label("Descartar con motivo…", systemImage: "xmark.circle") }
         } footer: {
@@ -199,6 +206,10 @@ private struct WorkProposalPlan: View {
         Section("Cómo se hará") {
             if let target = item.target {
                 LabeledContent("Se suma a la tarea", value: target.title)
+            } else if let project = item.proposal.project, item.proposal.projectUnsure {
+                LabeledContent("Proyecto") {
+                    Text("\(project.name) · por confirmar").foregroundStyle(.orange)
+                }
             } else if let project = item.proposal.project {
                 LabeledContent("Proyecto", value: "\(project.name) · \(project.node)")
                 // Aceptada queda a tu nombre; la hace Claude solo si la lanzas.

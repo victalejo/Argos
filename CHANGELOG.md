@@ -27,6 +27,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
   necesita su aislamiento en el servidor (en Linux, `bubblewrap`): sin él, sus comandos fallan.
 
 ### Cambiado
+- **Un chat puede escuchar para varios proyectos.** Una persona o un grupo que te habla de
+  varios proyectos ya no tiene que estar en uno solo: en Fuentes eliges todos los suyos, y lo
+  mismo con los remitentes de Gmail. La recepción propone cada tarea en su proyecto y, si
+  duda, en el más probable marcado «por confirmar»: la Bandeja te pide confirmarlo (o
+  cambiarlo) antes de aceptar. Elegir un chat para un proyecto ya no lo quita de los demás.
 - **La oficina y el central de tareas corren con tu usuario.** Ya no hay usuarios aparte en el
   servidor central: la oficina usa la bóveda de ese servidor (la que abres desde Argos) y
   «Configurar central…» ya no pide sudo ni crea cuentas; los demás servidores entran con una

@@ -9,7 +9,10 @@
 //  `~/.config/argos/office/sources.json` del usuario del servidor, que lee
 //  `argos-office-fetch`. Lo escriben el Mac y el iPhone/iPad: se conserva lo que no se
 //  entiende (claves, chats y proyectos de versiones más nuevas) y solo se reemplaza el
-//  archivo si sigue siendo el que se leyó. Un chat escucha para un solo proyecto.
+//  archivo si sigue siendo el que se leyó. Un chat puede escucharse para varios proyectos (la
+//  misma persona o grupo habla de varios): `project` es el principal, el que leen las
+//  versiones anteriores, y `projects` (aditivo) la lista entera; la Recepción elige el de
+//  cada propuesta.
 //
 
 import Foundation
@@ -19,7 +22,8 @@ struct OfficeSources: Equatable, Sendable {
     struct Chat: Hashable, Sendable {
         var id: String
         var name: String
-        var project: UUID
+        /// Proyectos para los que se escucha, el principal primero. Nunca vacía.
+        var projects: [UUID]
     }
 
     struct Project: Hashable, Sendable {
@@ -77,7 +81,14 @@ struct OfficeSources: Equatable, Sendable {
         if case .object(let whatsapp)? = object["whatsapp"] {
             if let value = whatsapp["session"]?.stringValue, !value.isEmpty { session = value }
             if case .array(let list)? = whatsapp["chats"] {
-                chats = list.compactMap(Self.chat)
+                for chat in list.compactMap(Self.chat) {
+                    // Un chat repetido suma sus proyectos al primero.
+                    if let index = chats.firstIndex(where: { $0.id == chat.id }) {
+                        chats[index].projects += chat.projects.filter { !chats[index].projects.contains($0) }
+                    } else {
+                        chats.append(chat)
+                    }
+                }
             }
         }
         if case .object(let list)? = object["projects"] {
@@ -109,30 +120,44 @@ struct OfficeSources: Equatable, Sendable {
                     titles: OfficeMeetRules.titles(list("titles").joined(separator: "\n")).valid)
     }
 
+    /// `project` manda: si `projects` no lo contiene, lo cambió una versión que solo entiende
+    /// `project` (que mueve el chat de proyecto), y la lista vieja ya no vale.
     private static func chat(_ value: JSONValue) -> Chat? {
         guard let id = value["id"]?.stringValue, !id.isEmpty,
               let project = value["project"]?.stringValue.flatMap(UUID.init(uuidString:))
         else { return nil }
-        return Chat(id: id, name: value["name"]?.stringValue ?? "", project: project)
+        var projects = [project]
+        if case .array(let list)? = value["projects"] {
+            let more = list.compactMap { $0.stringValue.flatMap(UUID.init(uuidString:)) }
+            if more.contains(project) {
+                for other in more where !projects.contains(other) { projects.append(other) }
+            }
+        }
+        return Chat(id: id, name: value["name"]?.stringValue ?? "", projects: projects)
     }
 
     func chats(for project: UUID) -> [Chat] {
-        chats.filter { $0.project == project }
+        chats.filter { $0.projects.contains(project) }
     }
 
-    /// Para qué proyecto escucha ya un chat.
-    func project(listening chatID: String) -> UUID? {
-        chats.first { $0.id == chatID }?.project
+    /// Para qué proyectos escucha ya un chat (el principal primero).
+    func projects(listening chatID: String) -> [UUID] {
+        chats.first { $0.id == chatID }?.projects ?? []
     }
 
-    /// Fija la descripción, los chats, el correo y las reuniones de un proyecto. Un chat que
-    /// escuchaba para otro proyecto pasa a este. Un proyecto sin chats, correo, reuniones ni
-    /// descripción deja de aparecer.
+    /// Fija la descripción, los chats, el correo y las reuniones de un proyecto. Los demás
+    /// proyectos de cada chat no cambian. Un proyecto sin chats, correo, reuniones ni descripción
+    /// deja de aparecer.
     mutating func set(project: WorkTask.ProjectRef, about: String, chats selected: [WhatsAppChat], mail: Mail = Mail(),
                       meet: Meet = Meet()) {
         let ids = Set(selected.map(\.id))
-        chats.removeAll { $0.project == project.id || ids.contains($0.id) }
-        chats += selected.map { Chat(id: $0.id, name: String($0.name.prefix(Self.nameLimit)), project: project.id) }
+        for index in chats.indices where !ids.contains(chats[index].id) {
+            chats[index].projects.removeAll { $0 == project.id }
+        }
+        chats.removeAll { $0.projects.isEmpty }
+        for chat in selected {
+            addChat(id: chat.id, name: chat.name, project: project.id)
+        }
         let about = String(about.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.aboutLimit))
         if selected.isEmpty && about.isEmpty && mail.isEmpty && meet.isEmpty {
             projects[project.id] = nil
@@ -142,16 +167,35 @@ struct OfficeSources: Equatable, Sendable {
         }
     }
 
-    /// Pone un chat a escuchar para un proyecto, o deja de escucharlo (`nil`). Es lo que se
-    /// edita en la tabla de Fuentes: el resto del proyecto no cambia.
-    mutating func assign(chatID: String, name: String, to project: WorkTask.ProjectRef?) {
-        let previous = self.project(listening: chatID)
-        chats.removeAll { $0.id == chatID }
+    /// Pone un chat a escuchar también para un proyecto. Es lo que se edita en la tabla de
+    /// Fuentes: el resto del proyecto y los demás proyectos del chat no cambian.
+    mutating func listen(chatID: String, name: String, for project: WorkTask.ProjectRef) {
+        addChat(id: chatID, name: name, project: project.id)
+        ensureEntry(for: project)
+    }
+
+    /// Deja de escuchar un chat para un proyecto, o para todos (`nil`).
+    mutating func stopListening(chatID: String, for project: UUID? = nil) {
+        guard let index = chats.firstIndex(where: { $0.id == chatID }) else { return }
+        let before = chats[index].projects
         if let project {
-            chats.append(Chat(id: chatID, name: String(name.prefix(Self.nameLimit)), project: project.id))
-            ensureEntry(for: project)
+            chats[index].projects.removeAll { $0 == project }
+        } else {
+            chats[index].projects = []
         }
-        if let previous { dropIfEmpty(previous) }
+        if chats[index].projects.isEmpty { chats.remove(at: index) }
+        for id in before where !projects(listening: chatID).contains(id) { dropIfEmpty(id) }
+    }
+
+    /// Añade el proyecto a la lista del chat (al final) o crea el chat; renueva su nombre.
+    private mutating func addChat(id: String, name: String, project: UUID) {
+        let name = String(name.prefix(Self.nameLimit))
+        if let index = chats.firstIndex(where: { $0.id == id }) {
+            if !chats[index].projects.contains(project) { chats[index].projects.append(project) }
+            if !name.isEmpty { chats[index].name = name }
+        } else {
+            chats.append(Chat(id: id, name: name, projects: [project]))
+        }
     }
 
     /// Fija los remitentes y etiquetas de Gmail de un proyecto sin tocar sus chats ni su descripción.
@@ -193,11 +237,13 @@ struct OfficeSources: Equatable, Sendable {
             }, uniquingKeysWith: { first, _ in first })
         }()
         whatsapp["session"] = .string(session)
-        whatsapp["chats"] = .array(chats.map { chat in
+        whatsapp["chats"] = .array(chats.compactMap { (chat: Chat) -> JSONValue? in
+            guard let primary = chat.projects.first else { return nil }
             var entry = oldChats[chat.id] ?? [:]
             entry["id"] = .string(chat.id)
             entry["name"] = .string(chat.name)
-            entry["project"] = .string(chat.project.uuidString)
+            entry["project"] = .string(primary.uuidString)
+            entry["projects"] = chat.projects.count > 1 ? .array(chat.projects.map { .string($0.uuidString) }) : nil
             return .object(entry)
         })
         object["whatsapp"] = .object(whatsapp)

@@ -74,6 +74,30 @@ struct WorkProposalTests {
         #expect(raro?.project == nil)
     }
 
+    @Test("Un proyecto por confirmar se marca y no se acepta sin abrir la propuesta")
+    func unsureProject() throws {
+        let sure = try #require(WorkProposalFold.proposals(from: [proposed("Seguro")]).first)
+        #expect(sure.projectUnsure == false)
+        #expect(WorkProposalStyle.projectName(sure) == "pamela")
+
+        let unsure = try #require(WorkProposalFold.proposals(from: [proposed("Dudoso", extra: ["project_unsure": .bool(true)])]).first)
+        #expect(unsure.project == pamela)
+        #expect(unsure.projectUnsure)
+        #expect(WorkProposalStyle.projectName(unsure) == "pamela (por confirmar)")
+        let item = WorkInboxItem(proposal: unsure, followups: [], target: nil)
+        #expect(!WorkProposalStyle.canAcceptDirectly(item))
+        #expect(WorkProposalStyle.canAcceptDirectly(WorkInboxItem(proposal: sure, followups: [], target: nil)))
+        // El borrador del editor trae el proyecto probable para confirmarlo o cambiarlo.
+        #expect(WorkInbox.draft(of: unsure).project == pamela)
+
+        // Sin proyecto no hay nada que confirmar; un valor que no es booleano no cuenta.
+        let none = try #require(WorkProposalFold.proposals(from: [proposed("Sin proyecto", extra: ["project": .null, "project_unsure": .bool(true)])]).first)
+        #expect(none.project == nil)
+        #expect(!none.projectUnsure)
+        let odd = try #require(WorkProposalFold.proposals(from: [proposed("Raro", extra: ["project_unsure": .string("true")])]).first)
+        #expect(!odd.projectUnsure)
+    }
+
     @Test("Bandeja: lo urgente primero y los seguimientos dentro de su propuesta o como comentario de su tarea")
     func inbox() throws {
         let base = proposed("Arreglar el pago", at: "2026-12-16T14:00:00Z")

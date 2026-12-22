@@ -358,9 +358,20 @@ enum WorkProposalStyle {
         item.proposal.priority == .high || item.followups.contains { $0.priority == .high }
     }
 
-    /// Se puede aceptar sin abrir el editor: comenta su tarea o ya trae proyecto.
+    /// Se puede aceptar sin abrir el editor: comenta su tarea o ya trae proyecto seguro.
     static func canAcceptDirectly(_ item: WorkInboxItem) -> Bool {
-        item.target != nil || item.proposal.project != nil
+        item.target != nil || hasSureProject(item.proposal)
+    }
+
+    /// Trae proyecto y la Recepción no dudó de cuál era.
+    static func hasSureProject(_ proposal: WorkProposal) -> Bool {
+        proposal.project != nil && !proposal.projectUnsure
+    }
+
+    /// «pamela» o, si la Recepción dudó entre los proyectos de la fuente, «pamela (por confirmar)».
+    static func projectName(_ proposal: WorkProposal) -> String? {
+        guard let project = proposal.project else { return nil }
+        return proposal.projectUnsure ? String(localized: "\(project.name) (por confirmar)") : project.name
     }
 
     /// «pamela · WhatsApp · Equipo, de Lina · 2 seguimientos».
@@ -368,8 +379,8 @@ enum WorkProposalStyle {
         var parts: [String] = []
         if let target = item.target {
             parts.append(String(localized: "Para «\(target.title)»"))
-        } else if let project = item.proposal.project {
-            parts.append(project.name)
+        } else if let project = projectName(item.proposal) {
+            parts.append(project)
         }
         if let source = item.proposal.source { parts.append(WorkTaskStyle.sourceLabel(source)) }
         if !item.followups.isEmpty { parts.append(String(localized: "\(item.followups.count) seguimientos")) }
