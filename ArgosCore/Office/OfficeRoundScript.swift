@@ -11,7 +11,9 @@
 //  en el chat o en un correo que ya están hechas: solo con SUS mensajes (`from_me`) del mismo proyecto, con
 //  confianza, y arrastrando sus seguimientos abiertos (el usuario puede devolverlas a la
 //  Bandeja). Lo que se dice en una reunión no resuelve nada: son notas de Gemini, no palabras del
-//  dueño. Corre con el usuario de la oficina (sin sudo, sin docker, solo lee la bandeja).
+//  dueño. Los mensajes del dueño en un chat o un correo son contexto: nunca originan una
+//  propuesta (muchos los escribe Argos en su nombre; ver «Los mensajes del dueño» en el prompt).
+//  Corre con el usuario de la oficina (sin sudo, sin docker, solo lee la bandeja).
 //
 //  El modelo corre sin herramientas, sin MCP y con tope de gasto: lo peor que puede hacer un
 //  mensaje malicioso es colar una propuesta falsa, que el usuario ve antes de que nada pase
@@ -26,12 +28,12 @@ import Foundation
 enum OfficeRoundScript {
 
     /// Súbela con CADA cambio de `source`, `OfficeScripts.receptionPrompt` o el esquema.
-    static let version = "argos-office-round 8"
+    static let version = "argos-office-round 10"
     static let installedRelativePath = ".config/argos/office/bin/argos-office-round"
 
     static let source: String = #"""
 #!/bin/sh
-# argos-office-round 8
+# argos-office-round 10
 # Argos 3.0: una ronda de la Recepcion de la oficina (cron, cada 20 minutos).
 # Convierte los lotes aun sin procesar (WhatsApp en la bandeja compartida; Gmail y reuniones de
 # Meet en la propia de la oficina) en propuestas del log de trabajo
@@ -121,10 +123,15 @@ for b in $pending; do
 done > "$work/all.ndjson"
 for b in $pending; do jq -c '.projects // {} | objects' "$(batch_path "$b")" 2>/dev/null; done \
   | jq -s -c 'add // {}' > "$work/projects.json"
+# `projects`: los proyectos posibles de cada mensaje, el principal (`project`) primero. Un mensaje
+# repetido (un correo de dos proyectos, de dos lotes) va una vez con todos.
 jq -s -c --rawfile seen "$STATE/seen-ids" '
+  def uniq: reduce .[] as $x ([]; if index($x) == null then . + [$x] else . end);
   ($seen | split("\n") | map(select(length > 0)) | INDEX(.)) as $s
-  | map(select((.id | type) == "string" and (.project | type) == "string"))
-  | unique_by(.id) | map(select($s[.id] | not)) | sort_by(.ts)
+  | map(select((.id | type) == "string" and (.project | type) == "string")
+        | .projects = ([.project] + [(.projects | if type == "array" then .[] else empty end) | strings] | uniq))
+  | group_by(.id) | map(.[0] + {projects: ([.[].projects[]] | uniq)})
+  | map(select($s[.id] | not)) | sort_by(.ts)
 ' "$work/all.ndjson" > "$work/messages.json"
 count=$(jq length "$work/messages.json")
 if [ "$count" -eq 0 ]; then
@@ -146,7 +153,7 @@ fi
 { [ -d "$EVENTS" ] && find "$EVENTS" -name '*.json' -type f -exec awk 1 {} + ; } 2>/dev/null \
   | jq -R -c 'fromjson? // empty | objects' \
   | jq -s -c --slurpfile m "$work/messages.json" '
-    ($m[0] | map(.project) | unique) as $projects
+    ($m[0] | map(.projects[]) | unique) as $projects
     | def pid: (.project | if type == "object" then .id else null end);
       map(select((.task | type) == "string" and (.kind | type) == "string")
           | .data = (if (.data | type) == "object" then .data else {} end))
@@ -170,11 +177,11 @@ fi
     | .c as $closed
     | [.p[] | select(($closed[.id] | not) and (.title | type) == "string" and (.project as $x | $projects | index($x)))] as $openp
     | {propuestas: ($openp | sort_by(.ts) | reverse | .[:60]
-                    | map({id, titulo: .title, tipo: .kind, de: .from}
+                    | map({id, titulo: .title, tipo: .kind, de: .from, proyecto: .project}
                           + (if .followup_of != null then {seguimiento_de: .followup_of} else {} end))),
        tareas: ([.t[] | select((.title | type) == "string" and (.state == "pending" or .state == "running" or .state == "blocked" or .state == "review")
                                 and (.project as $x | $projects | index($x)))]
-                | sort_by(.ts) | reverse | .[:60] | map({id, titulo: .title, estado: .state})),
+                | sort_by(.ts) | reverse | .[:60] | map({id, titulo: .title, estado: .state, proyecto: .project})),
        familia: ($openp | map({id, project, followup_of}))}
   ' > "$work/open.json" 2>/dev/null || printf '{"propuestas":[],"tareas":[],"familia":[]}\n' > "$work/open.json"
 
@@ -243,7 +250,7 @@ jq -c --slurpfile m "$work/messages.json" --slurpfile o "$work/open.json" --argj
      | select((.confidence | type) == "number" and .confidence >= $min and .confidence <= 1)
      | . as $r | $open[$r.id] as $prop
      | [($r.message_ids // [])[]? | strings | $msgs[.] // empty
-        | select(.from_me == true and .project == $prop.project and .source != "meet")] as $refs
+        | select(.from_me == true and (.projects | index($prop.project)) != null and .source != "meet")] as $refs
      | select(($refs | length) > 0)
      | {id: $r.id, reason: (($r.reason // "") | line(300)), quote: (($refs[0].text // "") | text(600)),
         ref: ($refs[0].id | line(256)), source: $refs[0].source}]
@@ -263,8 +270,15 @@ jq -c --slurpfile m "$work/messages.json" --slurpfile o "$work/open.json" --argj
   exit 1
 }
 
-# Una propuesta por elemento valido: proyecto, chat y cita del primer mensaje citado. Propuestas y
-# resueltas van en un solo append: si fallara, la ronda se repite entera sin duplicar nada.
+# Los mensajes del dueno (de un chat o un correo) son contexto, nunca el origen de una propuesta:
+# muchos los escribe Argos en su nombre y la oficina se alimentaria de si misma. Sin al menos un
+# mensaje citado de otra persona (o de una reunion) no hay propuesta, y de ese sale su chat y su
+# cita; «yo» como quien la pide solo vale si ese mensaje es del dueno (una reunion).
+# Una propuesta por elemento valido: chat y cita del primer mensaje citado. El proyecto es el que
+# eligio el modelo si es uno de los posibles de sus mensajes; si no, el principal del primero. Con
+# varios posibles y el modelo dudando (o eligiendo uno que no vale) queda «por confirmar»
+# (`project_unsure`). Propuestas y resueltas van en un solo append: si fallara, la ronda se
+# repite entera sin duplicar nada.
 n=$(jq '.proposals | length' "$work/so.json")
 nres=$(jq length "$work/resolved.json")
 added=0
@@ -286,20 +300,26 @@ if [ "$n" -gt 0 ]; then
     | (.proposals // []) | to_entries[]
     | .key as $i | .value as $q
     | (($q.message_ids // []) | if type == "array" then map(strings | $msgs[.] // empty) else [] end) as $refs
-    | select(($refs | length) > 0)
-    | $refs[0] as $first
-    | ($p[0][$first.project] // null) as $proj
+    | [$refs[] | select(.from_me != true or .source == "meet")] as $asks
+    | select(($asks | length) > 0)
+    | $asks[0] as $first
+    | ([$refs[].projects[]] | reduce .[] as $x ([]; if index($x) == null then . + [$x] else . end)) as $cands
+    | (($q.project | strings | ascii_upcase) // "") as $want
+    | ($cands | index($want) != null) as $valid
+    | (if $valid then $want else $first.project end) as $pid
+    | (($cands | length) > 1 and (($valid | not) or $q.project_unsure == true)) as $unsure
+    | ($p[0][$pid] // null) as $proj
     | select(($proj | type) == "object" and ($proj.name | blank | not))
     | (($q.title // "") | line(300)) as $title
     | select($title | blank | not)
     | ((($q.followup_of | strings) // "") as $f | if $q.kind == "followup" and $open[$f] != null then $f else null end) as $target
-    | ([$q.requested_by, $first.sender] | map(select(type == "string") | line(120) | select(blank | not)) | first
+    | ([($q.requested_by | select(. != "yo" or $first.from_me == true)), $first.sender] | map(select(type == "string") | line(120) | select(blank | not)) | first
        | if . == "yo" and $owner != "" then $owner else . end) as $from
     | {v: 1, id: $u[2 * $i], ts: $ts, task: $u[2 * $i + 1], kind: "proposal.created",
        by: {kind: "office", id: ("recepcion-" + $first.source)},
        data: ({kind: (if $target != null then "followup" elif $q.kind == "question" then "question" else "task" end),
                title: $title,
-               project: {id: $first.project, name: ($proj.name | line(120)),
+               project: {id: $pid, name: ($proj.name | line(120)),
                          node: (if ($proj.node | blank) then "-" else ($proj.node | line(64)) end)},
                source: ({kind: $first.source, ref: ($first.id | line(256))}
                         + opt("from"; $from) + opt("chat"; ($first.chat // "" | line(120)))
@@ -311,7 +331,8 @@ if [ "$n" -gt 0 ]; then
               + opt("reply"; ($q.suggested_reply // "" | text(2000)))
               + (if $target != null then {followup_of: $target} else {} end)
               + (if (($q.due | strings) // "" | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) then {due: {day: $q.due, tz: "America/Bogota"}} else {} end)
-              + (if ($q.confidence | type) == "number" and $q.confidence >= 0 and $q.confidence <= 1 then {confidence: $q.confidence} else {} end))}
+              + (if ($q.confidence | type) == "number" and $q.confidence >= 0 and $q.confidence <= 1 then {confidence: $q.confidence} else {} end)
+              + (if $unsure then {project_unsure: true} else {} end))}
     | "\($month)/\(.id) \(tojson)"
   ' "$work/so.json" > "$work/events.txt" 2> "$work/jq-err.txt" || {
     set_status error "no se pudieron preparar las propuestas: $(head -c 300 "$work/jq-err.txt" | tr '\n' ' ')"

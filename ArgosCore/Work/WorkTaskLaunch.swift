@@ -47,9 +47,11 @@ enum WorkTaskLaunch {
     En la primera línea, una sola palabra: `completa` si hiciste todo lo pedido y lo comprobaste, o `dudas` si falta algo, no pudiste comprobarlo o no estás seguro. En la línea siguiente, cómo lo comprobaste o qué te hace dudar.
     """
 
-    /// Prompt del encargo: la tarea, su origen (marcado como datos de un tercero), sus últimos
-    /// comentarios y las instrucciones. Cabe en `limit` bytes recortando primero las notas y
-    /// luego los comentarios (las instrucciones y el título nunca se recortan).
+    /// Prompt del encargo: la tarea, su origen (marcado como datos de un tercero), lo que dijo el
+    /// agente de la ejecución anterior (si la hubo), sus últimos comentarios y las instrucciones.
+    /// Cabe en `limit` bytes recortando primero las notas, luego los comentarios y luego ese
+    /// resumen (las instrucciones y el título nunca se recortan). Una tarea sin ejecuciones da el
+    /// mismo prompt que `task_prompt` de `argos-work`.
     static func prompt(for task: WorkTask, limit: Int = ClaudeTaskAgentScripts.maxPromptBytes) -> String {
         let head = "Tarea: \(task.title)"
         let origin = originBlock(task)
@@ -58,7 +60,8 @@ enum WorkTaskLaunch {
         var budget = limit - fixed.utf8.count - 64
         let notes = fitted(task.notes.trimmingCharacters(in: .whitespacesAndNewlines), budget: &budget)
         let comments = commentsBlock(task, budget: &budget)
-        return [head, notes, origin, comments, tail].filter { !$0.isEmpty }.joined(separator: "\n\n") + "\n"
+        let previous = previousBlock(task, budget: &budget)
+        return [head, notes, origin, previous, comments, tail].filter { !$0.isEmpty }.joined(separator: "\n\n") + "\n"
     }
 
     /// La petición del encargo (sin tocar el servidor): agente aparte con worktree y rama
@@ -133,6 +136,22 @@ enum WorkTaskLaunch {
         return lines.joined(separator: "\n")
     }
 
+    /// El resumen de la última ejecución que lo tuvo: el agente nuevo sabe por dónde iba el
+    /// anterior y, si su trabajo no llegó a main, en qué rama está.
+    private static func previousBlock(_ task: WorkTask, budget: inout Int) -> String {
+        guard let run = task.runs.last(where: { $0.phase == .finished && $0.summary?.isEmpty == false }),
+              let summary = run.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty else { return "" }
+        var header = "Lo que dijo el agente al terminar la ejecución anterior:"
+        if let branch = run.branch, !run.pushed, run.changes {
+            header = "Lo que dijo el agente al terminar la ejecución anterior (su trabajo está en la rama `\(branch)`, sin subir a main):"
+        }
+        var room = budget - header.utf8.count - 2
+        let text = fitted(summary, budget: &room, marker: "\n… (resumen recortado)")
+        guard !text.isEmpty else { return "" }
+        budget = room
+        return header + "\n" + text
+    }
+
     private static func commentsBlock(_ task: WorkTask, budget: inout Int) -> String {
         let recent = task.comments.suffix(commentsLimit).map { comment -> String in
             let text = comment.text.replacingOccurrences(of: "\n", with: " ")
@@ -154,13 +173,12 @@ enum WorkTaskLaunch {
     }
 
     /// El texto entero si cabe; si no, recortado (por caracteres completos) con un aviso.
-    private static func fitted(_ text: String, budget: inout Int) -> String {
+    private static func fitted(_ text: String, budget: inout Int, marker: String = "\n… (notas recortadas)") -> String {
         guard !text.isEmpty, budget > 0 else { return "" }
         if text.utf8.count + 2 <= budget {
             budget -= text.utf8.count + 2
             return text
         }
-        let marker = "\n… (notas recortadas)"
         var result = ""
         var used = marker.utf8.count + 2
         for character in text {

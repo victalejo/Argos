@@ -8,9 +8,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind", "title", "detail", "requested_by", "urgency", "confidence", "message_ids", "followup_of", "due", "suggested_reply"],
+        "required": ["kind", "project", "project_unsure", "title", "detail", "requested_by", "urgency", "confidence", "message_ids", "followup_of", "due", "suggested_reply"],
         "properties": {
           "kind": {"type": "string", "enum": ["task", "followup", "question"]},
+          "project": {"type": "string"},
+          "project_unsure": {"type": "boolean"},
           "title": {"type": "string"},
           "detail": {"type": "string"},
           "requested_by": {"type": "string"},

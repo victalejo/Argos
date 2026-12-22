@@ -16,6 +16,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
   chat, y la tarea dice con qué motor arrancó. Motores enseña cuánta cuota lleva gastada Codex
   y tiene un freno por motor: con un motor por encima de su freno, sus encargos esperan y los
   automáticos van al otro.
+- **Responder al agente.** Cuando una tarea queda «por revisar» porque el agente pregunta algo o
+  dejó algo pendiente, ahora le contestas desde la propia tarea («Responder y que siga») y el
+  mismo agente sigue en su rama, con todo lo que ya sabía; o la das por buena con «Está bien:
+  dar por hecha». «Pedir un cambio a Claude…» hace lo mismo. Si ese agente ya no está, se
+  lanza uno nuevo que lee lo que dijo el anterior y tu respuesta.
 - **Tareas desde las reuniones de Google Meet.** Cuando termina una reunión con notas de
   Gemini, la oficina las lee y propone en la Bandeja los próximos pasos que te tocan, con la
   reunión como origen. Eliges qué reuniones son de cada proyecto en Fuentes (palabras del
@@ -38,6 +43,31 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ### Cambiado
 - **El freno de encargos por uso pasa al 90 % por defecto** (antes, el 85 %), ahora también
   para Codex. Si lo cambiaste en Motores, se respeta tu valor.
+- **Un chat puede escuchar para varios proyectos.** Una persona o un grupo que te habla de
+  varios proyectos ya no tiene que estar en uno solo: en Fuentes eliges todos los suyos, y lo
+  mismo con los remitentes de Gmail. La recepción propone cada tarea en su proyecto y, si
+  duda, en el más probable marcado «por confirmar»: la Bandeja te pide confirmarlo (o
+  cambiarlo) antes de aceptar. Elegir un chat para un proyecto ya no lo quita de los demás.
+- **La oficina y el central de tareas corren con tu usuario.** Ya no hay usuarios aparte en el
+  servidor central: la oficina usa la bóveda de ese servidor (la que abres desde Argos) y
+  «Configurar central…» ya no pide sudo ni crea cuentas; los demás servidores entran con una
+  clave que solo puede subir y bajar tareas. El aviso de bóveda bloqueada de Oficina tiene
+  «Abrir bóveda».
+
+### Corregido
+- **Tus propios mensajes ya no crean tareas.** En WhatsApp y Gmail, lo que escribes tú (y lo
+  que Comunicación envía en tu nombre) le sirve a la oficina de contexto y para dar por hecho lo
+  que ya cerraste, pero ya no se convierte en propuestas: antes un aviso tuyo («subida a las
+  tiendas, falta pasarla a producción») acababa en la Bandeja. Los próximos pasos que te tocan
+  en una reunión de Meet siguen proponiéndose.
+- **«Reintentar» un encargo en un agente aparte ya funciona.** Volvía a crear su carpeta y su
+  conversación, fallaba y el encargo se quedaba en la cola bloqueando los siguientes; ahora
+  sigue donde estaba.
+- **Los resúmenes de los agentes se leen sin símbolos.** En Hoy, en Respuestas y en las
+  ejecuciones de una tarea ya no salen los asteriscos ni las almohadillas del Markdown.
+- **«Conectar servidores» en Oficina ya no se queda sin hacer nada.** Con todos tus servidores
+  conectados y ninguno con la oficina, el botón no tenía nada que conectar. Ahora Oficina,
+  Fuentes y Avisos lo dicen y, mientras se conectan, también.
 
 ## [3.2.0] - 2026-12-21
 

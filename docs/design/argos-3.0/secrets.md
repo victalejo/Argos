@@ -18,14 +18,14 @@ cerrada y **cómo se aprueba de antemano** lo programado.
 | Trabajadores | Los del proyecto, como hoy | `{{secret:NOMBRE}}` y `argos-secret exec`, con los hooks `PreToolUse` y `SessionStart` de la bóveda. En motores sin hooks, ver abajo |
 | Motores con API key | `CODEX_API_KEY`, `XAI_API_KEY`, `META_API_KEY`, `DEEPSEEK_API_KEY`… | El lanzador del adaptador las inyecta con `argos-secret exec --env` al arrancar. Nunca en archivos de configuración del CLI |
 
-### La oficina tiene su propia bóveda
+### La bóveda de la oficina
 
-La oficina corre como `argos-office`, con su propio `HOME`, así que tiene **su propia bóveda**
-en el central (`~argos-office/.config/argos/vault/`). Ahí van solo los secretos de la oficina:
-la clave de WAHA y las claves de API de los motores de los puestos. Los secretos de los
-proyectos siguen en la bóveda del usuario de cada nodo. En la app, la oficina aparece como un
-servidor más (mismo host, usuario `argos-office`) y su bóveda se gestiona con la pantalla de
-siempre.
+La oficina corre con el usuario de Argos en el central, así que usa **la bóveda de ese
+servidor** (`~/.config/argos/vault/`), la misma que se abre desde la app. Sus secretos (la clave
+de WAHA y las claves de API de los motores de los puestos) se marcan como «Secreto de la
+oficina»: solo una bóveda con todos sus secretos de oficina admite el desbloqueo de 30 días,
+desde el iPhone. Hasta el 21-12-2026 la oficina corría como `argos-office` con una bóveda
+aparte; se unió a la del usuario porque dos usuarios para un mismo servidor confundían.
 
 ### Motores sin hooks
 

@@ -239,7 +239,7 @@ private struct OfficeChatPicker: View {
             Button {
                 model.toggle(chat)
             } label: {
-                OfficeChatRow(chat: chat, note: model.otherProject(of: chat)) {
+                OfficeChatRow(chat: chat, others: model.otherProjects(of: chat)) {
                     if model.isSelected(chat) {
                         Image(systemName: "checkmark").foregroundStyle(.tint)
                     }
@@ -256,10 +256,10 @@ private struct OfficeChatPicker: View {
     }
 }
 
-/// Un chat: icono de grupo o contacto, nombre y, si lo hay, el proyecto que lo escucha.
+/// Un chat: icono de grupo o contacto, nombre y los otros proyectos que también lo escuchan.
 private struct OfficeChatRow<Accessory: View>: View {
     let chat: WhatsAppChat
-    var note: String?
+    var others: [String] = []
     @ViewBuilder let accessory: () -> Accessory
 
     var body: some View {
@@ -269,8 +269,8 @@ private struct OfficeChatRow<Accessory: View>: View {
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(chat.name).lineLimit(1)
-                if let note {
-                    Text("Ahora escucha para «\(note)»")
+                if !others.isEmpty {
+                    Text("También escucha para \(others.formatted(.list(type: .and)))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

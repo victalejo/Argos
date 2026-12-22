@@ -136,6 +136,20 @@ struct RootView: View {
         )
     }
 
+    /// «Abrir bóveda» del aviso de la oficina: la del servidor que la tiene.
+    private var openOfficeVault: (@MainActor () -> Void)? {
+        guard let id = hub.workLog.officeServerID, let server = hub.store.server(withID: id) else { return nil }
+        return { () -> Void in linkVault = server }
+    }
+
+    /// «Conectar servidores» de Oficina, Fuentes y Avisos.
+    private var officeConnector: OfficeServerConnector {
+        OfficeServerConnector(
+            reach: { () -> OfficeServerReach in hub.officeServerReach },
+            connect: { () -> Void in hub.connectIdleServers() }
+        )
+    }
+
     private var officeTab: some View {
         NavigationStack {
             OfficeOverviewView(
@@ -148,7 +162,8 @@ struct RootView: View {
                 onOpenInbox: { tab = .inbox }
             )
         }
-        .environment(\.connectServers, { hub.connectIdleServers() })
+        .environment(\.connectServers, officeConnector)
+        .environment(\.openOfficeVault, openOfficeVault)
     }
 
     /// Propuestas y respuestas por revisar.

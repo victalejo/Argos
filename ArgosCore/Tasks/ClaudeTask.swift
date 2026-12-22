@@ -138,6 +138,8 @@ struct ClaudeTask: Identifiable, Equatable, Sendable {
     var engine: AgentEngine? = .claude
     /// El motor lo elige el servidor al lanzarlo, entre varios (`engines` del `meta`).
     var automaticEngine = false
+    /// Id del agente persistente que lo hizo (solo en agente): para responderle y que siga.
+    var agentID: String?
 
     var id: String { "\(projectKey)/\(folder)" }
     var sequence: Int { Int(folder.prefix { $0.isNumber }) ?? 0 }
@@ -218,6 +220,8 @@ struct ClaudeTask: Identifiable, Equatable, Sendable {
             task.maxMinutes = meta["max_minutes"].flatMap(Int.init)
             task.engine = AgentEngine(storedValue: meta["engine"]?.trimmingCharacters(in: .whitespaces))
             task.automaticEngine = (meta["engines"] ?? "").split(separator: ",").count > 1
+            task.agentID = meta["agent"].map { $0.trimmingCharacters(in: .whitespaces) }
+                .flatMap { PersistentAgentScript.isValidID($0) ? $0 : nil }
             task.review = fields["review"].flatMap(ClaudeTaskReview.parse)
             task.reviewedVerdict = fields["reviewed"].map { String($0.trimmingCharacters(in: .whitespaces).prefix(16)) }
             return task

@@ -172,7 +172,7 @@ private struct OfficeWhatsAppSourcesSection: View {
     }
 }
 
-/// Un chat y el menú de su proyecto («No se escucha» lo quita).
+/// Un chat y el menú de sus proyectos (uno o varios; «No se escucha» los quita todos).
 private struct OfficeChatSourceRow: View {
     let row: OfficeSourcesOverviewModel.ChatRow
     let model: OfficeSourcesOverviewModel
@@ -188,31 +188,44 @@ private struct OfficeChatSourceRow: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Picker("Proyecto", selection: projectBinding) {
-                Text("No se escucha").tag(UUID?.none)
-                ForEach(model.projects, id: \.id) { (project: WorkTask.ProjectRef) in
-                    Text(project.name).tag(UUID?.some(project.id))
-                }
-                if let missing = missingProject {
-                    Text(missing.name).tag(UUID?.some(missing.id))
-                }
+            Menu {
+                projectToggles
+            } label: {
+                Text(label).lineLimit(1)
             }
-            .labelsHidden()
             .fixedSize()
             .disabled(model.saving)
         }
     }
 
-    private var projectBinding: Binding<UUID?> {
-        Binding<UUID?>(get: { row.project }, set: { (project: UUID?) in
-            Task { await model.assign(row, to: project) }
+    @ViewBuilder
+    private var projectToggles: some View {
+        ForEach(model.projects, id: \.id) { (project: WorkTask.ProjectRef) in
+            Toggle(project.name, isOn: listening(project.id))
+        }
+        // Proyectos que ya no están en la app pero siguen en las fuentes: solo se pueden quitar.
+        ForEach(missingProjects, id: \.self) { (id: UUID) in
+            Toggle(model.projectName(id) ?? id.uuidString, isOn: listening(id))
+        }
+        if !row.projects.isEmpty {
+            Divider()
+            Button("No se escucha", role: .destructive) { Task { await model.stopListening(row) } }
+        }
+    }
+
+    private var label: String {
+        guard !row.projects.isEmpty else { return String(localized: "No se escucha") }
+        return row.projects.map { model.projectName($0) ?? $0.uuidString }.joined(separator: ", ")
+    }
+
+    private func listening(_ id: UUID) -> Binding<Bool> {
+        Binding<Bool>(get: { row.projects.contains(id) }, set: { (on: Bool) in
+            Task { await model.set(row, project: id, listening: on) }
         })
     }
 
-    /// Un proyecto que ya no está en la app pero sigue en las fuentes (se ve, no se elige).
-    private var missingProject: (id: UUID, name: String)? {
-        guard let id = row.project, !model.projects.contains(where: { $0.id == id }) else { return nil }
-        return (id, model.projectName(id) ?? id.uuidString)
+    private var missingProjects: [UUID] {
+        row.projects.filter { id in !model.projects.contains { $0.id == id } }
     }
 }
 

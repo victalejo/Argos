@@ -37,6 +37,24 @@ Cuando una tarea con `assignee=agent` se lanza, el nodo de su proyecto crea un e
 `meta` del encargo: `work_task=<id>`. Al terminar, el despachador emite `run.finished` con el
 resumen. Si se reintenta, se crea otro encargo y la tarea acumula `runs`.
 
+### Responder al agente
+
+Cuando una ejecución acaba «por revisar» (con dudas, una pregunta o algo pendiente), el dueño
+le contesta desde la tarea y **el mismo agente sigue**: es otro encargo (otra ejecución, con su
+`work_run`) con el mismo `agent=`, `dir=` y `branch=` que el anterior (`reuse_worktree`). El
+despachador le escribe la respuesta si el agente sigue vivo o lo relanza: `launch.sh` no rehace
+un worktree que ya existe y, si el agente ya tiene conversación (`out.ndjson` no vacío), Claude
+la reanuda con `--resume` en vez de empezar otra con el mismo `--session-id`; Codex sigue su
+hilo solo. Así se arregla también «Reintentar» de un encargo en agente. Si el revisor había
+bloqueado el anterior, el nuevo lleva `fixes=` y se revisa todo otra vez. El prompt es la
+respuesta y las instrucciones fijas del resumen, de donde salen el resumen y el veredicto de la
+ejecución nueva. La respuesta queda además como comentario.
+
+Si el agente ya no está (sin su encargo en la cola, sin worktree o sin conversación), se lanza
+uno nuevo: el prompt de una tarea con ejecuciones anteriores lleva lo que dijo el último agente
+y en qué rama quedó su trabajo si no llegó a main, y los comentarios (entre ellos, la
+respuesta). Si el encargo anterior sigue en cola o en pausa por el límite de uso, se espera.
+
 ### El resumen
 
 Al lanzar, el prompt del encargo termina con una instrucción fija: «al acabar, escribe una
@@ -109,8 +127,8 @@ plegado.
 - **Los nodos llaman al central.** Nunca al revés, y nunca un nodo a otro. El central no
   necesita acceso a los servidores de proyectos. Si el central cae, cada nodo sigue con su
   copia y su `outbox`.
-- Cada nodo tiene una clave SSH propia que en el `authorized_keys` de `argos-hub@central`
-  lleva:
+- Cada nodo tiene una clave SSH propia que en el `authorized_keys` del usuario del central
+  (desde `argos-hub 2`; antes, de una cuenta `argos-hub`) lleva:
 
   ```
   command="~/.config/argos/bin/argos-hub",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA… argos-node:<servidor>

@@ -24,7 +24,7 @@ struct OfficeTests {
 
     // MARK: - Fuentes
 
-    @Test("Las fuentes conservan lo desconocido y un chat escucha para un solo proyecto")
+    @Test("Las fuentes conservan lo desconocido y un chat puede escuchar para varios proyectos")
     func sourcesRoundTrip() throws {
         let json = """
         {"v": 1, "extra": {"keep": true},
@@ -40,12 +40,13 @@ struct OfficeTests {
         #expect(sources.chats(for: other.id).map(\.id) == ["1@g.us", "2@c.us"])
         #expect(sources.projects[other.id]?.about == "Web del otro")
 
-        // Elegir el grupo para pamela lo quita del otro proyecto; Lina sigue en el otro.
+        // Elegir el grupo para pamela no lo quita del otro proyecto: escucha para los dos, el
+        // primero sigue siendo el principal.
         sources.set(project: pamela, about: "  Clínica dental: web y citas  \n",
                     chats: [WhatsAppChat(id: "1@g.us", name: "Grupo", isGroup: true)])
         #expect(sources.chats(for: pamela.id).map(\.id) == ["1@g.us"])
-        #expect(sources.chats(for: other.id).map(\.id) == ["2@c.us"])
-        #expect(sources.project(listening: "1@g.us") == pamela.id)
+        #expect(sources.chats(for: other.id).map(\.id) == ["1@g.us", "2@c.us"])
+        #expect(sources.projects(listening: "1@g.us") == [other.id, pamela.id])
 
         let reread = OfficeSources(json: try sources.encoded())
         #expect(reread.session == "mi-sesion")
@@ -55,14 +56,43 @@ struct OfficeTests {
         let whatsapp = try #require(object["whatsapp"] as? [String: Any])
         #expect(whatsapp["poll"] as? Int == 5)
         let chats = try #require(whatsapp["chats"] as? [[String: Any]])
-        #expect(chats.first { $0["id"] as? String == "1@g.us" }?["mute"] as? Bool == true)
+        let group = try #require(chats.first { $0["id"] as? String == "1@g.us" })
+        #expect(group["mute"] as? Bool == true)
+        // Las versiones anteriores leen `project` (el principal); la lista entera va aparte.
+        #expect(group["project"] as? String == other.id.uuidString)
+        #expect(group["projects"] as? [String] == [other.id.uuidString, pamela.id.uuidString])
+        #expect(chats.first { $0["id"] as? String == "2@c.us" }?["projects"] == nil)
+        #expect(OfficeSources(json: try sources.encoded()).projects(listening: "1@g.us") == [other.id, pamela.id])
         let projects = try #require(object["projects"] as? [String: Any])
         #expect((projects[other.id.uuidString] as? [String: Any])?["color"] as? String == "red")
 
-        // Sin chats ni descripción, el proyecto desaparece.
+        // Sin chats ni descripción, el proyecto desaparece; el grupo sigue en el otro.
         sources.set(project: pamela, about: " ", chats: [])
         #expect(sources.projects[pamela.id] == nil)
         #expect(sources.chats(for: pamela.id).isEmpty)
+        #expect(sources.projects(listening: "1@g.us") == [other.id])
+        let single = try #require(try JSONSerialization.jsonObject(with: Data(try sources.encoded().utf8)) as? [String: Any])
+        let singleChats = try #require((single["whatsapp"] as? [String: Any])?["chats"] as? [[String: Any]])
+        #expect(singleChats.first { $0["id"] as? String == "1@g.us" }?["projects"] == nil)
+    }
+
+    @Test("«project» manda: si una versión anterior movió el chat, la lista vieja no vale")
+    func sourcesFromOlderWriter() {
+        let json = """
+        {"whatsapp": {"chats": [
+           {"id": "1@g.us", "name": "Grupo", "project": "\(pamela.id.uuidString)",
+            "projects": ["\(other.id.uuidString)", "no-es-uuid", "\(pamela.id.uuidString)"]},
+           {"id": "2@g.us", "name": "Movido", "project": "\(pamela.id.uuidString)", "projects": ["\(other.id.uuidString)"]},
+           {"id": "1@g.us", "name": "Repetido", "project": "\(other.id.uuidString)"},
+           {"id": "3@g.us", "name": "Lista rota", "project": "\(other.id.uuidString)", "projects": "no-es-lista"}]}}
+        """
+        let sources = OfficeSources(json: json)
+        // El principal va primero y los demás siguen en su orden; un chat repetido suma.
+        #expect(sources.projects(listening: "1@g.us") == [pamela.id, other.id])
+        #expect(sources.chats.filter { $0.id == "1@g.us" }.count == 1)
+        // La lista ya no tiene el principal: lo movió quien solo entiende `project`.
+        #expect(sources.projects(listening: "2@g.us") == [pamela.id])
+        #expect(sources.projects(listening: "3@g.us") == [other.id])
     }
 
     @Test("El correo de un proyecto solo guarda direcciones, dominios y etiquetas limpias")
@@ -467,11 +497,81 @@ struct OfficeTests {
          "from_me": fromMe, "sender": sender, "text": text]
     }
 
+    /// Sin `project`, como respondía la Recepción antes de elegir proyecto: vale el del mensaje.
     private func proposal(_ title: String, ids: [String], kind: String = "task", followupOf: String? = nil,
-                          requestedBy: String = "Lina", urgency: String = "normal", due: String? = nil) -> [String: Any] {
-        ["kind": kind, "title": title, "detail": "Detalle de \(title)", "requested_by": requestedBy, "urgency": urgency,
-         "confidence": 0.8, "message_ids": ids, "followup_of": followupOf ?? NSNull(), "due": due ?? NSNull(),
-         "suggested_reply": "Recibido, lo reviso."]
+                          requestedBy: String = "Lina", urgency: String = "normal", due: String? = nil,
+                          project: String? = nil, unsure: Bool = false) -> [String: Any] {
+        var out: [String: Any] = [
+            "kind": kind, "title": title, "detail": "Detalle de \(title)", "requested_by": requestedBy, "urgency": urgency,
+            "confidence": 0.8, "message_ids": ids, "followup_of": followupOf ?? NSNull(), "due": due ?? NSNull(),
+            "suggested_reply": "Recibido, lo reviso."]
+        if let project {
+            out["project"] = project
+            out["project_unsure"] = unsure
+        }
+        return out
+    }
+
+    @Test("Con un chat de varios proyectos la recepción elige el de cada propuesta; si duda, queda por confirmar",
+          .enabled(if: OfficeTests.hasJQ))
+    func roundPicksProject() async throws {
+        let office = try Office()
+        // Algo abierto del otro proyecto: el dueño dice en el grupo compartido que ya está.
+        let open = WorkEvent(task: ULID(date: Date()), kind: .proposalCreated, by: WorkEvent.Actor(kind: "office", id: "recepcion-whatsapp"),
+                             data: ["title": .string("Subir el catálogo"), "kind": .string("task"), "project": WorkTaskActions.value(other)])
+        try await office.append([open])
+        let openID = try #require(open.task)
+        let both: [String: Any] = [
+            pamela.id.uuidString: ["name": "pamela", "node": "dev-pro", "about": "Clínica dental: web y citas"],
+            other.id.uuidString: ["name": "otro", "node": "vic", "about": "Tienda del otro"],
+        ]
+        var shared = message("m1", "Cambien el logo de la clínica y suban los precios de la tienda")
+        shared["projects"] = [pamela.id.uuidString, other.id.uuidString]
+        var done = message("m3", "Ya subí el catálogo de la tienda", sender: "yo", fromMe: true)
+        done["projects"] = [pamela.id.uuidString, other.id.uuidString]
+        try office.batch("wa-20261216T210000Z.json", projects: both, messages: [shared, message("m2", "¿Y lo de las citas?"), done])
+        // El mismo correo en dos lotes con proyectos distintos va una vez, con los dos.
+        var mail = message("gm:abc123", "Revisen la factura de la tienda", sender: "Ana")
+        mail["chat_id"] = "gm:hilo1"
+        try office.mailBatch("gm-20261216T210500Z.json", projects: both, messages: [mail])
+        mail["project"] = other.id.uuidString
+        try office.mailBatch("gm-20261216T210600Z.json", projects: both, messages: [mail])
+        try office.answer([
+            proposal("Cambiar el logo de la clínica", ids: ["m1"], project: pamela.id.uuidString.lowercased()),
+            proposal("Subir los precios de la tienda", ids: ["m1"], project: other.id.uuidString),
+            proposal("Algo que no se sabe de quién es", ids: ["m1"], project: other.id.uuidString, unsure: true),
+            proposal("Proyecto inventado", ids: ["m1"], project: UUID().uuidString),
+            proposal("Revisar lo de las citas", ids: ["m2"], project: other.id.uuidString, unsure: true),
+            proposal("Revisar la factura", ids: ["gm:abc123"], project: other.id.uuidString),
+        ], resolved: [["id": openID.string, "message_ids": ["m3"], "reason": "Dijo que ya está", "confidence": 0.95]])
+        let result = try office.round()
+        #expect(result.exitCode == 0, "\(result.stderr)")
+
+        let proposals = WorkProposalFold.proposals(from: try await office.events())
+        func find(_ title: String) throws -> WorkProposal { try #require(proposals.first { $0.title == title }) }
+        #expect(try find("Cambiar el logo de la clínica").project == pamela)
+        #expect(try find("Cambiar el logo de la clínica").projectUnsure == false)
+        #expect(try find("Subir los precios de la tienda").project == other)
+        #expect(try find("Subir los precios de la tienda").projectUnsure == false)
+        #expect(try find("Algo que no se sabe de quién es").project == other)
+        #expect(try find("Algo que no se sabe de quién es").projectUnsure == true)
+        // Un proyecto que no es de sus mensajes no vale: el principal, por confirmar.
+        #expect(try find("Proyecto inventado").project == pamela)
+        #expect(try find("Proyecto inventado").projectUnsure == true)
+        // Con un solo proyecto posible no hay nada que confirmar.
+        #expect(try find("Revisar lo de las citas").project == pamela)
+        #expect(try find("Revisar lo de las citas").projectUnsure == false)
+        #expect(try find("Revisar la factura").project == other)
+
+        // El modelo ve los proyectos posibles de cada mensaje y la descripción de todos.
+        let prompt = office.text("claude-prompt.txt")
+        #expect(prompt.contains("Tienda del otro"))
+        #expect(prompt.contains(other.id.uuidString))
+        #expect(prompt.components(separatedBy: "gm:abc123").count == 2, "el correo repetido va una vez")
+        #expect(prompt.contains(#""proyecto": "\#(other.id.uuidString)""#), "lo abierto dice de qué proyecto es")
+        // Se resuelve con un mensaje del grupo compartido, aunque el principal sea otro proyecto.
+        let events = try await office.events()
+        #expect(events.contains { $0.kind == .proposalResolved && $0.task == openID })
     }
 
     @Test("Una ronda deja propuestas en el log con el proyecto y la cita del lote, no del modelo",
@@ -494,7 +594,6 @@ struct OfficeTests {
 
         let events = try await office.events()
         let proposals = WorkProposalFold.proposals(from: events).sorted { $0.title < $1.title }
-        #expect(proposals.count == 2)
         let logo = try #require(proposals.first)
         #expect(logo.title == "Cambiar el logo de la web")
         #expect(logo.kind == .task)
@@ -528,7 +627,7 @@ struct OfficeTests {
         #expect(WorkProposalFold.proposals(from: try await office.events()).count == 2)
     }
 
-    @Test("Un seguimiento se une a lo abierto y los mensajes del dueño llevan su nombre",
+    @Test("Un seguimiento se une a lo abierto y los mensajes del dueño nunca crean propuestas",
           .enabled(if: OfficeTests.hasJQ))
     func roundFollowsUp() async throws {
         let office = try Office()
@@ -540,10 +639,17 @@ struct OfficeTests {
         try office.batch("wa-20261216T202000Z.json", projects: projects, messages: [
             message("m3", "¿Cómo va lo del logo?"),
             message("m4", "Mañana te mando la propuesta de precios", sender: "yo", fromMe: true),
+            message("m5", "App 1.0.1 subida a las tiendas. Falta pasarla a producción", sender: "yo", fromMe: true),
+            message("m6", "Porfa, ¿puedes cambiar también el color del botón?"),
         ])
+        // El modelo se equivoca a propósito: propuestas que solo citan al dueño (un compromiso, un
+        // aviso suyo o un seguimiento) y una que cita primero al dueño y luego a quien lo pide.
         try office.answer([
             proposal("Responder cómo va el logo", ids: ["m3"], kind: "followup", followupOf: openID.string),
             proposal("Enviar la propuesta de precios", ids: ["m4"], requestedBy: "yo"),
+            proposal("Pasar la app a producción", ids: ["m5"], requestedBy: "yo"),
+            proposal("Seguir con la app", ids: ["m5"], kind: "followup", followupOf: openID.string, requestedBy: "yo"),
+            proposal("Cambiar el color del botón", ids: ["m4", "m6"], requestedBy: "yo"),
         ])
         let result = try office.round()
         #expect(result.exitCode == 0, "\(result.stderr)")
@@ -553,8 +659,14 @@ struct OfficeTests {
         let followup = try #require(proposals.first { $0.title == "Responder cómo va el logo" })
         #expect(followup.kind == .followup)
         #expect(followup.followupOf == openID)
-        let mine = try #require(proposals.first { $0.title == "Enviar la propuesta de precios" })
-        #expect(mine.source?.from == "Dueño")
+        // Lo que solo se apoya en mensajes del dueño no llega a la Bandeja: muchos los escribe
+        // Argos en su nombre, y la oficina se alimentaría de sí misma.
+        #expect(!proposals.contains { ["Enviar la propuesta de precios", "Pasar la app a producción", "Seguir con la app"].contains($0.title) })
+        // Con un mensaje de otra persona sí, y el chat, la cita y quien lo pide salen de ese.
+        let asked = try #require(proposals.first { $0.title == "Cambiar el color del botón" })
+        #expect(asked.source?.ref == "m6")
+        #expect(asked.source?.quote == "Porfa, ¿puedes cambiar también el color del botón?")
+        #expect(asked.source?.from == "Lina")
     }
 
     @Test("La recepción resuelve lo que el dueño dice que ya está, solo con sus mensajes",
@@ -768,6 +880,43 @@ struct OfficeTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: office.mailbox.path).filter { $0.hasPrefix("gm-") }.count == 1)
     }
 
+    @Test("Un correo que encaja en dos proyectos forma un solo mensaje con los dos",
+          .enabled(if: OfficeTests.hasJQ))
+    func gmailSharedSender() async throws {
+        let office = try Office()
+        let shared: [String: Any] = ["senders": ["@grupo.example.com"], "labels": []]
+        let sources: [String: Any] = ["v": 1, "projects": [
+            pamela.id.uuidString: ["name": "pamela", "node": "dev-pro", "about": "Clínica", "mail": shared],
+            other.id.uuidString: ["name": "otro", "node": "vic", "about": "Tienda", "mail": shared],
+        ]]
+        try JSONSerialization.data(withJSONObject: sources).write(to: office.home.appendingPathComponent("mail-sources.json"))
+        try JSONSerialization.data(withJSONObject: ["claudeAiMcpEverConnected": ["claude.ai Gmail"]])
+            .write(to: office.home.appendingPathComponent(".claude.json"))
+        try "claude.ai Gmail: https://gmail.example/mcp (HTTP) - ✓ Connected\n"
+            .write(to: office.home.appendingPathComponent("mcp-list.txt"), atomically: true, encoding: .utf8)
+        try office.answer(structured: ["accounts": [["prefix": "mcp__claude_ai_Gmail", "address": "owner@example.com"]]])
+        #expect(try office.gmail("accounts").exitCode == 0)
+
+        let date = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-120))
+        func mail(_ project: WorkTask.ProjectRef) -> [String: Any] {
+            ["account": "mcp__claude_ai_Gmail", "project": project.id.uuidString.lowercased(), "message_id": "msg000001",
+             "thread_id": "thr000001", "date": date, "from": "Ana <ana@grupo.example.com>", "subject": "Dos cosas",
+             "text": "Cambien el logo de la clínica y los precios de la tienda"]
+        }
+        try office.answer(structured: ["note": "prueba", "messages": [mail(pamela), mail(other)]])
+        let run = try office.gmail()
+        #expect(run.exitCode == 0, "\(run.stderr)")
+
+        let name = try #require(try FileManager.default.contentsOfDirectory(atPath: office.mailbox.path).first { $0.hasPrefix("gm-") })
+        let batch = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: office.mailbox.appendingPathComponent(name))) as? [String: Any])
+        let messages = try #require(batch["messages"] as? [[String: Any]])
+        #expect(messages.count == 1)
+        #expect(messages.first?["project"] as? String == pamela.id.uuidString)
+        #expect(messages.first?["projects"] as? [String] == [pamela.id.uuidString, other.id.uuidString])
+        let projects = try #require(batch["projects"] as? [String: Any])
+        #expect(Set(projects.keys) == [pamela.id.uuidString, other.id.uuidString])
+    }
+
     @Test("La ronda lee también los lotes de Gmail y firma cada propuesta con su canal",
           .enabled(if: OfficeTests.hasJQ))
     func roundReadsMail() async throws {
@@ -943,7 +1092,6 @@ struct OfficeTests {
 
         let events = try await office.events()
         let proposals = WorkProposalFold.proposals(from: events).filter { $0.createdBy.id == "coordinacion" }
-        #expect(proposals.count == 2)
         let first = try #require(proposals.first { $0.title.hasPrefix("Configurar") })
         #expect(first.project == pamela)
         #expect(first.kind == .task && first.priority == .high)

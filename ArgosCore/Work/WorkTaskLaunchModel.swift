@@ -17,6 +17,10 @@
 //  «Lanzar solo lo de este chat» (desde una propuesta de WhatsApp, con `WorkInbox.task(from:)`
 //  como tarea): igual, con una política `WorkSourceTrust` para el chat y el proyecto.
 //
+//  «Responder al agente» (`answer`): la respuesta del dueño a la última ejecución va al MISMO
+//  agente, que sigue en su worktree y su rama (`WorkRunContinuation`); si ya no está, se pide
+//  lanzar uno nuevo, que la lee como comentario junto al resumen anterior.
+//
 
 import Foundation
 import LocalAuthentication
@@ -173,6 +177,70 @@ final class WorkTaskLaunchModel {
             self.error = error.userMessage
             Log.store.error("No se pudo lanzar la tarea: \(error.userMessage, privacy: .public)")
             return false
+        }
+    }
+
+    /// Cómo acabó «Responder al agente».
+    enum AnswerOutcome: Equatable, Sendable {
+        /// El mismo agente sigue con la respuesta (otra ejecución de la tarea).
+        case continued
+        /// Su agente ya no está: hay que lanzar uno nuevo (la respuesta ya es un comentario).
+        case relaunch
+        /// No se pudo (`error` dice por qué).
+        case failed
+    }
+
+    /// Lleva la respuesta del dueño al agente de la última ejecución, que sigue con su
+    /// conversación en su worktree y su rama. La respuesta queda además como comentario de la
+    /// tarea. Al pulsar «Responder» el dueño confirma que el agente siga con sus permisos.
+    func answer(_ text: String) async -> AnswerOutcome {
+        let answer = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !launching, !answer.isEmpty else { return .failed }
+        launching = true
+        error = nil
+        defer { launching = false }
+        guard let projectID = task.project?.id else {
+            error = String(localized: "La tarea no tiene proyecto: elige uno antes de lanzarla.")
+            return .failed
+        }
+        let task = store.task(self.task.id) ?? self.task
+        // Si no se puede seguir, la respuesta queda como comentario: el agente nuevo la lee.
+        func relaunch() -> AnswerOutcome {
+            store.comment(answer, on: task)
+            return .relaunch
+        }
+        guard let previous = WorkRunContinuation.target(task) else { return relaunch() }
+        do {
+            let projects = try await target.service.loadProjects()
+            guard let project = projects.first(where: { $0.id == projectID }) else {
+                error = String(localized: "Ese proyecto ya no está en \(target.node).")
+                return .failed
+            }
+            let encargo = WorkRunContinuation.encargo(of: previous, in: try await target.service.listTasks())
+            switch WorkRunContinuation.blocker(encargo) {
+            case .busy?:
+                error = String(localized: "Su encargo anterior sigue en la cola del servidor. Espera a que termine y responde otra vez.")
+                return .failed
+            case .gone?:
+                return relaunch()
+            case nil:
+                break
+            }
+            guard let encargo, let check = WorkRunContinuation.checkCommand(encargo),
+                  try await target.service.runAgentScript(check).contains(WorkRunContinuation.okReply) else { return relaunch() }
+            let mode = AgentPermissionPreferences.effectiveMode(serverID: target.serverID, workingDirectory: project.path)
+            let run = ULID()
+            guard let request = try WorkRunContinuation.request(for: task, previous: encargo, run: run, answer: answer,
+                                                                permissionMode: mode) else { return relaunch() }
+            try await target.service.enqueueTask(request, projectPath: project.path)
+            store.comment(answer, on: task)
+            store.launched(store.task(task.id) ?? task, run: run, node: target.node, request: request)
+            await installRunReporter()
+            return .continued
+        } catch {
+            self.error = error.userMessage
+            Log.store.error("No se pudo responder al agente: \(error.userMessage, privacy: .public)")
+            return .failed
         }
     }
 

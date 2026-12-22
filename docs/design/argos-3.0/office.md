@@ -1,7 +1,8 @@
 # La oficina
 
 La oficina es un grupo de **sesiones de agente con un papel fijo**, que corren en el servidor
-central bajo un usuario propio (`argos-office`). Cada sesión es un **puesto**. Argos la crea,
+central con el usuario de Argos en ese servidor (desde el 21-12-2026; antes, con un usuario
+propio, `argos-office`). Cada sesión es un **puesto**. Argos la crea,
 la mantiene viva, la muestra en pestañas y deja hablar con cualquier puesto por `/rc`.
 
 ## Puestos
@@ -27,8 +28,9 @@ Por qué cuatro puestos y no uno (propuesta):
 
 ## Dónde y cómo corren
 
-- **Servidor**: el central (producción, usuario `argos-office`, sin sudo y sin acceso a lo
-  desplegado). WAHA ya corre allí.
+- **Servidor**: el central, con el usuario de Argos (el mismo que ve los proyectos y la
+  bóveda; decisión de Victor del 21-12-2026: un solo usuario y una sola bóveda, sin cuentas
+  aparte). WAHA ya corre allí.
 - **Forma**: Claude Code **interactivo** dentro de tmux (sesión `argos-office`, una ventana
   por puesto). Se elige interactivo y no `claude -p` porque:
   - `/rc` y la mensajería entre sesiones locales solo funcionan, en principio, con sesiones
@@ -92,12 +94,35 @@ Que el lote lo prepare un script y no el agente tiene tres ventajas: la recepci�
 necesita red ni secretos**, el cursor **no depende de la memoria del agente**, y una ronda
 vacía no gasta.
 
+**Los mensajes del dueño son contexto.** En WhatsApp y en Gmail, lo que escribe el dueño
+(`from_me`) sirve para entender lo que piden los demás y para dar por resueltas propuestas, pero
+nunca origina una propuesta: casi siempre informa, y Comunicación escribe desde su mismo número,
+así que la oficina se alimentaría de sí misma. La instrucción de la recepción lo dice y la ronda
+lo impone: descarta toda propuesta que no cite al menos un mensaje de otra persona, y su cita y
+quien la pide salen de ese mensaje. Las reuniones son aparte: los próximos pasos que las notas
+le apuntan al dueño sí son tareas ([meetings.md](meetings.md)).
+
 ### Agrupar mensajes
 
 Un mensaje suelto («y lo otro también») no se entiende solo. El lote incluye, por chat, los
 **N mensajes anteriores** ya procesados como contexto (marcados como tales) y las **tareas
 abiertas** del proyecto, para que la recepción pueda proponer «comentario en la tarea X» en
 vez de duplicarla.
+
+### Un chat, varios proyectos
+
+Una persona o un grupo puede hablar de varios proyectos, así que un chat (o un remitente de
+Gmail) puede escuchar para más de uno. En `sources.json` cada chat guarda su lista en
+`projects` (aditiva, solo con dos o más) y el primero sigue en `project`, que es lo único que
+leen las versiones anteriores. Si `projects` no contiene `project`, una versión anterior movió
+el chat y manda `project`.
+
+WAHA se lee **una vez por chat** y cada mensaje lleva sus proyectos posibles; un correo que
+encaja en dos proyectos forma un solo mensaje con los dos. La recepción elige el proyecto de
+cada propuesta entre los de sus mensajes (dos tareas de dos proyectos son dos propuestas). Si
+duda, o elige uno que no está entre ellos, la propuesta va al más probable marcada **«por
+confirmar»** (`project_unsure`): la Bandeja no la deja aceptar de un toque y el editor trae ese
+proyecto para confirmarlo o cambiarlo. Con un solo proyecto posible no hay nada que confirmar.
 
 ## Coordinación
 
@@ -149,9 +174,9 @@ Argos (las apps y un vigilante en el servidor) es el supervisor de la oficina:
 ## Instalación
 
 «Crear oficina» desde la app, sobre un servidor elegido como central:
-1. Crea los usuarios `argos-office` y `argos-hub`. Necesita sudo una sola vez y la app lo
-   explica. Si no hay sudo, todo corre con el usuario normal con menos aislamiento, y la app
-   lo advierte.
+1. Todo corre con el usuario de Argos en el central, sin sudo ni cuentas aparte: la oficina,
+   su bóveda y el central de tareas (`argos-hub`, al que los nodos entran con una clave que
+   solo ejecuta ese script).
 2. Instala scripts, carpetas de puestos, temporizador y hooks.
 3. Inicia sesión del motor de cada puesto (`claude` con la cuenta del usuario).
 4. Configura las fuentes: URL y clave de WAHA en la bóveda; cuentas de Gmail.

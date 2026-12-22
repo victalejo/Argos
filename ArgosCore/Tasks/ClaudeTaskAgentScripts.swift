@@ -7,7 +7,10 @@
 //  `ClaudeAgentCommand`, `GitWorktreeCommands`) y el despachador del servidor solo los
 //  ejecuta cuando le toca, aunque la app esté cerrada:
 //   - `launch.sh`: crea el worktree con su rama y arranca en él el agente headless de su
-//     motor (claude, o el script de Codex de `CodexAgentScript`).
+//     motor (claude, o el script de Codex de `CodexAgentScript`). Se puede ejecutar otra vez
+//     (un reintento, la vuelta tras el límite de uso, una respuesta del dueño al mismo agente):
+//     el worktree que ya existe no se vuelve a crear y un Claude que ya tiene conversación se
+//     reanuda (`--resume`) en vez de empezar otra con el mismo id; Codex sigue su hilo solo.
 //   - `send.sh`: entrega el encargo por la FIFO del agente (en base64, sin shell).
 //
 
@@ -45,12 +48,13 @@ enum ClaudeTaskAgentScripts {
         now: Date = Date()
     ) throws -> Scripts {
         guard request.prompt.utf8.count <= maxPromptBytes else { throw ClaudeTaskAgentError.promptTooLong }
-        // Un arreglo trabaja en el worktree (y la rama) del encargo que arregla: debe existir.
+        // Un arreglo o una respuesta trabajan en el worktree (y la rama) de otro encargo: debe
+        // existir. El de un encargo nuevo se crea, salvo que ya esté: un reintento vuelve a
+        // ejecutar este mismo script (la ruta lleva el id del encargo, así que es el suyo).
+        let exists = "[ -d \(ShellQuoting.singleQuoted(worktree)) ]"
         let worktreeCommand = request.reuseWorktree
-            ? "[ -d \(ShellQuoting.singleQuoted(worktree)) ]"
-            : GitWorktreeCommands.add(GitWorktreeRequest(
-                repository: projectPath, branch: branch, createsBranch: true, base: "HEAD", path: worktree
-            ))
+            ? exists
+            : "{ \(exists) || \(GitWorktreeCommands.add(GitWorktreeRequest(repository: projectPath, branch: branch, createsBranch: true, base: "HEAD", path: worktree))); }"
         let codex = request.engine == .codex
         let meta = PersistentAgentMeta(
             workingDirectory: worktree, title: request.title, createdAt: now,
@@ -64,11 +68,17 @@ enum ClaudeTaskAgentScripts {
         if codex {
             launcher = try CodexAgentScript.launch(id: agentID, meta: meta, codexPath: enginePath)
         } else {
-            let invocation = ClaudeAgentCommand.persistent(
-                claudePath: enginePath, sessionID: agentID, resume: false, permissionMode: request.permissionMode,
-                modelChoice: request.modelChoice
-            )
-            launcher = try PersistentAgentScript.launch(id: agentID, meta: meta, claudeInvocation: invocation)
+            func claudeLauncher(resume: Bool) throws -> String {
+                let invocation = ClaudeAgentCommand.persistent(
+                    claudePath: enginePath, sessionID: agentID, resume: resume, permissionMode: request.permissionMode,
+                    modelChoice: request.modelChoice
+                )
+                return try PersistentAgentScript.launch(id: agentID, meta: meta, claudeInvocation: invocation)
+            }
+            // Con algo en su log, la sesión ya existe: lanzarla otra vez con el mismo
+            // `--session-id` fallaría. El log nunca se queda vacío al recortarse.
+            launcher = "if [ -s \(PersistentAgentScript.directory(agentID))/out.ndjson ]; then\n"
+                + (try claudeLauncher(resume: true)) + "\nelse\n" + (try claudeLauncher(resume: false)) + "\nfi"
         }
         // El worktree, sin tocar stdin: el lanzador lee de ahí la línea del token (vacía).
         let launch = "\(worktreeCommand) </dev/null >/dev/null 2>&1 || exit 1\n" + launcher + "\n"

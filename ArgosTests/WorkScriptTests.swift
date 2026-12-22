@@ -288,7 +288,10 @@ struct WorkScriptTests {
             #expect(try hub(command).exitCode == 64, "«\(command)»")
         }
         #expect(try hub("ping", node: "bad node").exitCode == 64)
-        #expect(try hub("ping").stdout.hasPrefix("ARGOS_HUB_PONG 1 0"))
+        #expect(try hub("ping").stdout.hasPrefix("ARGOS_HUB_PONG 2 0"))
+        // Sus datos van aparte del log del nodo de la misma cuenta.
+        #expect(FileManager.default.fileExists(atPath: lab.home("hub").path + "/.config/argos/hub/hub/epoch"))
+        #expect(!FileManager.default.fileExists(atPath: lab.home("hub").path + "/.config/argos/work"))
         let good = try WorkScript.appendLine(event("ok"))
         let pushed = try hub("push", stdin: [good, good, "2026-12/../x {}", "2026-12/\(ULID().string) {\"a\":\"\u{1}\"}", "sin ruta"].joined(separator: "\n"))
         #expect(pushed.stdout == "ARGOS_HUB_PUSHED 1 1 3\n")
@@ -300,13 +303,17 @@ struct WorkScriptTests {
     @Test("La línea de authorized_keys solo admite nodos y claves seguros")
     func authorizedKeys() {
         let key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl argos-node:dev"
-        #expect(WorkHubScript.authorizedKeyLine(node: "dev-pro", publicKey: key)
-                == "restrict,command=\"/usr/local/lib/argos/argos-hub dev-pro\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl argos-node:dev-pro")
-        #expect(WorkHubScript.authorizedKeyLine(node: "a b", publicKey: key) == nil)
-        #expect(WorkHubScript.authorizedKeyLine(node: "-x", publicKey: key) == nil)
-        #expect(WorkHubScript.authorizedKeyLine(node: "x\"", publicKey: key) == nil)
-        #expect(WorkHubScript.authorizedKeyLine(node: "dev", publicKey: "ssh-rsa AAAA") == nil)
-        #expect(WorkHubScript.authorizedKeyLine(node: "dev", publicKey: "ssh-ed25519 AAAA\"x") == nil)
+        let path = "/home/victor/.config/argos/bin/argos-hub"
+        #expect(WorkHubScript.authorizedKeyLine(node: "dev-pro", publicKey: key, hubPath: path)
+                == "restrict,command=\"/home/victor/.config/argos/bin/argos-hub dev-pro\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl argos-node:dev-pro")
+        #expect(WorkHubScript.authorizedKeyLine(node: "a b", publicKey: key, hubPath: path) == nil)
+        #expect(WorkHubScript.authorizedKeyLine(node: "-x", publicKey: key, hubPath: path) == nil)
+        #expect(WorkHubScript.authorizedKeyLine(node: "x\"", publicKey: key, hubPath: path) == nil)
+        #expect(WorkHubScript.authorizedKeyLine(node: "dev", publicKey: "ssh-rsa AAAA", hubPath: path) == nil)
+        #expect(WorkHubScript.authorizedKeyLine(node: "dev", publicKey: "ssh-ed25519 AAAA\"x", hubPath: path) == nil)
+        for bad in ["relativo/argos-hub", "/h/a b", "/h/\"x", "/h/$(id)", "/h/../etc", "/h/x;id", "/"] {
+            #expect(WorkHubScript.authorizedKeyLine(node: "dev", publicKey: key, hubPath: bad) == nil, "\(bad)")
+        }
     }
 
     @Test("Lee las páginas y el estado aunque traigan basura")

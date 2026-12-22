@@ -147,7 +147,7 @@ struct ClaudeEngineProbeTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let id = UUID()
-        let candidate = WorkHubCandidate(id: id, name: "dev", host: "127.0.0.1", port: 22, fingerprint: nil,
+        let candidate = WorkHubCandidate(id: id, name: "dev", host: "127.0.0.1", port: 22, user: "victor", fingerprint: nil,
                                          transport: LoginShellTransport(home: home))
         let model = ClaudeEnginesModel(candidates: [candidate], defaults: defaults)
         await model.load()
@@ -166,7 +166,7 @@ struct ClaudeEngineProbeTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let id = UUID()
-        let candidate = WorkHubCandidate(id: id, name: "dev", host: "127.0.0.1", port: 22, fingerprint: nil,
+        let candidate = WorkHubCandidate(id: id, name: "dev", host: "127.0.0.1", port: 22, user: "victor", fingerprint: nil,
                                          transport: LoginShellTransport(home: home))
         let model = ClaudeEnginesModel(candidates: [candidate], defaults: defaults)
         await model.load()

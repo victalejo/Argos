@@ -178,7 +178,7 @@ private struct WorkReplyOrigin: View {
             if let summary = task.runs.last(where: { $0.summary != nil })?.summary {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Lo que se hizo").font(.caption).foregroundStyle(.secondary)
-                    Text(summary).font(.callout).lineLimit(8).textSelection(.enabled)
+                    Text(WorkSummaryText.attributed(summary)).font(.callout).lineLimit(8).textSelection(.enabled)
                 }
             }
         } header: {
