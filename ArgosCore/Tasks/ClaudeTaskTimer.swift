@@ -7,6 +7,12 @@
 //  systemd --user en Linux y cron si no hay ninguno de los dos. Solo construye comandos
 //  (lógica pura; goldens).
 //
+//  Una vuelta puede lanzar el agente de un encargo, que debe sobrevivirla: por eso
+//  `KillMode=process` en systemd (si no, al acabar la vuelta mata todo su grupo) y
+//  `AbandonProcessGroup` en launchd (si no, mata lo que quede en su grupo de procesos;
+//  en macOS no hay `setsid`). Las unidades de systemd anteriores las corrige el
+//  despachador (`timer_heal`); el plist de launchd, la próxima vez que se instale.
+//
 
 import Foundation
 
@@ -29,6 +35,7 @@ enum ClaudeTaskTimer {
           <key>ProgramArguments</key><array><string>/bin/sh</string><string>$d</string><string>tick</string></array>
           <key>StartInterval</key><integer>60</integer>
           <key>RunAtLoad</key><true/>
+          <key>AbandonProcessGroup</key><true/>
           <key>StandardOutPath</key><string>/dev/null</string>
           <key>StandardErrorPath</key><string>/dev/null</string>
         </dict></plist>
@@ -41,7 +48,7 @@ enum ClaudeTaskTimer {
         fi
         if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
           u="$HOME/.config/systemd/user"; mkdir -p "$u"
-          printf '[Unit]\nDescription=Argos: encargos programados\n\n[Service]\nType=oneshot\nExecStart=/bin/sh %s tick\n' "$d" > "$u/argos-tasks.service"
+          printf '[Unit]\nDescription=Argos: encargos programados\n\n[Service]\nType=oneshot\nKillMode=process\nExecStart=/bin/sh %s tick\n' "$d" > "$u/argos-tasks.service"
           printf '[Unit]\nDescription=Argos: encargos programados cada minuto\n\n[Timer]\nOnCalendar=*-*-* *:*:00\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n' > "$u/argos-tasks.timer"
           systemctl --user daemon-reload >/dev/null 2>&1
           systemctl --user enable --now argos-tasks.timer >/dev/null 2>&1 && { echo systemd; exit 0; }

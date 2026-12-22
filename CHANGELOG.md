@@ -62,6 +62,12 @@ El detalle por commit vive en el historial git (Conventional Commits):
   «Abrir bóveda».
 
 ### Corregido
+- **Los encargos ya no se quedan «trabajando» para siempre.** En servidores Linux, el
+  temporizador de las tareas programadas cerraba el agente de un encargo a los pocos segundos
+  de lanzarlo, y el encargo seguía como «trabajando» y frenaba la cola de su proyecto. Ahora
+  el agente sigue vivo (el servidor se corrige solo en la siguiente vuelta) y, si el agente
+  de un encargo se cierra sin terminar por lo que sea, el encargo pasa a fallido con ese
+  motivo, puedes reintentarlo y la cola sigue.
 - **Tus propios mensajes ya no crean tareas.** En WhatsApp y Gmail, lo que escribes tú (y lo
   que Comunicación envía en tu nombre) le sirve a la oficina de contexto y para dar por hecho lo
   que ya cerraste, pero ya no se convierte en propuestas: antes un aviso tuyo («subida a las

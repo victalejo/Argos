@@ -68,6 +68,8 @@ enum ClaudeTaskReason: String, Equatable, Sendable {
     case limitMuse = "limit-muse"
     /// Automático: ninguno de sus motores está libre (freno de uso, ocupado o sin sesión).
     case engines
+    /// El agente del encargo ya no existe (murió, lo pararon o lo borraron) sin haber terminado.
+    case agentGone = "agent-gone"
 
     var text: String {
         switch self {
@@ -94,6 +96,7 @@ enum ClaudeTaskReason: String, Equatable, Sendable {
         case .limitCodex: return String(localized: "Espera: Codex pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores).")
         case .limitMuse: return String(localized: "Espera: Muse Code pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores).")
         case .engines: return String(localized: "Espera: ninguno de sus motores está libre (van por encima de su freno de uso, ocupados o sin sesión). Empezará solo con el primero que quede libre.")
+        case .agentGone: return String(localized: "El agente del encargo se cerró sin terminar. Reinténtalo cuando quieras.")
         }
     }
 }

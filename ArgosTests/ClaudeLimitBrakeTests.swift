@@ -93,9 +93,11 @@ struct ClaudeTaskNoTimeLimitTests {
         try box.enqueue("aaa")
         let task = try #require(try box.list().first)
         #expect(task.state == .running)
-        // Arrancó hace dos horas.
-        let started = box.tasks.appendingPathComponent("proyecto/\(task.folder)/started")
-        try "\(Int(Date().timeIntervalSince1970) - 7200)\n".write(to: started, atomically: true, encoding: .utf8)
+        // Arrancó hace dos horas y su agente sigue vivo.
+        try box.backdate(task, seconds: 7200)
+        let agent = try box.agentID(of: task)
+        let process = try box.process(forAgent: agent, marker: agent)
+        defer { process.terminate() }
         try box.tick()
         let still = try #require(try box.list().first)
         #expect(still.state == .running && still.reason == nil)
