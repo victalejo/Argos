@@ -228,10 +228,25 @@ final class ServerHub {
     /// «Conectar servidores» de la oficina: abre los que aún no se abrieron, para encontrar
     /// cuál la tiene.
     func connectIdleServers() {
+        connectAttempts &+= 1
         for server in store.servers where !ImportedKeyStore.needsImport(server) {
             let viewModel = self.viewModel(for: server)
             if case .idle = viewModel.state { Task { await viewModel.load() } }
         }
+    }
+
+    /// Sube con cada «Conectar servidores». `viewModels` no se observa: leerlo en
+    /// `officeServerReach` hace que la vista vuelva a mirar los view models recién creados.
+    private var connectAttempts = 0
+
+    /// Qué puede hacer ahora «Conectar servidores» (`OfficeServerReach`). Un servidor sin
+    /// view model aún no se ha abierto; los que esperan su clave no se pueden conectar.
+    var officeServerReach: OfficeServerReach {
+        _ = connectAttempts
+        let states = store.servers
+            .filter { !ImportedKeyStore.needsImport($0) }
+            .map { (server: Server) -> SessionsLoadState in viewModels[server.id]?.state ?? .idle }
+        return OfficeServerReach.of(states)
     }
 
     /// La app se bloquea o se desbloquea (`AppLockPolicy.shouldDeferIncoming`). Al

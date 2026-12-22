@@ -33,6 +33,11 @@ El detalle por commit vive en el historial git (Conventional Commits):
   clave que solo puede subir y bajar tareas. El aviso de bóveda bloqueada de Oficina tiene
   «Abrir bóveda».
 
+### Corregido
+- **«Conectar servidores» en Oficina ya no se queda sin hacer nada.** Con todos tus servidores
+  conectados y ninguno con la oficina, el botón no tenía nada que conectar. Ahora Oficina,
+  Fuentes y Avisos lo dicen y, mientras se conectan, también.
+
 ## [3.2.0] - 2026-12-21
 
 ### Añadido

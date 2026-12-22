@@ -366,6 +366,11 @@ final class ArgosAppModel {
         }
     }
 
+    /// Qué puede hacer ahora «Conectar servidores» (`OfficeServerReach`).
+    var officeServerReach: OfficeServerReach {
+        OfficeServerReach.of(vms.values.map(\.state))
+    }
+
     /// Carga el servidor seleccionado si aún no se cargó (`.idle`).
     func loadSelectedIfNeeded() {
         guard let id = selectedServerID, let vm = vms[id], case .idle = vm.state else { return }

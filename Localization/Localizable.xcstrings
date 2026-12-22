@@ -10813,6 +10813,22 @@
         }
       }
     },
+    "Conectando servidores…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting servers…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando servidores…"
+          }
+        }
+      }
+    },
     "Conectando…" : {
       "localizations" : {
         "en" : {
@@ -27278,6 +27294,22 @@
         }
       }
     },
+    "Ninguno de tus servidores conectados tiene la oficina." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno de tus servidores conectados tiene la oficina."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of your connected servers has the office."
+          }
+        }
+      }
+    },
     "Ningún agente trabaja ahora." : {
       "localizations" : {
         "en" : {
@@ -27466,6 +27498,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ningún secreto alcanza a este proyecto."
+          }
+        }
+      }
+    },
+    "Ningún servidor conectado la tiene" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connected server has it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún servidor conectado la tiene"
           }
         }
       }
