@@ -983,20 +983,55 @@ review_expire() {
   return 0
 }
 
-# Un encargo en agente que pasa de su tiempo máximo se detiene y se marca fallido.
+# ¿Ya no existe el agente del encargo $1, que arrancó en $2? Pasados 2 minutos (lo que
+# tarda en arrancar), sin su proceso (comprobado por su línea de comandos, que lleva el
+# id: su PID puede ser ya de otro proceso) y sin hibernar.
+agent_gone() {
+  [ $(( $(date +%s) - $2 )) -gt 120 ] || return 1
+  a=$(meta "$1" agent); case "$a" in ''|*[!A-Za-z0-9-]*) return 1 ;; esac
+  d="$HOME/.config/argos/agents/$a"
+  grep -q '"hibernatedAt"' "$d/meta.json" 2>/dev/null && return 1
+  p=$(cat "$d/pid" 2>/dev/null)
+  [ -n "$p" ] && ps -o args= -p "$p" 2>/dev/null | grep -q -- "$a" && return 1
+  return 0
+}
+
+# Un encargo en agente que pasa de su tiempo máximo se detiene y se marca fallido; uno
+# cuyo agente ya no existe (murió, lo pararon o lo borraron) se marca fallido sin más,
+# para que no se quede «trabajando» y no frene la cola del proyecto.
 expire() {
   for t in "$base"/*/[0-9]*-*; do
     [ -d "$t" ] && [ "$(state "$t")" = running ] && [ "$(meta "$t" target)" = agent ] || continue
+    st=$(cat "$t/started" 2>/dev/null)
+    case "$st" in ''|*[!0-9]*) continue ;; esac
     # Sin tope (las tareas de la oficina y lo que pide Claude no lo llevan) no vence:
     # cada valor se comprueba aparte, porque uno vacío dejaba el tope en 0 minutos.
-    mx=$(meta "$t" max_minutes); st=$(cat "$t/started" 2>/dev/null)
-    case "$mx" in ''|*[!0-9]*) continue ;; esac
-    case "$st" in ''|*[!0-9]*) continue ;; esac
-    [ $(( $(date +%s) - st )) -gt $(( mx * 60 )) ] || continue
-    [ -f "$t/stop.sh" ] && sh "$t/stop.sh" >/dev/null 2>&1
+    mx=$(meta "$t" max_minutes)
+    case "$mx" in
+      ''|*[!0-9]*) ;;
+      *)
+        if [ $(( $(date +%s) - st )) -gt $(( mx * 60 )) ]; then
+          [ -f "$t/stop.sh" ] && sh "$t/stop.sh" >/dev/null 2>&1
+          mark_task "$t" end
+          put "$t" reason timeout; put "$t" finished "$(date +%s)"; put "$t" state failed
+          continue
+        fi ;;
+    esac
+    agent_gone "$t" "$st" || continue
     mark_task "$t" end
-    put "$t" reason timeout; put "$t" finished "$(date +%s)"; put "$t" state failed
+    put "$t" reason agent-gone; put "$t" finished "$(date +%s)"; put "$t" state failed
   done
+}
+
+# El temporizador de systemd de versiones anteriores (`ClaudeTaskTimer`) mataba al acabar
+# cada vuelta los agentes que esa vuelta lanzaba (`KillMode` por defecto: todo el grupo
+# del servicio). Se corrige una vez: solo el propio `tick` es del servicio.
+timer_heal() {
+  u="$HOME/.config/systemd/user/argos-tasks.service"
+  [ -f "$u" ] && ! grep -q '^KillMode=' "$u" || return 0
+  awk '{ print } /^Type=oneshot$/ { print "KillMode=process" }' "$u" > "$u.$$" && mv -f "$u.$$" "$u" \
+    && systemctl --user daemon-reload >/dev/null 2>&1
+  return 0
 }
 
 rand_hex() { od -An -N6 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n'; }
@@ -1047,6 +1082,7 @@ spawn() {
 case "$1" in
   tick)
     [ -d "$HOME/.config/argos/metrics" ] && rm -rf "$HOME/.config/argos/metrics"
+    timer_heal
     expire
     review_expire
     model_sweep

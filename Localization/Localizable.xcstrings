@@ -14957,6 +14957,22 @@
         }
       }
     },
+    "El agente del encargo se cerró sin terminar. Reinténtalo cuando quieras." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The task's agent closed before finishing. Retry whenever you like."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El agente del encargo se cerró sin terminar. Reinténtalo cuando quieras."
+          }
+        }
+      }
+    },
     "El agente está detenido" : {
       "localizations" : {
         "en" : {

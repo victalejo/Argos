@@ -126,6 +126,19 @@ servidores sin cola no hacen nada.
 
 Un encargo que no pasa los frenos sigue `pending` y se reintenta en el siguiente `tick`.
 
+### Agente que ya no existe
+
+En cada `tick`, un encargo en agente `running` que arrancó hace más de 2 minutos y cuyo
+agente no tiene proceso (el `pid` de su carpeta, comprobado por su línea de comandos, que
+lleva el id) ni está hibernado (`hibernatedAt` en su `meta.json`) pasa a `failed` con
+`reason=agent-gone`: así no se queda «trabajando» y la cola del proyecto sigue. El tiempo
+máximo (`max_minutes`), si lo tiene, se comprueba antes.
+
+El temporizador no debe matar lo que lanza una vuelta: `KillMode=process` en la unidad de
+systemd (`tick` corrige una vez las unidades anteriores, que no lo llevaban y cerraban el
+agente al acabar la vuelta) y `AbandonProcessGroup` en el plist de launchd (en macOS no hay
+`setsid`; el plist se corrige la próxima vez que la app instala el temporizador).
+
 ### Motor automático (encargos en agente)
 
 Con `engines=claude,codex,…` en el `meta`, el despachador elige al lanzar (`pick_engine`):
