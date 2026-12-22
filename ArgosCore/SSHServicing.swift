@@ -203,6 +203,8 @@ protocol SSHServicing: Sendable {
     func locateClaude() async throws -> String?
     /// Localiza el binario `codex` en el servidor (ruta absoluta), o `nil` si no está.
     func locateCodex() async throws -> String?
+    /// Localiza el binario de un CLI de Motores (`codex`, `opencode`, `muse`), o `nil`.
+    func locateCLI(_ cli: EngineCLI) async throws -> String?
 
     /// Mata el `claude` de un agente (verificando que el PID sigue siendo un agente).
     func killAgentProcess(pid: Int32) async

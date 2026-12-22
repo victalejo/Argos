@@ -3,10 +3,10 @@
 //  ArgosCore
 //
 //  La tabla de Motores: Claude Code y los demás CLI (`EngineInventory`) en cada servidor
-//  conectado. Lee todos a la vez al abrir y prueba (`claude -p`, `codex exec`) solo cuando se
-//  pide. El resultado de la última prueba se recuerda en el dispositivo, por servidor y motor:
-//  el Doctor no escribe en el servidor. Lo único que se escribe allí es el freno de encargos
-//  por uso (`ClaudeLimitBrake`), cuando el usuario lo cambia.
+//  conectado. Lee todos a la vez al abrir y prueba (`claude -p`, `codex exec`, `opencode run`,
+//  `muse exec`) solo cuando se pide. El resultado de la última prueba se recuerda en el dispositivo, por servidor y motor:
+//  el Doctor no escribe en el servidor. Lo único que se escribe allí son los frenos de encargos
+//  por uso de cada motor (`ClaudeLimitBrake`), cuando el usuario los cambia.
 //
 
 import Foundation
@@ -24,21 +24,26 @@ final class ClaudeEnginesModel {
         var loading = false
         var testing = false
         var test: ClaudeEngineTest?
-        /// `nil` hasta leerlo.
-        var brake: ClaudeLimitBrake?
-        var savingBrake = false
+        /// Freno de encargos de cada motor; vacío hasta leerlos.
+        var brakes: [AgentEngine: ClaudeLimitBrake] = [:]
+        /// El motor cuyo freno se está guardando.
+        var savingBrake: AgentEngine?
         var brakeError: String?
+        /// El de Claude (`nil` hasta leerlo).
+        var brake: ClaudeLimitBrake? { brakes[.claude] }
         /// Los demás CLI; `nil` hasta leerlos.
         var engines: [EngineCLI: EngineCLIStatus]?
         var enginesError: String?
-        var codexTesting = false
-        var codexTest: ClaudeEngineTest?
+        /// Los CLI cuya prueba está en marcha.
+        var cliTesting: Set<EngineCLI> = []
+        /// La última prueba de cada CLI.
+        var cliTests: [EngineCLI: ClaudeEngineTest] = [:]
 
         var summary: ClaudeEngineSummary { ClaudeEngineSummary(status: error == nil ? status : nil, test: test) }
 
         func summary(for cli: EngineCLI) -> EngineCLISummary {
             let status = enginesError == nil ? engines?[cli] : nil
-            return EngineCLISummary(cli: cli, status: status, test: cli == .codex ? codexTest : nil)
+            return EngineCLISummary(cli: cli, status: status, test: cliTests[cli])
         }
     }
 
@@ -48,14 +53,18 @@ final class ClaudeEnginesModel {
 
     init(candidates: [WorkHubCandidate], defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        servers = candidates.map {
-            Server(id: $0.id, name: $0.name, test: Self.storedTest($0.id, in: defaults),
-                   codexTest: Self.storedTest($0.id, engine: EngineCLI.codex.rawValue, in: defaults))
+        servers = candidates.map { (candidate: WorkHubCandidate) -> Server in
+            var tests: [EngineCLI: ClaudeEngineTest] = [:]
+            for cli in EngineCLI.allCases {
+                tests[cli] = Self.storedTest(candidate.id, engine: cli.rawValue, in: defaults)
+            }
+            return Server(id: candidate.id, name: candidate.name, test: Self.storedTest(candidate.id, in: defaults),
+                          cliTests: tests)
         }
         transports = Dictionary(candidates.map { ($0.id, $0.transport) }, uniquingKeysWith: { first, _ in first })
     }
 
-    var isTesting: Bool { servers.contains { $0.testing || $0.codexTesting } }
+    var isTesting: Bool { servers.contains { $0.testing || !$0.cliTesting.isEmpty } }
 
     func load() async {
         await withTaskGroup(of: Void.self) { group in
@@ -109,10 +118,14 @@ final class ClaudeEnginesModel {
 
     private func readBrake(_ id: UUID, transport: any WorkTransport) async {
         do {
-            let output = try await transport.runWorkCommand(ClaudeLimitBrake.readCommand)
+            let output = try await transport.runWorkCommand(ClaudeLimitBrake.readAllCommand)
             guard let i = index(of: id) else { return }
-            if let brake = ClaudeLimitBrake.parseRead(output.stdout) {
-                servers[i].brake = brake
+            var brakes: [AgentEngine: ClaudeLimitBrake] = [:]
+            for engine in AgentEngine.allCases {
+                brakes[engine] = ClaudeLimitBrake.parseRead(output.stdout, engine: engine)
+            }
+            if brakes.count == AgentEngine.allCases.count {
+                servers[i].brakes = brakes
                 servers[i].brakeError = nil
             } else {
                 servers[i].brakeError = String(localized: "No se pudo leer el freno de encargos.")
@@ -123,28 +136,28 @@ final class ClaudeEnginesModel {
         }
     }
 
-    /// Cambia el freno de encargos del servidor (lo respetan todos los dispositivos).
-    func setBrake(_ brake: ClaudeLimitBrake, for id: UUID) async {
-        guard let transport = transports[id], let index = index(of: id), !servers[index].savingBrake,
-              servers[index].brake != brake
+    /// Cambia el freno de encargos de un motor en el servidor (lo respetan todos los dispositivos).
+    func setBrake(_ brake: ClaudeLimitBrake, engine: AgentEngine = .claude, for id: UUID) async {
+        guard let transport = transports[id], let index = index(of: id), servers[index].savingBrake == nil,
+              servers[index].brakes[engine] != brake
         else { return }
-        let previous = servers[index].brake
-        servers[index].brake = brake
-        servers[index].savingBrake = true
-        defer { if let index = self.index(of: id) { servers[index].savingBrake = false } }
+        let previous = servers[index].brakes[engine]
+        servers[index].brakes[engine] = brake
+        servers[index].savingBrake = engine
+        defer { if let index = self.index(of: id) { servers[index].savingBrake = nil } }
         do {
-            let output = try await transport.runWorkCommand(ClaudeLimitBrake.writeCommand(brake))
+            let output = try await transport.runWorkCommand(ClaudeLimitBrake.writeCommand(brake, engine: engine))
             guard let i = self.index(of: id) else { return }
             if output.stdout.contains(ClaudeLimitBrake.savedMarker) {
                 servers[i].brakeError = nil
             } else {
-                servers[i].brake = previous
+                servers[i].brakes[engine] = previous
                 servers[i].brakeError = String(localized: "No se pudo guardar el freno de encargos.")
             }
         } catch {
             Log.store.error("Motores: no se pudo guardar el freno de encargos: \(error.userMessage, privacy: .private)")
             guard let i = self.index(of: id) else { return }
-            servers[i].brake = previous
+            servers[i].brakes[engine] = previous
             servers[i].brakeError = String(localized: "No se pudo guardar el freno: \(error.userMessage)")
         }
     }
@@ -167,34 +180,36 @@ final class ClaudeEnginesModel {
         }
     }
 
-    /// Hace a Codex la pregunta corta de prueba en ese servidor y recuerda el resultado.
-    func testCodex(_ id: UUID) async {
-        guard let transport = transports[id], let index = index(of: id), !servers[index].codexTesting else { return }
-        servers[index].codexTesting = true
-        defer { if let index = self.index(of: id) { servers[index].codexTesting = false } }
+    /// Hace a ese CLI la pregunta corta de prueba en ese servidor y recuerda el resultado.
+    func test(_ cli: EngineCLI, on id: UUID) async {
+        guard let transport = transports[id], let index = index(of: id), !servers[index].cliTesting.contains(cli) else { return }
+        servers[index].cliTesting.insert(cli)
+        defer { if let index = self.index(of: id) { servers[index].cliTesting.remove(cli) } }
         do {
-            let output = try await transport.runWorkCommand(EngineInventory.codexTestCommand)
+            let output = try await transport.runWorkCommand(EngineInventory.testCommand(cli))
             let result = ClaudeEngineProbe.parseTest(output.stdout)
                 ?? ClaudeEngineTest(ok: false, at: Date(), seconds: 0)
             guard let i = self.index(of: id) else { return }
-            servers[i].codexTest = result
-            Self.store(result, for: id, engine: EngineCLI.codex.rawValue, in: defaults)
+            servers[i].cliTests[cli] = result
+            Self.store(result, for: id, engine: cli.rawValue, in: defaults)
         } catch {
-            Log.store.error("Motores: la prueba de Codex no terminó: \(error.userMessage, privacy: .private)")
+            Log.store.error("Motores: la prueba de un CLI no terminó: \(error.userMessage, privacy: .private)")
             if let i = self.index(of: id) { servers[i].enginesError = error.userMessage }
         }
     }
 
-    /// Prueba los servidores donde Claude Code o Codex tienen sesión.
+    /// Prueba los servidores donde Claude Code y cada CLI tienen sesión.
     func testAll() async {
         let claude = servers.filter { $0.status?.installed == true && $0.status?.loggedIn != false }.map(\.id)
-        let codex = servers.filter { $0.summary(for: .codex).testable }.map(\.id)
+        let clis: [(EngineCLI, UUID)] = servers.flatMap { (server: Server) -> [(EngineCLI, UUID)] in
+            EngineCLI.allCases.filter { server.summary(for: $0).testable }.map { ($0, server.id) }
+        }
         await withTaskGroup(of: Void.self) { group in
             for id in claude {
                 group.addTask { await self.test(id) }
             }
-            for id in codex {
-                group.addTask { await self.testCodex(id) }
+            for (cli, id) in clis {
+                group.addTask { await self.test(cli, on: id) }
             }
         }
     }

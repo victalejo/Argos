@@ -42,6 +42,10 @@ struct EngineInventoryTests {
         var openCodeService = false
         var museIsOther = false
         var codexAnswer = "ok"
+        /// Muse con su archivo de credencial (nunca se lee: basta con que exista).
+        var museLoggedIn = false
+        /// Último `run.usage` de Muse que dejó su agente.
+        var museUsage: String?
     }
 
     static func home(_ options: Options = Options()) throws -> URL {
@@ -87,11 +91,29 @@ struct EngineInventoryTests {
         case "$1" in
           --version) echo 'opencode v2.6.6' ;;
           auth) echo "$*" > "$HOME/opencode-args"; cat "$HOME/opencode-auth.json" ;;
+          run)
+            echo "$*" > "$HOME/opencode-run-args"; pwd > "$HOME/opencode-cwd.txt"; cat > "$HOME/opencode-prompt.txt"
+            printf '%s\n' '{"type":"step_start","timestamp":1,"sessionID":"ses_t","part":{"type":"step-start"}}' \
+              '{"type":"text","timestamp":2,"sessionID":"ses_t","part":{"type":"text","text":"ok","time":{"start":1}}}' ;;
         esac
         """#, to: try dir("tools").appendingPathComponent("opencode"))
         try openCodeAuth.write(to: home.appendingPathComponent("opencode-auth.json"), atomically: true, encoding: .utf8)
         let muse = options.museIsOther ? "muse 0.3 (reproductor de música)" : "Muse Code 1.5.1 (1.5.1-R11278.1)"
-        try write("#!/bin/sh\n[ \"$1\" = --version ] && echo '\(muse)'\n", to: try dir(".local/bin").appendingPathComponent("muse"))
+        try write(#"""
+        #!/bin/sh
+        case "$1" in
+          --version) echo '\#(muse)' ;;
+          exec)
+            echo "$*" > "$HOME/muse-args"; pwd > "$HOME/muse-cwd.txt"
+            f=; while [ $# -gt 0 ]; do [ "$1" = --prompt-file ] && f=$2; shift; done
+            cat "$f" > "$HOME/muse-prompt.txt"
+            printf '%s\n' '{"schema_version":1,"payload_type":"run.terminal.completed","payload":{"kind":"run_terminal","terminal":"completed","text":"ok","reason":null}}' ;;
+        esac
+        """#, to: try dir(".local/bin").appendingPathComponent("muse"))
+        if options.museLoggedIn { try "{}\n".write(to: try dir(".config/muse").appendingPathComponent("auth.json"), atomically: true, encoding: .utf8) }
+        if let usage = options.museUsage {
+            try usage.write(to: try dir(".config/argos/engines").appendingPathComponent("muse-usage.json"), atomically: true, encoding: .utf8)
+        }
 
         if options.codexConfig { _ = try dir(".codex") }
         if options.openCodeData { _ = try dir(".local/share/opencode") }
@@ -132,7 +154,7 @@ struct EngineInventoryTests {
         #expect(engines[.codex] == EngineCLIStatus(installed: true, version: "0.179.0", session: .apiKey, sandbox: false))
         #expect(engines[.opencode] == EngineCLIStatus(installed: true, version: "2.6.6",
                                                        providers: ["minimax-coding-plan", "venice", "deepseek"]))
-        #expect(engines[.muse] == EngineCLIStatus(installed: true, version: "1.5.1"))
+        #expect(engines[.muse] == EngineCLIStatus(installed: true, version: "1.5.1", session: .loggedOut))
         let args = try String(contentsOf: home.appendingPathComponent("opencode-args"), encoding: .utf8)
         #expect(args.contains("auth list --standalone --format json"), "sin servicio no deja uno arrancado")
     }
@@ -196,6 +218,43 @@ struct EngineInventoryTests {
         #expect(ClaudeEngineProbe.parseTest(try Self.run(EngineInventory.codexTestCommand, shell: shell, home: wrong).stdout)?.ok == false)
     }
 
+    @Test("Muse: la sesión por su archivo (sin leerlo) y la cuota del último turno", arguments: LocalVaultTransport.shells)
+    func museSessionAndQuota(shell: String) throws {
+        let future = (Int(Date().timeIntervalSince1970) + 3600) * 1000
+        let usage = #"{"schema_version":1,"payload_type":"run.usage","payload":{"allowance":{"tier":null,"window":{"used_percent":12.5,"resets_at_ms":"#
+            + "\(future)},\"weekly\":{\"used_percent\":3,\"resets_at_ms\":\(future)}}}}\n"
+        let home = try Self.home(Options(museLoggedIn: true, museUsage: usage))
+        defer { LocalShell.remove(home) }
+        let engines = try #require(EngineInventory.parse(try Self.run(EngineInventory.command, shell: shell, home: home).stdout))
+        #expect(engines[.muse] == EngineCLIStatus(installed: true, version: "1.5.1", session: .meta, quota: 12))
+    }
+
+    @Test("Probar OpenCode y Muse: sin escribir, con el modelo de los encargos y en una carpeta que se borra",
+          arguments: LocalVaultTransport.shells)
+    func openCodeAndMuseTests(shell: String) throws {
+        let home = try Self.home(Options(museLoggedIn: true))
+        defer { LocalShell.remove(home) }
+        let openCode = try Self.run(EngineInventory.testCommand(.opencode), shell: shell, home: home)
+        #expect(ClaudeEngineProbe.parseTest(openCode.stdout)?.ok == true, "salida: \(openCode.stdout) \(openCode.stderr)")
+        let args = try String(contentsOf: home.appendingPathComponent("opencode-run-args"), encoding: .utf8)
+        #expect(args.trimmingCharacters(in: .whitespacesAndNewlines)
+            == "run --format json --agent plan -m \(OpenCodeAgentScript.defaultModel)")
+        #expect(try String(contentsOf: home.appendingPathComponent("opencode-prompt.txt"), encoding: .utf8)
+            == EngineInventory.testPrompt + "\n")
+
+        let muse = try Self.run(EngineInventory.testCommand(.muse), shell: shell, home: home)
+        #expect(ClaudeEngineProbe.parseTest(muse.stdout)?.ok == true, "salida: \(muse.stdout) \(muse.stderr)")
+        let museArgs = try String(contentsOf: home.appendingPathComponent("muse-args"), encoding: .utf8)
+        #expect(museArgs.hasPrefix("exec --json --trust-workspace --approval-mode never --disable-write --no-session-log --prompt-file "))
+        #expect(try String(contentsOf: home.appendingPathComponent("muse-prompt.txt"), encoding: .utf8)
+            == EngineInventory.testPrompt + "\n")
+        for file in ["opencode-cwd.txt", "muse-cwd.txt"] {
+            let cwd = try String(contentsOf: home.appendingPathComponent(file), encoding: .utf8)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            #expect(cwd.contains("argos-engine.") && !FileManager.default.fileExists(atPath: cwd))
+        }
+    }
+
     @Test("Lectura cortada, datos desconocidos y lo que dice cada fila")
     func parsingAndSummary() throws {
         #expect(EngineInventory.parse("ARGOS_ENGINES codex present yes\n") == nil, "cortada")
@@ -225,23 +284,35 @@ struct EngineInventoryTests {
 
         summary = EngineCLISummary(cli: .opencode, status: EngineCLIStatus(installed: true, version: "2.6.6",
                                                                            providers: ["minimax-coding-plan", "deepseek"]),
-                                   test: nil)
-        #expect(summary.state == "instalado · 2.6.6" && summary.session == "minimax-coding-plan, deepseek" && !summary.testable)
+                                   test: ClaudeEngineTest(ok: true, at: Date(), seconds: 9))
+        #expect(summary.state == "listo · 2.6.6" && summary.session == "minimax-coding-plan, deepseek" && summary.testable)
+        #expect(summary.headlessTone == .ok && summary.notes.contains("MiniMax") && summary.notes.contains("frenados"))
         summary = EngineCLISummary(cli: .opencode, status: EngineCLIStatus(installed: true, providers: []), test: nil)
-        #expect(summary.state == "sin proveedores" && summary.notes.contains("opencode auth login"))
+        #expect(summary.state == "sin proveedores" && summary.notes.contains("opencode auth login") && !summary.testable)
+        summary = EngineCLISummary(cli: .muse, status: EngineCLIStatus(installed: true, version: "1.5.1", session: .loggedOut),
+                                   test: nil)
+        #expect(summary.state == "sin sesión" && summary.notes.contains("muse login") && !summary.testable)
+        summary = EngineCLISummary(cli: .muse, status: EngineCLIStatus(installed: true, version: "1.5.1", session: .meta, quota: 12),
+                                   test: nil)
+        #expect(summary.state == "listo · 1.5.1" && summary.session == "cuenta de Meta · 12 % de cuota" && summary.testable)
+        #expect(summary.notes.contains("agente aparte"))
         summary = EngineCLISummary(cli: .muse, status: EngineCLIStatus(installed: true, version: "1.5.1"), test: nil)
-        #expect(summary.state == "instalado · 1.5.1" && summary.session == "no lo dice" && summary.notes.contains("muse login"))
+        #expect(summary.state == "instalado · 1.5.1" && summary.session == "no se pudo saber" && summary.testable)
         #expect(EngineCLISummary(cli: .muse, status: EngineCLIStatus(installed: false), test: nil).state == "no instalado")
         #expect(EngineCLISummary(cli: .codex, status: nil, test: nil).state == "no se pudo comprobar")
     }
 
-    @Test("Los agentes buscan Codex en los mismos sitios que Motores")
+    @Test("Los agentes buscan cada CLI en los mismos sitios que Motores")
     func sameCodexPaths() {
         #expect(SSHService.locateCodexScript.contains(EngineCLI.codex.fallbackPaths.joined(separator: " ")))
+        for cli in EngineCLI.allCases {
+            #expect(SSHService.locateScript(cli).contains(cli.fallbackPaths.joined(separator: " ")))
+            #expect(SSHService.locateScript(cli).contains("command -v \(cli.rawValue)'"))
+        }
     }
 
     @MainActor
-    @Test("El modelo lee los CLI, prueba Codex donde tiene sesión y recuerda el resultado por motor")
+    @Test("El modelo lee los CLI, prueba cada uno donde tiene sesión y recuerda el resultado por motor")
     func modelFlow() async throws {
         let home = try Self.home(Options(sandboxWorks: true))
         defer { LocalShell.remove(home) }
@@ -257,12 +328,15 @@ struct EngineInventoryTests {
         #expect(server.engines?[.codex]?.session == .apiKey && server.enginesError == nil)
         #expect(server.summary(for: .opencode).session == "minimax-coding-plan, venice, deepseek")
         await model.testAll()
-        #expect(model.servers.first?.codexTest?.ok == true)
+        #expect(model.servers.first?.cliTests[.codex]?.ok == true)
+        #expect(model.servers.first?.cliTests[.opencode]?.ok == true)
+        #expect(model.servers.first?.cliTests[.muse] == nil, "Muse sin sesión no se prueba")
         #expect(ClaudeEnginesModel.storedTest(id, engine: "codex", in: defaults)?.ok == true)
         #expect(ClaudeEnginesModel.storedTest(id, in: defaults) == nil, "Claude y Codex se recuerdan aparte")
 
         let reopened = ClaudeEnginesModel(candidates: [candidate], defaults: defaults)
-        #expect(reopened.servers.first?.codexTest?.ok == true)
+        #expect(reopened.servers.first?.cliTests[.codex]?.ok == true)
+        #expect(reopened.servers.first?.cliTests[.opencode]?.ok == true)
     }
 }
 

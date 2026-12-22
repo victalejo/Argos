@@ -92,7 +92,10 @@ enum WorkRunFold {
             run.requestedAt = event.ts
             run.requestedBy = event.by
             if case .bool(let push)? = data["push"] { run.push = push }
-            if let engine = data["engine"]?.stringValue, WorkFold.isLine(engine, limit: 32) { run.engine = engine }
+            // El motor previsto; el de `run.started` (con el que arrancó) manda aunque llegue antes.
+            if run.startedAt == nil, let engine = data["engine"]?.stringValue, WorkFold.isLine(engine, limit: 32) {
+                run.engine = engine
+            }
             if let text = data["policy"]?.stringValue, let policy = ULID(text) { run.policy = policy }
             if let text = data["launch"]?.stringValue, event.sig != nil, let when = WorkLaunchOrder.When(text: text) {
                 switch when {
@@ -101,6 +104,8 @@ enum WorkRunFold {
                 }
             }
         case .runStarted:
+            // El nodo dice con qué motor arrancó (en automático lo elige al lanzar).
+            if let engine = data["engine"]?.stringValue, WorkFold.isLine(engine, limit: 32) { run.engine = engine }
             run.phase = .running
             run.startedAt = event.ts
             run.finishedAt = nil

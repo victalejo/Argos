@@ -1,0 +1,71 @@
+# Argos: agente persistente de OpenCode. Uso: opencode-agent.sh <id> <opencode> <bypass|read> <modelo>
+id=$1; oc=$2; model=$4
+dir="$HOME/.config/argos/agents/$id"
+dispatch="$HOME/.config/argos/tasks/dispatch.sh"
+if [ "$3" = bypass ]; then perm=--auto; else perm="--agent plan"; fi
+json() {
+  tr -d '\000-\010\013-\037' | LC_ALL=C awk 'BEGIN { printf "\"" }
+    { s = $0; o = ""
+      for (i = 1; i <= length(s); i++) { c = substr(s, i, 1)
+        if (c == "\\") o = o "\\\\"; else if (c == "\"") o = o "\\\""; else if (c == "\t") o = o "\\t"; else o = o c }
+      if (NR > 1) printf "\\n"; printf "%s", o }
+    END { printf "\"" }'
+}
+field() {
+  [ -f "$1" ] || return 0
+  LC_ALL=C sed -nE 's/.*"'"$2"'":("([^"\\]|\\.)*").*/\1/p' "$1" 2>/dev/null | tail -n 1
+}
+take() {
+  b=$(printf '%s\n' "$1" | sed -n 's/.*"argos_b64":"\([A-Za-z0-9+/=]*\)".*/\1/p')
+  [ -n "$b" ] && printf '%s' "$b" | base64 -d > "$2" 2>/dev/null
+}
+finish() {
+  if [ "$1" = success ]; then e=false; else e=true; fi
+  fr=$2; [ -n "$fr" ] || fr='""'
+  printf '{"type":"result","subtype":"%s","is_error":%s,"result":%s,"session_id":"%s","argos_engine":"opencode"}\n' \
+    "$1" "$e" "$fr" "$id"
+}
+notify() {
+  [ -f "$dispatch" ] || return 0
+  nr=$2; [ -n "$nr" ] || nr='""'
+  printf '{"session_id":"%s","error":%s}\n' "$id" "$nr" | sh "$dispatch" "$1" "" >/dev/null 2>&1
+}
+outdated() {
+  m=$(printf '%s' 'Este agente es de OpenCode: escríbele desde una versión de Argos que lo conozca.' | json)
+  finish error_during_execution "$m"; notify failure "$m"
+}
+while IFS= read -r line; do
+  case "$line" in *'"type":"user"'*) ;; *) continue ;; esac
+  printf '%s\n' "$line"
+  take "$line" "$dir/opencode.prompt" || { outdated; continue; }
+  s=$(sed -n '1{/^ses_[A-Za-z0-9]*$/p;}' "$dir/opencode.session" 2>/dev/null)
+  rm -f "$dir/opencode.last" "$dir/opencode.rc" "$dir/opencode.fail"
+  {
+    if [ -n "$s" ]; then
+      "$oc" run --format json $perm -m "$model" --session "$s" < "$dir/opencode.prompt" 2>>"$dir/err.log"
+    else
+      "$oc" run --format json $perm -m "$model" < "$dir/opencode.prompt" 2>>"$dir/err.log"
+    fi
+    echo $? > "$dir/opencode.rc"
+  } | while IFS= read -r ev; do
+    case "$ev" in '{"type":"'*) ;; *) continue ;; esac
+    printf '%s\n' "$ev" | sed 's/^{"type":"/{"type":"opencode./'
+    if [ ! -s "$dir/opencode.session" ]; then
+      t=$(printf '%s\n' "$ev" | sed -n 's/.*"sessionID":"\(ses_[A-Za-z0-9]*\)".*/\1/p')
+      [ -n "$t" ] && printf '%s\n' "$t" > "$dir/opencode.session"
+    fi
+    case "$ev" in
+      '{"type":"text"'*) printf '%s\n' "$ev" > "$dir/opencode.last" ;;
+      '{"type":"error"'*) printf '%s\n' "$ev" >> "$dir/opencode.fail" ;;
+    esac
+  done
+  rc=$(cat "$dir/opencode.rc" 2>/dev/null)
+  if [ "$rc" = 0 ] && [ ! -s "$dir/opencode.fail" ]; then
+    finish success "$(field "$dir/opencode.last" text)"; notify stop '""'
+  else
+    m=$(field "$dir/opencode.fail" message)
+    [ -n "$m" ] || m=$(printf '%s' "OpenCode terminó con el código ${rc:-?}." | json)
+    finish error_during_execution "$m"; notify failure "$m"
+  fi
+  rm -f "$dir/opencode.prompt" "$dir/opencode.fail"
+done

@@ -50,6 +50,10 @@ extension GoldenCatalog {
             "engine-codex-agent": CodexAgentScript.runner,
             "engine-inventory": EngineInventory.command,
             "engine-codex-test": EngineInventory.codexTestCommand,
+            "engine-opencode-agent": OpenCodeAgentScript.runner,
+            "engine-muse-agent": MuseAgentScript.runner,
+            "engine-opencode-test": EngineInventory.openCodeTestCommand,
+            "engine-muse-test": EngineInventory.museTestCommand,
             "vault-grants-list": VaultGrants.listCommand,
             "vault-grants-revoke": VaultGrants.revokeCommand(name: "DB_URL") ?? "",
         ]

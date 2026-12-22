@@ -33,6 +33,8 @@ enum PersistentAgentError: LocalizedError, Equatable {
     case claudeMissing
     /// El agente es de Codex y no está en el servidor.
     case codexMissing
+    case opencodeMissing
+    case museMissing
     /// El agente es de un motor que esta versión no conoce.
     case unknownEngine
     case busy
@@ -53,6 +55,10 @@ enum PersistentAgentError: LocalizedError, Equatable {
             return String(localized: "Claude Code no está instalado en el servidor (no se encontró el comando «claude»).")
         case .codexMissing:
             return String(localized: "Codex no está instalado en el servidor (no se encontró el comando «codex»).")
+        case .opencodeMissing:
+            return String(localized: "OpenCode no está instalado en el servidor (no se encontró el comando «opencode»).")
+        case .museMissing:
+            return String(localized: "Muse Code no está instalado en el servidor (no se encontró el comando «muse»).")
         case .unknownEngine:
             return String(localized: "Este agente usa un motor que esta versión de Argos no conoce: actualiza la app para seguir con él.")
         case .busy:
@@ -122,6 +128,25 @@ extension SSHService {
     /// Localiza `codex` como `locateClaude` (npm global, `~/.local/bin`, paquetes…).
     func locateCodex() async throws -> String? {
         try await locateCommand(Self.locateCodexScript)
+    }
+
+    /// Localiza el binario de uno de los otros CLI (mismos sitios que Motores).
+    func locateCLI(_ cli: EngineCLI) async throws -> String? {
+        cli == .codex ? try await locateCodex() : try await locateCommand(Self.locateScript(cli))
+    }
+
+    /// Como `locateCodexScript`, para cualquier CLI de Motores.
+    static func locateScript(_ cli: EngineCLI) -> String {
+        """
+        for s in "$SHELL" bash zsh sh; do
+          p=$("$s" -lc 'command -v \(cli.rawValue)' 2>/dev/null | tail -n1)
+          case "$p" in /*) echo "$p"; exit 0;; esac
+        done
+        for c in \(cli.fallbackPaths.joined(separator: " ")); do
+          [ -x "$c" ] && { echo "$c"; exit 0; }
+        done
+        exit 1
+        """
     }
 
     // Nota: el `command -v` de cada shell de login puede ir precedido del MOTD/perfil;

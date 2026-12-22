@@ -59,7 +59,7 @@ struct ClaudeLimitBrakeDispatcherTests {
         return box
     }
 
-    @Test func sinAjusteFrenaAl85YAlSubirloArranca() throws {
+    @Test func sinAjusteFrenaAl90YAlSubirloArranca() throws {
         let box = try Self.box(used: 92)
         defer { box.close() }
         try box.enqueue("aaa")

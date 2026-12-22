@@ -7,6 +7,22 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ## [Unreleased]
 
 ### Añadido
+- **OpenCode y Muse Code también hacen encargos.** Además de Claude Code y Codex, un encargo
+  «en un agente aparte» puede ir con OpenCode (con MiniMax) o con Muse Code (con tu cuenta de
+  Meta): cada uno en su rama, se sigue en Agentes y avisa al acabar, como los demás. En
+  «Automático», Muse entra en el reparto según su cuota y tiene su freno en Motores; OpenCode,
+  que no dice cuánta cuota lleva, va solo cuando los demás motores están frenados u ocupados.
+  OpenCode sin «Todos los permisos» solo lee (no tiene un modo de «solo editar»). En Motores,
+  los dos tienen «Probar» y Muse enseña si tiene sesión y su cuota.
+- **Reparto automático de encargos entre motores.** Un encargo «en un agente aparte» va por
+  defecto con «Motor: Automático»: al lanzarlo, el servidor elige entre Claude Code y Codex el
+  que tenga menos cuota gastada y esté libre, para que las dos cuotas duren. En cada proyecto
+  (Encargos → «Motores del proyecto») decides con qué motores puede trabajar, y puedes seguir
+  eligiendo uno a mano. Las tareas de la Oficina también: «Lanzar con agente» ofrece los
+  mismos motores, también al programarlas a una hora, al confiar en sus repeticiones o en un
+  chat, y la tarea dice con qué motor arrancó. Motores enseña cuánta cuota lleva gastada Codex
+  y tiene un freno por motor: con un motor por encima de su freno, sus encargos esperan y los
+  automáticos van al otro.
 - **Responder al agente.** Cuando una tarea queda «por revisar» porque el agente pregunta algo o
   dejó algo pendiente, ahora le contestas desde la propia tarea («Responder y que siga») y el
   mismo agente sigue en su rama, con todo lo que ya sabía; o la das por buena con «Está bien:
@@ -32,6 +48,8 @@ El detalle por commit vive en el historial git (Conventional Commits):
   necesita su aislamiento en el servidor (en Linux, `bubblewrap`): sin él, sus comandos fallan.
 
 ### Cambiado
+- **El freno de encargos por uso pasa al 90 % por defecto** (antes, el 85 %), ahora también
+  para Codex. Si lo cambiaste en Motores, se respeta tu valor.
 - **Un chat puede escuchar para varios proyectos.** Una persona o un grupo que te habla de
   varios proyectos ya no tiene que estar en uno solo: en Fuentes eliges todos los suyos, y lo
   mismo con los remitentes de Gmail. La recepción propone cada tarea en su proyecto y, si

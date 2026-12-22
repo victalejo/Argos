@@ -62,6 +62,12 @@ enum ClaudeTaskReason: String, Equatable, Sendable {
     case budget
     /// Su motor ya trabaja en otro encargo del servidor (Codex: uno a la vez).
     case engine
+    /// Codex pasa de su freno de uso (`ClaudeLimitBrake` de Codex).
+    case limitCodex = "limit-codex"
+    /// Muse Code pasa de su freno de uso (`ClaudeLimitBrake` de Muse).
+    case limitMuse = "limit-muse"
+    /// Automático: ninguno de sus motores está libre (freno de uso, ocupado o sin sesión).
+    case engines
 
     var text: String {
         switch self {
@@ -85,6 +91,9 @@ enum ClaudeTaskReason: String, Equatable, Sendable {
         case .reviewWait: return String(localized: "Espera: el revisor tiene bloqueado un encargo anterior de esta ventana. Resuélvelo y empezará solo.")
         case .budget: return String(localized: "Pausado por el presupuesto del proyecto: empezará solo cuando se libere.")
         case .engine: return String(localized: "Espera: Codex ya trabaja en otro encargo de este servidor (va uno a la vez).")
+        case .limitCodex: return String(localized: "Espera: Codex pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores).")
+        case .limitMuse: return String(localized: "Espera: Muse Code pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores).")
+        case .engines: return String(localized: "Espera: ninguno de sus motores está libre (van por encima de su freno de uso, ocupados o sin sesión). Empezará solo con el primero que quede libre.")
         }
     }
 }
@@ -127,13 +136,27 @@ struct ClaudeTask: Identifiable, Equatable, Sendable {
     var modelChoice: ClaudeTaskModelChoice = .default
     /// Aviso del despachador sobre el modelo en la terminal (no se cambió o no se restauró).
     var modelNote: ClaudeTaskModelNote?
-    /// Motor del encargo; `nil` si es uno que esta versión no conoce.
+    /// Motor del encargo; `nil` si es uno que esta versión no conoce. En automático, el que se
+    /// eligió al lanzarlo (antes, el que se usaría con un despachador anterior).
     var engine: AgentEngine? = .claude
+    /// El motor lo elige el servidor al lanzarlo, entre varios (`engines` del `meta`).
+    var automaticEngine = false
     /// Id del agente persistente que lo hizo (solo en agente): para responderle y que siga.
     var agentID: String?
 
     var id: String { "\(projectKey)/\(folder)" }
     var sequence: Int { Int(folder.prefix { $0.isNumber }) ?? 0 }
+
+    /// El motor para la lista: nada para Claude elegido a mano; en automático, «Motor automático»
+    /// hasta que se lanza y luego el elegido.
+    var engineLabel: String? {
+        if automaticEngine {
+            guard started != nil, let engine else { return String(localized: "Motor automático") }
+            return String(localized: "\(engine.title) (automático)")
+        }
+        guard let engine, engine != .claude else { return nil }
+        return engine.title
+    }
 
     /// Salida de `ClaudeTaskScript.listCommand`.
     static func parse(listOutput output: String) -> [ClaudeTask] {
@@ -199,6 +222,7 @@ struct ClaudeTask: Identifiable, Equatable, Sendable {
             task.checkCommand = meta["check"].map { String($0.prefix(1024)) }.flatMap { $0.isEmpty ? nil : $0 }
             task.maxMinutes = meta["max_minutes"].flatMap(Int.init)
             task.engine = AgentEngine(storedValue: meta["engine"]?.trimmingCharacters(in: .whitespaces))
+            task.automaticEngine = (meta["engines"] ?? "").split(separator: ",").count > 1
             task.agentID = meta["agent"].map { $0.trimmingCharacters(in: .whitespaces) }
                 .flatMap { PersistentAgentScript.isValidID($0) ? $0 : nil }
             task.review = fields["review"].flatMap(ClaudeTaskReview.parse)
@@ -244,8 +268,14 @@ struct ClaudeTaskRequest: Equatable, Sendable {
     var reuseWorktree = false
     /// Claves extra del `meta` (p. ej. `fixes`, `check`, `claude`), en orden alfabético.
     var extraMeta: [String: String] = [:]
-    /// Con qué CLI trabaja (solo en agente; la terminal es siempre la de Claude).
+    /// Con qué CLI trabaja (solo en agente; la terminal es siempre la de Claude). En automático,
+    /// el de `launch.sh`: el que usa un despachador anterior, que no sabe elegir.
     var engine = AgentEngine.claude
+    /// Automático (solo en agente): los motores entre los que elige el despachador al lanzarlo,
+    /// en orden de preferencia. Con uno o ninguno, el encargo va con `engine`.
+    var engines: [AgentEngine] = []
+
+    var isAutomatic: Bool { engines.count > 1 }
 
     /// Título: primera línea con texto, recortada.
     var title: String {
@@ -270,6 +300,7 @@ struct ClaudeTaskRequest: Equatable, Sendable {
         case .agent(let id, let worktree, let branch):
             lines += ["target=agent", "agent=\(clean(id))", "branch=\(clean(branch))", "dir=\(clean(worktree))"]
             if let engine = engine.storedValue { lines.append("engine=\(engine)") }
+            if isAutomatic { lines.append("engines=\(engines.map(\.rawValue).joined(separator: ","))") }
         }
         // `push=0` siempre: un despachador viejo (que reinstala una app publicada) no sube
         // nada; el nuevo sube con `review_push=1`, y solo tras el revisor automático.

@@ -9,12 +9,14 @@
 //    de OpenCode) no se le pregunta por la sesión, porque la crearía;
 //  - no deja servicios arrancados: si el servicio de OpenCode no corre, se le pregunta con
 //    `--standalone`, que acaba con el comando;
-//  - de las sesiones solo sale el tipo (ChatGPT o clave de API) y los nombres de los
-//    proveedores de OpenCode, nunca cuentas, claves ni ids de conexión. `opencode auth export`
-//    (imprime los secretos) no se usa nunca.
+//  - de las sesiones solo sale el tipo (ChatGPT o clave de API), los nombres de los
+//    proveedores de OpenCode y si Muse tiene credencial (que exista su archivo: nunca se lee),
+//    nunca cuentas, claves ni ids de conexión. `opencode auth export` (imprime los secretos) no
+//    se usa nunca.
 //
-//  «Probar» (solo Codex: OpenCode y Muse lo tendrán con su adaptador) hace una pregunta corta
-//  con `codex exec` en una carpeta temporal, sin sandbox de escritura.
+//  «Probar» hace una pregunta corta a cada CLI en una carpeta temporal y sin escribir: `codex
+//  exec` en solo lectura, `opencode run` con su agente `plan` (y el modelo de los encargos) y
+//  `muse exec` con `--disable-write`.
 //
 
 import Foundation
@@ -62,17 +64,22 @@ struct EngineCLIStatus: Equatable, Sendable {
     enum Session: String, Sendable {
         case chatGPT = "chatgpt"
         case apiKey = "apikey"
+        /// Muse Code: cuenta de Meta.
+        case meta
         case loggedOut = "none"
     }
 
     var installed: Bool
     var version: String?
-    /// Codex: con qué inicia sesión. `nil` si no se pudo saber (o el CLI no lo dice: Muse).
+    /// Codex: con qué inicia sesión; Muse: si tiene cuenta. `nil` si no se pudo saber.
     var session: Session?
     /// OpenCode: proveedores con credencial guardada (sus nombres). `nil` si no se pudo saber.
     var providers: [String]?
     /// Codex en Linux: si su aislamiento funciona en este servidor. `nil` si no se comprobó.
     var sandbox: Bool?
+    /// Codex y Muse: porcentaje gastado de su cuota (la ventana más llena que aún no se
+    /// reinició), según su última sesión (`EngineQuotaScript`). `nil` si no hay ninguna.
+    var quota: Int?
 }
 
 enum EngineInventory {
@@ -144,12 +151,13 @@ enum EngineInventory {
 
     /// Una línea `ARGOS_ENGINES <cli> <clave> <valor>` por dato y `ARGOS_ENGINES_END` al final.
     static var command: String {
-        ShellQuoting.posixShell(finder + "\n" + #"""
+        ShellQuoting.posixShell(finder + "\n" + EngineQuotaScript.codexUsed + "\n" + EngineQuotaScript.museUsed + "\n" + #"""
         e() { printf 'ARGOS_ENGINES %s %s %s\n' "$1" "$2" "$(printf '%s' "$3" | LC_ALL=C tr -cd 'A-Za-z0-9 ._()+-' | cut -c1-160)"; }
         if [ -n "$cx" ]; then
           e codex present yes
           e codex version "$(tmo 15 "$cx" --version 2>/dev/null </dev/null | head -n 1)"
           if [ -d "${CODEX_HOME:-$HOME/.codex}" ]; then
+            q=$(codex_used); [ -n "$q" ] && e codex quota "$q"
             o=$(tmo 15 "$cx" login status 2>&1 </dev/null | head -n 5)
             case $o in
               *"Not logged in"*) e codex session none ;;
@@ -184,7 +192,14 @@ enum EngineInventory {
         if [ -n "$mu" ]; then
           v=$(tmo 15 "$mu" --version 2>/dev/null </dev/null | head -n 1)
           case $v in
-            ''|*'Muse Code'*) e muse present yes; e muse version "$v" ;;
+            ''|*'Muse Code'*)
+              e muse present yes; e muse version "$v"
+              if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/muse/auth.json" ]; then
+                e muse session meta
+                q=$(muse_used); [ -n "$q" ] && e muse quota "$q"
+              else
+                e muse session none
+              fi ;;
             *) e muse present no ;;
           esac
         else
@@ -210,6 +225,50 @@ enum EngineInventory {
         case $o in *[Oo][Kk]*) r=ok;; *) r=fail;; esac
         echo "ARGOS_ENGINE_TEST $r $((t1 - t0))"
         """#)
+    }
+
+    /// «Probar» de OpenCode: la pregunta por stdin, con el modelo de los encargos y su agente
+    /// `plan` (solo lee), en una carpeta temporal que se borra al terminar.
+    static var openCodeTestCommand: String {
+        ShellQuoting.posixShell(finder + "\n" + #"""
+        [ -n "$oc" ] || { echo 'ARGOS_ENGINE_TEST missing 0'; exit 0; }
+        d=$(mktemp -d "${TMPDIR:-/tmp}/argos-engine.XXXXXX") || { echo 'ARGOS_ENGINE_TEST fail 0'; exit 0; }
+        cd "$d" || exit 0
+        t0=$(date +%s)
+        printf '%s\n' \#(ShellQuoting.singleQuoted(testPrompt)) | tmo \#(ClaudeEngineProbe.testTimeoutSeconds) "$oc" run --format json --agent plan -m \#(ShellQuoting.singleQuoted(OpenCodeAgentScript.defaultModel)) > "$d/out" 2>/dev/null
+        t1=$(date +%s)
+        o=$(grep -a '^{"type":"text"' "$d/out" 2>/dev/null | tail -n 1 | head -c 4096)
+        cd / && rm -rf -- "$d"
+        case $o in *'"text":"'*[Oo][Kk]*) r=ok;; *) r=fail;; esac
+        echo "ARGOS_ENGINE_TEST $r $((t1 - t0))"
+        """#)
+    }
+
+    /// «Probar» de Muse Code: la pregunta en un archivo, sin escribir ni guardar la sesión, en
+    /// una carpeta temporal que se borra al terminar.
+    static var museTestCommand: String {
+        ShellQuoting.posixShell(finder + "\n" + #"""
+        [ -n "$mu" ] || { echo 'ARGOS_ENGINE_TEST missing 0'; exit 0; }
+        d=$(mktemp -d "${TMPDIR:-/tmp}/argos-engine.XXXXXX") || { echo 'ARGOS_ENGINE_TEST fail 0'; exit 0; }
+        cd "$d" || exit 0
+        printf '%s\n' \#(ShellQuoting.singleQuoted(testPrompt)) > "$d/prompt"
+        t0=$(date +%s)
+        tmo \#(ClaudeEngineProbe.testTimeoutSeconds) "$mu" exec --json --trust-workspace --approval-mode never --disable-write --no-session-log --prompt-file "$d/prompt" > "$d/out" 2>/dev/null </dev/null
+        t1=$(date +%s)
+        o=$(grep -a '"payload_type":"run.terminal.completed"' "$d/out" 2>/dev/null | tail -n 1 | sed -n 's/.*"text":"\([^"]*\)".*/\1/p' | head -c 4096)
+        cd / && rm -rf -- "$d"
+        case $o in *[Oo][Kk]*) r=ok;; *) r=fail;; esac
+        echo "ARGOS_ENGINE_TEST $r $((t1 - t0))"
+        """#)
+    }
+
+    /// «Probar» de ese CLI.
+    static func testCommand(_ cli: EngineCLI) -> String {
+        switch cli {
+        case .codex: return codexTestCommand
+        case .opencode: return openCodeTestCommand
+        case .muse: return museTestCommand
+        }
     }
 
     /// `nil` si la salida se cortó (sin `ARGOS_ENGINES_END`). Solo trae los CLI que el script
@@ -247,6 +306,10 @@ enum EngineInventory {
                     case "no": return false
                     default: return nil
                     }
+                },
+                quota: fields["quota"].flatMap { (value: String) -> Int? in
+                    guard let percent = Int(value), (0...1000).contains(percent) else { return nil }
+                    return percent
                 }
             )
         }
@@ -264,7 +327,7 @@ struct EngineCLISummary: Equatable, Sendable {
     let headless: String
     let headlessTone: Tone
     let notes: String
-    /// Se puede pulsar «Probar» (Codex instalado y sin «sin sesión»).
+    /// Se puede pulsar «Probar» (instalado y sin «sin sesión» ni «sin proveedores»).
     let testable: Bool
 
     init(cli: EngineCLI, status: EngineCLIStatus?, test: ClaudeEngineTest?) {
@@ -280,8 +343,8 @@ struct EngineCLISummary: Equatable, Sendable {
         }
         switch cli {
         case .codex: self = Self.codex(status, test: test)
-        case .opencode: self = Self.opencode(status)
-        case .muse: self = Self.muse(status)
+        case .opencode: self = Self.opencode(status, test: test)
+        case .muse: self = Self.muse(status, test: test)
         }
     }
 
@@ -300,8 +363,9 @@ struct EngineCLISummary: Equatable, Sendable {
     static func purpose(_ cli: EngineCLI) -> String {
         switch cli {
         case .codex: return String(localized: "Hace encargos en un agente aparte, con tu sesión de ChatGPT.")
-        case .opencode: return String(localized: "Aún no hace encargos: llegará con MiniMax y DeepSeek.")
-        case .muse: return String(localized: "Aún no hace encargos: llegará con tu cuenta de Meta.")
+        case .opencode:
+            return String(localized: "Hace encargos en un agente aparte, con MiniMax. Sin «Todos los permisos» solo lee, y en automático va cuando los demás motores están frenados.")
+        case .muse: return String(localized: "Hace encargos en un agente aparte, con tu cuenta de Meta.")
         }
     }
 
@@ -311,8 +375,9 @@ struct EngineCLISummary: Equatable, Sendable {
             ? String(localized: "Su aislamiento no funciona en este servidor: solo trabaja con «Todos los permisos».")
             : purpose(.codex)
         switch status.session {
-        case .chatGPT?, .apiKey?:
-            let session = status.session == .chatGPT ? "ChatGPT" : String(localized: "clave de API")
+        case .chatGPT?, .apiKey?, .meta?:
+            let account = status.session == .chatGPT ? "ChatGPT" : String(localized: "clave de API")
+            let session = status.quota.map { String(localized: "\(account) · \($0) % de cuota") } ?? account
             return EngineCLISummary(state: ready(status.version), stateTone: .ok, session: session, headless: headless.text,
                                     headlessTone: headless.tone, notes: notes, testable: true)
         case .loggedOut?:
@@ -327,27 +392,41 @@ struct EngineCLISummary: Equatable, Sendable {
         }
     }
 
-    private static func opencode(_ status: EngineCLIStatus) -> EngineCLISummary {
+    private static func opencode(_ status: EngineCLIStatus, test: ClaudeEngineTest?) -> EngineCLISummary {
+        let headless = ClaudeEngineSummary.headless(test)
         guard let providers = status.providers else {
             return EngineCLISummary(state: installed(status.version), stateTone: .neutral,
-                                    session: String(localized: "no se pudo saber"), headless: "—", headlessTone: .neutral,
-                                    notes: purpose(.opencode), testable: false)
+                                    session: String(localized: "no se pudo saber"), headless: headless.text,
+                                    headlessTone: headless.tone, notes: purpose(.opencode), testable: true)
         }
         guard !providers.isEmpty else {
             return EngineCLISummary(state: String(localized: "sin proveedores"), stateTone: .warning, session: "—",
-                                    headless: "—", headlessTone: .neutral,
+                                    headless: headless.text, headlessTone: headless.tone,
                                     notes: String(localized: "Añade un proveedor en ese servidor con «opencode auth login»."),
                                     testable: false)
         }
-        return EngineCLISummary(state: installed(status.version), stateTone: .ok, session: providers.joined(separator: ", "),
-                                headless: "—", headlessTone: .neutral, notes: purpose(.opencode), testable: false)
+        return EngineCLISummary(state: ready(status.version), stateTone: .ok, session: providers.joined(separator: ", "),
+                                headless: headless.text, headlessTone: headless.tone, notes: purpose(.opencode),
+                                testable: true)
     }
 
-    private static func muse(_ status: EngineCLIStatus) -> EngineCLISummary {
-        EngineCLISummary(state: installed(status.version), stateTone: .neutral, session: String(localized: "no lo dice"),
-                         headless: "—", headlessTone: .neutral,
-                         notes: String(localized: "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»."),
-                         testable: false)
+    private static func muse(_ status: EngineCLIStatus, test: ClaudeEngineTest?) -> EngineCLISummary {
+        let headless = ClaudeEngineSummary.headless(test)
+        switch status.session {
+        case .loggedOut?:
+            return EngineCLISummary(state: String(localized: "sin sesión"), stateTone: .warning, session: "—",
+                                    headless: headless.text, headlessTone: headless.tone,
+                                    notes: String(localized: "Inicia sesión en ese servidor con «muse login»."), testable: false)
+        case nil:
+            return EngineCLISummary(state: installed(status.version), stateTone: .neutral,
+                                    session: String(localized: "no se pudo saber"), headless: headless.text,
+                                    headlessTone: headless.tone, notes: purpose(.muse), testable: true)
+        case .some:
+            let account = String(localized: "cuenta de Meta")
+            let session = status.quota.map { String(localized: "\(account) · \($0) % de cuota") } ?? account
+            return EngineCLISummary(state: ready(status.version), stateTone: .ok, session: session, headless: headless.text,
+                                    headlessTone: headless.tone, notes: purpose(.muse), testable: true)
+        }
     }
 
     private static func ready(_ version: String?) -> String {

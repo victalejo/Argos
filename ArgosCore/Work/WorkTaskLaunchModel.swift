@@ -51,6 +51,8 @@ final class WorkTaskLaunchModel {
 
     let target: WorkTaskLaunchTarget
     var options = WorkTaskLaunch.Options()
+    /// Motores que permite el proyecto de la tarea (`projects.json`); todos hasta leerlos.
+    private(set) var projectEngines = ProjectEngines.all
     private(set) var launching = false
     private(set) var error: String?
     @ObservationIgnored private let store: WorkLogStore
@@ -67,6 +69,31 @@ final class WorkTaskLaunchModel {
     }
 
     var task: WorkTask { target.task }
+
+    /// «Automático» (si el proyecto permite más de un motor) y cada motor permitido.
+    var engineOptions: [EngineChoice] { EngineChoice.options(allowed: projectEngines.allowed) }
+    /// La elección que vale: la del usuario si el proyecto la permite; si no, la primera opción.
+    var currentEngineChoice: EngineChoice { options.engineChoice.effective(allowed: projectEngines.allowed) }
+
+    /// Lee los motores que permite el proyecto, para ofrecerlos (al lanzar se vuelven a leer).
+    func loadEngines() async {
+        guard let projectID = task.project?.id else { return }
+        do {
+            let report = try await ConnectionPriority.background { try await self.target.service.loadProjectsReport() }
+            projectEngines = report.engines[projectID] ?? .all
+        } catch is CancellationError {
+            return
+        } catch {
+            Log.store.error("No se pudieron leer los motores del proyecto: \(error.userMessage, privacy: .public)")
+        }
+    }
+
+    /// El proyecto de la tarea tal como está ahora en el servidor, y sus motores.
+    private func freshProject(_ projectID: UUID) async throws -> Project? {
+        let report = try await target.service.loadProjectsReport()
+        projectEngines = report.engines[projectID] ?? .all
+        return report.projects.first(where: { $0.id == projectID })
+    }
 
     /// Se puede confiar en ella para que se lance sola: se repite y tiene proyecto.
     var canTrust: Bool { task.recurrence != nil && task.project != nil }
@@ -88,8 +115,7 @@ final class WorkTaskLaunchModel {
             guard canTrustChat, let projectID = task.project?.id, let chat = task.source?.chat ?? task.source?.chatID else {
                 throw WorkSourceTrustError.noChat
             }
-            let projects = try await target.service.loadProjects()
-            guard let project = projects.first(where: { $0.id == projectID }) else {
+            guard let project = try await freshProject(projectID) else {
                 error = String(localized: "Ese proyecto ya no está en \(target.node).")
                 return false
             }
@@ -97,7 +123,7 @@ final class WorkTaskLaunchModel {
             guard await confirmOwner(reason) else { throw WorkTaskTrustError.unconfirmed }
             var options = options
             options.permissionMode = AgentPermissionPreferences.effectiveMode(serverID: target.serverID, workingDirectory: project.path)
-            let (variant, signer) = try await prepareNode(project: project, options: options)
+            let (variant, signer, _) = try await prepareNode(project: project, options: options)
             let policy = try WorkSourceTrust.make(source: task.source, project: projectID, node: target.node, variant: variant,
                                                   push: options.push, device: store.actor.id, keyID: signer.keyID, now: now)
             var events: [WorkEvent] = []
@@ -126,8 +152,7 @@ final class WorkTaskLaunchModel {
             return false
         }
         do {
-            let projects = try await target.service.loadProjects()
-            guard let project = projects.first(where: { $0.id == projectID }) else {
+            guard let project = try await freshProject(projectID) else {
                 error = String(localized: "Ese proyecto ya no está en \(target.node).")
                 return false
             }
@@ -142,7 +167,8 @@ final class WorkTaskLaunchModel {
                 return true
             }
             let run = ULID()
-            let request = try WorkTaskLaunch.request(for: task, project: project, run: run, options: options)
+            let request = try WorkTaskLaunch.request(for: task, project: project, run: run, options: options,
+                                                     allowed: projectEngines.allowed)
             try await target.service.enqueueTask(request, projectPath: project.path)
             store.launched(task, run: run, node: target.node, request: request)
             await installRunReporter()
@@ -222,10 +248,10 @@ final class WorkTaskLaunchModel {
     private func schedule(project: Project, options: WorkTaskLaunch.Options, at date: Date, now: Date = Date()) async throws {
         guard date > now.addingTimeInterval(30) else { throw WorkTaskLaunchError.pastTime }
         guard date <= now.addingTimeInterval(WorkLaunchOrder.maxAhead) else { throw WorkTaskLaunchError.tooFar }
-        let (variant, signer) = try await prepareNode(project: project, options: options)
+        let (variant, signer, engine) = try await prepareNode(project: project, options: options)
         let order = try WorkTaskLaunch.order(for: task, project: project, node: target.node, run: ULID(), variant: variant,
                                              at: date, options: options, device: store.actor.id, keyID: signer.keyID)
-        store.record(try WorkLaunchSigning.events(order: order, signer: signer, by: store.actor))
+        store.record(try WorkLaunchSigning.events(order: order, signer: signer, by: store.actor, engine: engine))
     }
 
     /// Confirma con el dueño, deja plantilla y clave en el nodo y anota la política firmada (y
@@ -234,7 +260,7 @@ final class WorkTaskLaunchModel {
         guard task.recurrence != nil else { throw WorkTaskTrustError.notRecurring }
         let reason = String(localized: "Confiar en «\(task.title)» para que se lance sola en cada repetición")
         guard await confirmOwner(reason) else { throw WorkTaskTrustError.unconfirmed }
-        let (variant, signer) = try await prepareNode(project: project, options: options)
+        let (variant, signer, _) = try await prepareNode(project: project, options: options)
         let policy = try WorkTaskTrust.make(task: task, project: project.id, node: target.node, variant: variant,
                                             push: options.push, device: store.actor.id, keyID: signer.keyID, now: now)
         var events: [WorkEvent] = []
@@ -244,18 +270,21 @@ final class WorkTaskLaunchModel {
     }
 
     /// Plantilla del proyecto y clave de este dispositivo en el nodo (y `argos-work` al día).
-    private func prepareNode(project: Project, options: WorkTaskLaunch.Options) async throws -> (String, any WorkSigner) {
+    /// La plantilla lleva los motores elegidos que tiene el nodo; devuelve también el primero.
+    private func prepareNode(project: Project, options: WorkTaskLaunch.Options) async throws
+        -> (String, any WorkSigner, AgentEngine) {
         guard let transport = target.transport else { throw WorkTaskLaunchError.noTransport(target.node) }
         try await target.service.ensureTaskDispatcher()
-        guard let claudePath = try await target.service.locateClaude() else { throw PersistentAgentError.claudeMissing }
-        let files = try WorkLaunchTemplate.make(project: project, claudePath: claudePath,
+        let located = try await target.service.locateEngines(options.engineChoice.candidates(allowed: projectEngines.allowed))
+        let files = try WorkLaunchTemplate.make(project: project,
+                                                engines: located.map { WorkLaunchTemplate.Engine(engine: $0.engine, path: $0.path) },
                                                 permissionMode: options.permissionMode, modelChoice: options.modelChoice)
         let signer = try signer()
         let script = WorkLaunchTemplate.installScript(files: files, projectID: project.id, signer: signer,
                                                       device: store.actor.id, deviceName: WorkDeviceKey.displayName)
         let line = try await transport.runWorkCommand("\(WorkScript.installCommand) && sh -s", input: Data(script.utf8))
         guard line == "ARGOS_WORK_LAUNCH_READY \(files.variant)" else { throw WorkTaskLaunchError.template(target.node) }
-        return (files.variant, signer)
+        return (files.variant, signer, files.engine)
     }
 
     /// El servidor del proyecto cuenta en el log cómo acabó el encargo (`argos-work runs`):

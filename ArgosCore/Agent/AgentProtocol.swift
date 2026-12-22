@@ -100,6 +100,12 @@ enum AgentProtocol {
         case "item.started", "item.completed":
             return CodexEvents.event(type: type, item: object["item"]?.objectValue)
 
+        case MuseEvents.type:
+            return MuseEvents.event(object)
+
+        case _ where type.hasPrefix(OpenCodeEvents.typePrefix):
+            return OpenCodeEvents.event(type: type, object: object)
+
         default:
             return .ignored(type: type, subtype: object["subtype"]?.stringValue)
         }
@@ -189,11 +195,11 @@ enum AgentProtocol {
         ]))
     }
 
-    /// El mensaje de usuario para el agente de ese motor. Codex lo recibe un script de
-    /// shell (`CodexAgentScript`): el texto va además en base64 (`argos_b64`) para que no
-    /// tenga que interpretar JSON. Para Claude es la línea de siempre.
+    /// El mensaje de usuario para el agente de ese motor. Los que no son Claude lo recibe un
+    /// script de shell (`CodexAgentScript`, `EngineAgentRunner`): el texto va además en base64
+    /// (`argos_b64`) para que no tenga que interpretar JSON. Para Claude es la línea de siempre.
     static func encodeUserMessage(text: String, engine: AgentEngine) -> String {
-        guard engine == .codex else { return encodeUserMessage(text: text) }
+        guard engine != .claude else { return encodeUserMessage(text: text) }
         return encodeLine(.object([
             "type": .string("user"),
             "message": .object([

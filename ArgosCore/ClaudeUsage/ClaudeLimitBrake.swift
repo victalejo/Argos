@@ -2,13 +2,13 @@
 //  ClaudeLimitBrake.swift
 //  ArgosCore
 //
-//  Freno de encargos por uso de Claude, por servidor: el despachador (`ClaudeTaskScript`)
-//  no lanza encargos nuevos mientras una ventana de uso (la de 5 horas o la semanal) esté en
-//  este porcentaje o más. Lo que ya corre sigue. Vive en el servidor
-//  (`~/.config/argos/claude-brake`, fuera de `tasks/` para que el despachador no lo tome por un
-//  proyecto), así que lo respetan todos los dispositivos. Una línea: un entero de 1 a 100, u
-//  `off` para no frenar. Sin archivo, o con algo que no se entiende, frena al 85 % (como el
-//  aviso de límites y como hacían las versiones anteriores).
+//  Freno de encargos por uso, por servidor y por motor: el despachador (`ClaudeTaskScript`)
+//  no lanza encargos nuevos con un motor mientras una ventana de uso de ese motor (Claude: la de
+//  5 horas o la semanal; Codex: las de su plan) esté en este porcentaje o más. Lo que ya corre
+//  sigue. Vive en el servidor (`~/.config/argos/<motor>-brake`, fuera de `tasks/` para que el
+//  despachador no lo tome por un proyecto), así que lo respetan todos los dispositivos. Una
+//  línea: un entero de 1 a 100, u `off` para no frenar. Sin archivo, o con algo que no se
+//  entiende, frena al 90 % (hasta Argos 3.2 era el 85 % y solo había freno para Claude).
 //
 
 import Foundation
@@ -17,14 +17,22 @@ enum ClaudeLimitBrake: Hashable, Sendable {
     case percent(Int)
     case off
 
-    static let standardPercent = ClaudeLimitsStatus.highFrom
+    static let standardPercent = 90
     static let standard = ClaudeLimitBrake.percent(standardPercent)
     /// Lo que ofrece la pantalla (Motores).
     static let choices: [ClaudeLimitBrake] = [.percent(70), .percent(80), .percent(85), .percent(90), .percent(95), .off]
-    static let relativePath = ".config/argos/claude-brake"
+    static let relativePath = ClaudeLimitBrake.relativePath(for: .claude)
     static let offValue = "off"
-    static let readMarker = "ARGOS_BRAKE"
+    static let readMarker = ClaudeLimitBrake.readMarker(for: .claude)
     static let savedMarker = "ARGOS_BRAKE_SAVED"
+
+    /// El archivo del freno de un motor: `claude-brake` (el de siempre), `codex-brake`…
+    static func relativePath(for engine: AgentEngine) -> String { ".config/argos/\(engine.rawValue)-brake" }
+
+    /// `ARGOS_BRAKE` para Claude (el de siempre) y `ARGOS_BRAKE_<MOTOR>` para los demás.
+    static func readMarker(for engine: AgentEngine) -> String {
+        engine == .claude ? "ARGOS_BRAKE" : "ARGOS_BRAKE_\(engine.rawValue.uppercased())"
+    }
 
     /// Igual que `brake_top` en el despachador: la primera línea sin espacios, tabuladores ni
     /// retornos de carro; `off`, o un entero de 1 a 3 cifras entre 1 y 100.
@@ -58,13 +66,22 @@ enum ClaudeLimitBrake: Hashable, Sendable {
     // MARK: - Comandos
 
     /// `ARGOS_BRAKE <primera línea del archivo>` (vacía si no hay archivo).
-    static let readCommand = #"printf '%s %s\n' '\#(readMarker)' "$(head -n 1 "$HOME/\#(relativePath)" 2>/dev/null)""#
+    static let readCommand = ClaudeLimitBrake.readCommand(for: .claude)
+
+    /// `<marcador del motor> <primera línea de su archivo>`.
+    static func readCommand(for engine: AgentEngine) -> String {
+        #"printf '%s %s\n' '\#(readMarker(for: engine))' "$(head -n 1 "$HOME/\#(relativePath(for: engine))" 2>/dev/null)""#
+    }
+
+    /// Los frenos de todos los motores en una sola orden.
+    static var readAllCommand: String { AgentEngine.allCases.map(readCommand(for:)).joined(separator: "; ") }
 
     /// `nil` si la respuesta no trae la línea (salida cortada).
-    static func parseRead(_ stdout: String) -> ClaudeLimitBrake? {
-        let prefix = readMarker + " "
+    static func parseRead(_ stdout: String, engine: AgentEngine = .claude) -> ClaudeLimitBrake? {
+        let marker = readMarker(for: engine)
+        let prefix = marker + " "
         for line in stdout.split(separator: "\n", omittingEmptySubsequences: false) {
-            if line == readMarker { return .standard }
+            if line == marker { return .standard }
             if line.hasPrefix(prefix) { return parse(String(line.dropFirst(prefix.count))) }
         }
         return nil
@@ -72,8 +89,8 @@ enum ClaudeLimitBrake: Hashable, Sendable {
 
     /// Escribe el freno de forma atómica. El valor sale de `fileValue` (cifras u `off`): nada
     /// que entrecomillar.
-    static func writeCommand(_ brake: ClaudeLimitBrake) -> String {
-        let file = "$HOME/\(relativePath)"
+    static func writeCommand(_ brake: ClaudeLimitBrake, engine: AgentEngine = .claude) -> String {
+        let file = "$HOME/\(relativePath(for: engine))"
         return "umask 077; mkdir -p \"$HOME/.config/argos\" && printf '%s\\n' '\(brake.fileValue)' > \"\(file).$$\" "
             + "&& mv -f \"\(file).$$\" \"\(file)\" && echo \(savedMarker)"
     }

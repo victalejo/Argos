@@ -27,8 +27,8 @@ enum ClaudeTaskScript {
     /// Carpeta donde la app deja un encargo nuevo antes de `enqueue`.
     static let incomingRelativePath = ".config/argos/tasks/incoming"
 
-    /// Uso de Claude desde el que no se lanza un encargo si el servidor no tiene otro
-    /// (`ClaudeLimitBrake`): el mismo que el aviso de límites.
+    /// Uso desde el que no se lanza un encargo con un motor si el servidor no tiene otro freno
+    /// para él (`ClaudeLimitBrake`).
     static let limitPercent = ClaudeLimitBrake.standardPercent
     /// Fracción libre de memoria (RAM + swap, en milésimas) por debajo de la que se espera.
     static let memoryFreePermille = Int(ServerMemoryPressure.highBelow * 1000)
@@ -104,10 +104,12 @@ enum ClaudeTaskScript {
           return 1
         }
 
-        # Porcentaje de uso desde el que no se lanza (ver `ClaudeLimitBrake`): `off` no frena;
-        # sin archivo o con un valor que no se entiende, el de siempre.
+        # Porcentaje de uso desde el que no se lanza con el motor $1 (Claude si no se dice; ver
+        # `ClaudeLimitBrake`): `off` no frena; sin archivo o con un valor que no se entiende, el
+        # de siempre.
         brake_top() {
-          b=$(head -n 1 "$brake" 2>/dev/null | tr -d ' \t\r')
+          f=$brake; [ "${1:-claude}" = claude ] || f="$HOME/.config/argos/$1-brake"
+          b=$(head -n 1 "$f" 2>/dev/null | tr -d ' \t\r')
           case "$b" in
             off) echo off; return 0 ;;
             [0-9]|[0-9][0-9]|[0-9][0-9][0-9]) [ "$b" -ge 1 ] && [ "$b" -le 100 ] && { echo "$b"; return 0; } ;;
@@ -115,23 +117,49 @@ enum ClaudeTaskScript {
           echo \#(limitPercent)
         }
 
+        # Uso de Claude: el porcentaje más alto de sus ventanas que aún no se reiniciaron, según
+        # la statusline de Argos (nada si no está puesta).
+        claude_used() {
+          [ -f "$limits" ] && grep -qs 'argos-claude-limits' "$HOME/.claude/settings.json" || return 0
+          LC_ALL=C awk -v now="$(date +%s)" '
+            { while (match($0, /"used_percentage":[0-9.]+,"resets_at":[0-9]+/)) {
+                r = substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH)
+                split(r, a, /[:,]/); if (a[4] + 0 > now && a[2] + 0 > m) m = a[2] + 0 } }
+            END { printf "%d\n", m }' "$limits" 2>/dev/null
+        }
+
+        \#(EngineQuotaScript.codexUsed)
+
+        \#(EngineQuotaScript.museUsed)
+
+        # Uso del motor $1, en entero (0 si no se sabe).
+        engine_used() {
+          case "$1" in
+            claude) u=$(claude_used) ;;
+            codex) u=$(codex_used) ;;
+            muse) u=$(muse_used) ;;
+            *) u= ;;
+          esac
+          case "$u" in ''|*[!0-9]*) echo 0 ;; *) echo "$u" ;; esac
+        }
+
+        # El servidor va justo de memoria (RAM + swap libres): no se lanza nada.
+        mem_low() {
+          [ -r /proc/meminfo ] || return 1
+          m=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{st=$2} /^SwapFree:/{sf=$2}
+            END { if (t + st > 0 && (a + sf) * 1000 < \#(memoryFreePermille) * (t + st)) print "memory" }' /proc/meminfo 2>/dev/null)
+          [ -n "$m" ]
+        }
+
         # Frenos de uso y de memoria. Imprime el motivo si no se debe lanzar. $1 = motor del
-        # encargo: el uso de Claude no frena a Codex.
+        # encargo (Claude si no se dice): cada motor tiene su freno.
         blocked() {
-          top=$(brake_top)
-          if [ "$1" != codex ] && [ "$top" != off ] && [ -f "$limits" ] && grep -qs 'argos-claude-limits' "$HOME/.claude/settings.json"; then
-            u=$(LC_ALL=C awk -v now="$(date +%s)" -v top="$top" '
-              { while (match($0, /"used_percentage":[0-9.]+,"resets_at":[0-9]+/)) {
-                  r = substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH)
-                  split(r, a, /[:,]/); if (a[4] + 0 > now && a[2] + 0 >= top) hit = 1 } }
-              END { if (hit) print "limit" }' "$limits" 2>/dev/null)
-            [ -n "$u" ] && { echo "limit"; return 0; }
+          e=${1:-claude}; top=$(brake_top "$e")
+          if [ "$top" != off ] && [ "$(engine_used "$e")" -ge "$top" ]; then
+            if [ "$e" = claude ]; then echo limit; else echo "limit-$e"; fi
+            return 0
           fi
-          if [ -r /proc/meminfo ]; then
-            m=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{st=$2} /^SwapFree:/{sf=$2}
-              END { if (t + st > 0 && (a + sf) * 1000 < \#(memoryFreePermille) * (t + st)) print "memory" }' /proc/meminfo 2>/dev/null)
-            [ -n "$m" ] && { echo "memory"; return 0; }
-          fi
+          mem_low && { echo memory; return 0; }
           return 1
         }
 
@@ -190,11 +218,70 @@ enum ClaudeTaskScript {
           return 1
         }
 
+        # Encargos en curso con el motor $1 en todo el servidor.
+        engine_load() {
+          n=0
+          for o in "$base"/*/[0-9]*-*; do
+            [ -d "$o" ] && [ "$(state "$o")" = running ] || continue
+            e=$(meta "$o" engine); [ "${e:-claude}" = "$1" ] && n=$((n + 1))
+          done
+          echo "$n"
+        }
+
+        # Motor con el que se lanza el encargo $1: el suyo (`engine`) o, en automático (`engines`:
+        # la app dejó también un `<motor>.launch.sh` y un `<motor>.send.sh` por cada otro), uno de
+        # los libres (por debajo de su freno de uso; Codex, sin otro encargo en curso; Codex y
+        # Muse, con sesión): el de menos uso, para repartir las cuotas; a igual uso, el de menos
+        # encargos en curso; y a igualdad, el primero de la lista (Claude). OpenCode no dice
+        # cuánta cuota gasta: solo va si ninguno de los demás puede. Imprime el motor o, si
+        # ninguno puede, el motivo.
+        pick_engine() {
+          cur=$(meta "$1" engine); cur=${cur:-claude}
+          list=$(meta "$1" engines | tr ',' ' ')
+          [ -n "$list" ] || list=$cur
+          n=0; best=; why=; spare=
+          for c in $list; do
+            case "$c" in claude|codex|opencode|muse) ;; *) continue ;; esac
+            if [ "$c" = "$cur" ]; then [ -f "$1/launch.sh" ] || continue
+            else [ -f "$1/$c.launch.sh" ] && [ -f "$1/$c.send.sh" ] || continue; fi
+            n=$((n + 1))
+            if [ "$c" = codex ] && [ "$list" != codex ] && [ ! -f "${CODEX_HOME:-$HOME/.codex}/auth.json" ]; then continue; fi
+            if [ "$c" = muse ] && [ "$list" != muse ] && [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/muse/auth.json" ]; then continue; fi
+            if [ "$c" = opencode ] && [ "$list" != opencode ]; then spare=opencode; continue; fi
+            if engine_busy "$c" "$1"; then why=engine; continue; fi
+            top=$(brake_top "$c"); u=$(engine_used "$c")
+            if [ "$top" != off ] && [ "$u" -ge "$top" ]; then
+              if [ "$c" = claude ]; then why=limit; else why="limit-$c"; fi
+              continue
+            fi
+            l=$(engine_load "$c")
+            if [ -z "$best" ] || [ "$u" -lt "$bu" ] || { [ "$u" -eq "$bu" ] && [ "$l" -lt "$bl" ]; }; then
+              best=$c; bu=$u; bl=$l
+            fi
+          done
+          [ -n "$best" ] || best=$spare
+          [ -n "$best" ] && { echo "$best"; return 0; }
+          if [ "$n" -gt 1 ]; then echo engines; else echo "${why:-agent}"; fi
+          return 1
+        }
+
+        # Deja el encargo $1 listo para el motor $2: sus scripts como `launch.sh` y `send.sh` (los
+        # del motor anterior quedan como `<motor>.launch.sh`, por si se reintenta) y su `meta`
+        # con el motor (nada para Claude, como siempre).
+        use_engine() {
+          cur=$(meta "$1" engine); cur=${cur:-claude}
+          [ "$2" = "$cur" ] && return 0
+          mv -f "$1/launch.sh" "$1/$cur.launch.sh" && mv -f "$1/send.sh" "$1/$cur.send.sh" \
+            && mv -f "$1/$2.launch.sh" "$1/launch.sh" && mv -f "$1/$2.send.sh" "$1/send.sh" || return 1
+          { sed '/^engine=/d' "$1/meta"; [ "$2" = claude ] || printf 'engine=%s\n' "$2"; } > "$1/meta.$$" \
+            && mv -f "$1/meta.$$" "$1/meta"
+        }
+
         launch_agent() {
           t=$1
-          eng=$(meta "$t" engine)
-          why=$(blocked "$eng") && { put "$t" reason "$why"; return 1; }
-          engine_busy "$eng" "$t" && { put "$t" reason engine; return 1; }
+          mem_low && { put "$t" reason memory; return 1; }
+          eng=$(pick_engine "$t") || { put "$t" reason "$eng"; return 1; }
+          use_engine "$t" "$eng" || { put "$t" reason "agent"; return 1; }
           [ -f "$t/launch.sh" ] && [ -f "$t/send.sh" ] || { put "$t" reason "agent"; return 1; }
           if ! printf '\n' | sh "$t/launch.sh" > "$t/launch.out" 2>&1; then put "$t" reason "agent"; return 1; fi
           sleep 2
@@ -388,8 +475,8 @@ enum ClaudeTaskScript {
             n=$(printf '%06d' $(( ${n:-0} + 1 )) 2>/dev/null) || { unlock "$p"; exit 0; }
             t="$p/$n-$id"
             mkdir "$t" && mv -f "$base/incoming/$id.prompt" "$t/prompt" && mv -f "$base/incoming/$id.meta" "$t/meta" \
-              && for f in launch.sh send.sh stop.sh; do
-                   [ -f "$base/incoming/$id.$f" ] && mv -f "$base/incoming/$id.$f" "$t/$f"
+              && for f in "$base/incoming/$id".*.sh; do
+                   [ -f "$f" ] && mv -f "$f" "$t/${f##*/$id.}"
                  done
             [ -f "$t/meta" ] && put "$t" state pending
             # Arreglo de lo que bloqueó el revisor: el revisor verá también el encargo

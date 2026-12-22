@@ -1,0 +1,72 @@
+# Argos: agente persistente de Muse Code. Uso: muse-agent.sh <id> <muse> <bypass|write|read>
+id=$1; muse=$2
+dir="$HOME/.config/argos/agents/$id"
+dispatch="$HOME/.config/argos/tasks/dispatch.sh"
+usage="$HOME/.config/argos/engines/muse-usage.json"; mkdir -p "${usage%/*}"
+sid=$(printf '%s' "$id" | tr 'A-F' 'a-f')
+case "$3" in
+  bypass) perm=--yolo ;;
+  write) perm="--trust-workspace --approval-mode never" ;;
+  *) perm="--trust-workspace --approval-mode never --disable-write" ;;
+esac
+json() {
+  tr -d '\000-\010\013-\037' | LC_ALL=C awk 'BEGIN { printf "\"" }
+    { s = $0; o = ""
+      for (i = 1; i <= length(s); i++) { c = substr(s, i, 1)
+        if (c == "\\") o = o "\\\\"; else if (c == "\"") o = o "\\\""; else if (c == "\t") o = o "\\t"; else o = o c }
+      if (NR > 1) printf "\\n"; printf "%s", o }
+    END { printf "\"" }'
+}
+field() {
+  [ -f "$1" ] || return 0
+  LC_ALL=C sed -nE 's/.*"'"$2"'":("([^"\\]|\\.)*").*/\1/p' "$1" 2>/dev/null | tail -n 1
+}
+take() {
+  b=$(printf '%s\n' "$1" | sed -n 's/.*"argos_b64":"\([A-Za-z0-9+/=]*\)".*/\1/p')
+  [ -n "$b" ] && printf '%s' "$b" | base64 -d > "$2" 2>/dev/null
+}
+finish() {
+  if [ "$1" = success ]; then e=false; else e=true; fi
+  fr=$2; [ -n "$fr" ] || fr='""'
+  printf '{"type":"result","subtype":"%s","is_error":%s,"result":%s,"session_id":"%s","argos_engine":"muse"}\n' \
+    "$1" "$e" "$fr" "$id"
+}
+notify() {
+  [ -f "$dispatch" ] || return 0
+  nr=$2; [ -n "$nr" ] || nr='""'
+  printf '{"session_id":"%s","error":%s}\n' "$id" "$nr" | sh "$dispatch" "$1" "" >/dev/null 2>&1
+}
+outdated() {
+  m=$(printf '%s' 'Este agente es de Muse Code: escríbele desde una versión de Argos que lo conozca.' | json)
+  finish error_during_execution "$m"; notify failure "$m"
+}
+while IFS= read -r line; do
+  case "$line" in *'"type":"user"'*) ;; *) continue ;; esac
+  printf '%s\n' "$line"
+  take "$line" "$dir/muse.prompt" || { outdated; continue; }
+  rm -f "$dir/muse.last" "$dir/muse.rc"
+  {
+    "$muse" exec --json $perm --session-id "$sid" --prompt-file "$dir/muse.prompt" </dev/null 2>>"$dir/err.log"
+    echo $? > "$dir/muse.rc"
+  } | while IFS= read -r ev; do
+    case "$ev" in
+      *'"payload_type":"run.usage"'*)
+        printf '%s\n' "$ev" > "$usage.$$" && mv -f "$usage.$$" "$usage"
+        continue ;;
+      *'"payload_type":"run.terminal.'*) printf '%s\n' "$ev" > "$dir/muse.last" ;;
+      *'"payload_type":"tool.result"'*) ;;
+      *) continue ;;
+    esac
+    printf '%s\n' "$ev" | sed 's/^{/{"type":"muse",/'
+  done
+  rc=$(cat "$dir/muse.rc" 2>/dev/null)
+  st=$(sed -n 's/.*"payload_type":"run\.terminal\.\([a-z_]*\)".*/\1/p' "$dir/muse.last" 2>/dev/null)
+  if [ "$rc" = 0 ] && [ "$st" = completed ]; then
+    finish success "$(field "$dir/muse.last" text)"; notify stop '""'
+  else
+    m=$(field "$dir/muse.last" reason)
+    [ -n "$m" ] || m=$(printf '%s' "Muse Code terminó con el código ${rc:-?}." | json)
+    finish error_during_execution "$m"; notify failure "$m"
+  fi
+  rm -f "$dir/muse.prompt"
+done

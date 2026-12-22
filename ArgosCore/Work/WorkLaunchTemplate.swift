@@ -12,10 +12,16 @@
 //   - `send.tpl`: la entrega por la FIFO con la línea en `@@LINE_B64@@`;
 //   - `task.tpl`: el `meta` del encargo, con `@@RUN@@`, `@@TASK@@`, `@@WRUN@@` y `title=@@TITLE@@`;
 //   - `config`: la clave del proyecto para el despachador.
-//  La variante son 12 hex del SHA-256 de las cuatro plantillas: la orden firmada la nombra, y
-//  el nodo comprueba que lo que tiene es justo eso antes de lanzar. Modelo, esfuerzo y modo de
-//  permisos van dentro (otra elección = otra variante). El nodo solo sustituye valores sin
-//  caracteres especiales (hex, ULID, UUID, fecha ISO, base64) y reescribe la línea del título.
+//  Con más de un motor (paso 3 de los motores, argos-work 8), el primero va en esas plantillas
+//  y cada uno de los demás en `<motor>.launch.tpl`, `<motor>.meta.tpl` y `<motor>.send.tpl`; el
+//  `task.tpl` lleva `engines=` y el despachador elige al lanzar (`pick_engine`). El nodo sabe
+//  de qué motor es cada plantilla por el `engine` de su meta (Codex recibe el texto también en
+//  base64, `argos_b64`).
+//  La variante son 12 hex del SHA-256 de las plantillas: la orden firmada la nombra, y el nodo
+//  comprueba que lo que tiene es justo eso antes de lanzar. Motores, modelo, esfuerzo y modo de
+//  permisos van dentro (otra elección = otra variante; con solo Claude, la de siempre). El nodo
+//  solo sustituye valores sin caracteres especiales (hex, ULID, UUID, fecha ISO, base64) y
+//  reescribe la línea del título.
 //
 
 import CryptoKit
@@ -34,6 +40,14 @@ enum WorkLaunchTemplate {
     /// Días que se conserva una variante que ya no se usa.
     static let keepDays = 30
 
+    /// Lanzador, meta del agente y entrega de un motor.
+    struct EngineFiles: Equatable {
+        let engine: AgentEngine
+        let launch: String
+        let meta: String
+        let send: String
+    }
+
     struct Files: Equatable {
         let variant: String
         let config: String
@@ -41,68 +55,123 @@ enum WorkLaunchTemplate {
         let meta: String
         let send: String
         let task: String
+        /// Los demás motores entre los que elige el despachador (vacío: solo el de las plantillas base).
+        var others: [EngineFiles] = []
+
+        /// Motor de las plantillas base: el que lanza un despachador que no sabe elegir.
+        var engine: AgentEngine
 
         var named: [(name: String, content: String)] {
-            [("launch.tpl", launch), ("meta.tpl", meta), ("send.tpl", send), ("task.tpl", task), ("config", config)]
+            [("launch.tpl", launch), ("meta.tpl", meta), ("send.tpl", send), ("task.tpl", task)]
+                + others.flatMap { other in
+                    [("\(other.engine.rawValue).launch.tpl", other.launch), ("\(other.engine.rawValue).meta.tpl", other.meta),
+                     ("\(other.engine.rawValue).send.tpl", other.send)]
+                }
+                + [("config", config)]
         }
+    }
+
+    /// Un motor con su binario en el nodo.
+    struct Engine: Equatable, Sendable {
+        let engine: AgentEngine
+        let path: String
     }
 
     static func make(project: Project, claudePath: String, permissionMode: ClaudeAgentCommand.PermissionMode,
                      modelChoice: ClaudeTaskModelChoice) throws -> Files {
+        try make(project: project, engines: [Engine(engine: .claude, path: claudePath)], permissionMode: permissionMode,
+                 modelChoice: modelChoice)
+    }
+
+    /// `engines`: los motores del encargo con su binario, el primero en las plantillas base. El
+    /// modelo y el esfuerzo de la lista solo valen con Claude solo (en automático, cada motor
+    /// con el suyo por defecto, como los encargos).
+    static func make(project: Project, engines: [Engine], permissionMode: ClaudeAgentCommand.PermissionMode,
+                     modelChoice: ClaudeTaskModelChoice) throws -> Files {
+        guard let first = engines.first else { throw PersistentAgentError.claudeMissing }
         let sentinel = ClaudeScheduleScripts.sentinelAgentID
         let folder = (project.path as NSString).lastPathComponent
         let parent = (project.path as NSString).deletingLastPathComponent
         let worktree = "\(parent)/\(folder)-encargo-\(runPlaceholder)"
         let branch = "argos/encargo-\(runPlaceholder)"
-        let fixedDate = Date(timeIntervalSinceReferenceDate: 0)
-
-        let agentMeta = PersistentAgentMeta(
-            workingDirectory: worktree, title: titlePlaceholder, createdAt: fixedDate,
-            permissionMode: permissionMode.rawValue,
-            model: modelChoice.model?.rawValue, effort: modelChoice.effort?.rawValue
-        )
-        let metaJSON = String(decoding: try JSONEncoder.projects.encode(agentMeta), as: UTF8.self)
-        let metaB64 = Data(metaJSON.utf8).base64EncodedString()
-        let meta = metaJSON.replacingOccurrences(of: ISO8601DateFormatter().string(from: fixedDate),
-                                                 with: ClaudeScheduleScripts.nowPlaceholder) + "\n"
-
+        let modelChoice = engines.map(\.engine) == [.claude] ? modelChoice : .default
+        let scripts = try engines.map {
+            try engineFiles($0, worktree: worktree, permissionMode: permissionMode, modelChoice: modelChoice)
+        }
         let worktreeCommand = GitWorktreeCommands.add(GitWorktreeRequest(
             repository: project.path, branch: branch, createsBranch: true, base: "HEAD", path: worktree
         ))
-        let invocation = ClaudeAgentCommand.persistent(
-            claudePath: claudePath, sessionID: sentinel, resume: false, permissionMode: permissionMode, modelChoice: modelChoice
-        )
-        let launcher = try PersistentAgentScript.launch(id: sentinel, meta: agentMeta, claudeInvocation: invocation)
-        let launch = "\(worktreeCommand) </dev/null >/dev/null 2>&1 || exit 1\n"
-            + launcher.replacingOccurrences(of: "'\(metaB64)'", with: "\"$ARGOS_META_B64\"") + "\n"
-
-        let marker = "ARGOS_WORK_LINE_PLACEHOLDER"
-        let markerB64 = Data((marker + "\n").utf8).base64EncodedString()
-        let send = PersistentAgentScript.send(id: sentinel, line: marker)
-            .replacingOccurrences(of: markerB64, with: lineB64Placeholder) + "\n"
+        let launch = "\(worktreeCommand) </dev/null >/dev/null 2>&1 || exit 1\n" + scripts[0].launch
+        let others = scripts.dropFirst().map {
+            EngineFiles(engine: $0.engine, launch: "\(worktreeCommand) </dev/null >/dev/null 2>&1 || exit 1\n" + $0.launch,
+                        meta: $0.meta, send: $0.send)
+        }
 
         var request = ClaudeTaskRequest(prompt: "", session: project.sessionName, window: 0)
         request.target = .agent(id: sentinel, worktree: worktree, branch: branch)
         request.customTitle = titlePlaceholder
         request.permissionMode = permissionMode
         request.modelChoice = modelChoice
+        request.engine = first.engine
+        request.engines = engines.count > 1 ? engines.map(\.engine) : []
         request.commit = true
         // `review_push=1` en la plantilla: el nodo quita la línea si la orden no pide subir.
         request.push = true
         request.source = "work"
         request.reference = taskPlaceholder
-        request.extraMeta = ["work_task": taskPlaceholder, "work_run": workRunPlaceholder, "claude": claudePath]
+        request.extraMeta = ["work_task": taskPlaceholder, "work_run": workRunPlaceholder]
+        // El revisor usa ese `claude` (sin él, el despachador lo busca).
+        if let claude = engines.first(where: { $0.engine == .claude }) { request.extraMeta["claude"] = claude.path }
         let task = request.metaText(directory: project.path)
 
         let config = "v=1\nkey=\(ClaudeUsageProjects.key(forPath: project.path))\nproject=\(project.id.uuidString.lowercased())\n"
-        return Files(variant: variant(launch: launch, meta: meta, send: send, task: task),
-                     config: config, launch: launch, meta: meta, send: send, task: task)
+        let parts = [launch, scripts[0].meta, scripts[0].send, task] + others.flatMap { [$0.launch, $0.meta, $0.send] }
+        return Files(variant: variant(parts), config: config, launch: launch, meta: scripts[0].meta, send: scripts[0].send,
+                     task: task, others: others, engine: first.engine)
+    }
+
+    /// Lanzador (sin el worktree), meta y entrega del agente de ese motor, con huecos.
+    private static func engineFiles(_ engine: Engine, worktree: String, permissionMode: ClaudeAgentCommand.PermissionMode,
+                                    modelChoice: ClaudeTaskModelChoice) throws -> EngineFiles {
+        let sentinel = ClaudeScheduleScripts.sentinelAgentID
+        let fixedDate = Date(timeIntervalSinceReferenceDate: 0)
+        let claude = engine.engine == .claude
+        let agentMeta = PersistentAgentMeta(
+            workingDirectory: worktree, title: titlePlaceholder, createdAt: fixedDate,
+            permissionMode: permissionMode.rawValue,
+            model: claude ? modelChoice.model?.rawValue : nil, effort: claude ? modelChoice.effort?.rawValue : nil,
+            engine: engine.engine.storedValue
+        )
+        let metaJSON = String(decoding: try JSONEncoder.projects.encode(agentMeta), as: UTF8.self)
+        let metaB64 = Data(metaJSON.utf8).base64EncodedString()
+        let meta = metaJSON.replacingOccurrences(of: ISO8601DateFormatter().string(from: fixedDate),
+                                                 with: ClaudeScheduleScripts.nowPlaceholder) + "\n"
+        let launcher: String
+        if let other = try EngineAgentRunner.launch(engine: engine.engine, id: sentinel, meta: agentMeta, path: engine.path) {
+            launcher = other
+        } else {
+            let invocation = ClaudeAgentCommand.persistent(
+                claudePath: engine.path, sessionID: sentinel, resume: false, permissionMode: permissionMode, modelChoice: modelChoice
+            )
+            launcher = try PersistentAgentScript.launch(id: sentinel, meta: agentMeta, claudeInvocation: invocation)
+        }
+        let launch = launcher.replacingOccurrences(of: "'\(metaB64)'", with: "\"$ARGOS_META_B64\"") + "\n"
+        let marker = "ARGOS_WORK_LINE_PLACEHOLDER"
+        let markerB64 = Data((marker + "\n").utf8).base64EncodedString()
+        let send = PersistentAgentScript.send(id: sentinel, line: marker)
+            .replacingOccurrences(of: markerB64, with: lineB64Placeholder) + "\n"
+        return EngineFiles(engine: engine.engine, launch: launch, meta: meta, send: send)
     }
 
     /// 12 hex del SHA-256 de las plantillas separadas por un byte 0 (el nodo lo repite igual).
     static func variant(launch: String, meta: String, send: String, task: String) -> String {
+        variant([launch, meta, send, task])
+    }
+
+    /// Base (lanzador, meta, entrega, encargo) y, por cada motor más, lanzador, meta y entrega.
+    static func variant(_ parts: [String]) -> String {
         var data = Data()
-        for (index, part) in [launch, meta, send, task].enumerated() {
+        for (index, part) in parts.enumerated() {
             if index > 0 { data.append(0) }
             data.append(Data(part.utf8))
         }

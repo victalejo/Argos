@@ -27,23 +27,27 @@ extension SSHService {
         let incoming = ClaudeTaskScript.incomingRelativePath
         var request = request
         if case .agent(let agentID, let worktree, let branch) = request.target {
-            let enginePath: String
-            switch request.engine {
-            case .claude:
-                guard let claudePath = try await locateClaude() else { throw PersistentAgentError.claudeMissing }
-                // El revisor automático usa el mismo `claude` (el despachador lo busca si falta).
-                if request.push { request.extraMeta["claude"] = claudePath }
-                enginePath = claudePath
-            case .codex:
-                guard let codexPath = try await locateCodex() else { throw PersistentAgentError.codexMissing }
-                enginePath = codexPath
+            // En automático, un juego de scripts por motor instalado: el primero (Claude si
+            // está) como `launch.sh`/`send.sh`, que es lo que lanza un despachador anterior, y
+            // los demás como `<motor>.launch.sh`/`<motor>.send.sh`.
+            let located = try await locateEngines(request.isAutomatic ? request.engines : [request.engine])
+            request.engine = located[0].engine
+            request.engines = located.count > 1 ? located.map(\.engine) : []
+            // El revisor automático usa el mismo `claude` (el despachador lo busca si falta).
+            if request.push, let claude = located.first(where: { $0.engine == .claude }) {
+                request.extraMeta["claude"] = claude.path
             }
-            let scripts = try ClaudeTaskAgentScripts.make(
-                request: request, agentID: agentID, worktree: worktree, branch: branch,
-                projectPath: projectPath, enginePath: enginePath
-            )
-            try await writeHomeFilePrivately(Data(scripts.launch.utf8), to: "\(incoming)/\(id).launch.sh")
-            try await writeHomeFilePrivately(Data(scripts.send.utf8), to: "\(incoming)/\(id).send.sh")
+            for (index, item) in located.enumerated() {
+                var single = request
+                single.engine = item.engine
+                let scripts = try ClaudeTaskAgentScripts.make(
+                    request: single, agentID: agentID, worktree: worktree, branch: branch,
+                    projectPath: projectPath, enginePath: item.path
+                )
+                let prefix = index == 0 ? "\(incoming)/\(id)" : "\(incoming)/\(id).\(item.engine.rawValue)"
+                try await writeHomeFilePrivately(Data(scripts.launch.utf8), to: "\(prefix).launch.sh")
+                try await writeHomeFilePrivately(Data(scripts.send.utf8), to: "\(prefix).send.sh")
+            }
         }
         try await writeHomeFilePrivately(Data(request.prompt.utf8), to: "\(incoming)/\(id).prompt")
         try await writeHomeFilePrivately(Data(request.metaText(directory: projectPath).utf8), to: "\(incoming)/\(id).meta")
@@ -80,5 +84,27 @@ extension SSHService {
             RemoteTimeout.wrap(ClaudeTaskScript.dispatchCommand([action, task.projectKey, task.folder])),
             failureMessage: String(localized: "No se pudo cambiar el encargo.")
         )
+    }
+}
+
+extension SSHServicing {
+
+    /// Los binarios de esos motores, en el mismo orden, sin los que no están instalados. Sin
+    /// ninguno, el error del primero.
+    func locateEngines(_ engines: [AgentEngine]) async throws -> [(engine: AgentEngine, path: String)] {
+        var located: [(engine: AgentEngine, path: String)] = []
+        var firstError: PersistentAgentError?
+        for engine in engines {
+            let path = try await locate(engine)
+            if let path { located.append((engine, path)) } else { firstError = firstError ?? engine.missingError }
+        }
+        guard !located.isEmpty else { throw firstError ?? PersistentAgentError.claudeMissing }
+        return located
+    }
+
+    /// El binario de ese motor en el servidor, o `nil` si no está.
+    func locate(_ engine: AgentEngine) async throws -> String? {
+        guard let cli = engine.cli else { return try await locateClaude() }
+        return try await locateCLI(cli)
     }
 }

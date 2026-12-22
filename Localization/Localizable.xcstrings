@@ -388,6 +388,22 @@
         }
       }
     },
+    "%@ (automático)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (automatic)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (automático)"
+          }
+        }
+      }
+    },
     "%@ (no instalado)" : {
       "localizations" : {
         "en" : {
@@ -848,6 +864,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %@"
+          }
+        }
+      }
+    },
+    "%@ · %lld %% de cuota" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %lld%% of quota"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld %% de cuota"
           }
         }
       }
@@ -4629,6 +4661,22 @@
         }
       }
     },
+    "Al lanzarlo, el servidor elige entre los motores del proyecto el que tenga menos cuota gastada y esté libre, con su modelo por defecto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When it starts, the server picks the project engine that has used the least of its quota and is free, with its default model."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al lanzarlo, el servidor elige entre los motores del proyecto el que tenga menos cuota gastada y esté libre, con su modelo por defecto."
+          }
+        }
+      }
+    },
     "Al marcarla como hecha se crea la siguiente. Sin hora, cada vez es a las 9:00. Hora de Colombia." : {
       "localizations" : {
         "en" : {
@@ -5509,6 +5557,22 @@
         }
       }
     },
+    "Automático" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
+          }
+        }
+      }
+    },
     "Autoriza con tu cuenta" : {
       "localizations" : {
         "en" : {
@@ -6065,54 +6129,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aún no existe: se crea al añadir el primer proyecto."
-          }
-        }
-      }
-    },
-    "Aún no hace encargos: llegará con MiniMax y DeepSeek." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doesn't take tasks yet: coming with MiniMax and DeepSeek."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con MiniMax y DeepSeek."
-          }
-        }
-      }
-    },
-    "Aún no hace encargos: llegará con tu cuenta de Meta." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doesn't take tasks yet: coming with your Meta account."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta."
-          }
-        }
-      }
-    },
-    "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doesn't take tasks yet: coming with your Meta account. Sign in with “muse login”."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»."
           }
         }
       }
@@ -9237,22 +9253,6 @@
         }
       }
     },
-    "Claude trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude works on the server, in its own worktree and branch, even if you close the app. When it finishes it commits and writes a summary."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen."
-          }
-        }
-      }
-    },
     "Claude trabajando" : {
       "localizations" : {
         "en" : {
@@ -10425,6 +10425,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte."
+          }
+        }
+      }
+    },
+    "Con el uso de Codex en ese porcentaje (las ventanas de su plan), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Codex corte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When Codex usage reaches that percentage (its plan’s windows), its new tasks wait and automatic ones go to another engine. “Don't hold” lets them run until Codex cuts off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el uso de Codex en ese porcentaje (las ventanas de su plan), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Codex corte."
+          }
+        }
+      }
+    },
+    "Con el uso de Muse Code en ese porcentaje (las ventanas de tu cuenta de Meta), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Muse corte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When Muse Code usage reaches that percentage (your Meta account’s windows), its new tasks wait and automatic ones go to another engine. “Don't hold” lets them run until Muse cuts off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el uso de Muse Code en ese porcentaje (las ventanas de tu cuenta de Meta), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Muse corte."
           }
         }
       }
@@ -15021,6 +15053,22 @@
         }
       }
     },
+    "El agente trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El agente trabaja en el servidor, en un worktree y una rama propios, aunque cierres la app. Al terminar hace commit y escribe un resumen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent works on the server, in its own worktree and branch, even if you close the app. When it finishes, it commits and writes a summary."
+          }
+        }
+      }
+    },
     "El agente trabaja en el servidor: puedes bloquear el iPhone o cerrar Argos y volver luego a ver qué hizo." : {
       "localizations" : {
         "en" : {
@@ -15881,6 +15929,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El portapapeles está vacío."
+          }
+        }
+      }
+    },
+    "El proyecto necesita al menos un motor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project needs at least one engine."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proyecto necesita al menos un motor."
           }
         }
       }
@@ -19277,6 +19341,22 @@
         }
       }
     },
+    "Espera: Codex pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting: Codex is over its usage hold. It starts on its own when its window resets (change the hold in Engines)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera: Codex pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores)."
+          }
+        }
+      }
+    },
     "Espera: Codex ya trabaja en otro encargo de este servidor (va uno a la vez)." : {
       "localizations" : {
         "en" : {
@@ -19289,6 +19369,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Espera: Codex ya trabaja en otro encargo de este servidor (va uno a la vez)."
+          }
+        }
+      }
+    },
+    "Espera: Muse Code pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting: Muse Code is over its usage hold. It starts on its own when its window resets (change the hold in Engines)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera: Muse Code pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores)."
           }
         }
       }
@@ -19321,6 +19417,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Espera: el servidor va justo de memoria."
+          }
+        }
+      }
+    },
+    "Espera: ninguno de sus motores está libre (van por encima de su freno de uso, ocupados o sin sesión). Empezará solo con el primero que quede libre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting: none of its engines is free (over their usage hold, busy or signed out). It starts on its own with the first one that frees up."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera: ninguno de sus motores está libre (van por encima de su freno de uso, ocupados o sin sesión). Empezará solo con el primero que quede libre."
           }
         }
       }
@@ -20477,18 +20589,18 @@
         }
       }
     },
-    "Frenar encargos" : {
+    "Frenar encargos de %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold tasks"
+            "value" : "Hold %@ tasks"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frenar encargos"
+            "value" : "Frenar encargos de %@"
           }
         }
       }
@@ -21098,6 +21210,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hace commit de los archivos marcados (⌘↩)"
+          }
+        }
+      }
+    },
+    "Hace encargos en un agente aparte, con MiniMax. Sin «Todos los permisos» solo lee, y en automático va cuando los demás motores están frenados." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes tasks in a separate agent, with MiniMax. Without “All permissions” it only reads, and on automatic it goes when the other engines are on hold."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace encargos en un agente aparte, con MiniMax. Sin «Todos los permisos» solo lee, y en automático va cuando los demás motores están frenados."
+          }
+        }
+      }
+    },
+    "Hace encargos en un agente aparte, con tu cuenta de Meta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes tasks in a separate agent, with your Meta account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace encargos en un agente aparte, con tu cuenta de Meta."
           }
         }
       }
@@ -22250,6 +22394,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inicia sesión en ese servidor con «codex login --device-auth»."
+          }
+        }
+      }
+    },
+    "Inicia sesión en ese servidor con «muse login»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in on that server with “muse login”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en ese servidor con «muse login»."
           }
         }
       }
@@ -24814,6 +24974,22 @@
         }
       }
     },
+    "Le hace a %@ una pregunta corta en este servidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks %@ a short question on this server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hace a %@ una pregunta corta en este servidor"
+          }
+        }
+      }
+    },
     "Le hace a Claude una pregunta corta en este servidor" : {
       "localizations" : {
         "en" : {
@@ -24826,22 +25002,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le hace a Claude una pregunta corta en este servidor"
-          }
-        }
-      }
-    },
-    "Le hace a Codex una pregunta corta en este servidor" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Asks Codex a short question on this server"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le hace a Codex una pregunta corta en este servidor"
           }
         }
       }
@@ -25774,6 +25934,22 @@
         }
       }
     },
+    "Los encargos en un agente aparte solo usan estos motores. Con más de uno, «Automático» reparte el trabajo según la cuota que le queda a cada uno." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasks in a separate agent only use these engines. With more than one, “Automatic” shares the work out by how much quota each one has left."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los encargos en un agente aparte solo usan estos motores. Con más de uno, «Automático» reparte el trabajo según la cuota que le queda a cada uno."
+          }
+        }
+      }
+    },
     "Los globales y los que tienen «%@» en su alcance." : {
       "localizations" : {
         "en" : {
@@ -25786,6 +25962,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los globales y los que tienen «%@» en su alcance."
+          }
+        }
+      }
+    },
+    "Los motores del proyecto tienen en el servidor un formato que esta versión de Argos no entiende; no se han cambiado. Actualiza Argos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project’s engines are stored on the server in a format this version of Argos doesn’t understand; they haven’t been changed. Update Argos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los motores del proyecto tienen en el servidor un formato que esta versión de Argos no entiende; no se han cambiado. Actualiza Argos."
           }
         }
       }
@@ -26830,6 +27022,22 @@
         }
       }
     },
+    "Motor automático" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic engine"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motor automático"
+          }
+        }
+      }
+    },
     "Motores" : {
       "localizations" : {
         "en" : {
@@ -26842,6 +27050,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Motores"
+          }
+        }
+      }
+    },
+    "Motores del proyecto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project engines"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motores del proyecto"
           }
         }
       }
@@ -26874,6 +27098,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muestra un QR para añadir este servidor en Argos para iPhone/iPad"
+          }
+        }
+      }
+    },
+    "Muse Code no está instalado en el servidor (no se encontró el comando «muse»)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muse Code isn't installed on the server (the “muse” command wasn't found)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muse Code no está instalado en el servidor (no se encontró el comando «muse»)."
           }
         }
       }
@@ -32314,6 +32554,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opción como Meta"
+          }
+        }
+      }
+    },
+    "OpenCode no está instalado en el servidor (no se encontró el comando «opencode»)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode isn't installed on the server (the “opencode” command wasn't found)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode no está instalado en el servidor (no se encontró el comando «opencode»)."
           }
         }
       }
@@ -45187,6 +45443,22 @@
         }
       }
     },
+    "cuenta de Meta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meta account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cuenta de Meta"
+          }
+        }
+      }
+    },
     "código %@" : {
       "localizations" : {
         "en" : {
@@ -46783,22 +47055,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "no instalado"
-          }
-        }
-      }
-    },
-    "no lo dice" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "doesn't say"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no lo dice"
           }
         }
       }

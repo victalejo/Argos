@@ -7,10 +7,11 @@
 //  `ClaudeAgentCommand`, `GitWorktreeCommands`) y el despachador del servidor solo los
 //  ejecuta cuando le toca, aunque la app esté cerrada:
 //   - `launch.sh`: crea el worktree con su rama y arranca en él el agente headless de su
-//     motor (claude, o el script de Codex de `CodexAgentScript`). Se puede ejecutar otra vez
-//     (un reintento, la vuelta tras el límite de uso, una respuesta del dueño al mismo agente):
-//     el worktree que ya existe no se vuelve a crear y un Claude que ya tiene conversación se
-//     reanuda (`--resume`) en vez de empezar otra con el mismo id; Codex sigue su hilo solo.
+//     motor (claude, o el script del motor: `CodexAgentScript`, `OpenCodeAgentScript`,
+//     `MuseAgentScript`). Se puede ejecutar otra vez (un reintento, la vuelta tras el límite de
+//     uso, una respuesta del dueño al mismo agente): el worktree que ya existe no se vuelve a
+//     crear y un Claude que ya tiene conversación se reanuda (`--resume`) en vez de empezar
+//     otra con el mismo id; los demás motores siguen su sesión solos.
 //   - `send.sh`: entrega el encargo por la FIFO del agente (en base64, sin shell).
 //
 
@@ -37,7 +38,7 @@ enum ClaudeTaskAgentScripts {
     /// Por debajo del tope de una línea en la FIFO, con margen para el JSON.
     static let maxPromptBytes = 12 * 1024
 
-    /// `enginePath`: el binario del motor del encargo (`claude` o `codex`).
+    /// `enginePath`: el binario del motor del encargo (`claude`, `codex`, `opencode` o `muse`).
     static func make(
         request: ClaudeTaskRequest,
         agentID: String,
@@ -55,18 +56,18 @@ enum ClaudeTaskAgentScripts {
         let worktreeCommand = request.reuseWorktree
             ? exists
             : "{ \(exists) || \(GitWorktreeCommands.add(GitWorktreeRequest(repository: projectPath, branch: branch, createsBranch: true, base: "HEAD", path: worktree))); }"
-        let codex = request.engine == .codex
+        let claude = request.engine == .claude
         let meta = PersistentAgentMeta(
             workingDirectory: worktree, title: request.title, createdAt: now,
             permissionMode: request.permissionMode.rawValue,
-            // El modelo y el esfuerzo de la lista son de Claude: Codex usa los suyos.
-            model: codex ? nil : request.modelChoice.model?.rawValue,
-            effort: codex ? nil : request.modelChoice.effort?.rawValue,
+            // El modelo y el esfuerzo de la lista son de Claude: los demás motores usan los suyos.
+            model: claude ? request.modelChoice.model?.rawValue : nil,
+            effort: claude ? request.modelChoice.effort?.rawValue : nil,
             engine: request.engine.storedValue
         )
         let launcher: String
-        if codex {
-            launcher = try CodexAgentScript.launch(id: agentID, meta: meta, codexPath: enginePath)
+        if let other = try EngineAgentRunner.launch(engine: request.engine, id: agentID, meta: meta, path: enginePath) {
+            launcher = other
         } else {
             func claudeLauncher(resume: Bool) throws -> String {
                 let invocation = ClaudeAgentCommand.persistent(

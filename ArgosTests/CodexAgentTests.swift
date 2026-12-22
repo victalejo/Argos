@@ -95,7 +95,7 @@ struct CodexEventsTests {
         #expect(AgentEngine(storedValue: nil) == .claude)
         #expect(AgentEngine(storedValue: "") == .claude)
         #expect(AgentEngine(storedValue: "codex") == .codex)
-        #expect(AgentEngine(storedValue: "muse") == nil)
+        #expect(AgentEngine(storedValue: "grok") == nil)
         // Sin motor, el meta.json de siempre (las versiones anteriores lo leen igual).
         let meta = PersistentAgentMeta(workingDirectory: "/r", title: "t", createdAt: Date(timeIntervalSince1970: 0))
         let json = String(decoding: try JSONEncoder.projects.encode(meta), as: UTF8.self)
@@ -118,7 +118,7 @@ struct CodexEventsTests {
         #expect(!scripts.launch.contains("--session-id"))
         let parsed = ClaudeTask.parse(listOutput: "@@task proj/000001-abc\nmeta engine=codex\nmeta target=agent\nstate running\n")
         #expect(parsed.first?.engine == .codex)
-        #expect(ClaudeTask.parse(listOutput: "@@task proj/000001-abc\nmeta engine=muse\n").first?.engine == nil)
+        #expect(ClaudeTask.parse(listOutput: "@@task proj/000001-abc\nmeta engine=grok\n").first?.engine == nil)
     }
 }
 

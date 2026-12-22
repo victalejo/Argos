@@ -15,6 +15,9 @@ enum LocalizationWhitelist {
         "ArgosCore/Agent/PersistentAgentScript.swift",
         "ArgosCore/Agent/PersistentAgentShell.swift",
         "ArgosCore/Engines/CodexAgentScript.swift",
+        "ArgosCore/Engines/EngineAgentRunner.swift",
+        "ArgosCore/Engines/MuseAgentScript.swift",
+        "ArgosCore/Engines/OpenCodeAgentScript.swift",
         // Skill «argos-puertos» y archivos que se escriben en el servidor.
         "ArgosCore/PortForwarding/PortForwardServerFiles.swift",
         // Prompt a Claude y título que se guarda en el servidor del encargo de arreglo.

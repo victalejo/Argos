@@ -20,14 +20,15 @@ struct WorkLaunchTests {
     private static let prompt = "Tarea: Arreglar el login\n\nQue acepte mayúsculas.\n---\nInstrucciones de Argos"
 
     /// Un nodo con `argos-work`, la plantilla del proyecto, la clave de un dispositivo y un
-    /// despachador que solo mueve lo de `incoming/` a la carpeta del encargo.
+    /// despachador que solo mueve lo de `incoming/` a la carpeta del encargo (como el real,
+    /// también los scripts de cada motor: `<id>.codex.launch.sh` → `codex.launch.sh`).
     private final class Node {
         let home: URL
         let signer = WorkSoftwareSigner.generate()
         let task = ULID()
         let files: WorkLaunchTemplate.Files
 
-        init(push: Bool = true) throws {
+        init(push: Bool = true, engines: [WorkLaunchTemplate.Engine] = [.init(engine: .claude, path: "/usr/local/bin/claude")]) throws {
             home = try LocalShell.makeTemporaryDirectory()
             let tasks = home.appendingPathComponent(".config/argos/tasks", isDirectory: true)
             try FileManager.default.createDirectory(at: tasks, withIntermediateDirectories: true)
@@ -38,10 +39,10 @@ struct WorkLaunchTests {
             echo "$2 $3" >> "$base/enqueued"
             t="$base/$2/000001-$3"
             mkdir -p "$t"
-            for f in prompt meta launch.sh send.sh; do mv -f "$base/incoming/$3.$f" "$t/$f"; done
+            for f in "$base/incoming/$3".*; do [ -f "$f" ] && mv -f "$f" "$t/${f##*/$3.}"; done
 
             """.write(to: tasks.appendingPathComponent("dispatch.sh"), atomically: true, encoding: .utf8)
-            files = try WorkLaunchTemplate.make(project: WorkLaunchTests.project, claudePath: "/usr/local/bin/claude",
+            files = try WorkLaunchTemplate.make(project: WorkLaunchTests.project, engines: engines,
                                                 permissionMode: .bypassPermissions, modelChoice: .default)
             try install(signer: signer)
             let created = WorkEvent(ts: Date().addingTimeInterval(-3600), task: task, kind: .taskCreated, by: WorkLaunchTests.device,
@@ -353,6 +354,223 @@ struct WorkLaunchTests {
         }
         #expect(WorkRunStyle.blockedReason("argos:unknown-key") == "No se lanzó: este dispositivo no está registrado en el servidor")
         #expect(WorkRunStyle.blockedReason("Esperando al cliente") == "Esperando al cliente")
+    }
+
+    // MARK: - Motores (paso 3 de los motores)
+
+    private static let claudeAndCodex = [WorkLaunchTemplate.Engine(engine: .claude, path: "/usr/local/bin/claude"),
+                                         WorkLaunchTemplate.Engine(engine: .codex, path: "/usr/local/bin/codex")]
+    private static let codexOnly = [WorkLaunchTemplate.Engine(engine: .codex, path: "/usr/local/bin/codex")]
+
+    /// La línea que entrega un `send.sh`, decodificada.
+    private static func sentLine(_ send: String) throws -> NSDictionary {
+        let b64 = try #require(send.components(separatedBy: "printf '%s' '").dropFirst().first?.components(separatedBy: "'").first)
+        let data = try #require(Data(base64Encoded: b64))
+        return try #require(try JSONSerialization.jsonObject(with: data) as? NSDictionary)
+    }
+
+    /// El meta del agente que lleva un `launch.sh` en su primera línea.
+    private static func agentMeta(_ launch: String) throws -> PersistentAgentMeta {
+        let b64 = try #require(launch.split(separator: "\n").first.flatMap { line -> String? in
+            guard line.hasPrefix("ARGOS_META_B64='") else { return nil }
+            return String(line.dropFirst(16).dropLast())
+        })
+        return try JSONDecoder.projects.decode(PersistentAgentMeta.self, from: try #require(Data(base64Encoded: b64)))
+    }
+
+    @Test("Con varios motores, la plantilla lleva los de cada uno y el encargo deja elegir al despachador; solo Claude, la de siempre")
+    func nodeLaunchesWithEngines() throws {
+        let claudeOnly = try Node()
+        #expect(claudeOnly.files.engine == .claude && claudeOnly.files.others.isEmpty)
+        #expect(claudeOnly.files.named.map(\.name) == ["launch.tpl", "meta.tpl", "send.tpl", "task.tpl", "config"])
+        #expect(claudeOnly.files.variant == WorkLaunchTemplate.variant(launch: claudeOnly.files.launch, meta: claudeOnly.files.meta,
+                                                                      send: claudeOnly.files.send, task: claudeOnly.files.task))
+        let legacy = try WorkLaunchTemplate.make(project: Self.project, claudePath: "/usr/local/bin/claude",
+                                                 permissionMode: .bypassPermissions, modelChoice: .default)
+        #expect(legacy == claudeOnly.files)
+
+        let node = try Node(engines: Self.claudeAndCodex)
+        #expect(node.files.engine == .claude && node.files.others.map(\.engine) == [.codex])
+        #expect(node.files.named.map(\.name) == ["launch.tpl", "meta.tpl", "send.tpl", "task.tpl",
+                                                 "codex.launch.tpl", "codex.meta.tpl", "codex.send.tpl", "config"])
+        #expect(node.files.variant != claudeOnly.files.variant)
+        try node.append(try node.signed(node.order(.at(Date().addingTimeInterval(-60)))))
+        try node.launch()
+        let (dir, encargo) = try node.encargo()
+
+        let meta = node.text("\(dir)/meta").split(separator: "\n").map(String.init)
+        #expect(meta.contains("engines=claude,codex") && !meta.contains { $0.hasPrefix("engine=") })
+        #expect(meta.contains("claude=/usr/local/bin/claude"))
+        let agent = try #require(meta.first { $0.hasPrefix("agent=") }.map { String($0.dropFirst(6)) })
+
+        let launch = node.text("\(dir)/launch.sh")
+        #expect(launch.contains("/usr/local/bin/claude") && !launch.contains(CodexAgentScript.runnerRelativePath))
+        #expect(try Self.agentMeta(launch).resolvedEngine == .claude)
+        #expect(try Self.sentLine(node.text("\(dir)/send.sh"))["argos_b64"] == nil)
+
+        // Los de Codex: mismo agente, mismo worktree, su meta y el texto también en base64.
+        let codexLaunch = node.text("\(dir)/codex.launch.sh")
+        #expect(codexLaunch.contains(CodexAgentScript.runnerRelativePath) && codexLaunch.contains("/usr/local/bin/codex"))
+        #expect(codexLaunch.contains(agent) && codexLaunch.contains("-encargo-\(encargo)"))
+        #expect(!codexLaunch.contains("@@") && !codexLaunch.contains(ClaudeScheduleScripts.sentinelAgentID))
+        let codexMeta = try Self.agentMeta(codexLaunch)
+        #expect(codexMeta.resolvedEngine == .codex && codexMeta.model == nil && codexMeta.title == "Arreglar el login")
+        #expect(codexMeta.workingDirectory == "/srv/web-encargo-\(encargo)")
+        let codexSend = node.text("\(dir)/codex.send.sh")
+        #expect(codexSend.contains(agent) && !codexSend.contains("@@"))
+        let expected = try JSONSerialization.jsonObject(
+            with: Data(AgentProtocol.encodeUserMessage(text: Self.prompt, engine: .codex).utf8)) as? NSDictionary
+        #expect(try Self.sentLine(codexSend) == expected)
+    }
+
+    @Test("Solo Codex: va en las plantillas base, con su motor en el encargo, sin modelo de Claude y el texto en base64")
+    func nodeLaunchesCodexOnly() throws {
+        let node = try Node(engines: Self.codexOnly)
+        #expect(node.files.engine == .codex && node.files.others.isEmpty)
+        try node.append(try node.signed(node.order(.at(Date().addingTimeInterval(-60)))))
+        try node.launch()
+        let (dir, _) = try node.encargo()
+        let meta = node.text("\(dir)/meta").split(separator: "\n").map(String.init)
+        #expect(meta.contains("engine=codex") && !meta.contains { $0.hasPrefix("engines=") || $0.hasPrefix("claude=") })
+        let launch = node.text("\(dir)/launch.sh")
+        #expect(launch.contains(CodexAgentScript.runnerRelativePath))
+        #expect(try Self.agentMeta(launch).resolvedEngine == .codex)
+        #expect(try Self.sentLine(node.text("\(dir)/send.sh"))["argos_b64"] as? String
+                == Data(Self.prompt.utf8).base64EncodedString())
+        #expect(!FileManager.default.fileExists(atPath: node.home.appendingPathComponent("\(dir)/codex.launch.sh").path))
+
+        // Con un modelo elegido, la plantilla de Codex no lo lleva (ni la de varios motores).
+        let opus = ClaudeTaskModelChoice(model: ClaudeTaskModel.allCases.first)
+        let chosen = try WorkLaunchTemplate.make(project: Self.project, engines: Self.claudeAndCodex,
+                                                 permissionMode: .bypassPermissions, modelChoice: opus)
+        let plain = try WorkLaunchTemplate.make(project: Self.project, engines: Self.claudeAndCodex,
+                                                permissionMode: .bypassPermissions, modelChoice: .default)
+        #expect(chosen == plain)
+    }
+
+    @Test("Si falta o cambia la plantilla de otro motor, el nodo no la lanza y lo dice")
+    func nodeRejectsChangedEngineTemplate() throws {
+        let cases: [(String, (Node, URL) throws -> Void)] = [
+            ("template-changed", { node, dir in
+                try (node.files.others[0].launch + "echo cambiado\n").write(
+                    to: dir.appendingPathComponent("codex.launch.tpl"), atomically: true, encoding: .utf8)
+            }),
+            ("no-template", { _, dir in try FileManager.default.removeItem(at: dir.appendingPathComponent("codex.send.tpl")) }),
+            // Sin los tres, la variante tampoco cuadra (se firmó con Codex).
+            ("template-changed", { _, dir in
+                for name in ["codex.launch.tpl", "codex.meta.tpl", "codex.send.tpl"] {
+                    try FileManager.default.removeItem(at: dir.appendingPathComponent(name))
+                }
+            }),
+        ]
+        for (reason, change) in cases {
+            let node = try Node(engines: Self.claudeAndCodex)
+            let dir = node.home.appendingPathComponent(
+                ".config/argos/work/launch/\(Self.project.id.uuidString.lowercased())/\(node.files.variant)")
+            try change(node, dir)
+            try node.append(try node.signed(node.order(.at(Date().addingTimeInterval(-60)))))
+            try node.launch()
+            #expect(node.enqueued.isEmpty, "\(reason)")
+            #expect(try node.folded().runs.last?.reason == reason, "\(reason)")
+        }
+    }
+
+    @Test("Una repetición de confianza dice el motor de su plantilla")
+    func trustedRepetitionEngine() throws {
+        let node = try Node(engines: Self.codexOnly)
+        let slot = Self.slot(minutesAgo: 10)
+        let root = ULID()
+        let created = try Self.recurring(root, slot: slot)
+        let policy = try Self.policy(for: created, node: node, trustedAt: slot.date.addingTimeInterval(-3600))
+        try node.append([created, try WorkTrustSigning.event(policy, signer: node.signer, by: Self.device)])
+        try node.launch()
+        #expect(node.enqueued.count == 1)
+        let requested = try #require(try node.workerEvents().first { $0.kind == .runRequested })
+        #expect(requested.data["engine"]?.stringValue == "codex")
+        let task = try #require(WorkFold.tasks(from: try node.events()).first { $0.id == root })
+        #expect(task.runs.last?.engine == "codex")
+    }
+
+    @MainActor
+    @Test("«A una hora» con los motores del proyecto: la plantilla lleva los que tiene el nodo y la orden, el primero")
+    func scheduleWithEngines() async throws {
+        let home = try LocalShell.makeTemporaryDirectory()
+        defer { LocalShell.remove(home) }
+        let store = WorkLogStore(actor: Self.device, fileURL: nil)
+        let mock = MockSSHService()
+        mock.storedProjects = [Self.project]
+        let signer = WorkSoftwareSigner.generate()
+        let launchDir = home.appendingPathComponent(".config/argos/work/launch/\(Self.project.id.uuidString.lowercased())")
+
+        func schedule(_ choice: EngineChoice) async throws -> (WorkRun, WorkTaskLaunchModel) {
+            let taskID = ULID()
+            store.record([WorkEvent(ts: Date().addingTimeInterval(-60), task: taskID, kind: .taskCreated, by: Self.device,
+                                    data: ["title": .string("Arreglar el login"), "state": .string("pending"),
+                                           "project": WorkTaskActions.value(Self.projectRef)])])
+            let task = try #require(store.task(taskID))
+            let target = WorkTaskLaunchTarget(task: task, serverID: UUID(), node: "dev", service: mock,
+                                              transport: LocalWorkTransport(home: home))
+            let model = WorkTaskLaunchModel(target: target, store: store, signer: { signer })
+            await model.loadEngines()
+            model.options.engineChoice = choice
+            model.options.startAt = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 / 60).rounded(.up) * 60 + 3600)
+            #expect(await model.launch(), "\(model.error ?? "")")
+            return (try #require(store.task(taskID)?.runs.first), model)
+        }
+
+        // Todos los motores y «Automático»: en la plantilla, los que tiene el nodo (Claude y Codex);
+        // la orden dice Claude.
+        let (auto, model) = try await schedule(.automatic)
+        #expect(model.engineOptions == [.automatic] + AgentEngine.allCases.map { EngineChoice.engine($0) })
+        #expect(auto.engine == "claude")
+        let variants = try FileManager.default.contentsOfDirectory(atPath: launchDir.path)
+        #expect(variants.count == 1)
+        #expect(FileManager.default.fileExists(atPath: launchDir.appendingPathComponent("\(variants[0])/codex.launch.tpl").path))
+
+        // Sin Codex en el nodo, «Automático» se queda con Claude: otra variante, sin plantillas de Codex.
+        mock.codexPath = nil
+        _ = try await schedule(.automatic)
+        let added = try Set(FileManager.default.contentsOfDirectory(atPath: launchDir.path)).subtracting(variants)
+        #expect(added.count == 1)
+        let claudeOnly = try #require(added.first)
+        #expect(FileManager.default.fileExists(atPath: launchDir.appendingPathComponent("\(claudeOnly)/launch.tpl").path))
+        #expect(!FileManager.default.fileExists(atPath: launchDir.appendingPathComponent("\(claudeOnly)/codex.launch.tpl").path))
+        mock.codexPath = "/usr/bin/codex"
+
+        // El proyecto solo permite Codex: es la única opción y la orden lo dice.
+        _ = try await mock.updateProjectsDocument { document in
+            try document.updatingEngines(projectID: Self.project.id) {
+                try $0.setting(.claude, allowed: false).setting(.opencode, allowed: false).setting(.muse, allowed: false)
+            }
+        }
+        let (codex, codexModel) = try await schedule(.engine(.claude))
+        #expect(codexModel.engineOptions == [.engine(.codex)] && codexModel.currentEngineChoice == .engine(.codex))
+        #expect(codex.engine == "codex")
+    }
+
+    @MainActor
+    @Test("Lanzar ahora: en automático, el encargo lleva los motores del proyecto con su modelo por defecto")
+    func requestEngines() throws {
+        let store = WorkLogStore(actor: Self.device, fileURL: nil)
+        let taskID = ULID()
+        store.record([WorkEvent(ts: Date(), task: taskID, kind: .taskCreated, by: Self.device,
+                                data: ["title": .string("Arreglar el login"), "state": .string("pending")])])
+        let task = try #require(store.task(taskID))
+        var options = WorkTaskLaunch.Options()
+        let chosen = ClaudeTaskModelChoice(model: ClaudeTaskModel.allCases.first)
+        options.modelChoice = chosen
+
+        let auto = try WorkTaskLaunch.request(for: task, project: Self.project, run: ULID(), options: options)
+        #expect(auto.engine == .claude && auto.engines == AgentEngine.allCases && auto.modelChoice == .default)
+        options.engineChoice = .engine(.claude)
+        let claude = try WorkTaskLaunch.request(for: task, project: Self.project, run: ULID(), options: options)
+        #expect(claude.engines.isEmpty && claude.modelChoice == chosen)
+        options.engineChoice = .automatic
+        let codex = try WorkTaskLaunch.request(for: task, project: Self.project, run: ULID(), options: options, allowed: [.codex])
+        #expect(codex.engine == .codex && codex.engines.isEmpty && codex.modelChoice == .default)
+        let run = ULID()
+        let events = WorkTaskLaunch.events(task: task, run: run, node: "dev", request: codex, by: Self.device)
+        #expect(events.first?.data["engine"]?.stringValue == "codex")
     }
 
     // MARK: - Desde la app

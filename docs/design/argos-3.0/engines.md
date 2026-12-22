@@ -93,9 +93,86 @@ se frena, a otro), 4) OpenCode y Muse, 5) revisión cruzada.
   (`opencode serve --service`). `auth list --format json` da los proveedores (`id`,
   `name`, `connections`); salen solo los `id` del primer nivel. Si el servicio no corre se
   usa `--standalone`, que no lo deja arrancado. Nunca `auth export` (imprime los secretos).
-- **Muse Code** no tiene un comando de estado de sesión: solo se ve la versión (y se descarta
-  otro programa llamado `muse`).
+- **Muse Code** no tiene un comando de estado de sesión: se da por iniciada si existe
+  `${XDG_CONFIG_HOME:-~/.config}/muse/auth.json` (nunca se lee) y se descarta otro programa
+  llamado `muse`. Su cuota sale del último `run.usage` que anotó un agente (paso 4).
 - Comprobado en dev-pro el 2026-12-21: 3 s, sin procesos nuevos ni archivos en el `HOME`.
+
+### Reparto automático (paso 3a)
+
+Decisiones de Victor (2026-12-21): se reparte para **equilibrar las cuotas**; **un freno por
+motor**, configurable, al 90 % por defecto (también Claude, que estaba en el 85 %); las
+tareas de la oficina entran en el reparto (3b) y un encargo puede **cambiar de motor** si el
+suyo se queda sin cuota (3c).
+- **Cuota**: Claude, la de su statusline (`claude-limits.json`); Codex, los `rate_limits` que
+  anota en cada sesión (`~/.codex/sessions/AAAA/MM/DD/rollout-*.jsonl`, eventos
+  `token_count`: `primary`/`secondary` con `used_percent` y `resets_at`). Se toma la ventana
+  más llena que aún no se reinició. `EngineQuotaScript.codexUsed` lo comparten el
+  despachador y Motores (dev-pro: 17 % el 2026-12-21).
+- **Frenos**: `~/.config/argos/<motor>-brake` (`claude-brake` es el de siempre). Motores
+  enseña un selector por motor y la cuota de Codex junto a su sesión.
+- **Elección**: en el servidor, al lanzar (`pick_engine`, ver `docs/encargos.md`): el motor
+  libre con menos cuota gastada, luego el de menos encargos en curso, luego Claude.
+- **Por proyecto**: clave aditiva `engines` en `projects.json` (`ProjectEngines`), editada en
+  Encargos («Motores del proyecto»). Con más de uno, el encargo ofrece «Automático» (el valor
+  por defecto); a mano se puede elegir uno.
+- **Compatibilidad**: `launch.sh` sigue siendo el de Claude (si el proyecto lo permite), así
+  que un despachador anterior lanza Claude sin más.
+
+### Tareas de la oficina (paso 3b)
+
+«Lanzar con agente» (Oficina) tiene el mismo selector de motor, con las opciones que permite el
+proyecto y «Automático» por defecto.
+- **Ahora**: el encargo sale del dispositivo como los de Encargos (`WorkTaskLaunch.request`
+  con `allowed`), con los scripts de cada motor que tenga el servidor.
+- **A una hora, cada repetición y chats de confianza**: la plantilla que la app deja en el
+  nodo (`WorkLaunchTemplate`) lleva el primer motor en las plantillas base y cada uno de los
+  demás en `<motor>.launch.tpl`, `<motor>.meta.tpl` y `<motor>.send.tpl`. Solo entran los
+  motores que el nodo tiene instalados al preparar la plantilla. La variante cubre todas las
+  plantillas, así que lo firmado nombra también los motores. Con solo Claude la plantilla es
+  la de siempre y las políticas ya firmadas siguen valiendo.
+- **Nodo** (`argos-work 8`): deja en la cola `codex.launch.sh` y `codex.send.sh` junto a
+  los de base, y el despachador elige al lanzar. Sabe de qué motor es cada plantilla por el
+  `engine` de su meta (a Codex le pasa el texto también en `argos_b64`). Si falta una de las
+  tres plantillas de un motor, rechaza la orden con `no-template`; si cambió, con
+  `template-changed`.
+- **Qué motor fue**: `run.requested` dice el previsto (en automático, el primero) y
+  `run.started`, que escribe el nodo, el motor con el que arrancó (`engine` del meta del
+  encargo). En la app manda el de `run.started` aunque la petición se ordene después.
+- **Compatibilidad**: un `argos-work 7` ignora las plantillas de otros motores y lanza el de
+  base. Una app anterior no lee el `engine` de `run.started`. Al preparar el nodo, la app
+  instala la versión 8 y el despachador nuevo.
+
+### OpenCode y Muse Code (paso 4)
+
+Los dos hacen encargos como Codex: cada uno en su worktree y su rama, con un agente persistente
+(misma FIFO, log y carpeta que `PersistentAgentScript`) cuyo script (`EngineAgentRunner`, con
+la huella en el nombre, en `~/.config/argos/engines/`) lee cada mensaje (`argos_b64`), llama al
+CLI una vez por turno en la misma sesión y escribe un `result` como el de Claude. Comprobado en
+dev-pro el 2026-12-21 (OpenCode 2.6.6, Muse Code 1.5.1).
+- **OpenCode**: `opencode run --format json -m <modelo> [--session ses_…]` con el mensaje por
+  stdin; la sesión sale del `sessionID` de sus eventos. Modelo por defecto:
+  `minimax-coding-plan/MiniMax-M4`. En `run` sin teclado **no respeta** la configuración de
+  permisos (`OPENCODE_CONFIG_CONTENT` con `deny` escribió igual, con y sin `--auto`): solo
+  `--agent plan` es de verdad de solo lectura. Así que con «Todos los permisos» va con
+  `--auto` y con cualquier otro modo, con `--agent plan` (nunca más de lo pedido). Sus
+  eventos van al log con el tipo `opencode.<tipo>` para no chocar con los de Claude.
+- **Muse Code**: `muse exec --json --session-id <id del agente> --prompt-file <archivo>`;
+  reusar el id sigue la conversación. «Todos los permisos» → `--yolo`; «Aceptar ediciones» →
+  `--trust-workspace --approval-mode never` (su aislamiento: en dev-pro `bwrap` falla y los
+  comandos no corren); los demás, además `--disable-write`. Al log van solo `tool.result` y
+  `run.terminal.*` (con `"type":"muse"`); el `run.usage` de cada turno se guarda aparte en
+  `~/.config/argos/engines/muse-usage.json`, que leen el despachador (`muse_used`: la ventana
+  más llena que aún no se reinició) y Motores.
+- **Reparto**: Muse entra con su cuota y su freno, como Codex, y solo si tiene sesión.
+  OpenCode no mide cuota: en una lista con otros motores es **de reserva** (va cuando ninguno
+  de los demás puede); elegido solo, va sin más.
+- **Motores**: «Probar» para los dos (solo lectura, en una carpeta temporal que se borra);
+  Muse enseña su sesión y su cuota, y tiene freno.
+- **Nodo** `argos-work 9`: acepta plantillas de `opencode` y `muse` (antes solo `codex`).
+- **Compatibilidad**: una app anterior no conoce `engine=opencode|muse` (pinta el encargo como
+  de Claude) y escribe al agente sin `argos_b64`: el agente le contesta que lo abra desde una
+  versión que lo conozca, sin lanzar el CLI.
 
 ## Estado de cada CLI (investigado el 2026-12-16)
 

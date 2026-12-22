@@ -19,6 +19,7 @@ struct ClaudeTasksView: View {
                 Text(error).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
             queue
+            ProjectEnginesSection(model: model)
             ClaudeBudgetSection(model: model.budget)
             ProjectMemorySection(model: model.memory)
         }
@@ -131,20 +132,68 @@ private struct ClaudeTaskComposer: View {
             Toggle("Empezar con la conversación limpia (/clear)", isOn: $model.cleanContext)
         }
         if model.inAgent {
-            Picker("Motor", selection: $model.engine) {
-                ForEach(AgentEngine.allCases, id: \.self) { (engine: AgentEngine) in
-                    Text(engine.title).tag(engine)
+            Picker("Motor", selection: engineSelection) {
+                ForEach(model.engineOptions, id: \.self) { (choice: EngineChoice) in
+                    Text(choice.title).tag(choice)
                 }
             }
         }
         Toggle("Hacer commit al terminar", isOn: $model.commit)
-        if !model.inAgent || model.engine == .claude {
+        engineNotes
+    }
+
+    @ViewBuilder
+    private var engineNotes: some View {
+        let choice = model.currentEngineChoice
+        if !model.inAgent || choice == .engine(.claude) {
             ClaudeTaskModelPicker(choice: $model.modelChoice, inTerminal: !model.inAgent)
         } else {
-            Text("Codex usa su modelo por defecto y no pregunta: con «Preguntar siempre» o «Solo planificar» en el proyecto, solo lee; con «Aceptar ediciones», solo escribe en su carpeta.")
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if choice == .automatic {
+                caption("Al lanzarlo, el servidor elige entre los motores del proyecto el que tenga menos cuota gastada y esté libre, con su modelo por defecto.")
+            }
+            caption("Codex usa su modelo por defecto y no pregunta: con «Preguntar siempre» o «Solo planificar» en el proyecto, solo lee; con «Aceptar ediciones», solo escribe en su carpeta.")
         }
+    }
+
+    private func caption(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var engineSelection: Binding<EngineChoice> {
+        Binding<EngineChoice>(get: { model.currentEngineChoice }, set: { (choice: EngineChoice) in model.engineChoice = choice })
+    }
+}
+
+/// «Motores del proyecto»: con cuáles pueden ir sus encargos en agente. Se guarda en el
+/// servidor (`projects.json`): vale para todos los dispositivos.
+private struct ProjectEnginesSection: View {
+    let model: ClaudeTasksModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Motores del proyecto").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            ForEach(AgentEngine.allCases, id: \.self) { (engine: AgentEngine) in
+                Toggle(engine.title, isOn: binding(engine))
+                    .disabled(model.savingEngines || !model.projectEngines.isWritable)
+            }
+            footnote
+        }
+    }
+
+    @ViewBuilder
+    private var footnote: some View {
+        if let error = model.enginesError {
+            Text(error).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text("Los encargos en un agente aparte solo usan estos motores. Con más de uno, «Automático» reparte el trabajo según la cuota que le queda a cada uno.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func binding(_ engine: AgentEngine) -> Binding<Bool> {
+        Binding<Bool>(get: { model.projectEngines.allows(engine) }, set: { (value: Bool) in
+            Task { await model.setEngine(engine, allowed: value) }
+        })
     }
 }
 
@@ -179,7 +228,7 @@ private struct ClaudeTaskRow: View {
 
     private var subtitle: String {
         var parts = [item.state?.label ?? String(localized: "Desconocido")]
-        if let engine = item.engine, engine != .claude { parts.append(engine.title) }
+        if let engine = item.engineLabel { parts.append(engine) }
         if let model = item.modelChoice.summary { parts.append(model) }
         if let note = item.modelNote { parts.append(note.text) }
         if let reason = item.reason, item.state == .pending || item.state == .paused || item.state == .failed || item.state == .done {

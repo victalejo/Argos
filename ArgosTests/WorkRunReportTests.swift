@@ -139,6 +139,45 @@ struct WorkRunReportTests {
         #expect(run.phase == .running && run.encargo == node.encargo && run.branch == "argos/encargo-\(node.encargo)")
     }
 
+    @Test("Dice con qué motor arrancó el encargo (en automático lo elige el despachador)")
+    func startedEngine() throws {
+        let node = try Node()
+        try node.launched()
+        try node.encargo(state: "running", finished: nil, extraMeta: ["engine=codex", "engines=claude,codex"])
+        try node.runs()
+        let started = try #require(try node.events().first { $0.kind == .runStarted })
+        #expect(started.data["engine"]?.stringValue == "codex")
+        #expect(try node.folded().runs.first?.engine == "codex")
+
+        // Sin `engine` (Claude) o con un valor raro: Claude.
+        for extra in [[], ["engine=Codex; rm -rf"]] {
+            let other = try Node()
+            try other.launched()
+            try other.encargo(state: "running", finished: nil, extraMeta: extra)
+            try other.runs()
+            #expect(try other.events().first { $0.kind == .runStarted }?.data["engine"]?.stringValue == "claude")
+        }
+    }
+
+    @Test("El motor con el que arrancó manda sobre el previsto, aunque la petición se ordene después")
+    func startedEngineWins() throws {
+        let device = WorkEvent.Actor(kind: "device", id: "mac-test")
+        let worker = WorkEvent.Actor(kind: "worker", id: "argos-work")
+        let task = ULID()
+        let run = ULID()
+        let at = Date(timeIntervalSince1970: 1_765_900_000)
+        let requested = WorkEvent(ts: at.addingTimeInterval(5), task: task, kind: .runRequested, by: device,
+                                  data: ["run": .string(run.string), "node": .string("dev"), "engine": .string("claude")])
+        let started = WorkEvent(ts: at, task: task, kind: .runStarted, by: worker,
+                                data: ["run": .string(run.string), "engine": .string("codex")])
+        var runs: [ULID: WorkRun] = [:]
+        for event in [started, requested] { WorkRunFold.apply(event, to: &runs) }
+        #expect(runs[run]?.engine == "codex")
+        var ordered: [ULID: WorkRun] = [:]
+        for event in [requested, started] { WorkRunFold.apply(event, to: &ordered) }
+        #expect(ordered[run]?.engine == "codex")
+    }
+
     @Test("Terminado, completo y sin push pedido: resumen, veredicto y la tarea hecha")
     func doneComplete() throws {
         let node = try Node()

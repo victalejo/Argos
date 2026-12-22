@@ -1,8 +1,9 @@
 #!/bin/sh
-# argos-work 7
+# argos-work 9
 # Log de trabajo de Argos 3.0 en este servidor. Lo instala y reescribe Argos: no lo edites.
-# Incluye todo lo de argos-work 1, argos-work 2, argos-work 3, argos-work 4, argos-work 5 y
-# argos-work 6: una app que instala una de esas versiones la da por instalada y no la pisa.
+# Incluye todo lo de argos-work 1, argos-work 2, argos-work 3, argos-work 4, argos-work 5,
+# argos-work 6, argos-work 7 y argos-work 8: una app que instala una de esas versiones la da
+# por instalada y no la pisa.
 # Evento = una linea "<aaaa-mm>/<ulid> <json>"; un archivo por evento, nunca se reescribe.
 #   argos-work append               eventos por stdin; los nuevos quedan tambien por subir
 #   argos-work list <cursor> [max]  "E <seq> <ruta> <json>" por evento y ARGOS_WORK_CURSOR <seq> <epoca>
@@ -14,7 +15,8 @@
 #   argos-work hub-set HOST PUERTO USUARIO   (stdin: "tipo clave" de la host key del central)
 #     y programa "sync" cada 2 minutos en el crontab (linea "# argos-work-sync"; el resto no se toca)
 #   argos-work runs                 cuenta en el log lo que hicieron los encargos lanzados desde una
-#     tarea (meta work_task/work_run): run.started, run.finished y el estado de la tarea; si la da
+#     tarea (meta work_task/work_run): run.started (con el motor que arranco), run.finished y el
+#     estado de la tarea; si la da
 #     por hecha y es recurrente, crea la siguiente repeticion. Lo llaman sync y, sin central, poll
 #     (como mucho una vez por minuto). Necesita python3; sin el, nada.
 #   argos-work launch               lanza las ordenes firmadas (run.requested con "order" y "sig") de
@@ -26,7 +28,9 @@
 #     firmada igual; policy.removed la quita): siempre el texto firmado. Y acepta y lanza las
 #     propuestas de trabajo nuevas de un chat de confianza (policy.set "trust.source": chat por su
 #     id, proyecto y plantilla firmados; el texto sale de la propuesta). Lo llaman sync (tras bajar
-#     lo nuevo) y, sin central, poll. Necesita python3 y openssl.
+#     lo nuevo) y, sin central, poll. Necesita python3 y openssl. Una plantilla puede traer otros
+#     motores (codex, opencode o muse: <motor>.launch.tpl, .meta.tpl y .send.tpl): van al encargo
+#     como <motor>.launch.sh y <motor>.send.sh y el despachador elige al lanzar.
 #   argos-work vault                anota en el log cada secreto que un agente pidio aqui y espera
 #     aprobacion (vault.requested: nombre, accion, id de la peticion y el proyecto de la carpeta,
 #     nunca el valor), una vez por peticion mientras siga pendiente; el central avisa al dueno.
@@ -424,6 +428,7 @@ T, W, HOME = sys.argv[1], sys.argv[2], sys.argv[3]
 NOW = time.time()
 ULID = re.compile(r'^[0-9A-HJKMNP-TV-Z]{26}$')
 ENC = re.compile(r'^[0-9a-z]{6,32}$')
+ENGINE = re.compile(r'^[a-z][a-z0-9-]{0,31}$')
 AGENT = re.compile(r'^[0-9a-z-]{8,64}$')
 B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 GRACE_COMMIT = int(os.environ.get('ARGOS_WORK_RUNS_GRACE', '90'))
@@ -818,6 +823,9 @@ for meta_path in sorted(glob.glob(os.path.join(T, '*', '[0-9]*-*', 'meta'))):
     state, reason = read(d, 'state', 32), read(d, 'reason', 64)
     started, finished = read(d, 'started', 16), read(d, 'finished', 16)
     base = {'run': run, 'encargo': enc}
+    engine = meta.get('engine') or 'claude'
+    if not ENGINE.match(engine):
+        engine = 'claude'
     branch = meta.get('branch', '')
     if branch and len(branch) <= 200:
         base['branch'] = branch
@@ -825,7 +833,7 @@ for meta_path in sorted(glob.glob(os.path.join(T, '*', '[0-9]*-*', 'meta'))):
     if state == 'running':
         sig = 'running:' + started
         if prev != sig:
-            emit(task, 'run.started', dict(base))
+            emit(task, 'run.started', dict(base, engine=engine))
             set_task(task, 'running', ('review',))
             updated[run] = sig
         continue
@@ -854,7 +862,7 @@ for meta_path in sorted(glob.glob(os.path.join(T, '*', '[0-9]*-*', 'meta'))):
     if prev == sig:
         continue
     if not prev:
-        emit(task, 'run.started', dict(base))
+        emit(task, 'run.started', dict(base, engine=engine))
     summary, verdict = summary_and_verdict(last_result(meta.get('agent', '')))
     data = dict(base, state=state, pushed=pushed)
     if reason and reason != 'pushing':
@@ -915,6 +923,7 @@ L = os.path.join(W, 'launch')
 NOW = time.time()
 SENTINEL = 'a7905000-0000-4000-8000-000000000000'
 ULID = re.compile(r'^[0-9A-HJKMNP-TV-Z]{26}$')
+ENGINE = re.compile(r'^[a-z][a-z0-9-]{0,31}$')
 UUIDRE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 KEY = re.compile(r'^[0-9a-f]{16}$')
 VARIANT = re.compile(r'^[0-9a-f]{12}$')
@@ -923,6 +932,9 @@ SIG = re.compile(r'^p256:([0-9a-f]{16}):([A-Za-z0-9+/=]{16,400})$')
 B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 MAX_PROMPT = 12 * 1024
 TEMPLATES = ('launch.tpl', 'meta.tpl', 'send.tpl', 'task.tpl')
+# Otros motores de la plantilla, en este orden; cada uno con lanzador, meta y entrega.
+OTHER_ENGINES = ('codex', 'opencode', 'muse')
+ENGINE_TEMPLATES = ('launch.tpl', 'meta.tpl', 'send.tpl')
 HEX64 = re.compile(r'^[0-9a-f]{64}$')
 LATE = 12 * 3600
 SOURCE_KINDS = ('whatsapp',)
@@ -1326,6 +1338,22 @@ def clean_line(text, limit):
     return ' '.join(text.split())[:limit]
 
 
+# Lanzador y entrega de un motor con su meta: Codex recibe ademas el texto en base64.
+def engine_scripts(meta_tpl, launch_tpl, send_tpl, sub, title, prompt):
+    meta = json.loads(sub(meta_tpl))
+    if not isinstance(meta, dict):
+        raise ValueError('meta.tpl')
+    meta['title'] = title
+    meta_b64 = base64.b64encode(json.dumps(meta, ensure_ascii=False, separators=(',', ':')).encode()).decode()
+    launch = "ARGOS_META_B64='%s'\n" % meta_b64 + sub(launch_tpl)
+    msg = {'type': 'user', 'message': {'role': 'user', 'content': prompt}}
+    if meta.get('engine') == 'codex':
+        msg['argos_b64'] = base64.b64encode(prompt.encode('utf-8')).decode()
+    line = json.dumps(msg, ensure_ascii=False, separators=(',', ':'))
+    send = sub(send_tpl).replace('@@LINE_B64@@', base64.b64encode((line + '\n').encode()).decode())
+    return launch, send
+
+
 def spawn(vdir, tpl, key, task, run, order):
     enc = os.urandom(6).hex()
     aid = str(uuid.uuid4())
@@ -1336,15 +1364,13 @@ def spawn(vdir, tpl, key, task, run, order):
         return (text.replace('@@RUN@@', enc).replace('@@NOW@@', now).replace(SENTINEL, aid)
                 .replace('@@TASK@@', task).replace('@@WRUN@@', run))
 
-    meta = json.loads(sub(tpl['meta.tpl']))
-    if not isinstance(meta, dict):
-        raise ValueError('meta.tpl')
-    meta['title'] = title
-    meta_b64 = base64.b64encode(json.dumps(meta, ensure_ascii=False, separators=(',', ':')).encode()).decode()
-    launch = "ARGOS_META_B64='%s'\n" % meta_b64 + sub(tpl['launch.tpl'])
-    line = json.dumps({'type': 'user', 'message': {'role': 'user', 'content': order['prompt']}},
-                      ensure_ascii=False, separators=(',', ':'))
-    send = sub(tpl['send.tpl']).replace('@@LINE_B64@@', base64.b64encode((line + '\n').encode()).decode())
+    launch, send = engine_scripts(tpl['meta.tpl'], tpl['launch.tpl'], tpl['send.tpl'], sub, title, order['prompt'])
+    files = [('launch.sh', launch), ('send.sh', send)]
+    for e in OTHER_ENGINES:
+        if e + '.launch.tpl' in tpl:
+            l, s = engine_scripts(tpl[e + '.meta.tpl'], tpl[e + '.launch.tpl'], tpl[e + '.send.tpl'], sub, title,
+                                  order['prompt'])
+            files += [(e + '.launch.sh', l), (e + '.send.sh', s)]
     out = []
     for l in sub(tpl['task.tpl']).split('\n'):
         if l == 'title=@@TITLE@@':
@@ -1354,7 +1380,7 @@ def spawn(vdir, tpl, key, task, run, order):
         out.append(l)
     inc = os.path.join(T, 'incoming')
     os.makedirs(inc, exist_ok=True)
-    for name, content in (('launch.sh', launch), ('send.sh', send), ('prompt', order['prompt']), ('meta', '\n'.join(out))):
+    for name, content in files + [('prompt', order['prompt']), ('meta', '\n'.join(out))]:
         with open(os.path.join(inc, enc + '.' + name), 'w', encoding='utf-8') as f:
             f.write(content)
     subprocess.run(['sh', os.path.join(T, 'dispatch.sh'), 'enqueue', key, enc], stdin=subprocess.DEVNULL,
@@ -1362,11 +1388,22 @@ def spawn(vdir, tpl, key, task, run, order):
     return enc if glob.glob(os.path.join(T, key, '[0-9]*-' + enc)) else None
 
 
+# Motor de las plantillas base (el del meta del agente; sin el, Claude).
+def template_engine(tpl):
+    try:
+        meta = json.loads(tpl['meta.tpl'])
+    except (KeyError, ValueError):
+        return 'claude'
+    engine = meta.get('engine') if isinstance(meta, dict) else None
+    return engine if isinstance(engine, str) and ENGINE.match(engine) else 'claude'
+
+
 # Plantillas de una variante del proyecto: (carpeta, plantillas, config) o el motivo del rechazo.
 def template(project, variant):
     vdir = os.path.join(L, project, variant)
     tpl = {}
-    for name in TEMPLATES:
+    names = TEMPLATES + tuple(e + '.' + n for e in OTHER_ENGINES for n in ENGINE_TEMPLATES)
+    for name in names:
         try:
             with open(os.path.join(vdir, name), 'rb') as f:
                 tpl[name] = f.read().decode('utf-8')
@@ -1381,9 +1418,16 @@ def template(project, variant):
                     conf[k] = v
     except (OSError, UnicodeDecodeError):
         pass
-    if len(tpl) != len(TEMPLATES) or not PROJ.match(conf.get('key', '')):
+    parts = list(TEMPLATES)
+    for e in OTHER_ENGINES:
+        mine = [e + '.' + n for n in ENGINE_TEMPLATES]
+        found = [n for n in mine if n in tpl]
+        if found and len(found) != len(mine):
+            return 'no-template'
+        parts += found
+    if any(n not in tpl for n in TEMPLATES) or not PROJ.match(conf.get('key', '')):
         return 'no-template'
-    digest = hashlib.sha256(b'\0'.join(tpl[n].encode('utf-8') for n in TEMPLATES)).hexdigest()[:12]
+    digest = hashlib.sha256(b'\0'.join(tpl[n].encode('utf-8') for n in parts)).hexdigest()[:12]
     if digest != variant:
         return 'template-changed'
     return vdir, tpl, conf
@@ -1549,6 +1593,7 @@ def fire(tid, pid, day, full):
     enc = None
     if not isinstance(found, str):
         vdir, tpl, conf = found
+        asked['engine'] = template_engine(tpl)
         try:
             enc = spawn(vdir, tpl, conf['key'], tid, run, body)
         except (OSError, ValueError, subprocess.SubprocessError) as err:
@@ -1651,6 +1696,7 @@ def adopt(oid, p, spid):
     enc = None
     if not isinstance(found, str):
         vdir, tpl, conf = found
+        asked['engine'] = template_engine(tpl)
         try:
             enc = spawn(vdir, tpl, conf['key'], oid, run, order)
         except (OSError, ValueError, subprocess.SubprocessError) as err:
