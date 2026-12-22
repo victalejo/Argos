@@ -3,8 +3,8 @@
 //  ArgosCore
 //
 //  La tabla de Motores: Claude Code y los demás CLI (`EngineInventory`) en cada servidor
-//  conectado. Lee todos a la vez al abrir y prueba (`claude -p`, `codex exec`) solo cuando se
-//  pide. El resultado de la última prueba se recuerda en el dispositivo, por servidor y motor:
+//  conectado. Lee todos a la vez al abrir y prueba (`claude -p`, `codex exec`, `opencode run`,
+//  `muse exec`) solo cuando se pide. El resultado de la última prueba se recuerda en el dispositivo, por servidor y motor:
 //  el Doctor no escribe en el servidor. Lo único que se escribe allí son los frenos de encargos
 //  por uso de cada motor (`ClaudeLimitBrake`), cuando el usuario los cambia.
 //
@@ -34,14 +34,16 @@ final class ClaudeEnginesModel {
         /// Los demás CLI; `nil` hasta leerlos.
         var engines: [EngineCLI: EngineCLIStatus]?
         var enginesError: String?
-        var codexTesting = false
-        var codexTest: ClaudeEngineTest?
+        /// Los CLI cuya prueba está en marcha.
+        var cliTesting: Set<EngineCLI> = []
+        /// La última prueba de cada CLI.
+        var cliTests: [EngineCLI: ClaudeEngineTest] = [:]
 
         var summary: ClaudeEngineSummary { ClaudeEngineSummary(status: error == nil ? status : nil, test: test) }
 
         func summary(for cli: EngineCLI) -> EngineCLISummary {
             let status = enginesError == nil ? engines?[cli] : nil
-            return EngineCLISummary(cli: cli, status: status, test: cli == .codex ? codexTest : nil)
+            return EngineCLISummary(cli: cli, status: status, test: cliTests[cli])
         }
     }
 
@@ -51,14 +53,18 @@ final class ClaudeEnginesModel {
 
     init(candidates: [WorkHubCandidate], defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        servers = candidates.map {
-            Server(id: $0.id, name: $0.name, test: Self.storedTest($0.id, in: defaults),
-                   codexTest: Self.storedTest($0.id, engine: EngineCLI.codex.rawValue, in: defaults))
+        servers = candidates.map { (candidate: WorkHubCandidate) -> Server in
+            var tests: [EngineCLI: ClaudeEngineTest] = [:]
+            for cli in EngineCLI.allCases {
+                tests[cli] = Self.storedTest(candidate.id, engine: cli.rawValue, in: defaults)
+            }
+            return Server(id: candidate.id, name: candidate.name, test: Self.storedTest(candidate.id, in: defaults),
+                          cliTests: tests)
         }
         transports = Dictionary(candidates.map { ($0.id, $0.transport) }, uniquingKeysWith: { first, _ in first })
     }
 
-    var isTesting: Bool { servers.contains { $0.testing || $0.codexTesting } }
+    var isTesting: Bool { servers.contains { $0.testing || !$0.cliTesting.isEmpty } }
 
     func load() async {
         await withTaskGroup(of: Void.self) { group in
@@ -174,34 +180,36 @@ final class ClaudeEnginesModel {
         }
     }
 
-    /// Hace a Codex la pregunta corta de prueba en ese servidor y recuerda el resultado.
-    func testCodex(_ id: UUID) async {
-        guard let transport = transports[id], let index = index(of: id), !servers[index].codexTesting else { return }
-        servers[index].codexTesting = true
-        defer { if let index = self.index(of: id) { servers[index].codexTesting = false } }
+    /// Hace a ese CLI la pregunta corta de prueba en ese servidor y recuerda el resultado.
+    func test(_ cli: EngineCLI, on id: UUID) async {
+        guard let transport = transports[id], let index = index(of: id), !servers[index].cliTesting.contains(cli) else { return }
+        servers[index].cliTesting.insert(cli)
+        defer { if let index = self.index(of: id) { servers[index].cliTesting.remove(cli) } }
         do {
-            let output = try await transport.runWorkCommand(EngineInventory.codexTestCommand)
+            let output = try await transport.runWorkCommand(EngineInventory.testCommand(cli))
             let result = ClaudeEngineProbe.parseTest(output.stdout)
                 ?? ClaudeEngineTest(ok: false, at: Date(), seconds: 0)
             guard let i = self.index(of: id) else { return }
-            servers[i].codexTest = result
-            Self.store(result, for: id, engine: EngineCLI.codex.rawValue, in: defaults)
+            servers[i].cliTests[cli] = result
+            Self.store(result, for: id, engine: cli.rawValue, in: defaults)
         } catch {
-            Log.store.error("Motores: la prueba de Codex no terminó: \(error.userMessage, privacy: .private)")
+            Log.store.error("Motores: la prueba de un CLI no terminó: \(error.userMessage, privacy: .private)")
             if let i = self.index(of: id) { servers[i].enginesError = error.userMessage }
         }
     }
 
-    /// Prueba los servidores donde Claude Code o Codex tienen sesión.
+    /// Prueba los servidores donde Claude Code y cada CLI tienen sesión.
     func testAll() async {
         let claude = servers.filter { $0.status?.installed == true && $0.status?.loggedIn != false }.map(\.id)
-        let codex = servers.filter { $0.summary(for: .codex).testable }.map(\.id)
+        let clis: [(EngineCLI, UUID)] = servers.flatMap { (server: Server) -> [(EngineCLI, UUID)] in
+            EngineCLI.allCases.filter { server.summary(for: $0).testable }.map { ($0, server.id) }
+        }
         await withTaskGroup(of: Void.self) { group in
             for id in claude {
                 group.addTask { await self.test(id) }
             }
-            for id in codex {
-                group.addTask { await self.testCodex(id) }
+            for (cli, id) in clis {
+                group.addTask { await self.test(cli, on: id) }
             }
         }
     }

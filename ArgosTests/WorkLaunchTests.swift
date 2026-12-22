@@ -518,9 +518,10 @@ struct WorkLaunchTests {
             return (try #require(store.task(taskID)?.runs.first), model)
         }
 
-        // Todos los motores y «Automático»: Claude y Codex en la plantilla; la orden dice Claude.
+        // Todos los motores y «Automático»: en la plantilla, los que tiene el nodo (Claude y Codex);
+        // la orden dice Claude.
         let (auto, model) = try await schedule(.automatic)
-        #expect(model.engineOptions == [.automatic, .engine(.claude), .engine(.codex)])
+        #expect(model.engineOptions == [.automatic] + AgentEngine.allCases.map { EngineChoice.engine($0) })
         #expect(auto.engine == "claude")
         let variants = try FileManager.default.contentsOfDirectory(atPath: launchDir.path)
         #expect(variants.count == 1)
@@ -538,7 +539,9 @@ struct WorkLaunchTests {
 
         // El proyecto solo permite Codex: es la única opción y la orden lo dice.
         _ = try await mock.updateProjectsDocument { document in
-            try document.updatingEngines(projectID: Self.project.id) { try $0.setting(.claude, allowed: false) }
+            try document.updatingEngines(projectID: Self.project.id) {
+                try $0.setting(.claude, allowed: false).setting(.opencode, allowed: false).setting(.muse, allowed: false)
+            }
         }
         let (codex, codexModel) = try await schedule(.engine(.claude))
         #expect(codexModel.engineOptions == [.engine(.codex)] && codexModel.currentEngineChoice == .engine(.codex))
@@ -558,7 +561,7 @@ struct WorkLaunchTests {
         options.modelChoice = chosen
 
         let auto = try WorkTaskLaunch.request(for: task, project: Self.project, run: ULID(), options: options)
-        #expect(auto.engine == .claude && auto.engines == [.claude, .codex] && auto.modelChoice == .default)
+        #expect(auto.engine == .claude && auto.engines == AgentEngine.allCases && auto.modelChoice == .default)
         options.engineChoice = .engine(.claude)
         let claude = try WorkTaskLaunch.request(for: task, project: Self.project, run: ULID(), options: options)
         #expect(claude.engines.isEmpty && claude.modelChoice == chosen)

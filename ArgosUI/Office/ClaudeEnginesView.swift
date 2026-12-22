@@ -4,7 +4,8 @@
 //
 //  «Motores» (Mac e iPhone/iPad, Argos 3.0 fases 6d y 5): el Doctor de los CLI de cada
 //  servidor. Claude Code (sesión, «Probar», hooks y el freno de encargos por uso) y los demás
-//  (Codex, OpenCode, Muse Code: versión, sesión y, en Codex, «Probar» y su aislamiento). En el
+//  (Codex, OpenCode, Muse Code: versión, sesión, «Probar» y, en Codex, su aislamiento; Codex y
+//  Muse, también su freno). En el
 //  Mac, una pestaña por servidor y la tabla del diseño; en el iPhone, una sección por servidor.
 //  La lógica está en `ClaudeEnginesModel`.
 //
@@ -98,7 +99,7 @@ struct ClaudeEnginesView: View {
                 .labelsHidden()
             }
             ClaudeEngineTable(server: server, model: model)
-            ForEach(AgentEngine.allCases, id: \.self) { (engine: AgentEngine) in
+            ForEach(AgentEngine.allCases.filter(\.measuresQuota), id: \.self) { (engine: AgentEngine) in
                 ClaudeLimitBrakeRow(engine: engine, server: server, model: model)
             }
         } header: {
@@ -160,20 +161,16 @@ private struct ClaudeEngineTestButton: View {
     }
 }
 
-/// «Probar» de un CLI que lo tiene (hoy solo Codex); nada en los demás.
+/// «Probar» de un CLI.
 private struct EngineCLITestButton: View {
     let cli: EngineCLI
     let server: ClaudeEnginesModel.Server
     let model: ClaudeEnginesModel
 
     var body: some View {
-        if cli == .codex {
-            EngineTestButton(busy: server.codexTesting || server.loading, enabled: server.summary(for: cli).testable,
-                             help: "Le hace a Codex una pregunta corta en este servidor") {
-                Task { await model.testCodex(server.id) }
-            }
-        } else {
-            Color.clear.frame(width: 1, height: 1)
+        EngineTestButton(busy: server.cliTesting.contains(cli) || server.loading, enabled: server.summary(for: cli).testable,
+                         help: "Le hace a \(cli.title) una pregunta corta en este servidor") {
+            Task { await model.test(cli, on: server.id) }
         }
     }
 }
@@ -281,7 +278,7 @@ private struct ClaudeEngineMobileSection: View {
                         .textSelection(.enabled)
                 }
             }
-            ForEach(AgentEngine.allCases, id: \.self) { (engine: AgentEngine) in
+            ForEach(AgentEngine.allCases.filter(\.measuresQuota), id: \.self) { (engine: AgentEngine) in
                 ClaudeLimitBrakeRow(engine: engine, server: server, model: model)
             }
             ForEach(EngineCLI.allCases, id: \.self) { (cli: EngineCLI) in
@@ -308,9 +305,7 @@ private struct EngineCLIMobileRows: View {
         }
         LabeledContent("Estado") { Text(summary.state).foregroundStyle(summary.stateTone.color) }
         LabeledContent("Sesión", value: summary.session)
-        if cli == .codex {
-            LabeledContent("Sin teclado") { Text(summary.headless).foregroundStyle(summary.headlessTone.color) }
-        }
+        LabeledContent("Sin teclado") { Text(summary.headless).foregroundStyle(summary.headlessTone.color) }
         notes(summary)
     }
 
@@ -355,6 +350,8 @@ private struct ClaudeLimitBrakeRow: View {
             if engine == .claude { Text(error).font(.caption).foregroundStyle(.orange) }
         } else if engine == .claude {
             caption("Con el uso de Claude de este servidor en ese porcentaje (ventana de 5 horas o semanal), los encargos nuevos esperan; los que ya trabajan siguen. «No frenar» los deja seguir hasta que Claude corte.")
+        } else if engine == .muse {
+            caption("Con el uso de Muse Code en ese porcentaje (las ventanas de tu cuenta de Meta), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Muse corte.")
         } else {
             caption("Con el uso de Codex en ese porcentaje (las ventanas de su plan), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Codex corte.")
         }

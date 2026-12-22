@@ -400,6 +400,9 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
     /// Ruta que devuelve `locateClaude` (nil simula "no instalado").
     var claudePath: String? = "/usr/bin/claude"
     var codexPath: String? = "/usr/bin/codex"
+    /// Rutas de los demás CLI (OpenCode, Muse); sin ellas, «no instalado», como en un servidor
+    /// con solo Claude y Codex.
+    var cliPaths: [EngineCLI: String] = [:]
     // Lo del agente SÍ se usa en paralelo: cada pestaña del panel ejecuta su `runAgentExec`
     // en su propia tarea (fuera del hilo principal) y todas registran a la vez. Sin
     // cerrojo, varias pestañas escribiendo en los mismos arrays era una carrera de datos
@@ -439,6 +442,7 @@ final class MockSSHService: SSHServicing, @unchecked Sendable {
 
     func locateClaude() async throws -> String? { claudePath }
     func locateCodex() async throws -> String? { codexPath }
+    func locateCLI(_ cli: EngineCLI) async throws -> String? { cli == .codex ? codexPath : cliPaths[cli] }
 
     var availableMemory: Int? = 8_000_000
     var killedAgentPIDs: [Int32] { withAgentState { $0.killedPIDs } }

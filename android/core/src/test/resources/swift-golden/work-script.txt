@@ -1,9 +1,9 @@
 #!/bin/sh
-# argos-work 8
+# argos-work 9
 # Log de trabajo de Argos 3.0 en este servidor. Lo instala y reescribe Argos: no lo edites.
 # Incluye todo lo de argos-work 1, argos-work 2, argos-work 3, argos-work 4, argos-work 5,
-# argos-work 6 y argos-work 7: una app que instala una de esas versiones la da por instalada y
-# no la pisa.
+# argos-work 6, argos-work 7 y argos-work 8: una app que instala una de esas versiones la da
+# por instalada y no la pisa.
 # Evento = una linea "<aaaa-mm>/<ulid> <json>"; un archivo por evento, nunca se reescribe.
 #   argos-work append               eventos por stdin; los nuevos quedan tambien por subir
 #   argos-work list <cursor> [max]  "E <seq> <ruta> <json>" por evento y ARGOS_WORK_CURSOR <seq> <epoca>
@@ -29,8 +29,8 @@
 #     propuestas de trabajo nuevas de un chat de confianza (policy.set "trust.source": chat por su
 #     id, proyecto y plantilla firmados; el texto sale de la propuesta). Lo llaman sync (tras bajar
 #     lo nuevo) y, sin central, poll. Necesita python3 y openssl. Una plantilla puede traer otros
-#     motores (codex.launch.tpl, codex.meta.tpl, codex.send.tpl): van al encargo como
-#     codex.launch.sh y codex.send.sh y el despachador elige al lanzar.
+#     motores (codex, opencode o muse: <motor>.launch.tpl, .meta.tpl y .send.tpl): van al encargo
+#     como <motor>.launch.sh y <motor>.send.sh y el despachador elige al lanzar.
 #   argos-work vault                anota en el log cada secreto que un agente pidio aqui y espera
 #     aprobacion (vault.requested: nombre, accion, id de la peticion y el proyecto de la carpeta,
 #     nunca el valor), una vez por peticion mientras siga pendiente; el central avisa al dueno.
@@ -933,7 +933,7 @@ B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 MAX_PROMPT = 12 * 1024
 TEMPLATES = ('launch.tpl', 'meta.tpl', 'send.tpl', 'task.tpl')
 # Otros motores de la plantilla, en este orden; cada uno con lanzador, meta y entrega.
-OTHER_ENGINES = ('codex',)
+OTHER_ENGINES = ('codex', 'opencode', 'muse')
 ENGINE_TEMPLATES = ('launch.tpl', 'meta.tpl', 'send.tpl')
 HEX64 = re.compile(r'^[0-9a-f]{64}$')
 LATE = 12 * 3600

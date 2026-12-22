@@ -35,6 +35,15 @@ codex_used() {
     break
   done
 }
+muse_used() {
+  f="$HOME/.config/argos/engines/muse-usage.json"
+  [ -f "$f" ] || return 0
+  LC_ALL=C awk -v now="$(date +%s)" '\''
+    { while (match($0, /"used_percent":[0-9.]+,"resets_at_ms":[0-9]+/)) {
+        r = substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH); seen = 1
+        split(r, a, /[:,]/); if (a[4] / 1000 > now + 0 && a[2] + 0 > m) m = a[2] + 0 } }
+    END { if (seen) printf "%d\n", m }'\'' "$f" 2>/dev/null
+}
 e() { printf '\''ARGOS_ENGINES %s %s %s\n'\'' "$1" "$2" "$(printf '\''%s'\'' "$3" | LC_ALL=C tr -cd '\''A-Za-z0-9 ._()+-'\'' | cut -c1-160)"; }
 if [ -n "$cx" ]; then
   e codex present yes
@@ -92,7 +101,14 @@ fi
 if [ -n "$mu" ]; then
   v=$(tmo 15 "$mu" --version 2>/dev/null </dev/null | head -n 1)
   case $v in
-    '\'''\''|*'\''Muse Code'\''*) e muse present yes; e muse version "$v" ;;
+    '\'''\''|*'\''Muse Code'\''*)
+      e muse present yes; e muse version "$v"
+      if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/muse/auth.json" ]; then
+        e muse session meta
+        q=$(muse_used); [ -n "$q" ] && e muse quota "$q"
+      else
+        e muse session none
+      fi ;;
     *) e muse present no ;;
   esac
 else

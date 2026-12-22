@@ -135,11 +135,11 @@ enum WorkLaunchTemplate {
                                     modelChoice: ClaudeTaskModelChoice) throws -> EngineFiles {
         let sentinel = ClaudeScheduleScripts.sentinelAgentID
         let fixedDate = Date(timeIntervalSinceReferenceDate: 0)
-        let codex = engine.engine == .codex
+        let claude = engine.engine == .claude
         let agentMeta = PersistentAgentMeta(
             workingDirectory: worktree, title: titlePlaceholder, createdAt: fixedDate,
             permissionMode: permissionMode.rawValue,
-            model: codex ? nil : modelChoice.model?.rawValue, effort: codex ? nil : modelChoice.effort?.rawValue,
+            model: claude ? modelChoice.model?.rawValue : nil, effort: claude ? modelChoice.effort?.rawValue : nil,
             engine: engine.engine.storedValue
         )
         let metaJSON = String(decoding: try JSONEncoder.projects.encode(agentMeta), as: UTF8.self)
@@ -147,8 +147,8 @@ enum WorkLaunchTemplate {
         let meta = metaJSON.replacingOccurrences(of: ISO8601DateFormatter().string(from: fixedDate),
                                                  with: ClaudeScheduleScripts.nowPlaceholder) + "\n"
         let launcher: String
-        if codex {
-            launcher = try CodexAgentScript.launch(id: sentinel, meta: agentMeta, codexPath: engine.path)
+        if let other = try EngineAgentRunner.launch(engine: engine.engine, id: sentinel, meta: agentMeta, path: engine.path) {
+            launcher = other
         } else {
             let invocation = ClaudeAgentCommand.persistent(
                 claudePath: engine.path, sessionID: sentinel, resume: false, permissionMode: permissionMode, modelChoice: modelChoice

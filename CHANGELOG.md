@@ -7,6 +7,13 @@ El detalle por commit vive en el historial git (Conventional Commits):
 ## [Unreleased]
 
 ### Añadido
+- **OpenCode y Muse Code también hacen encargos.** Además de Claude Code y Codex, un encargo
+  «en un agente aparte» puede ir con OpenCode (con MiniMax) o con Muse Code (con tu cuenta de
+  Meta): cada uno en su rama, se sigue en Agentes y avisa al acabar, como los demás. En
+  «Automático», Muse entra en el reparto según su cuota y tiene su freno en Motores; OpenCode,
+  que no dice cuánta cuota lleva, va solo cuando los demás motores están frenados u ocupados.
+  OpenCode sin «Todos los permisos» solo lee (no tiene un modo de «solo editar»). En Motores,
+  los dos tienen «Probar» y Muse enseña si tiene sesión y su cuota.
 - **Reparto automático de encargos entre motores.** Un encargo «en un agente aparte» va por
   defecto con «Motor: Automático»: al lanzarlo, el servidor elige entre Claude Code y Codex el
   que tenga menos cuota gastada y esté libre, para que las dos cuotas duren. En cada proyecto

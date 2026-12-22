@@ -81,18 +81,18 @@ struct ProjectEnginesTests {
     }
 
     @Test func conservaLosQueNoConoceYNuncaQuedaSinMotor() throws {
-        let doc = Self.document(engines: #"["codex","opencode"]"#)
+        let doc = Self.document(engines: #"["codex","grok"]"#)
         let engines = try #require(doc.allProjectEngines[Self.projectID])
-        #expect(engines.allowed == [AgentEngine.codex] && engines.unknown == ["opencode"])
+        #expect(engines.allowed == [AgentEngine.codex] && engines.unknown == ["grok"])
 
-        let onlyFuture = ProjectEngines.parse(.array([.string("muse")]))
+        let onlyFuture = ProjectEngines.parse(.array([.string("hermes")]))
         #expect(onlyFuture.allowed == AgentEngine.allCases, "sin ninguno conocido vale como todos")
-        #expect(onlyFuture.unknown == ["muse"])
+        #expect(onlyFuture.unknown == ["hermes"])
         #expect(throws: ProjectEnginesError.noEngine) { try engines.setting(.codex, allowed: false) }
     }
 
     @Test func seGuardaEnSuEntradaSinTocarLoDemas() throws {
-        let doc = Self.document(engines: #"["codex","opencode"]"#)
+        let doc = Self.document(engines: #"["codex","grok"]"#)
         let updated = try doc.updatingEngines(projectID: Self.projectID) { try $0.setting(.claude, allowed: true) }
         let data = try updated.encoded()
         let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -101,10 +101,10 @@ struct ProjectEnginesTests {
         let text = String(decoding: data, as: UTF8.self)
         let reread = try ProjectsDocument.parse(text)
         let engines = try #require(reread.allProjectEngines[Self.projectID])
-        #expect(engines.allowed == [AgentEngine.claude, .codex] && engines.unknown == ["opencode"])
+        #expect(engines.allowed == [AgentEngine.claude, .codex] && engines.unknown == ["grok"])
 
         // Todos y sin desconocidos: la clave desaparece.
-        let plain = Self.document(engines: #"["codex"]"#)
+        let plain = Self.document(engines: #"["codex","opencode","muse"]"#)
         let all = try plain.updatingEngines(projectID: Self.projectID) { try $0.setting(.claude, allowed: true) }
         #expect(!String(decoding: try all.encoded(), as: UTF8.self).contains("engines"))
     }

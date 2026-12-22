@@ -6133,54 +6133,6 @@
         }
       }
     },
-    "Aún no hace encargos: llegará con MiniMax y DeepSeek." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doesn't take tasks yet: coming with MiniMax and DeepSeek."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con MiniMax y DeepSeek."
-          }
-        }
-      }
-    },
-    "Aún no hace encargos: llegará con tu cuenta de Meta." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doesn't take tasks yet: coming with your Meta account."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta."
-          }
-        }
-      }
-    },
-    "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doesn't take tasks yet: coming with your Meta account. Sign in with “muse login”."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hace encargos: llegará con tu cuenta de Meta. Inicia sesión con «muse login»."
-          }
-        }
-      }
-    },
     "Aún no hay notas. Añade cómo se compila, qué convenciones se siguen y con qué se suele tropezar." : {
       "localizations" : {
         "en" : {
@@ -10489,6 +10441,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con el uso de Codex en ese porcentaje (las ventanas de su plan), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Codex corte."
+          }
+        }
+      }
+    },
+    "Con el uso de Muse Code en ese porcentaje (las ventanas de tu cuenta de Meta), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Muse corte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When Muse Code usage reaches that percentage (your Meta account’s windows), its new tasks wait and automatic ones go to another engine. “Don't hold” lets them run until Muse cuts off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el uso de Muse Code en ese porcentaje (las ventanas de tu cuenta de Meta), sus encargos nuevos esperan y los automáticos van a otro motor. «No frenar» los deja seguir hasta que Muse corte."
           }
         }
       }
@@ -19405,6 +19373,22 @@
         }
       }
     },
+    "Espera: Muse Code pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting: Muse Code is over its usage hold. It starts on its own when its window resets (change the hold in Engines)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera: Muse Code pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores)."
+          }
+        }
+      }
+    },
     "Espera: el revisor tiene bloqueado un encargo anterior de esta ventana. Resuélvelo y empezará solo." : {
       "localizations" : {
         "en" : {
@@ -21230,6 +21214,38 @@
         }
       }
     },
+    "Hace encargos en un agente aparte, con MiniMax. Sin «Todos los permisos» solo lee, y en automático va cuando los demás motores están frenados." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes tasks in a separate agent, with MiniMax. Without “All permissions” it only reads, and on automatic it goes when the other engines are on hold."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace encargos en un agente aparte, con MiniMax. Sin «Todos los permisos» solo lee, y en automático va cuando los demás motores están frenados."
+          }
+        }
+      }
+    },
+    "Hace encargos en un agente aparte, con tu cuenta de Meta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes tasks in a separate agent, with your Meta account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace encargos en un agente aparte, con tu cuenta de Meta."
+          }
+        }
+      }
+    },
     "Hace encargos en un agente aparte, con tu sesión de ChatGPT." : {
       "localizations" : {
         "en" : {
@@ -22378,6 +22394,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inicia sesión en ese servidor con «codex login --device-auth»."
+          }
+        }
+      }
+    },
+    "Inicia sesión en ese servidor con «muse login»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in on that server with “muse login”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en ese servidor con «muse login»."
           }
         }
       }
@@ -24942,6 +24974,22 @@
         }
       }
     },
+    "Le hace a %@ una pregunta corta en este servidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks %@ a short question on this server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hace a %@ una pregunta corta en este servidor"
+          }
+        }
+      }
+    },
     "Le hace a Claude una pregunta corta en este servidor" : {
       "localizations" : {
         "en" : {
@@ -24954,22 +25002,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le hace a Claude una pregunta corta en este servidor"
-          }
-        }
-      }
-    },
-    "Le hace a Codex una pregunta corta en este servidor" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Asks Codex a short question on this server"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le hace a Codex una pregunta corta en este servidor"
           }
         }
       }
@@ -27066,6 +27098,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muestra un QR para añadir este servidor en Argos para iPhone/iPad"
+          }
+        }
+      }
+    },
+    "Muse Code no está instalado en el servidor (no se encontró el comando «muse»)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muse Code isn't installed on the server (the “muse” command wasn't found)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muse Code no está instalado en el servidor (no se encontró el comando «muse»)."
           }
         }
       }
@@ -32506,6 +32554,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opción como Meta"
+          }
+        }
+      }
+    },
+    "OpenCode no está instalado en el servidor (no se encontró el comando «opencode»)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode isn't installed on the server (the “opencode” command wasn't found)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode no está instalado en el servidor (no se encontró el comando «opencode»)."
           }
         }
       }
@@ -45379,6 +45443,22 @@
         }
       }
     },
+    "cuenta de Meta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meta account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cuenta de Meta"
+          }
+        }
+      }
+    },
     "código %@" : {
       "localizations" : {
         "en" : {
@@ -46975,22 +47055,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "no instalado"
-          }
-        }
-      }
-    },
-    "no lo dice" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "doesn't say"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no lo dice"
           }
         }
       }

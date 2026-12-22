@@ -95,16 +95,16 @@ extension SSHServicing {
         var located: [(engine: AgentEngine, path: String)] = []
         var firstError: PersistentAgentError?
         for engine in engines {
-            switch engine {
-            case .claude:
-                if let path = try await locateClaude() { located.append((engine, path)) }
-                else { firstError = firstError ?? .claudeMissing }
-            case .codex:
-                if let path = try await locateCodex() { located.append((engine, path)) }
-                else { firstError = firstError ?? .codexMissing }
-            }
+            let path = try await locate(engine)
+            if let path { located.append((engine, path)) } else { firstError = firstError ?? engine.missingError }
         }
         guard !located.isEmpty else { throw firstError ?? PersistentAgentError.claudeMissing }
         return located
+    }
+
+    /// El binario de ese motor en el servidor, o `nil` si no está.
+    func locate(_ engine: AgentEngine) async throws -> String? {
+        guard let cli = engine.cli else { return try await locateClaude() }
+        return try await locateCLI(cli)
     }
 }

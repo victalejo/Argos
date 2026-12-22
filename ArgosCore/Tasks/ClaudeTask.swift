@@ -64,6 +64,8 @@ enum ClaudeTaskReason: String, Equatable, Sendable {
     case engine
     /// Codex pasa de su freno de uso (`ClaudeLimitBrake` de Codex).
     case limitCodex = "limit-codex"
+    /// Muse Code pasa de su freno de uso (`ClaudeLimitBrake` de Muse).
+    case limitMuse = "limit-muse"
     /// Automático: ninguno de sus motores está libre (freno de uso, ocupado o sin sesión).
     case engines
 
@@ -90,6 +92,7 @@ enum ClaudeTaskReason: String, Equatable, Sendable {
         case .budget: return String(localized: "Pausado por el presupuesto del proyecto: empezará solo cuando se libere.")
         case .engine: return String(localized: "Espera: Codex ya trabaja en otro encargo de este servidor (va uno a la vez).")
         case .limitCodex: return String(localized: "Espera: Codex pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores).")
+        case .limitMuse: return String(localized: "Espera: Muse Code pasa de su freno de uso. Empezará solo cuando se reinicie su ventana (el freno se cambia en Motores).")
         case .engines: return String(localized: "Espera: ninguno de sus motores está libre (van por encima de su freno de uso, ocupados o sin sesión). Empezará solo con el primero que quede libre.")
         }
     }

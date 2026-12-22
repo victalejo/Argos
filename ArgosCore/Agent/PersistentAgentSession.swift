@@ -156,10 +156,14 @@ final class PersistentAgentSession {
             command = try PersistentAgentScript.launch(
                 id: id, meta: meta, claudeInvocation: invocation, hibernation: hibernation
             )
-        case .codex:
-            // Reanudar no cambia nada: el script sigue el hilo de Codex guardado en la carpeta.
-            guard let codexPath = try await service.locateCodex() else { throw PersistentAgentError.codexMissing }
-            command = try CodexAgentScript.launch(id: id, meta: meta, codexPath: codexPath, hibernation: hibernation)
+        case let engine?:
+            // Reanudar no cambia nada: el script sigue la sesión del motor (guardada en la
+            // carpeta del agente, o la del propio agente en Muse).
+            guard let path = try await service.locate(engine) else { throw engine.missingError }
+            guard let launch = try EngineAgentRunner.launch(engine: engine, id: id, meta: meta, path: path,
+                                                            hibernation: hibernation)
+            else { throw PersistentAgentError.unknownEngine }
+            command = launch
         case nil:
             throw PersistentAgentError.unknownEngine
         }

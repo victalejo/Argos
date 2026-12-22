@@ -1,0 +1,34 @@
+sh -c 'has() { command -v "$1" >/dev/null 2>&1; }
+tmo() { n=$1; shift; if has timeout; then timeout "$n" "$@"; else "$@"; fi; }
+first() { for c in "$@"; do if [ -x "$c" ]; then printf '\''%s'\'' "$c"; return 0; fi; done; return 1; }
+cx= oc= mu=
+for s in "$SHELL" bash zsh sh; do
+  [ -n "$s" ] || continue
+  [ -n "$cx" ] && [ -n "$oc" ] && [ -n "$mu" ] && break
+  o=$(tmo 10 "$s" -lc '\''for b in codex opencode muse; do printf "ARGOS_CLI %s %s\n" "$b" "$(command -v "$b" 2>/dev/null)"; done'\'' 2>/dev/null </dev/null)
+  while read -r t b p; do
+    [ "$t" = ARGOS_CLI ] || continue
+    case $p in /*) ;; *) continue ;; esac
+    case $b in
+      codex) [ -n "$cx" ] || cx=$p ;;
+      opencode) [ -n "$oc" ] || oc=$p ;;
+      muse) [ -n "$mu" ] || mu=$p ;;
+    esac
+  done <<ARGOS_CLI_EOF
+$o
+ARGOS_CLI_EOF
+done
+[ -n "$cx" ] || cx=$(first "$HOME/.npm-global/bin/codex" "$HOME/.local/bin/codex" "$HOME/bin/codex" /usr/local/bin/codex /opt/homebrew/bin/codex /usr/bin/codex)
+[ -n "$oc" ] || oc=$(first "$HOME/.opencode/bin/opencode" "$HOME/.local/bin/opencode" "$HOME/.npm-global/bin/opencode" "$HOME/bin/opencode" /usr/local/bin/opencode /opt/homebrew/bin/opencode /usr/bin/opencode)
+[ -n "$mu" ] || mu=$(first "$HOME/.local/bin/muse" "$HOME/bin/muse" /usr/local/bin/muse /opt/homebrew/bin/muse /usr/bin/muse)
+[ -n "$mu" ] || { echo '\''ARGOS_ENGINE_TEST missing 0'\''; exit 0; }
+d=$(mktemp -d "${TMPDIR:-/tmp}/argos-engine.XXXXXX") || { echo '\''ARGOS_ENGINE_TEST fail 0'\''; exit 0; }
+cd "$d" || exit 0
+printf '\''%s\n'\'' '\''Reply with exactly one word: ok'\'' > "$d/prompt"
+t0=$(date +%s)
+tmo 75 "$mu" exec --json --trust-workspace --approval-mode never --disable-write --no-session-log --prompt-file "$d/prompt" > "$d/out" 2>/dev/null </dev/null
+t1=$(date +%s)
+o=$(grep -a '\''"payload_type":"run.terminal.completed"'\'' "$d/out" 2>/dev/null | tail -n 1 | sed -n '\''s/.*"text":"\([^"]*\)".*/\1/p'\'' | head -c 4096)
+cd / && rm -rf -- "$d"
+case $o in *[Oo][Kk]*) r=ok;; *) r=fail;; esac
+echo "ARGOS_ENGINE_TEST $r $((t1 - t0))"'

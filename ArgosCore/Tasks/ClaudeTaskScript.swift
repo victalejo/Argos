@@ -130,11 +130,14 @@ enum ClaudeTaskScript {
 
         \#(EngineQuotaScript.codexUsed)
 
+        \#(EngineQuotaScript.museUsed)
+
         # Uso del motor $1, en entero (0 si no se sabe).
         engine_used() {
           case "$1" in
             claude) u=$(claude_used) ;;
             codex) u=$(codex_used) ;;
+            muse) u=$(muse_used) ;;
             *) u= ;;
           esac
           case "$u" in ''|*[!0-9]*) echo 0 ;; *) echo "$u" ;; esac
@@ -227,21 +230,24 @@ enum ClaudeTaskScript {
 
         # Motor con el que se lanza el encargo $1: el suyo (`engine`) o, en automático (`engines`:
         # la app dejó también un `<motor>.launch.sh` y un `<motor>.send.sh` por cada otro), uno de
-        # los libres (por debajo de su freno de uso y, Codex, sin otro encargo en curso y con
-        # sesión): el de menos uso, para repartir las cuotas; a igual uso, el de menos encargos en
-        # curso; y a igualdad, el primero de la lista (Claude). Imprime el motor o, si ninguno
-        # puede, el motivo.
+        # los libres (por debajo de su freno de uso; Codex, sin otro encargo en curso; Codex y
+        # Muse, con sesión): el de menos uso, para repartir las cuotas; a igual uso, el de menos
+        # encargos en curso; y a igualdad, el primero de la lista (Claude). OpenCode no dice
+        # cuánta cuota gasta: solo va si ninguno de los demás puede. Imprime el motor o, si
+        # ninguno puede, el motivo.
         pick_engine() {
           cur=$(meta "$1" engine); cur=${cur:-claude}
           list=$(meta "$1" engines | tr ',' ' ')
           [ -n "$list" ] || list=$cur
-          n=0; best=; why=
+          n=0; best=; why=; spare=
           for c in $list; do
-            case "$c" in claude|codex) ;; *) continue ;; esac
+            case "$c" in claude|codex|opencode|muse) ;; *) continue ;; esac
             if [ "$c" = "$cur" ]; then [ -f "$1/launch.sh" ] || continue
             else [ -f "$1/$c.launch.sh" ] && [ -f "$1/$c.send.sh" ] || continue; fi
             n=$((n + 1))
             if [ "$c" = codex ] && [ "$list" != codex ] && [ ! -f "${CODEX_HOME:-$HOME/.codex}/auth.json" ]; then continue; fi
+            if [ "$c" = muse ] && [ "$list" != muse ] && [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/muse/auth.json" ]; then continue; fi
+            if [ "$c" = opencode ] && [ "$list" != opencode ]; then spare=opencode; continue; fi
             if engine_busy "$c" "$1"; then why=engine; continue; fi
             top=$(brake_top "$c"); u=$(engine_used "$c")
             if [ "$top" != off ] && [ "$u" -ge "$top" ]; then
@@ -253,6 +259,7 @@ enum ClaudeTaskScript {
               best=$c; bu=$u; bl=$l
             fi
           done
+          [ -n "$best" ] || best=$spare
           [ -n "$best" ] && { echo "$best"; return 0; }
           if [ "$n" -gt 1 ]; then echo engines; else echo "${why:-agent}"; fi
           return 1
