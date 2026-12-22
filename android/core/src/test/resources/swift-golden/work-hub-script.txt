@@ -1,10 +1,10 @@
 #!/bin/sh
-# argos-hub 1
-# Central del log de trabajo de Argos 3.0. Solo corre como comando forzado de las claves de
-# los nodos en ~argos-hub/.ssh/authorized_keys, una linea por nodo:
-#   restrict,command="/usr/local/lib/argos/argos-hub <nodo>" ssh-ed25519 AAAA... argos-node:<nodo>
-# `restrict` quita pty, reenvios de puertos, agente, X11 y ~/.ssh/rc. El script es de root:
-# la cuenta no puede cambiar su propio comando. El verbo llega en SSH_ORIGINAL_COMMAND:
+# argos-hub 2
+# Central del log de trabajo de Argos 3.0. Corre como comando forzado de las claves de los
+# nodos en ~/.ssh/authorized_keys del usuario del central, una linea por nodo:
+#   restrict,command="$HOME/.config/argos/bin/argos-hub <nodo>" ssh-ed25519 AAAA... argos-node:<nodo>
+# `restrict` quita pty, reenvios de puertos, agente, X11 y ~/.ssh/rc: esas claves solo pueden
+# ejecutar este script. El verbo llega en SSH_ORIGINAL_COMMAND:
 #   ping               -> ARGOS_HUB_PONG <version> <ultimo seq>
 #   push               stdin: "<aaaa-mm>/<ulid> <json>" por linea
 #                      -> ARGOS_HUB_PUSHED <nuevos> <duplicados> <rechazados>
@@ -20,11 +20,14 @@ umask 077
 LC_ALL=C
 export LC_ALL
 
-VERSION=1
+VERSION=2
 MAX_LINE=65536
 MAX_PUSH=1048576
 MAX_PULL=500
-W=$HOME/.config/argos/work
+# Aparte del log del nodo de esta misma cuenta. La version 1 corria en una cuenta propia
+# (argos-hub) y guardaba en work/: ahi siguen sus datos.
+W=$HOME/.config/argos/hub
+[ "$(id -un 2>/dev/null)" = argos-hub ] && W=$HOME/.config/argos/work
 EV=$W/events
 HUB=$W/hub
 tmp=

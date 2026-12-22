@@ -386,6 +386,7 @@ private struct OfficePostCard: View {
 private struct OfficeProblemRow: View {
     let problem: OfficeProblem
     let onResume: () -> Void
+    @Environment(\.openOfficeVault) private var openOfficeVault
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -400,6 +401,10 @@ private struct OfficeProblemRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
+            if case .vaultLocked = problem, let openOfficeVault {
+                Button("Abrir bóveda") { openOfficeVault() }
+                    .buttonStyle(.bordered)
+            }
             if case .paused = problem {
                 Button("Reanudar", action: onResume)
             }
@@ -444,9 +449,9 @@ private struct OfficeProblemRow: View {
         case .paused:
             return String(localized: "No lee correo, no propone, no redacta ni envía nada. WhatsApp se sigue leyendo para no perder mensajes.")
         case .vaultLocked:
-            return String(localized: "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala desde la bóveda del servidor.")
+            return String(localized: "Los puestos no pueden usar sus claves: las rondas esperan y no se pierde ningún mensaje. Desbloquéala; desde el iPhone puede quedarse abierta 30 días.")
         case .mailLogin:
-            return String(localized: "Gmail y las reuniones esperan. Entra en el servidor con el usuario de la oficina y haz /login en Claude Code.")
+            return String(localized: "Gmail y las reuniones esperan. Entra por SSH en el servidor de la oficina y haz /login en Claude Code.")
         case .whatsAppDown(let detail):
             return detail
         case .stale:

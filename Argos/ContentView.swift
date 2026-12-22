@@ -51,6 +51,12 @@ struct ContentView: View {
             .projectRequestAlerts(model)
     }
 
+    /// «Abrir bóveda» del aviso de la oficina: la del servidor que la tiene.
+    private var openOfficeVault: (@MainActor () -> Void)? {
+        guard let id = model.workLog.officeServerID, let server = model.store.server(withID: id) else { return nil }
+        return { () -> Void in model.presentVault(for: server) }
+    }
+
     /// «Conectar servidores» de Oficina, Fuentes y Avisos.
     private var officeConnector: OfficeServerConnector {
         OfficeServerConnector(
@@ -65,6 +71,7 @@ struct ContentView: View {
         } detail: {
             detail
                 .environment(\.connectServers, officeConnector)
+                .environment(\.openOfficeVault, openOfficeVault)
         }
         .tint(ArgosTheme.controlAccent)
         .frame(minWidth: 1040, minHeight: 640)

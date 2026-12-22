@@ -541,6 +541,7 @@
 		47D61DB39F37B8E252D933CD /* AppLockPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AE07F9425B8B70EEF59E46A /* AppLockPolicy.swift */; };
 		48A6EF6F429C6CD0584CFE84 /* ClaudeEnginesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35B8BC046036147F798F4E9B /* ClaudeEnginesView.swift */; };
 		48FC0F290C18E7801C19DA73 /* CollapsedSessionGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1736907C57E217A07F6D831 /* CollapsedSessionGroups.swift */; };
+		4910504C7FE5227ABB3B8515 /* OfficeVaultAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF2503AB2E6862E7F69A44F /* OfficeVaultAction.swift */; };
 		493FC7410F989B52896D6E1B /* ShellQuoting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DC857E28C19E13F3CE6E99A /* ShellQuoting.swift */; };
 		498B9F23F737026E4B7C2C69 /* WorkTaskLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8111C8BEB4DCC57DF6FB7CEC /* WorkTaskLaunch.swift */; };
 		49B79540BECA6AB81D5A3DE9 /* OfficeStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A82D2B7EBF2C549903C8863 /* OfficeStatus.swift */; };
@@ -951,6 +952,7 @@
 		881C79DC2D18CE1C7EFE141A /* FolderNameValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9248D8F60C69D27BDE5BEB /* FolderNameValidator.swift */; };
 		883848C3C2E643C17FE0DADD /* GitFingerprint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99757FAF4E3A058C859A62DF /* GitFingerprint.swift */; };
 		887697ACBCF9D93163280431 /* WorkScriptPython.swift in Sources */ = {isa = PBXBuildFile; fileRef = F849F36D472AB45C966C9D22 /* WorkScriptPython.swift */; };
+		8877B49F46F9A5F5F0CF1DA2 /* OfficeVaultAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF2503AB2E6862E7F69A44F /* OfficeVaultAction.swift */; };
 		88DFA749157C32C5A0C2F9E7 /* WorkTodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9A41AECD646DF76F2F15C4 /* WorkTodayView.swift */; };
 		893F74AE723738F8CF99D292 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220CBBB363C64472A8DE9188 /* SettingsView.swift */; };
 		897EAFCFDEFD24AD567E4E53 /* ArgosGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B739B1D21165D46D13B853A /* ArgosGlyph.swift */; };
@@ -1500,6 +1502,7 @@
 		D60912DA5F32C1DD8F3BA0BA /* OfficeMeetScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB1A38C426383080D1F46AE /* OfficeMeetScript.swift */; };
 		D633D8A96347E82669694C6D /* ConnectionHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1D7868A45448B760781948 /* ConnectionHealth.swift */; };
 		D66FB38BB4CD3B01FCB2FF69 /* ProjectSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61C6A70998E4772FD0B73A50 /* ProjectSettingsView.swift */; };
+		D670B2A445C10FED488EEEF5 /* OfficeVaultAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF2503AB2E6862E7F69A44F /* OfficeVaultAction.swift */; };
 		D6803519824A0200328F6F85 /* AgentConversationDriving.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB862C8CA56407DBBDC53737 /* AgentConversationDriving.swift */; };
 		D693FD38D2310CE7B2C23BE4 /* GoldenCatalog+Memory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D9BFC23BE0E08188A6E009E /* GoldenCatalog+Memory.swift */; };
 		D69DC9EF6DB5745F2828BA1F /* HTMLPreviewPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFF926D29720F57A50F9F30C /* HTMLPreviewPolicyTests.swift */; };
@@ -2632,6 +2635,7 @@
 		FCA2770F59DF6B9731FC9FC5 /* ClaudeUsageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeUsageTests.swift; sourceTree = "<group>"; };
 		FCA59045A0ECD948F45460B8 /* IntegrationSSHDTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationSSHDTests.swift; sourceTree = "<group>"; };
 		FCDCAA94C902FE2D4561CA06 /* AccessibilityLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityLabelTests.swift; sourceTree = "<group>"; };
+		FCF2503AB2E6862E7F69A44F /* OfficeVaultAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeVaultAction.swift; sourceTree = "<group>"; };
 		FD83866824E8E4149A83BAE7 /* WorkTaskEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkTaskEditor.swift; sourceTree = "<group>"; };
 		FE42AFE5C03D390BA95A7220 /* GitHubCloneFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubCloneFields.swift; sourceTree = "<group>"; };
 		FE509FF0BB37932870321619 /* CodingAgentMenuImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodingAgentMenuImage.swift; sourceTree = "<group>"; };
@@ -3022,6 +3026,7 @@
 				A73E74CDB056571F260CE791 /* OfficeOverviewView.swift */,
 				758958729BBE34A316B43641 /* OfficeSourcesOverview.swift */,
 				8A577A98FF32F334F632006B /* OfficeSourcesView.swift */,
+				FCF2503AB2E6862E7F69A44F /* OfficeVaultAction.swift */,
 			);
 			path = Office;
 			sourceTree = "<group>";
@@ -4487,6 +4492,7 @@
 				24132BC7999D2DB642D13F05 /* OfficeStatus.swift in Sources */,
 				54D9B139B010B3BD7947C178 /* OfficeStatusClient.swift in Sources */,
 				AF8DF56D36E15D53D05A0473 /* OfficeStatusShell.swift in Sources */,
+				4910504C7FE5227ABB3B8515 /* OfficeVaultAction.swift in Sources */,
 				0C92826E0D26EC3BF5A171C5 /* OpenSSHKeyWriter.swift in Sources */,
 				97426D20A10791868B4EE886 /* PDFDocumentView.swift in Sources */,
 				FE635C189D869D8F70E27259 /* PTYSize.swift in Sources */,
@@ -5005,6 +5011,7 @@
 				9DCBF565DEDD4EDCB8051948 /* OfficeStatus.swift in Sources */,
 				A7B9229755F1F24B9C11CE25 /* OfficeStatusClient.swift in Sources */,
 				1416E04A09C1ACAB4385D592 /* OfficeStatusShell.swift in Sources */,
+				8877B49F46F9A5F5F0CF1DA2 /* OfficeVaultAction.swift in Sources */,
 				E7FD6AA77C4BA5FD56B9086F /* OpenProjectIntent.swift in Sources */,
 				0364A26FAB1B3F1F7A7A6F85 /* OpenSSHKeyWriter.swift in Sources */,
 				4EFDEB38806519B51996063B /* PTYSize.swift in Sources */,
@@ -5516,6 +5523,7 @@
 				49B79540BECA6AB81D5A3DE9 /* OfficeStatus.swift in Sources */,
 				8280AFA6BE6F6DDAF72CFC30 /* OfficeStatusClient.swift in Sources */,
 				A8E54BD41D2E5C747427D8BD /* OfficeStatusShell.swift in Sources */,
+				D670B2A445C10FED488EEEF5 /* OfficeVaultAction.swift in Sources */,
 				588A7961C983C0BCDBE0B57E /* OpenSSHKeyWriter.swift in Sources */,
 				997D96FD85EA3433829E6150 /* PDFDocumentView.swift in Sources */,
 				99B153C373DC7B5D8F5F6DFC /* PTYSize.swift in Sources */,

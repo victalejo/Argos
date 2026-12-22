@@ -2,30 +2,46 @@
 //  WorkHubScript.swift
 //  ArgosCore
 //
-//  `argos-hub`, el central del log de trabajo de Argos 3.0. Vive en UN servidor del usuario,
-//  bajo una cuenta propia (`argos-hub`) que solo acepta las claves de los nodos con este
-//  script como comando forzado: no hay shell, ni túneles, ni sftp. Los nodos llaman al
-//  central (`argos-work sync`); el central nunca llama a nadie. Montarlo necesita root (crear
-//  la cuenta y dejar el script de root), así que lo hace el usuario con `setupScript`.
+//  `argos-hub`, el central del log de trabajo de Argos 3.0. Vive en UN servidor del usuario y
+//  corre con SU usuario (desde la versión 2): las claves de los nodos entran en su
+//  `authorized_keys` con este script como comando forzado y `restrict`, así que con ellas no hay
+//  shell, ni túneles, ni sftp. Sus datos van en `~/.config/argos/hub`, aparte del log del
+//  nodo de esa misma cuenta. Los nodos llaman al central (`argos-work sync`); el central nunca
+//  llama a nadie. Lo monta `WorkHubSetup.installScript`, sin root. La versión 1 usaba una
+//  cuenta propia (`argos-hub`, script de root en /usr/local/lib/argos) y guardaba en `work/`:
+//  esa cuenta los sigue leyendo ahí.
 //
 
 import Foundation
 
 enum WorkHubScript {
 
-    static let version = "argos-hub 1"
-    static let installPath = "/usr/local/lib/argos/argos-hub"
-    static let account = "argos-hub"
+    static let version = "argos-hub 2"
+    /// Dónde se instala, relativo al `HOME` del usuario del central.
+    static let relativeInstallPath = ".config/argos/bin/argos-hub"
 
-    /// Línea de `authorized_keys` del central para un nodo. `nil` si el nombre o la clave no
-    /// son seguros (van a un archivo que interpreta sshd).
-    static func authorizedKeyLine(node: String, publicKey: String) -> String? {
-        guard isValidNode(node) else { return nil }
+    /// Línea de `authorized_keys` del central para un nodo: `hubPath` es la ruta absoluta del
+    /// script en el central. `nil` si el nombre, la clave o la ruta no son seguros (van a un
+    /// archivo que interpreta sshd).
+    static func authorizedKeyLine(node: String, publicKey: String, hubPath: String) -> String? {
+        guard isValidNode(node), isSafePath(hubPath) else { return nil }
         let parts = publicKey.split(separator: " ", omittingEmptySubsequences: true)
         guard parts.count >= 2, parts[0] == "ssh-ed25519",
               parts[1].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "+/=".contains($0)) })
         else { return nil }
-        return "restrict,command=\"\(installPath) \(node)\" ssh-ed25519 \(parts[1]) argos-node:\(node)"
+        return "restrict,command=\"\(hubPath) \(node)\" ssh-ed25519 \(parts[1]) argos-node:\(node)"
+    }
+
+    /// Ruta absoluta sin nada que sshd o el shell interpreten: `[A-Za-z0-9._/+-]`, hasta 512.
+    static func isSafePath(_ path: String) -> Bool {
+        guard path.hasPrefix("/"), (2...512).contains(path.utf8.count), !path.contains("/../"), !path.hasSuffix("/..") else {
+            return false
+        }
+        return path.utf8.allSatisfy { byte in
+            (48...57).contains(byte) || (65...90).contains(byte) || (97...122).contains(byte)
+                || byte == UInt8(ascii: ".") || byte == UInt8(ascii: "_") || byte == UInt8(ascii: "/")
+                || byte == UInt8(ascii: "+") || byte == UInt8(ascii: "-")
+        }
     }
 
     /// `[A-Za-z0-9._-]`, hasta 64, sin empezar por `-`.
@@ -39,12 +55,12 @@ enum WorkHubScript {
 
     static let source = #"""
 #!/bin/sh
-# argos-hub 1
-# Central del log de trabajo de Argos 3.0. Solo corre como comando forzado de las claves de
-# los nodos en ~argos-hub/.ssh/authorized_keys, una linea por nodo:
-#   restrict,command="/usr/local/lib/argos/argos-hub <nodo>" ssh-ed25519 AAAA... argos-node:<nodo>
-# `restrict` quita pty, reenvios de puertos, agente, X11 y ~/.ssh/rc. El script es de root:
-# la cuenta no puede cambiar su propio comando. El verbo llega en SSH_ORIGINAL_COMMAND:
+# argos-hub 2
+# Central del log de trabajo de Argos 3.0. Corre como comando forzado de las claves de los
+# nodos en ~/.ssh/authorized_keys del usuario del central, una linea por nodo:
+#   restrict,command="$HOME/.config/argos/bin/argos-hub <nodo>" ssh-ed25519 AAAA... argos-node:<nodo>
+# `restrict` quita pty, reenvios de puertos, agente, X11 y ~/.ssh/rc: esas claves solo pueden
+# ejecutar este script. El verbo llega en SSH_ORIGINAL_COMMAND:
 #   ping               -> ARGOS_HUB_PONG <version> <ultimo seq>
 #   push               stdin: "<aaaa-mm>/<ulid> <json>" por linea
 #                      -> ARGOS_HUB_PUSHED <nuevos> <duplicados> <rechazados>
@@ -60,11 +76,14 @@ umask 077
 LC_ALL=C
 export LC_ALL
 
-VERSION=1
+VERSION=2
 MAX_LINE=65536
 MAX_PUSH=1048576
 MAX_PULL=500
-W=$HOME/.config/argos/work
+# Aparte del log del nodo de esta misma cuenta. La version 1 corria en una cuenta propia
+# (argos-hub) y guardaba en work/: ahi siguen sus datos.
+W=$HOME/.config/argos/hub
+[ "$(id -un 2>/dev/null)" = argos-hub ] && W=$HOME/.config/argos/work
 EV=$W/events
 HUB=$W/hub
 tmp=

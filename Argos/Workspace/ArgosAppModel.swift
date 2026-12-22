@@ -331,7 +331,7 @@ final class ArgosAppModel {
         store.servers.compactMap { server in
             guard let transport = vms[server.id]?.service as? any WorkTransport else { return nil }
             return WorkHubCandidate(
-                id: server.id, name: server.name, host: server.host, port: server.port,
+                id: server.id, name: server.name, host: server.host, port: server.port, user: server.username,
                 fingerprint: TOFUHostKeyValidator.trustedFingerprint(host: server.host, port: server.port), transport: transport
             )
         }

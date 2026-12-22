@@ -26,12 +26,17 @@ El detalle por commit vive en el historial git (Conventional Commits):
   servidor y el freno de uso de Claude no lo detiene. Fuera de «Todos los permisos», Codex
   necesita su aislamiento en el servidor (en Linux, `bubblewrap`): sin él, sus comandos fallan.
 
+### Cambiado
+- **La oficina y el central de tareas corren con tu usuario.** Ya no hay usuarios aparte en el
+  servidor central: la oficina usa la bóveda de ese servidor (la que abres desde Argos) y
+  «Configurar central…» ya no pide sudo ni crea cuentas; los demás servidores entran con una
+  clave que solo puede subir y bajar tareas. El aviso de bóveda bloqueada de Oficina tiene
+  «Abrir bóveda».
+
 ### Corregido
 - **«Conectar servidores» en Oficina ya no se queda sin hacer nada.** Con todos tus servidores
   conectados y ninguno con la oficina, el botón no tenía nada que conectar. Ahora Oficina,
-  Fuentes y Avisos lo explican: si la oficina está en uno de tus servidores con otro usuario
-  (por ejemplo, lo añadiste con el usuario de la oficina en vez del tuyo), añade ese servidor
-  otra vez con ese usuario. Mientras se conectan, lo dicen.
+  Fuentes y Avisos lo dicen y, mientras se conectan, también.
 
 ## [3.2.0] - 2026-12-21
 
