@@ -335,7 +335,7 @@ UI (@MainActor) ── ContentView (Mac) / SplitRootView (iPad) / NavigationStac
 - **Ciclo de vida del terminal** con `.task(id:)`: al cambiar de proyecto se cancela la tarea
   y tmux hace *detach*. En iOS, detach al ir a segundo plano y reattach al volver.
 
-Detalle de arquitectura y convenciones en [CLAUDE.md](CLAUDE.md).
+Límites entre módulos, reglas de compatibilidad y convenciones en [CLAUDE.md](CLAUDE.md).
 
 ## Notas de seguridad
 
